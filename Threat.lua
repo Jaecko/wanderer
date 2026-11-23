@@ -27,15 +27,48 @@ local function On()
 	return db and db.enabled and db.threat and db.threat.colors and true or false
 end
 
--- The color of a monster's health for its threat now: r, g, b, or nil (not a monster in a fight with you on its
--- list, the setting off, or the game hiding it).
+-- A monster fighting nobody of yours (taken by someone else, or after a stranger): grey, as the game shows a
+-- monster taken by others. Never the threat's red: that red says one of yours has it.
+local OTHERS = { 0.5, 0.5, 0.5 }
+ns.THREAT_OTHERS = OTHERS
+
+-- The one a monster is after: you, your pet, someone of your group (true); a stranger (false); not known (nil:
+-- nobody, or the game hiding it).
+local function AfterOneOfYours(unit)
+	local target = unit .. "target"
+	local there = Safe(UnitExists, target)
+	if U.IsSecret(there) then return nil end
+	if not there then return nil end
+	for _, check in ipairs({ { UnitIsUnit, "player" }, { UnitIsUnit, "pet" }, { UnitInParty }, { UnitInRaid },
+		{ rawget(_G, "UnitPlayerOrPetInParty") }, { rawget(_G, "UnitPlayerOrPetInRaid") } }) do
+		local fn, other = check[1], check[2]
+		if fn then
+			local answer = Safe(fn, target, other)
+			if U.IsSecret(answer) then return nil end
+			if answer then return true end
+		end
+	end
+	return false
+end
+
+-- The color of a monster's health for its threat now: r, g, b, or nil (not a monster in a fight, the setting
+-- off, or the game hiding it). A monster in a fight with nobody of yours: grey.
 function ns.ThreatColor(unit)
 	if not (On() and unit) then return nil end
 	if Clean(Safe(UnitIsPlayer, unit)) or not Clean(Safe(UnitCanAttack, "player", unit)) then return nil end
 	if not Clean(Safe(UnitAffectingCombat, unit)) then return nil end
+	-- (taken by someone outside your group: theirs, grey whatever it is after)
+	if Clean(Safe(UnitIsTapDenied, unit)) then return OTHERS[1], OTHERS[2], OTHERS[3] end
 	if not UnitThreatSituation then return nil end
 	local status = Safe(UnitThreatSituation, "player", unit)
 	if U.IsSecret(status) then return nil end
+	-- (not on its list: in a fight with a stranger, grey; with one of yours, yours holds it: red)
+	if status == nil then
+		local ours = AfterOneOfYours(unit)
+		if ours == false then return OTHERS[1], OTHERS[2], OTHERS[3] end
+		if ours then return COLORS[0][1], COLORS[0][2], COLORS[0][3] end
+		return nil
+	end
 	local color = COLORS[status]
 	if not color then return nil end
 	return color[1], color[2], color[3]
