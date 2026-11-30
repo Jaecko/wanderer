@@ -502,6 +502,8 @@ _G.Wanderer = setmetatable({
 	IsUpgrade = function(link) return ns.IsUpgrade(link) or false end,
 	-- How much better for your branch (a percentage), nil when it is not.
 	UpgradeGain = function(link) return ns.UpgradeGain(link) end,
+	-- What an item is worth on its own for your branch (a number, 0: not gear you wear): ties between equal gains.
+	UpgradeScore = function(link) return ns.UpgradeScore(link) or 0 end,
 	-- What you play (chosen by you, kept for each character): the choices of your class { id, label }, the one
 	-- chosen (nil: none yet), or a new one chosen (id).
 	PlayChoices = function() return ns.PlayChoices() or {} end,

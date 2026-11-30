@@ -683,6 +683,21 @@ end
 -- Better for one of your scales (or a place left empty): the bags' green arrow.
 function ns.IsUpgrade(link) return ns.UpgradeGain(link) ~= nil end
 
+-- What an item is worth for you, on its own (the best of your scales; 0 when it is not gear you wear): to tell
+-- apart two pieces of the same gain, a place left empty above all (every piece there is "new").
+function ns.UpgradeScore(link)
+	if not link then return 0 end
+	local class = ClassFile()
+	if not class then return 0 end
+	local _, _, _, equip, _, itemClass, subclass = U.ItemInstant(link)
+	equip, itemClass, subclass = Clean(equip), Clean(itemClass), Clean(subclass)
+	local slots = equip and SLOTS[equip]
+	if not slots or not Wearable(class, itemClass, subclass, equip, true, WornKind(slots)) then return 0 end
+	local best = 0
+	for _, scale in ipairs(Scales(class)) do best = math.max(best, Score(link, scale.weights)) end
+	return best
+end
+
 -- Gear your class can wear (its armor, its weapons): true or false; nil when it is not gear.
 function ns.CanWear(link)
 	if not link then return nil end
