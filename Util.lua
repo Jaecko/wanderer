@@ -755,6 +755,22 @@ function Util.ItemInfo(id)
 	return Util.Clean(name), Util.Clean(link), Util.Clean(quality)
 end
 
+-- While you aim an item meant for some pieces only (an armor kit, a sharpening stone, an enchanting scroll): whether
+-- the piece at this place takes it, by the game's own judgment (true, false); nil when nothing such is aimed, or the
+-- game cannot say. location: an ItemLocation (a bag square, or a worn piece).
+function Util.TargetFits(location)
+	if not location then return nil end
+	local aiming = rawget(_G, "SpellIsTargeting")
+	if not (aiming and Util.Clean(Util.Safe(aiming))) then return nil end
+	local spell, item = rawget(_G, "C_Spell"), rawget(_G, "C_Item")
+	if spell and spell.TargetSpellIsEnchanting and not Util.Clean(Util.Safe(spell.TargetSpellIsEnchanting)) then return nil end
+	local match = item and item.DoesItemMatchTargetEnchantingSpell
+	if not match then return nil end
+	local ok, fits = pcall(match, location)
+	if not ok then return nil end
+	return Util.Clean(fits) and true or false
+end
+
 function Util.LoadItem(id)
 	if C_Item and C_Item.RequestLoadItemDataByID then Util.Safe(C_Item.RequestLoadItemDataByID, id) end
 end
