@@ -1623,6 +1623,7 @@ local L = {
 	ASSIST_PET_UNHAPPY = "Unhappy: it fights less well, feed it.",
 	ASSIST_DUMP_START = "Class assistant: recording for %d seconds. Start a fight meanwhile, then /reload to keep it.",
 	ASSIST_DUMP_DONE = "Class assistant dump written: /reload to save it.",
+	UPGRADE_SCALE_HYBRID = "hybrid: cat and bear",
 }
 
 

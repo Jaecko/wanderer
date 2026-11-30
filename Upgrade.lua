@@ -136,6 +136,10 @@ local WEIGHTS = {
 				expertise = 1.5 } },
 			{ key = "CAT", weights = { str = 1.2, agi = 1, ap = 0.5, crit = 14, hit = 14, haste = 10, expertise = 3.5,
 				sta = 0.2 } },
+			-- (one gear for both: the cat alone, the bear in a crowd or a dungeon; half of each. Only when chosen:
+			-- never a third line on every tooltip)
+			{ key = "HYBRID", chosenOnly = true, weights = { sta = 0.6, armor = 0.05, agi = 0.8, def = 0.5, dodge = 6, str = 0.8,
+				ap = 0.25, hit = 9.5, crit = 8.5, haste = 5, expertise = 2.5 } },
 		},
 		{ heal = 1, sp = 0.9, int = 0.7, spi = 0.6, mp5 = 2, haste = 5, sta = 0.2 } },
 }
@@ -516,6 +520,7 @@ local function Scales(class)
 	local list = {}
 	if entry[1] and entry[1].weights then
 		for _, scale in ipairs(entry) do
+			if scale.chosenOnly then break end
 			local id = branch .. ":" .. scale.key
 			list[#list + 1] = OwnScale(class, id, L.UPGRADE_SCALE_IN:format(name, L["UPGRADE_SCALE_" .. scale.key]),
 				scale.weights, overrides)

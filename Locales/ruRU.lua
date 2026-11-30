@@ -1609,4 +1609,5 @@ for key, text in pairs({
 	ASSIST_PET_UNHAPPY = "Недоволен: сражается хуже, покормите его.",
 	ASSIST_DUMP_START = "Помощник класса: запись в течение %d секунд. Начните бой за это время, затем /reload, чтобы сохранить.",
 	ASSIST_DUMP_DONE = "Запись помощника класса готова: /reload, чтобы сохранить.",
+	UPGRADE_SCALE_HYBRID = "гибрид: кошка и медведь",
 }) do L[key] = text end

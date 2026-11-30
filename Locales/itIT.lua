@@ -1609,4 +1609,5 @@ for key, text in pairs({
 	ASSIST_PET_UNHAPPY = "Scontento: combatte peggio, dagli da mangiare.",
 	ASSIST_DUMP_START = "Assistente di classe: registrazione per %d secondi. Inizia un combattimento nel frattempo, poi /reload per conservarla.",
 	ASSIST_DUMP_DONE = "Registrazione dell'assistente di classe scritta: /reload per salvarla.",
+	UPGRADE_SCALE_HYBRID = "ibrido: felino e orso",
 }) do L[key] = text end

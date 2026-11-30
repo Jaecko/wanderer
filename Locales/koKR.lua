@@ -1609,4 +1609,5 @@ for key, text in pairs({
 	ASSIST_PET_UNHAPPY = "불만족: 잘 싸우지 못합니다, 먹이를 주세요.",
 	ASSIST_DUMP_START = "직업 도우미: %d초 동안 기록합니다. 그동안 전투를 시작한 뒤 /reload로 보관하세요.",
 	ASSIST_DUMP_DONE = "직업 도우미 기록 완료: /reload로 저장하세요.",
+	UPGRADE_SCALE_HYBRID = "혼합: 표범과 곰",
 }) do L[key] = text end
