@@ -343,7 +343,7 @@ function ns.DrawMerchantFoot()
 		worth = worth + (U.SellPrice(type(info) == "table" and Clean(info.hyperlink) or nil) or 0) * stack
 		count = count + stack
 	end
-	foot.junk:SetLabel(L.MERCHANT_SELL_JUNK:format(U.Coins(worth)))
+	foot.junk:SetLabel(L.MERCHANT_SELL_JUNK_FOR:format(U.Coins(worth)))
 	foot.junk.count, foot.junk.worth = count, worth
 	foot.junk:SetShown(count > 0 and (not ns.MerchantBuys or ns.MerchantBuys()))
 	foot.junk:SetEnabled(not (ns.IsSellingJunk and ns.IsSellingJunk()))
