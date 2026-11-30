@@ -689,11 +689,53 @@ function Skin.Front(window)
 	end
 	pcall(window.SetToplevel, window, true)
 	pcall(window.Raise, window)
+	if ns.UncoverModels then ns.UncoverModels() end
 end
 
 -- A window known here (brought in front once); the one in front now.
 function Skin.Managed(window) return originalStrata[window] ~= nil end
 function Skin.InFront() return front end
+
+-- Characters on a 3D model (a sheet, the auction house's gear): the game draws a model over everything around
+-- it, whatever the window above (it wiped a part of the window in front, and the character in it). While the
+-- window in front covers a model's window, that model is put away; back as soon as it is uncovered or in front.
+local models = {} -- { model, window }
+local function Rect(frame)
+	local left, bottom, width, height = frame:GetRect()
+	if not left then return nil end
+	local scale = frame:GetEffectiveScale() or 1
+	return left * scale, bottom * scale, (left + width) * scale, (bottom + height) * scale
+end
+local function Overlap(a, b)
+	local al, ab, ar, at = Rect(a)
+	local bl, bb, br, bt = Rect(b)
+	if not (al and bl) then return false end
+	return al < br and bl < ar and ab < bt and bb < at
+end
+local function Uncover()
+	for _, entry in ipairs(models) do
+		local window = entry.window
+		local covered = front ~= nil and front ~= window and front:IsShown() and window:IsShown() and Overlap(window, front)
+		if entry.model:IsShown() == covered then pcall(entry.model.SetShown, entry.model, not covered) end
+	end
+end
+ns.UncoverModels = Uncover -- (tests)
+function Skin.ShareModel(model, window)
+	if not (model and window) then return end
+	-- (put away and back: the same character, not loaded again)
+	if model.SetKeepModelOnHide then pcall(model.SetKeepModelOnHide, model, true) end
+	models[#models + 1] = { model = model, window = window }
+	-- (a window moved, closed, another brought in front: looked at again, a few times a second, only while one
+	-- of these windows is shown)
+	if not Skin.modelTicker and C_Timer and C_Timer.NewTicker then
+		Skin.modelTicker = C_Timer.NewTicker(0.25, function()
+			for _, entry in ipairs(models) do
+				if entry.window:IsShown() then return Uncover() end
+			end
+		end)
+	end
+	Uncover()
+end
 
 -- A Wanderer window: the game's tooltip frame (for the "Game interface" style)
 -- dressed by the engine. Returns the frame and its skin.
