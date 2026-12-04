@@ -1429,7 +1429,7 @@ for key, text in pairs({
 	MONEY_PAD_SILVER = "Links und rechts auf dem Steuerkreuz: ein Silber weniger oder mehr, gedrückt gehalten schneller.",
 	MONEY_PAD_COPPER = "Links und rechts auf dem Steuerkreuz: ein Kupfer weniger oder mehr, gedrückt gehalten schneller.",
 	MONEY_PAD_COIN = "Die Taste: wechselt die Münze, die sich ändert.",
-	ROLLS_PAD_HINT = "Touchpad: zu den Würfen",
+	ROLLS_PAD_HINT = "Touchpad / %s: zu den Würfen",
 	BAR_MENU_HINT_PAD = "Die Karte von Wanderer (der obere Knopf: die Einstellungen).",
 	BAR_PINNED_HINT_PAD = "Öffnen  ·  Oberer Knopf: von der Leiste nehmen (es bleibt unter „Mehr“)",
 	CARD_FOOT_PAD = "Unterer Knopf: öffnen · rechter Knopf: schließen",
@@ -1441,7 +1441,7 @@ for key, text in pairs({
 	SCENE_KEYS_GOLD_PAD = "Das kostet Gold: wähle seinen Knopf und drücke den unteren Knopf",
 	CARD_HOVER_HINT_PAD = "Eine Kachel gewählt: was dort wartet.",
 	WELCOME_TIP_HOVER_PAD = "Wende dich jemandem zu, um Namen, Titel und Stufe zu lesen.",
-	WELCOME_TIP_MINIMAP_PAD = "Touchpad: die Leiste von Wanderer oben am Bildschirm, von dort öffnet sich alles.",
+	WELCOME_TIP_MINIMAP_PAD = "Touchpad / %s: die Leiste von Wanderer oben am Bildschirm, von dort öffnet sich alles.",
 	COPY_HINT_PAD = "Die letzten Zeilen des angezeigten Chat-Reiters. Der rechte Stick liest weiter, der rechte Knopf schließt. Zum Kopieren braucht es eine Tastatur (Strg+C).",
 	WELCOME_REVEAL_BOUND_DESC_PAD = "Lass los, und die Namen verblassen. Nimm jemanden ins Ziel, um nur seinen zu lesen.",
 	PLAYSTYLES_DESC_PAD = "Wie du spielst: ein Druck stellt die passenden Einstellungen ein, nur für diesen Charakter. Thema, Einheitenfenster und Schildchen behalten ihr Aussehen. Halte auf einer Karte an, um zu sehen, was sie ändert.",
@@ -1461,7 +1461,7 @@ for key, text in pairs({
 	WELCOME_MOVE_FRAMES_DESC_PAD = "Mit der Maus: Zieh den Titel eines Spielfensters, um es zu verschieben; es öffnet sich wieder dort.",
 	TRAVEL_ENABLE_DESC_PAD = "Auf einem Flug blasst die Oberfläche kurz nach dem Start ab und dein Ziel wird gezeigt. Sie kommt zurück, solange ein Fenster offen ist.",
 	ASK_TYPE_PAD = "Wird mit einer Tastatur geschrieben.",
-	SETTINGS_LAUNCHER_HINT_PAD = "Auch mit dem Touchpad: auf der Leiste von Wanderer der obere Knopf auf ihrem Eintrag Wanderer; ohne die Leiste die Zeile Einstellungen auf der Karte von Wanderer.",
+	SETTINGS_LAUNCHER_HINT_PAD = "Auch mit dem Touchpad / %s: auf der Leiste von Wanderer der obere Knopf auf ihrem Eintrag Wanderer; ohne die Leiste die Zeile Einstellungen auf der Karte von Wanderer.",
 
 
 	EXT_BESTIARY_SHORT = "die Kreaturen der Welt und deine Jagdliste",

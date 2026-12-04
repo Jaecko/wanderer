@@ -1443,7 +1443,7 @@ local L = {
 	MONEY_PAD_SILVER = "Left and right on the cross: one silver less or more, faster when held.",
 	MONEY_PAD_COPPER = "Left and right on the cross: one copper less or more, faster when held.",
 	MONEY_PAD_COIN = "The button: change the coin stepped.",
-	ROLLS_PAD_HINT = "Touchpad: to the rolls",
+	ROLLS_PAD_HINT = "Touchpad / %s: to the rolls",
 	BAR_MENU_HINT_PAD = "Wanderer's card (the top button: the settings).",
 	BAR_PINNED_HINT_PAD = "Open  ·  Top button: take it off the bar (it stays in \"More\")",
 	CARD_FOOT_PAD = "Bottom button: open · right button: close",
@@ -1455,7 +1455,7 @@ local L = {
 	SCENE_KEYS_GOLD_PAD = "It costs gold: choose its button and press the bottom button",
 	CARD_HOVER_HINT_PAD = "A tile chosen: what waits there.",
 	WELCOME_TIP_HOVER_PAD = "Turn toward anyone to read their name, title and level.",
-	WELCOME_TIP_MINIMAP_PAD = "Touchpad: Wanderer's bar at the top of the screen, where everything opens.",
+	WELCOME_TIP_MINIMAP_PAD = "Touchpad / %s: Wanderer's bar at the top of the screen, where everything opens.",
 	COPY_HINT_PAD = "The last lines of the chat tab in view. The right stick reads further, the right button closes. Copying them needs a keyboard (Ctrl+C).",
 	WELCOME_REVEAL_BOUND_DESC_PAD = "Let go and the names fade again. Target anyone to read theirs alone.",
 	PLAYSTYLES_DESC_PAD = "How you play: one press sets the settings that go with it, for this character only. Your theme, unit frames and label keep their look. Stop on a card to see what it changes.",
@@ -1475,7 +1475,7 @@ local L = {
 	WELCOME_MOVE_FRAMES_DESC_PAD = "With the mouse: drag the title of a game window to move it; it opens there again.",
 	TRAVEL_ENABLE_DESC_PAD = "On a flight, the interface fades shortly after take-off and your destination shows. It comes back while a window is open.",
 	ASK_TYPE_PAD = "Written with a keyboard.",
-	SETTINGS_LAUNCHER_HINT_PAD = "Also with the touchpad: on Wanderer's bar, the top button on its Wanderer entry; without the bar, the Settings line of Wanderer's card.",
+	SETTINGS_LAUNCHER_HINT_PAD = "Also with the touchpad / %s: on Wanderer's bar, the top button on its Wanderer entry; without the bar, the Settings line of Wanderer's card.",
 
 
 	EXT_BESTIARY_SHORT = "the creatures of the world and your hunting log",

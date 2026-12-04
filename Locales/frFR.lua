@@ -1429,7 +1429,7 @@ for key, text in pairs({
 	MONEY_PAD_SILVER = "Gauche et droite sur la croix : une pièce d'argent de moins ou de plus, plus vite en restant appuyé.",
 	MONEY_PAD_COPPER = "Gauche et droite sur la croix : une pièce de cuivre de moins ou de plus, plus vite en restant appuyé.",
 	MONEY_PAD_COIN = "Le bouton : change la pièce qui avance.",
-	ROLLS_PAD_HINT = "Pavé tactile : vers les jets",
+	ROLLS_PAD_HINT = "Pavé tactile / %s : vers les jets",
 	BAR_MENU_HINT_PAD = "La carte de Wanderer (le bouton du haut : les réglages).",
 	BAR_PINNED_HINT_PAD = "Ouvrir  ·  Bouton du haut : la retirer de la barre (elle reste dans « Plus »)",
 	CARD_FOOT_PAD = "Bouton du bas : ouvrir · bouton de droite : fermer",
@@ -1441,7 +1441,7 @@ for key, text in pairs({
 	SCENE_KEYS_GOLD_PAD = "Cela coûte de l'or : choisissez son bouton et appuyez sur le bouton du bas",
 	CARD_HOVER_HINT_PAD = "Une tuile choisie : ce qui vous y attend.",
 	WELCOME_TIP_HOVER_PAD = "Tournez-vous vers quelqu'un pour lire son nom, son titre et son niveau.",
-	WELCOME_TIP_MINIMAP_PAD = "Pavé tactile : la barre de Wanderer en haut de l'écran, d'où tout s'ouvre.",
+	WELCOME_TIP_MINIMAP_PAD = "Pavé tactile / %s : la barre de Wanderer en haut de l'écran, d'où tout s'ouvre.",
 	COPY_HINT_PAD = "Les dernières lignes de l'onglet de chat affiché. Le stick droit lit plus loin, le bouton de droite ferme. Pour les copier, il faut un clavier (Ctrl+C).",
 	WELCOME_REVEAL_BOUND_DESC_PAD = "Relâchez-la et les noms s'effacent. Ciblez quelqu'un pour ne lire que le sien.",
 	PLAYSTYLES_DESC_PAD = "Votre façon de jouer : une pression règle ce qui va avec, pour ce personnage seulement. Votre thème, vos cadres d'unité et l'étiquette gardent leur apparence. Arrêtez-vous sur une carte pour voir ce qu'elle change.",
@@ -1461,7 +1461,7 @@ for key, text in pairs({
 	WELCOME_MOVE_FRAMES_DESC_PAD = "À la souris : faites glisser le titre d'une fenêtre du jeu pour la déplacer ; elle s'y rouvre ensuite.",
 	TRAVEL_ENABLE_DESC_PAD = "En vol, l'interface s'efface peu après le décollage et votre destination s'affiche. Elle revient tant qu'une fenêtre est ouverte.",
 	ASK_TYPE_PAD = "S'écrit au clavier.",
-	SETTINGS_LAUNCHER_HINT_PAD = "Aussi au pavé tactile : sur la barre de Wanderer, le bouton du haut sur son entrée Wanderer ; sans la barre, la ligne Réglages de la carte de Wanderer.",
+	SETTINGS_LAUNCHER_HINT_PAD = "Aussi au pavé tactile / %s : sur la barre de Wanderer, le bouton du haut sur son entrée Wanderer ; sans la barre, la ligne Réglages de la carte de Wanderer.",
 
 
 	EXT_BESTIARY_SHORT = "les créatures du monde et votre tableau de chasse",

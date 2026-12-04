@@ -1429,7 +1429,7 @@ for key, text in pairs({
 	MONEY_PAD_SILVER = "十字鍵左右：減少或增加一銀，按住更快。",
 	MONEY_PAD_COPPER = "十字鍵左右：減少或增加一銅，按住更快。",
 	MONEY_PAD_COIN = "按鍵：切換調整的貨幣。",
-	ROLLS_PAD_HINT = "觸控板：前往擲骰",
+	ROLLS_PAD_HINT = "觸控板 / %s：前往擲骰",
 	BAR_MENU_HINT_PAD = "Wanderer 卡片（上方按鈕：設定）。",
 	BAR_PINNED_HINT_PAD = "開啟  ·  上方按鈕：從列上移除（仍在「更多」中）",
 	CARD_FOOT_PAD = "下方按鈕：開啟 · 右側按鈕：關閉",
@@ -1441,7 +1441,7 @@ for key, text in pairs({
 	SCENE_KEYS_GOLD_PAD = "需要花費金幣：選中其按鈕並按下方按鈕",
 	CARD_HOVER_HINT_PAD = "選中一個圖塊：查看那裡在等你的事。",
 	WELCOME_TIP_HOVER_PAD = "轉向任何人，即可查看名字、頭銜和等級。",
-	WELCOME_TIP_MINIMAP_PAD = "觸控板：畫面頂部的 Wanderer 列，一切由此開啟。",
+	WELCOME_TIP_MINIMAP_PAD = "觸控板 / %s：畫面頂部的 Wanderer 列，一切由此開啟。",
 	COPY_HINT_PAD = "目前聊天分頁的最近幾行。右搖桿繼續閱讀，右側按鈕關閉。複製需要鍵盤（Ctrl+C）。",
 	WELCOME_REVEAL_BOUND_DESC_PAD = "放開按鈕，名字便隱去。將某人選為目標，只看他的名字。",
 	PLAYSTYLES_DESC_PAD = "你的遊玩方式：按一下即可設定相應選項，僅限此角色。主題、單位框架和標籤的外觀保持不變。停在卡片上，查看它會改變什麼。",
@@ -1461,7 +1461,7 @@ for key, text in pairs({
 	WELCOME_MOVE_FRAMES_DESC_PAD = "用滑鼠：拖動遊戲視窗的標題即可移動它，下次仍在那裡開啟。",
 	TRAVEL_ENABLE_DESC_PAD = "飛行時，起飛後不久介面淡出並顯示目的地。有視窗開啟時介面會恢復。",
 	ASK_TYPE_PAD = "需用鍵盤書寫。",
-	SETTINGS_LAUNCHER_HINT_PAD = "也可用觸控板開啟：在 Wanderer 列的 Wanderer 項上按上方按鈕；沒有該列時，選 Wanderer 卡片上的「設定」一行。",
+	SETTINGS_LAUNCHER_HINT_PAD = "也可用觸控板 / %s開啟：在 Wanderer 列的 Wanderer 項上按上方按鈕；沒有該列時，選 Wanderer 卡片上的「設定」一行。",
 
 
 	EXT_BESTIARY_SHORT = "世界的生物與你的狩獵紀錄",

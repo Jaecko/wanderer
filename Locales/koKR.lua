@@ -1429,7 +1429,7 @@ for key, text in pairs({
 	MONEY_PAD_SILVER = "십자키 좌우: 은화 하나씩 줄이거나 늘리기, 누르고 있으면 더 빠르게.",
 	MONEY_PAD_COPPER = "십자키 좌우: 동화 하나씩 줄이거나 늘리기, 누르고 있으면 더 빠르게.",
 	MONEY_PAD_COIN = "버튼: 바뀌는 동전 고르기.",
-	ROLLS_PAD_HINT = "터치패드: 주사위 굴림으로",
+	ROLLS_PAD_HINT = "%s / 터치패드: 주사위 굴림으로",
 	BAR_MENU_HINT_PAD = "Wanderer 카드 (위 버튼: 설정).",
 	BAR_PINNED_HINT_PAD = "열기  ·  위 버튼: 막대에서 제거 (\"더 보기\"에 남음)",
 	CARD_FOOT_PAD = "아래 버튼: 열기 · 오른쪽 버튼: 닫기",
@@ -1441,7 +1441,7 @@ for key, text in pairs({
 	SCENE_KEYS_GOLD_PAD = "골드가 듭니다: 해당 버튼을 고르고 아래 버튼을 누르세요",
 	CARD_HOVER_HINT_PAD = "타일을 고르면 그곳에 기다리는 것이 보입니다.",
 	WELCOME_TIP_HOVER_PAD = "누구에게나 몸을 돌리면 이름, 칭호, 레벨을 확인할 수 있습니다.",
-	WELCOME_TIP_MINIMAP_PAD = "터치패드: 화면 위쪽의 Wanderer 바, 모든 것이 여기서 열립니다.",
+	WELCOME_TIP_MINIMAP_PAD = "%s / 터치패드: 화면 위쪽의 Wanderer 바, 모든 것이 여기서 열립니다.",
 	COPY_HINT_PAD = "보이는 대화 탭의 마지막 줄들입니다. 오른쪽 스틱으로 더 읽고, 오른쪽 버튼으로 닫습니다. 복사하려면 키보드가 필요합니다 (Ctrl+C).",
 	WELCOME_REVEAL_BOUND_DESC_PAD = "키를 떼면 이름이 사라집니다. 누군가를 대상으로 잡으면 그 이름만 보입니다.",
 	PLAYSTYLES_DESC_PAD = "플레이 방식: 한 번 누르면 그에 맞는 설정을 이 캐릭터에만 적용합니다. 테마, 유닛 프레임, 라벨의 모습은 그대로입니다. 카드에 멈추면 무엇이 바뀌는지 볼 수 있습니다.",
@@ -1461,7 +1461,7 @@ for key, text in pairs({
 	WELCOME_MOVE_FRAMES_DESC_PAD = "마우스로: 게임 창의 제목을 끌어 옮기면 다음에도 그 자리에 열립니다.",
 	TRAVEL_ENABLE_DESC_PAD = "비행 중에는 이륙 직후 인터페이스가 흐려지고 목적지가 표시됩니다. 창이 열려 있는 동안에는 돌아옵니다.",
 	ASK_TYPE_PAD = "키보드로 적습니다.",
-	SETTINGS_LAUNCHER_HINT_PAD = "터치패드로도 열립니다: Wanderer 바에서는 Wanderer 항목의 위 버튼, 바가 없으면 Wanderer 카드의 설정 줄.",
+	SETTINGS_LAUNCHER_HINT_PAD = "%s / 터치패드로도 열립니다: Wanderer 바에서는 Wanderer 항목의 위 버튼, 바가 없으면 Wanderer 카드의 설정 줄.",
 
 
 	EXT_BESTIARY_SHORT = "세상의 생물과 내 사냥 기록",

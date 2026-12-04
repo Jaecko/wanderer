@@ -231,7 +231,7 @@ function ns.DrawLootRolls()
 	window.more:SetText(waiting > 0 and U.Plural(waiting, L.ROLLS_MORE_ONE, L.ROLLS_MORE_MANY) or "")
 	window.title:SetText(U.Plural(#rolls, L.ROLLS_TITLE_ONE, L.ROLLS_TITLE_MANY))
 	local pad = U.UsingPad and U.UsingPad()
-	window.padHint:SetText(pad and (Skin.PadKeys({ { "PADSOCIAL", "CHOOSE" } }) or L.ROLLS_PAD_HINT) or "")
+	window.padHint:SetText(pad and Skin.PadHome(L.ROLLS_PAD_HINT) or "")
 	window:SetHeight(y + ((waiting > 0 or pad) and 20 or 0) + window.bottom)
 	Tick()
 end

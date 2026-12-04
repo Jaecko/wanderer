@@ -62,6 +62,14 @@ function Skin.PadKeys(list, size)
 	return table.concat(parts, "     ")
 end
 
+-- The way into Wanderer's bar, said: beside the touchpad, the two buttons every controller has (the touchpad is a
+-- PlayStation one's), drawn with the game's icons; without them, the touchpad alone.
+function Skin.PadHome(text)
+	local trigger, view = Pad.Icon("PADLTRIGGER", 22), Pad.Icon("PADBACK", 22)
+	if trigger and view then return (text:format(trigger .. "+" .. view)) end
+	return (text:gsub(" / %%s", ""):gsub("%%s / ", ""))
+end
+
 -- Left out of the navigation (a part only a mouse can use: a bar dragged, a grip).
 function Pad.Ignore(frame)
 	if frame then frame.padIgnored = true end
@@ -1282,7 +1290,7 @@ if type(_G.HideUIPanel) == "function" then
 	end)
 end
 
--- The controller's touchpad, free in the game: first into a notice shown (a card saying a guild member wrote: its
+-- The controller's touchpad (or, on those without one, the left trigger held and the View button), free in the game: first into a notice shown (a card saying a guild member wrote: its
 -- buttons, its cross), then into Wanderer's bar at the top of the screen, from which every addon of ours opens, then
 -- out. The bar turned off: Wanderer's card.
 local notices = {} -- frames holding notices (Skin.PadNotice)
@@ -1368,7 +1376,10 @@ local function HomeKey()
 	HearTrackerKey()
 	Safe(ClearOverrideBindings, homeOwner)
 	Swings()
-	if Pad.On() then Safe(SetOverrideBindingClick, homeOwner, false, "PADSOCIAL", "WandererPadHome") end
+	if not Pad.On() then return end
+	Safe(SetOverrideBindingClick, homeOwner, false, "PADSOCIAL", "WandererPadHome")
+	-- (SHIFT: the left trigger held, with the controller interface)
+	Safe(SetOverrideBindingClick, homeOwner, false, "SHIFT-PADBACK", "WandererPadHome")
 end
 
 local events = CreateFrame("Frame")

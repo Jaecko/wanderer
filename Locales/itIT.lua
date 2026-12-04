@@ -1429,7 +1429,7 @@ for key, text in pairs({
 	MONEY_PAD_SILVER = "Sinistra e destra sulla croce: un argento in meno o in più, più veloce se tieni premuto.",
 	MONEY_PAD_COPPER = "Sinistra e destra sulla croce: un rame in meno o in più, più veloce se tieni premuto.",
 	MONEY_PAD_COIN = "Il tasto: cambia la moneta che avanza.",
-	ROLLS_PAD_HINT = "Touchpad: ai tiri",
+	ROLLS_PAD_HINT = "Touchpad / %s: ai tiri",
 	BAR_MENU_HINT_PAD = "La scheda di Wanderer (il pulsante in alto: le impostazioni).",
 	BAR_PINNED_HINT_PAD = "Apri  ·  Pulsante in alto: toglila dalla barra (resta in «Altro»)",
 	CARD_FOOT_PAD = "Pulsante in basso: apri · pulsante a destra: chiudi",
@@ -1441,7 +1441,7 @@ for key, text in pairs({
 	SCENE_KEYS_GOLD_PAD = "Costa oro: scegli il suo pulsante e premi il pulsante in basso",
 	CARD_HOVER_HINT_PAD = "Un riquadro scelto: cosa ti aspetta lì.",
 	WELCOME_TIP_HOVER_PAD = "Voltati verso qualcuno per leggerne nome, titolo e livello.",
-	WELCOME_TIP_MINIMAP_PAD = "Touchpad: la barra di Wanderer in cima allo schermo, da cui si apre tutto.",
+	WELCOME_TIP_MINIMAP_PAD = "Touchpad / %s: la barra di Wanderer in cima allo schermo, da cui si apre tutto.",
 	COPY_HINT_PAD = "Le ultime righe della scheda di chat visibile. Lo stick destro legge oltre, il pulsante a destra chiude. Per copiarle serve una tastiera (Ctrl+C).",
 	WELCOME_REVEAL_BOUND_DESC_PAD = "Rilascialo e i nomi svaniscono. Prendi qualcuno come bersaglio per leggere solo il suo.",
 	PLAYSTYLES_DESC_PAD = "Il tuo modo di giocare: una pressione regola ciò che lo accompagna, solo per questo personaggio. Il tuo tema, i riquadri delle unità e l'etichetta mantengono il loro aspetto. Fermati su una carta per vedere cosa cambia.",
@@ -1461,7 +1461,7 @@ for key, text in pairs({
 	WELCOME_MOVE_FRAMES_DESC_PAD = "Con il mouse: trascina il titolo di una finestra del gioco per spostarla; si riapre lì.",
 	TRAVEL_ENABLE_DESC_PAD = "In volo, l'interfaccia sfuma poco dopo il decollo e appare la tua destinazione. Torna finché una finestra è aperta.",
 	ASK_TYPE_PAD = "Si scrive con una tastiera.",
-	SETTINGS_LAUNCHER_HINT_PAD = "Anche con il touchpad: sulla barra di Wanderer, il pulsante in alto sulla sua voce Wanderer; senza la barra, la riga Impostazioni della scheda di Wanderer.",
+	SETTINGS_LAUNCHER_HINT_PAD = "Anche con il touchpad / %s: sulla barra di Wanderer, il pulsante in alto sulla sua voce Wanderer; senza la barra, la riga Impostazioni della scheda di Wanderer.",
 
 
 	EXT_BESTIARY_SHORT = "le creature del mondo e il tuo registro di caccia",

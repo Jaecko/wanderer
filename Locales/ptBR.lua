@@ -1429,7 +1429,7 @@ for key, text in pairs({
 	MONEY_PAD_SILVER = "Esquerda e direita no direcional: uma prata a menos ou a mais, mais rápido se segurar.",
 	MONEY_PAD_COPPER = "Esquerda e direita no direcional: um cobre a menos ou a mais, mais rápido se segurar.",
 	MONEY_PAD_COIN = "O botão: troca a moeda que avança.",
-	ROLLS_PAD_HINT = "Touchpad: para as rolagens",
+	ROLLS_PAD_HINT = "Touchpad / %s: para as rolagens",
 	BAR_MENU_HINT_PAD = "O cartão do Wanderer (o botão de cima: as configurações).",
 	BAR_PINNED_HINT_PAD = "Abrir  ·  Botão de cima: retirar da barra (ela fica em \"Mais\")",
 	CARD_FOOT_PAD = "Botão de baixo: abrir · botão da direita: fechar",
@@ -1441,7 +1441,7 @@ for key, text in pairs({
 	SCENE_KEYS_GOLD_PAD = "Custa ouro: escolha o botão e aperte o botão de baixo",
 	CARD_HOVER_HINT_PAD = "Um quadro escolhido: o que espera por você ali.",
 	WELCOME_TIP_HOVER_PAD = "Vire-se para alguém para ler nome, título e nível.",
-	WELCOME_TIP_MINIMAP_PAD = "Touchpad: a barra do Wanderer no alto da tela, de onde tudo se abre.",
+	WELCOME_TIP_MINIMAP_PAD = "Touchpad / %s: a barra do Wanderer no alto da tela, de onde tudo se abre.",
 	COPY_HINT_PAD = "As últimas linhas da aba de bate-papo visível. O analógico direito lê mais, o botão da direita fecha. Para copiar, é preciso um teclado (Ctrl+C).",
 	WELCOME_REVEAL_BOUND_DESC_PAD = "Solte e os nomes somem. Tome alguém como alvo para ler só o nome dele.",
 	PLAYSTYLES_DESC_PAD = "Seu jeito de jogar: um toque ajusta o que o acompanha, só para este personagem. Seu tema, seus quadros de unidade e a etiqueta mantêm a aparência. Pare sobre um cartão para ver o que ele muda.",
@@ -1461,7 +1461,7 @@ for key, text in pairs({
 	WELCOME_MOVE_FRAMES_DESC_PAD = "Com o mouse: arraste o título de uma janela do jogo para movê-la; ela volta a abrir ali.",
 	TRAVEL_ENABLE_DESC_PAD = "Em voo, a interface esmaece logo após a decolagem e seu destino aparece. Ela volta enquanto uma janela estiver aberta.",
 	ASK_TYPE_PAD = "Escreve-se com um teclado.",
-	SETTINGS_LAUNCHER_HINT_PAD = "Também com o touchpad: na barra do Wanderer, o botão de cima na entrada Wanderer; sem a barra, a linha Configurações do cartão do Wanderer.",
+	SETTINGS_LAUNCHER_HINT_PAD = "Também com o touchpad / %s: na barra do Wanderer, o botão de cima na entrada Wanderer; sem a barra, a linha Configurações do cartão do Wanderer.",
 
 
 	EXT_BESTIARY_SHORT = "as criaturas do mundo e seu registro de caça",

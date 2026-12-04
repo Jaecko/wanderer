@@ -1041,7 +1041,7 @@ local function LauncherPage()
 	-- (its words follow the hands: on show, and when the controller is taken or left while it is open)
 	local function Hint()
 		local pad = ns.Util.UsingPad and ns.Util.UsingPad()
-		hint:SetText(pad and L.SETTINGS_LAUNCHER_HINT_PAD or L.SETTINGS_LAUNCHER_HINT)
+		hint:SetText(pad and ns.Skin.PadHome(L.SETTINGS_LAUNCHER_HINT_PAD) or L.SETTINGS_LAUNCHER_HINT)
 	end
 	frame:HookScript("OnShow", Hint)
 	ns.RefreshLauncherHint = function() if frame:IsShown() then Hint() end end
