@@ -1,4 +1,4 @@
-# Wanderer 1.4.113
+# Wanderer 1.4.114
 
-### New
-- With a controller, the left trigger held and the View button (Create on a PlayStation one) take you into Wanderer's bar at the top of the screen, from which every addon opens: until now only a PlayStation controller's touchpad did. The hints on screen show both.
+### Fixed
+- A click on a protected field of the game (a trade's money) never raises an error while the game's windows are movable.
