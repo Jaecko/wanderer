@@ -189,8 +189,10 @@ local function Clicked()
 	local map = _G.WorldMapFrame
 	for _ = 1, 30 do
 		if not frame or (frame.IsForbidden and frame:IsForbidden()) then return nil end
-		if frame == map or (frame.GetParent and frame:GetParent() == UIParent and IsWindow(frame)) then return frame end
-		frame = frame.GetParent and frame:GetParent() or nil
+		-- (a trade's own fields refuse an addon their parent)
+		local parent = U.Safe(frame.GetParent, frame)
+		if frame == map or (parent == UIParent and IsWindow(frame)) then return frame end
+		frame = parent
 	end
 end
 
