@@ -32,15 +32,67 @@ local function Kept(name)
 	return false
 end
 
+-- What an addon's button is. Only those made to be one: registered with LibDBIcon (most addons' buttons), or a
+-- clickable button wearing the round frame every minimap button wears. Never what an addon draws ON the map: the
+-- nodes and notes of GatherMate2, HandyNotes, Questie... (HereBeDragons' pins) are named buttons of the minimap
+-- too, and the map places them again as you move: gathered, they flew out of it.
+local BUTTON_RING = 136430 -- InterfaceMinimapMiniMap-TrackingBorder
+
+local function Library(name)
+	local stub = _G.LibStub
+	if type(stub) ~= "table" and type(stub) ~= "function" then return nil end
+	local ok, lib = pcall(stub, name, true)
+	return ok and type(lib) == "table" and lib or nil
+end
+
+-- A pin the map draws (HereBeDragons, whichever version the addons carry).
+local function MapPin(frame)
+	for _, name in ipairs({ "HereBeDragons-Pins-2.0", "HereBeDragons-Pins-1.0" }) do
+		local pins = Library(name)
+		if pins and ((type(pins.minimapPins) == "table" and pins.minimapPins[frame]) or (type(pins.activeMinimapPins) == "table" and pins.activeMinimapPins[frame])) then
+			return true
+		end
+	end
+	return false
+end
+
+local function Registered(frame)
+	local icons = Library("LibDBIcon-1.0")
+	if not (icons and type(icons.objects) == "table") then return false end
+	for _, button in pairs(icons.objects) do
+		if button == frame then return true end
+	end
+	return false
+end
+
+-- The round frame of a minimap button, among its pictures.
+local function WearsRing(frame)
+	for _, region in ipairs({ frame:GetRegions() }) do
+		if region.GetTexture and region:IsObjectType("Texture") then
+			local file = Clean(Safe(region.GetTexture, region))
+			if file == BUTTON_RING or (type(file) == "string" and file:lower():find("minimap%-trackingborder")) then return true end
+		end
+	end
+	return false
+end
+
+local function AddonButton(child)
+	if MapPin(child) then return false end
+	if Registered(child) then return true end
+	return child.HasScript ~= nil and child:HasScript("OnClick") and child:GetScript("OnClick") ~= nil and WearsRing(child)
+end
+
 -- The buttons of other addons around the minimap.
 local function Candidates()
 	local list = {}
 	for _, holder in ipairs({ Minimap, _G.MinimapBackdrop, MinimapCluster }) do
 		if holder and holder.GetChildren then
 			for _, child in ipairs({ holder:GetChildren() }) do
-				local name = child.GetName and Clean(Safe(child.GetName, child))
+				-- (a frame of the game an addon may not read: none of ours to move)
+				local allowed = not (child.IsForbidden and child:IsForbidden())
+				local name = allowed and child.GetName and Clean(Safe(child.GetName, child))
 				if name and not saved[child] and not Kept(name) and child.IsObjectType and child:IsObjectType("Button")
-					and child:IsShown() and not child:IsProtected() then
+					and child:IsShown() and not child:IsProtected() and AddonButton(child) then
 					list[#list + 1] = child
 				end
 			end
@@ -91,10 +143,10 @@ local function Release(button)
 	saved[button] = nil
 end
 
--- The icons are gathered: asked in the options, or Wanderer's bar shown (its "Other addons" list).
+-- The icons are gathered when asked in the options (the bar's "Other addons" list follows that choice).
 function ns.IconsGathered()
 	-- (another addon gathering them: left to it)
-	return ns.db.enabled and (ns.db.world.gatherIcons or ns.BarActive()) and not ns.Yields("minimapButtons") or false
+	return ns.db.enabled and ns.db.world.gatherIcons and not ns.Yields("minimapButtons") or false
 end
 
 -- Looks for new buttons (and keeps the drawer in order).
@@ -102,6 +154,14 @@ function ns.GatherIcons()
 	if not drawer or InCombatLockdown() then return end
 	if not ns.IconsGathered() then return end
 	local before = #order
+	-- (one taken before this rule, or made a map's pin since: back where the map wants it)
+	for index = #order, 1, -1 do
+		local button = order[index]
+		if MapPin(button) then
+			Release(button)
+			table.remove(order, index)
+		end
+	end
 	for _, button in ipairs(Candidates()) do Gather(button) end
 	Layout()
 	if #order ~= before then ns.RefreshBar() end
