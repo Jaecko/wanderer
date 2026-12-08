@@ -1,0 +1,3 @@
+# The libraries come from the packager (.pkgmeta externals); only their loader is kept.
+Libs/*
+!Libs/embeds.xml

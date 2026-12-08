@@ -506,22 +506,33 @@ local function Publish(broker, name, object)
 	pcall(broker.NewDataObject, broker, name, object)
 end
 
--- Wanderer's menu, and each extension's window, as launchers (only once LibDataBroker is there).
-function ns.PublishLaunchers()
-	local broker = not published and Broker()
-	if not broker then return false end
-	published = true
-	Publish(broker, "Wanderer", {
+-- Wanderer's own launcher: the menu (left click), the options (right click). The one object the minimap button of
+-- LibDBIcon (Minimap.lua) and the bars of other addons share; nil without LibDataBroker.
+function ns.WandererLauncher()
+	local broker = Broker()
+	if not broker then return nil end
+	local known = broker.GetDataObjectByName and broker:GetDataObjectByName("Wanderer")
+	if known then return known end
+	return broker:NewDataObject("Wanderer", {
 		type = "launcher", label = L.ADDON_TITLE, icon = ICON,
 		OnClick = function(frame, button)
 			if button == "RightButton" then ns.ToggleOptions() else ns.ShowMenu(frame) end
 		end,
 		OnTooltipShow = function(tooltip)
 			tooltip:AddLine(L.ADDON_TITLE)
+			tooltip:AddLine(L.MINIMAP_PRESET:format(L["PRESET_" .. ns.db.preset:upper()]), 1, 1, 1)
 			local r, g, b = ns.Skin.RGB("muted")
 			tooltip:AddLine(L.MINIMAP_HINT, r, g, b, true)
 		end,
 	})
+end
+
+-- Wanderer's menu, and each extension's window, as launchers (only once LibDataBroker is there).
+function ns.PublishLaunchers()
+	local broker = not published and Broker()
+	if not broker then return false end
+	published = true
+	ns.WandererLauncher()
 	local metadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 	for _, extension in ipairs(ns.EXTENSIONS) do
 		if type(extension.launcher) == "table" and type(extension.addon) == "string" then

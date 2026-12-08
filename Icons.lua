@@ -14,7 +14,8 @@ local RESCAN_DELAYS = { 2, 6, 15, 30 } -- addons make their buttons late
 -- The game's own buttons and Wanderer's stay where they are.
 local KEEP_PREFIXES = { "Minimap", "MiniMap", "GameTime", "TimeManager", "QueueStatus", "Expansion",
 	"AddonCompartment", "GarrisonLandingPage", "Wanderer", "LFG", "Calendar",
-	"WIM" } -- WIM animates its windows toward its button: left where it is
+	"WIM", -- WIM animates its windows toward its button: left where it is
+	"LibDBIcon10_Wanderer" } -- Wanderer's own button, registered with LibDBIcon like the others: never in its own drawer
 
 -- Region methods, called directly: the gathered buttons' own are muted.
 local SetPoint, ClearAllPoints = UIParent.SetPoint, UIParent.ClearAllPoints
