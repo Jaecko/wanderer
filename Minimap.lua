@@ -33,8 +33,10 @@ local function LibSettings()
 			if key == "hide" then return ButtonSettings().hide or ns.BarActive() end
 			return ButtonSettings()[key]
 		end,
+		-- (hidden or shown by LibDBIcon itself, asked by another addon: that is the setting; the bar still wins)
 		__newindex = function(_, key, value)
-			if key ~= "hide" then ButtonSettings()[key] = value end
+			if key == "hide" then value = value and true or false end
+			ButtonSettings()[key] = value
 		end,
 	})
 	return proxy
