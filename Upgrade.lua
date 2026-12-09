@@ -711,6 +711,9 @@ local function Judge(link)
 	for _, slot in ipairs(equip == "INVTYPE_2HWEAPON" and { slots[1], 17 } or slots) do
 		local worn = Clean(Safe(GetInventoryItemLink, "player", slot))
 		if worn and Unloaded(worn) then pending = true end
+		-- (a piece worn that the game gives no characteristics, a ring or a trinket of its "Use:" alone: nothing
+		-- to weigh it by, so never judged against, never "useful" or better by mistake)
+		if worn and not pending and not next(U.ItemStats(worn)) then pending = true end
 	end
 	if pending then return { state = "unknown", results = {} } end
 	local results = {}
