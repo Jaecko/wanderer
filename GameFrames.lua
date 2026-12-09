@@ -31,6 +31,14 @@ local WINDOWS = { "WorldMapFrame", "CharacterFrame", "PlayerSpellsFrame", "Spell
 	"PlayerTalentFrame", "LootFrame", "PetStableFrame", "KeyBindingFrame", "HelpFrame", "LFGParentFrame", "WorldStateScoreFrame" }
 
 local taken = {} -- window -> true
+-- Wanderer's own windows keep their place themselves (Skin.Dress: dragged, kept, held beside the others): never
+-- taken here, or the game's placing would put one back where it stood, even while it is being dragged.
+local function Ours(window)
+	if type(window) ~= "table" then return false end
+	if window.wandererSave ~= nil or window.wandererDragging ~= nil then return true end
+	local name = window.GetName and U.Clean(Safe(window.GetName, window))
+	return type(name) == "string" and name:find("^Wanderer") ~= nil
+end
 local held = {} -- window -> its points, while it stays open
 local moving
 
@@ -92,7 +100,8 @@ end
 local function PlaceAll(current)
 	if not On() then return end
 	for window in pairs(taken) do
-		if window:IsShown() and Movable(window) then
+		-- (one being dragged now: left where the mouse takes it)
+		if window:IsShown() and Movable(window) and window ~= moving and not window.wandererDragging then
 			if Points()[window:GetName() or ""] then
 				Place(window)
 			elseif window ~= current then
@@ -113,7 +122,7 @@ end
 -- opens), every one of them; dragged by its title bar when it has the game's (else it stays where the game
 -- opens it).
 local function Take(window)
-	if taken[window] or not (window.HookScript and window.GetNumPoints) or MapLeftToOther(window) then return end
+	if taken[window] or Ours(window) or not (window.HookScript and window.GetNumPoints) or MapLeftToOther(window) then return end
 	taken[window] = true
 	-- Opening again: where it stood before is forgotten, it opens where the game (or you) put it. (Never a hook
 	-- on the hiding of a game's window: the controller interface hooks it too, and does protected work there.)

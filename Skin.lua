@@ -565,8 +565,14 @@ function Skin.Dress(window, point, save, onClose)
 	-- (only the windows that keep their place: not a passing dialog)
 	if save then Keep(window, save) end
 	window:RegisterForDrag("LeftButton")
-	window:SetScript("OnDragStart", window.StartMoving)
+	-- (while dragged: marked, so nothing that places windows moves it from under the mouse)
+	window.wandererDragging = false
+	window:SetScript("OnDragStart", function(self)
+		self.wandererDragging = true
+		self:StartMoving()
+	end)
 	window:SetScript("OnDragStop", function(self)
+		self.wandererDragging = false
 		self:StopMovingOrSizing()
 		-- Held against the nearest window, unless let go with Shift (placed freely, kept so).
 		local free = save and IsShiftKeyDown and IsShiftKeyDown() or false
