@@ -469,24 +469,17 @@ local function Rewards(required)
 	return rewards
 end
 
--- Item level of the reward against what is worn in its place (the weakest of
--- two rings or trinkets; a weapon: what it would replace in the main hand): positive is better. Nil when it
--- does not compare.
-local PAIRS = { INVTYPE_FINGER = true, INVTYPE_TRINKET = true }
+-- The reward against what is worn in its place: the one judgment of Upgrade.lua (what the tooltips, the bags and
+-- the loot say too), a percentage, positive is better. Nil when it does not compare, or is as good, or while the
+-- game has not told what the item is (second value true: asked of it, the scene judged again when it comes).
 local function Compare(reward, link)
 	if reward.unusable or not link then return end
-	local kind = U.ItemEquipKind(link)
-	local slots = kind and U.EQUIP_SLOTS[kind]
-	local level = slots and U.ItemLevel(link)
-	if not level then return end
-	local worn
-	for index = 1, PAIRS[kind] and #slots or 1 do
-		local wornLink = Clean(Safe(GetInventoryItemLink, "player", slots[index]))
-		local wornLevel = wornLink and U.ItemLevel(wornLink) or 0
-		worn = worn and math.min(worn, wornLevel) or wornLevel
-	end
-	return level - (worn or 0)
+	local state, percent = ns.UpgradeVerdict(link)
+	if state == "unknown" then return nil, true end
+	if state == "same" or not percent then return end
+	return percent
 end
+ns.SceneCompare = Compare -- (tests)
 
 -- What each reward to choose sells for, and the one that sells for the most
 -- (only worth telling between two choices or more); how each item compares
@@ -497,7 +490,9 @@ local function Prices(rewards)
 	for _, reward in ipairs(rewards) do
 		reward.best = nil
 		local itemLink = Clean(Safe(GetQuestItemLink, reward.kind, reward.index))
-		reward.compare = Compare(reward, itemLink)
+		local unknown
+		reward.compare, unknown = Compare(reward, itemLink)
+		if unknown then missing = true end
 		if reward.kind == "choice" then
 			choices = choices + 1
 			local price = U.SellPrice(itemLink)
@@ -861,11 +856,6 @@ ShowRewardTip = function(item)
 	GameTooltip:SetOwner(item, "ANCHOR_RIGHT")
 	Safe(GameTooltip.SetQuestItem, GameTooltip, item.kind, item.index)
 	if item.isBest then GameTooltip:AddLine(L.SCENE_BEST_VALUE, ns.Skin.RGB("gold")) end
-	if item.compare and item.compare > 0 then
-		GameTooltip:AddLine(L.SCENE_UPGRADE:format(item.compare), ns.Skin.RGB("good"))
-	elseif item.compare and item.compare < 0 then
-		GameTooltip:AddLine(L.SCENE_DOWNGRADE:format(-item.compare), ns.Skin.RGB("bad"))
-	end
 	GameTooltip:Show()
 end
 
@@ -1166,10 +1156,10 @@ local function PaintReward(item, reward, number)
 	local label = (reward.waiting and (Hex("muted") .. (RETRIEVING_ITEM_INFO or "...") .. "|r") or reward.name)
 		.. (reward.count > 1 and (" x" .. reward.count) or "")
 	if item.number then label = ("%s%d.|r %s"):format(Hex("accent"), item.number, label) end
-	-- (the levels it gains or loses by the name too: +5 in green, -3 in red)
+	-- (what it gains or loses by the name too: +5 % in green, -3 % in red)
 	if reward.compare and reward.compare ~= 0 then
 		local cr, cg, cb = ns.Skin.InkColor(reward.compare > 0 and "good" or "bad", paper)
-		label = label .. "  " .. U.Colorize((reward.compare > 0 and "+" or "") .. reward.compare, cr, cg, cb)
+		label = label .. "  " .. U.Colorize((reward.compare > 0 and "+" or "-") .. ns.UpgradePercent(reward.compare) .. " %", cr, cg, cb)
 	end
 	item.text:SetText(label)
 end

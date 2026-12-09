@@ -254,9 +254,58 @@ local function WornKind(slots)
 	return nil
 end
 
+-- The same item said the same way wherever it comes from (a quest reward, a bag, a loot window, a link built from
+-- an id): the plain "item:" string, without the parts that change nothing in its characteristics (the unique
+-- id, the level and the specialization of whoever linked it). One link, one verdict.
+local function Normal(link)
+	if type(link) == "number" then return "item:" .. link end
+	link = Clean(link)
+	if type(link) ~= "string" then return nil end
+	local body = link:match("|H(item:[^|]*)|h") or link:match("^(item:[^|%s]*)")
+	if not body then return nil end
+	local fields = {}
+	for field in (body .. ":"):gmatch("([^:]*):") do fields[#fields + 1] = field end
+	for index = 9, 11 do
+		if fields[index] then fields[index] = "" end
+	end
+	-- (a field at zero is a field left empty)
+	for index = 3, #fields do
+		if fields[index] == "0" then fields[index] = "" end
+	end
+	-- (the empty ends are no part of it: "item:5001" and "item:5001::::::::60:260" are one)
+	while #fields > 2 and fields[#fields] == "" do fields[#fields] = nil end
+	return table.concat(fields, ":")
+end
+ns.NormalItemLink = Normal
+
+-- Items whose data was asked of the game, not yet come (GET_ITEM_INFO_RECEIVED: judged again then).
+local asked = {}
+-- Whether the game does not know this item's characteristics yet (it has neither its stats nor its name): asked of
+-- it then, once. Until they come nothing is said of the item, never "better".
+local function Unloaded(link)
+	if next(U.ItemStats(link)) then return false end
+	if U.ItemInfo(link) then return false end
+	local id = U.ItemID(link)
+	if id and not asked[id] then
+		asked[id] = true
+		U.LoadItem(id)
+	end
+	return true
+end
+do
+	local received = CreateFrame("Frame")
+	pcall(received.RegisterEvent, received, "GET_ITEM_INFO_RECEIVED")
+	received:SetScript("OnEvent", function(_, _, id)
+		if asked[id] then
+			asked[id] = nil
+			ns.ComparisonChanged()
+		end
+	end)
+end
+
 -- An item's worth for these weights.
 local function Score(link, weights)
-	local stats = U.ItemStats(link)
+	local stats = U.ItemStats(Normal(link) or link)
 	local score = 0
 	for stat, names in pairs(STATS) do
 		local weight = weights[stat]
@@ -319,7 +368,7 @@ local function Compare(link, equip, slots, weights)
 	-- Against the worst of what you wear where it goes (two rings: the weaker).
 	local worn
 	for _, slot in ipairs(slots) do
-		local wornLink = Clean(Safe(GetInventoryItemLink, "player", slot))
+		local wornLink = Normal(Safe(GetInventoryItemLink, "player", slot))
 		if slot == 17 and equip == "INVTYPE_WEAPON" then
 			local _, _, _, held = U.ItemInstant(wornLink or 0)
 			held = Clean(held)
@@ -630,28 +679,71 @@ local function ComparisonOn()
 	return not (ns.Yields and ns.Yields("upgradeArrows"))
 end
 
--- The lines under an item, one per scale: { text, r, g, b }.
-function ns.UpgradeLines(link)
-	local lines = {}
-	if not ComparisonOn() or not link then return lines end
-	local class = ClassFile()
-	if not class then return lines end
+-- THE judgment of an item against what you wear, the one every display asks (tooltips, quest rewards in the scene
+-- and in Wanderer Quests, loot, rolls, merchants, bags, the auction house): same link normalized, same scales, same
+-- rounding, same threshold. Returns nil when it is not gear you wear (or the comparison is off), else
+-- { state, percent, results }: state "better", "same" (under MIN_GAIN either way), "worse", "new" (a place you leave
+-- empty), "useful" (nothing you wear there counts), or "unknown" (the game has not told the item's characteristics
+-- yet: asked of it, nothing said until they come); percent: the best scale's change, signed (100 for "new", 50 for
+-- "useful"); results: one { name, change, value } per scale, the best first.
+local function Judge(link)
+	if not link or not ComparisonOn() then return nil end
+	link = Normal(link)
+	local class = link and ClassFile()
+	if not class then return nil end
 	local _, _, _, equip, _, itemClass, subclass = U.ItemInstant(link)
 	equip, itemClass, subclass = Clean(equip), Clean(itemClass), Clean(subclass)
 	local slots = equip and SLOTS[equip]
-	if not slots or not Wearable(class, itemClass, subclass, equip, true, WornKind(slots)) then return lines end
+	if not slots or not Wearable(class, itemClass, subclass, equip, true, WornKind(slots)) then return nil end
+	if Unloaded(link) then return { state = "unknown", results = {} } end
+	local results = {}
 	for _, scale in ipairs(Scales(class)) do
 		local change = Compare(link, equip, slots, scale.weights)
-		local name = scale.label
+		local value = change == "new" and 100 or change == "useful" and 50 or type(change) == "number" and change or nil
+		if value then results[#results + 1] = { name = scale.label, change = change, value = value, order = #results } end
+	end
+	if not results[1] then return nil end
+	table.sort(results, function(a, b)
+		if a.value ~= b.value then return a.value > b.value end
+		return a.order < b.order
+	end)
+	local best = results[1]
+	local state
+	if best.value >= MIN_GAIN then
+		state = type(best.change) == "string" and best.change or "better"
+	elseif best.value > -MIN_GAIN then
+		state = "same"
+	else
+		state = "worse"
+	end
+	return { state = state, percent = best.value, results = results }
+end
+
+-- Public: how an item compares for you. state ("better", "same", "worse", "new", "useful", "unknown", see Judge)
+-- and percent (signed, rounded to a tenth, nil while unknown); nil when it is not gear you wear.
+function ns.UpgradeVerdict(link)
+	local verdict = Judge(link)
+	if verdict then return verdict.state, verdict.percent end
+end
+
+-- The same number said as the tooltips say it (one decimal under 10, whole beyond, the game's decimal mark).
+ns.UpgradePercent = Percent
+
+-- The lines under an item, one per scale (the best first): { text, r, g, b }.
+function ns.UpgradeLines(link)
+	local lines = {}
+	local verdict = Judge(link)
+	for _, result in ipairs(verdict and verdict.results or lines) do
+		local name, change = result.name, result.change
 		if change == "new" then
 			lines[#lines + 1] = { L.UPGRADE_NEW:format(name), 0.25, 1, 0.25 }
 		elseif change == "useful" then
 			lines[#lines + 1] = { L.UPGRADE_USEFUL:format(name), 0.25, 1, 0.25 }
-		elseif change and math.abs(change) < MIN_GAIN then
+		elseif math.abs(change) < MIN_GAIN then
 			lines[#lines + 1] = { L.UPGRADE_SAME:format(name), 0.75, 0.75, 0.75 }
-		elseif change and change > 0 then
+		elseif change > 0 then
 			lines[#lines + 1] = { L.UPGRADE_BETTER:format(name, Percent(change)), 0.25, 1, 0.25 }
-		elseif change then
+		else
 			lines[#lines + 1] = { L.UPGRADE_WORSE:format(name, Percent(change)), 1, 0.35, 0.35 }
 		end
 	end
@@ -660,24 +752,13 @@ end
 
 -- How much better an item is for you, for the best of your branch's scales: a percentage of the whole
 -- character (a place you leave empty counts 100, one where nothing you wear counts 50); nil when it is not
--- better, or by less than half a percent.
+-- better, or by less than half a percent, or while the game has not told what it is.
 function ns.UpgradeGain(link)
-	if not ComparisonOn() or not link then return nil end
-	local class = ClassFile()
-	if not class then return nil end
-	local _, _, _, equip, _, itemClass, subclass = U.ItemInstant(link)
-	equip, itemClass, subclass = Clean(equip), Clean(itemClass), Clean(subclass)
-	local slots = equip and SLOTS[equip]
-	if not slots or not Wearable(class, itemClass, subclass, equip, true, WornKind(slots)) then return nil end
-	local best
-	for _, scale in ipairs(Scales(class)) do
-		local change = Compare(link, equip, slots, scale.weights)
-		local gain = change == "new" and 100 or change == "useful" and 50 or type(change) == "number" and change or nil
-		if gain and gain >= MIN_GAIN and (not best or gain > best) then best = gain end
-	end
+	local state, percent = ns.UpgradeVerdict(link)
+	if not (state == "better" or state == "new" or state == "useful") then return nil end
 	-- (a whole number said without decimals)
-	if best and best == math.floor(best) then best = math.floor(best) end
-	return best
+	if percent == math.floor(percent) then percent = math.floor(percent) end
+	return percent
 end
 
 -- Better for one of your scales (or a place left empty): the bags' green arrow.

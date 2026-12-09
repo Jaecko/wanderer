@@ -435,8 +435,9 @@ _G.Wanderer = setmetatable({
 	-- card opened by a click stands: the mouse, or the controller's chosen button), Skin.GlyphButton's rightWord and
 	-- Skin.Table's spec.padRight (the top button only where a right click is its own), Placeable, PlaceApply and
 	-- PlaceMode (Place.lua); 22 = Util.ItemClick (an item's, a battle pet's or a spell's modified click, the game's
-	-- way), Skin.DRAWER_CLOSE_AFTER, Skin.CloseButton's and Skin.ScrollBar's SetPaper (in ink on a parchment).
-	API = 23,
+	-- way), Skin.DRAWER_CLOSE_AFTER, Skin.CloseButton's and Skin.ScrollBar's SetPaper (in ink on a parchment);
+	-- 24 = Provisions() and ForgetProvision(id) (what this character buys again and again, learned by itself).
+	API = 24,
 	UnitNote = function(fn) ns.UnitNote(fn) end,
 	-- A place's levels and fishing (ZoneData.lua): by its area id, or by its map (onMap); no id: the whole list.
 	ZoneLevels = function(id, onMap) return ns.ZoneLevels and ns.ZoneLevels(id, onMap) end,
@@ -502,6 +503,9 @@ _G.Wanderer = setmetatable({
 	IsUpgrade = function(link) return ns.IsUpgrade(link) or false end,
 	-- How much better for your branch (a percentage), nil when it is not.
 	UpgradeGain = function(link) return ns.UpgradeGain(link) end,
+	-- THE judgment every display shares: state ("better", "same", "worse", "new", "useful", "unknown" while the game
+	-- has not told the item's stats: say nothing then) and percent (signed); nil when it is not gear you wear.
+	UpgradeVerdict = function(link) return ns.UpgradeVerdict(link) end,
 	-- What an item is worth on its own for your branch (a number, 0: not gear you wear): ties between equal gains.
 	UpgradeScore = function(link) return ns.UpgradeScore(link) or 0 end,
 	-- What you play (chosen by you, kept for each character): the choices of your class { id, label }, the one
@@ -525,6 +529,10 @@ _G.Wanderer = setmetatable({
 	JUNK_ASK = true,
 	-- rule(item id) -> true: an extension buys that item itself at merchants (the provisions leave it to it).
 	AddBuyRule = function(rule) ns.AddBuyRule(rule) end,
+	-- (API 24) The provisions this character has learned at merchants: { { id, name, usual, have } } by name; and
+	-- one forgotten (item id): true when it was known. Read and forget only: nothing is bought by them.
+	Provisions = function() return ns.ProvisionsList() end,
+	ForgetProvision = function(id) return ns.ForgetProvision(id) or false end,
 	SellItems = function(items) return ns.SellItems(items) or false end,
 	-- The junk of your bags as the rules say ({ bag, slot, id }).
 	FindJunk = function() return ns.FindJunk() or {} end,

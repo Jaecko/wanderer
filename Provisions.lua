@@ -55,17 +55,21 @@ local function BoughtElsewhere(id)
 	return false
 end
 
--- What this merchant sells of your provisions running low: { index, id, name, have, usual, need, cost }.
-local function Lacking()
-	local list, store = {}, Store()
-	if not (store and next(store)) then return list end
+-- Those let go: an entry from an older or damaged save, or not bought again for a month.
+local function Prune(store)
 	local now = time()
 	for id, entry in pairs(store) do
-		-- (an entry from an older or damaged save: let go)
 		if type(entry) ~= "table" or type(entry.usual) ~= "number" or now - (tonumber(entry.time) or now) > FORGET_AFTER then
 			store[id] = nil
 		end
 	end
+end
+
+-- What this merchant sells of your provisions running low: { index, id, name, have, usual, need, cost }.
+local function Lacking()
+	local list, store = {}, Store()
+	if not (store and next(store)) then return list end
+	Prune(store)
 	for id, asked in pairs(pending) do
 		if U.ItemCount(id) >= asked.count or GetTime() - asked.at > PENDING_FOR then pending[id] = nil end
 	end
@@ -172,6 +176,27 @@ local function Forget(id)
 	local store = Store()
 	if store then store[id] = nil end
 	Refresh()
+end
+
+-- For the extensions (API 24, Wanderer Auction's shopping list): what this character has learned, { id, name, usual,
+-- have } by name, and one let go (true when it was known).
+function ns.ProvisionsList()
+	local list, store = {}, Store()
+	if not store then return list end
+	Prune(store)
+	for id, entry in pairs(store) do
+		list[#list + 1] = { id = id, name = U.ItemName(id) or ("#" .. id), usual = entry.usual, have = U.ItemCount(id) }
+	end
+	table.sort(list, function(a, b) return a.name < b.name end)
+	return list
+end
+
+function ns.ForgetProvision(id)
+	id = tonumber(id)
+	local store = Store()
+	if not (id and store and store[id]) then return false end
+	Forget(id)
+	return true
 end
 
 function Menu(owner)
