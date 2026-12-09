@@ -669,6 +669,8 @@ for key, text in pairs({
 	UPGRADE_BETTER = "%s: +%s %% mejor",
 	UPGRADE_WORSE = "%s: %s %% peor",
 	UPGRADE_USEFUL = "%s: mejor (lo que llevas ahí no aporta nada)",
+	UPGRADE_WORD_NEW = "hueco vacío",
+	UPGRADE_WORD_USEFUL = "mejor",
 	UPGRADE_SCALE_IN = "%s (%s)",
 	UPGRADE_SCALE_BEAR = "oso",
 	UPGRADE_SCALE_CAT = "felino",

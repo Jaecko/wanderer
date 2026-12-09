@@ -265,7 +265,9 @@ local function Normal(link)
 	if not body then return nil end
 	local fields = {}
 	for field in (body .. ":"):gmatch("([^:]*):") do fields[#fields + 1] = field end
-	for index = 9, 11 do
+	-- (a random suffix, field 8, makes the unique id, field 9, carry its factor: kept then, with the suffix)
+	local suffix = fields[8] and fields[8] ~= "" and fields[8] ~= "0"
+	for index = suffix and 10 or 9, 11 do
 		if fields[index] then fields[index] = "" end
 	end
 	-- (a field at zero is a field left empty)
@@ -278,27 +280,34 @@ local function Normal(link)
 end
 ns.NormalItemLink = Normal
 
--- Items whose data was asked of the game, not yet come (GET_ITEM_INFO_RECEIVED: judged again then).
-local asked = {}
--- Whether the game does not know this item's characteristics yet (it has neither its stats nor its name): asked of
--- it then, once. Until they come nothing is said of the item, never "better".
+-- Items whose data was asked of the game: how many times (never more than MAX_ASKS, whatever the server answers),
+-- and those with an answer still to come (GET_ITEM_INFO_RECEIVED: judged again then).
+local MAX_ASKS = 3
+local asked, waiting = {}, {}
+-- Whether the game does not know this item's characteristics yet (no stats: and no name either, or its info is
+-- known but not its stats): asked of it then, a few times at most. Until they come nothing is said of the item,
+-- never "better".
 local function Unloaded(link)
 	if next(U.ItemStats(link)) then return false end
-	if U.ItemInfo(link) then return false end
 	local id = U.ItemID(link)
-	if id and not asked[id] then
-		asked[id] = true
+	local known = U.ItemInfo(link) and true or false
+	if id and not waiting[id] and (asked[id] or 0) < MAX_ASKS then
+		asked[id] = (asked[id] or 0) + 1
+		waiting[id] = true
 		U.LoadItem(id)
+		return true
 	end
-	return true
+	-- (asked as often as allowed: an item the game names and gives no stats is an item without stats)
+	return not known
 end
 do
 	local received = CreateFrame("Frame")
 	pcall(received.RegisterEvent, received, "GET_ITEM_INFO_RECEIVED")
-	received:SetScript("OnEvent", function(_, _, id)
-		if asked[id] then
-			asked[id] = nil
-			ns.ComparisonChanged()
+	received:SetScript("OnEvent", function(_, _, id, success)
+		if waiting[id] then
+			waiting[id] = nil
+			-- (a failure refreshes nothing: it would only ask again, and again)
+			if success ~= false then ns.ComparisonChanged() end
 		end
 	end)
 end
@@ -696,6 +705,14 @@ local function Judge(link)
 	local slots = equip and SLOTS[equip]
 	if not slots or not Wearable(class, itemClass, subclass, equip, true, WornKind(slots)) then return nil end
 	if Unloaded(link) then return { state = "unknown", results = {} } end
+	-- What you wear where it goes must be known too (a two-hander also takes the off-hand): else it would be judged
+	-- against nothing, and be "useful" or better by mistake.
+	local pending
+	for _, slot in ipairs(equip == "INVTYPE_2HWEAPON" and { slots[1], 17 } or slots) do
+		local worn = Clean(Safe(GetInventoryItemLink, "player", slot))
+		if worn and Unloaded(worn) then pending = true end
+	end
+	if pending then return { state = "unknown", results = {} } end
 	local results = {}
 	for _, scale in ipairs(Scales(class)) do
 		local change = Compare(link, equip, slots, scale.weights)

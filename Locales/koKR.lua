@@ -669,6 +669,8 @@ for key, text in pairs({
 	UPGRADE_BETTER = "%s: +%s %% 더 좋음",
 	UPGRADE_WORSE = "%s: %s %% 더 나쁨",
 	UPGRADE_USEFUL = "%s: 더 좋음 (그 자리 착용품은 도움이 없음)",
+	UPGRADE_WORD_NEW = "빈 자리",
+	UPGRADE_WORD_USEFUL = "더 좋음",
 	UPGRADE_SCALE_IN = "%s (%s)",
 	UPGRADE_SCALE_BEAR = "곰",
 	UPGRADE_SCALE_CAT = "표범",

@@ -472,12 +472,15 @@ end
 -- The reward against what is worn in its place: the one judgment of Upgrade.lua (what the tooltips, the bags and
 -- the loot say too), a percentage, positive is better. Nil when it does not compare, or is as good, or while the
 -- game has not told what the item is (second value true: asked of it, the scene judged again when it comes).
+-- Third value: "new" or "useful" when the percentage is only a sorting value (100, 50), said as a word.
+-- (The scene follows the same setting as the tooltips, tooltips.upgrade, and Pawn's yielding, on purpose: one
+-- judgment everywhere, off together.)
 local function Compare(reward, link)
 	if reward.unusable or not link then return end
 	local state, percent = ns.UpgradeVerdict(link)
 	if state == "unknown" then return nil, true end
 	if state == "same" or not percent then return end
-	return percent
+	return percent, nil, (state == "new" or state == "useful") and state or nil
 end
 ns.SceneCompare = Compare -- (tests)
 
@@ -491,7 +494,7 @@ local function Prices(rewards)
 		reward.best = nil
 		local itemLink = Clean(Safe(GetQuestItemLink, reward.kind, reward.index))
 		local unknown
-		reward.compare, unknown = Compare(reward, itemLink)
+		reward.compare, unknown, reward.compareWord = Compare(reward, itemLink)
 		if unknown then missing = true end
 		if reward.kind == "choice" then
 			choices = choices + 1
@@ -1159,7 +1162,9 @@ local function PaintReward(item, reward, number)
 	-- (what it gains or loses by the name too: +5 % in green, -3 % in red)
 	if reward.compare and reward.compare ~= 0 then
 		local cr, cg, cb = ns.Skin.InkColor(reward.compare > 0 and "good" or "bad", paper)
-		label = label .. "  " .. U.Colorize((reward.compare > 0 and "+" or "-") .. ns.UpgradePercent(reward.compare) .. " %", cr, cg, cb)
+		local word = reward.compareWord == "new" and L.UPGRADE_WORD_NEW or reward.compareWord == "useful" and L.UPGRADE_WORD_USEFUL
+			or ((reward.compare > 0 and "+" or "-") .. ns.UpgradePercent(reward.compare) .. " %")
+		label = label .. "  " .. U.Colorize(word, cr, cg, cb)
 	end
 	item.text:SetText(label)
 end

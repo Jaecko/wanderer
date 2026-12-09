@@ -669,6 +669,8 @@ for key, text in pairs({
 	UPGRADE_BETTER = "%s：好 %s %%",
 	UPGRADE_WORSE = "%s：差 %s %%",
 	UPGRADE_USEFUL = "%s：更好（該部位目前裝備沒有有用屬性）",
+	UPGRADE_WORD_NEW = "空著的部位",
+	UPGRADE_WORD_USEFUL = "更好",
 	UPGRADE_SCALE_IN = "%s（%s）",
 	UPGRADE_SCALE_BEAR = "熊",
 	UPGRADE_SCALE_CAT = "獵豹",
