@@ -907,6 +907,8 @@ for key, text in pairs({
 	SCENE_KEYS_BACK = "휠을 위로 또는 여기를 클릭: 앞서 한 말",
 	SCENE_SPOKEN_REPLAY = "다시 듣기",
 	SCENE_SPOKEN_REPLAY_DESC = "Spoken이 이 퀘스트를 다시 읽어 줍니다. Spoken의 듣기 버튼과 같습니다.",
+	SPOKEN_LISTEN = "퀘스트 듣기",
+	SPOKEN_STOP = "읽기 중지",
 	READER_KICKER = "읽기",
 	READER_FROM = "보낸 이: %s",
 	SCENE_PARCHMENT = "양피지 위의 장면과 책",

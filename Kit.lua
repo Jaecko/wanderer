@@ -144,7 +144,7 @@ local TONES = {
 local GLYPH_SHEET = "Interface\\AddOns\\Wanderer\\Media\\Glyphs"
 local GLYPH_SHEET2 = "Interface\\AddOns\\Wanderer\\Media\\Glyphs2"
 local GLYPHS = { close = 0, back = 1, chevron = 2, check = 3, up = 4, down = 5, dot = 6, plus = 7 }
-local GLYPHS2 = { cog = 0, undo = 1, move = 2, camera = 3, grid = 4, bell = 5, star = 6, reload = 7, home = 8, eyeoff = 9, minus = 10, pencil = 11 }
+local GLYPHS2 = { cog = 0, undo = 1, move = 2, camera = 3, grid = 4, bell = 5, star = 6, reload = 7, home = 8, eyeoff = 9, minus = 10, pencil = 11, speaker = 12, speakerstop = 13 }
 -- A glyph's place: its square, how many squares its sheet has, the sheet (an unknown name: the first square).
 local function GlyphPlace(name)
 	if GLYPHS[name] then return GLYPHS[name], 8, GLYPH_SHEET end

@@ -907,6 +907,8 @@ for key, text in pairs({
 	SCENE_KEYS_BACK = "滾輪向上或點擊此處：先前說過的話",
 	SCENE_SPOKEN_REPLAY = "再聽一遍",
 	SCENE_SPOKEN_REPLAY_DESC = "Spoken 再次朗讀這個任務，如同它自己的收聽按鈕。",
+	SPOKEN_LISTEN = "聆聽任務",
+	SPOKEN_STOP = "停止朗讀",
 	READER_KICKER = "閱讀",
 	READER_FROM = "來自 %s",
 	SCENE_PARCHMENT = "羊皮紙上的場景與書籍",

@@ -907,6 +907,8 @@ for key, text in pairs({
 	SCENE_KEYS_BACK = "Molette vers le haut ou un clic ici : ce qui a été dit avant",
 	SCENE_SPOKEN_REPLAY = "Réécouter",
 	SCENE_SPOKEN_REPLAY_DESC = "Spoken relit cette quête, comme le ferait son propre bouton Écouter.",
+	SPOKEN_LISTEN = "Écouter la quête",
+	SPOKEN_STOP = "Arrêter la lecture",
 	READER_KICKER = "Lecture",
 	READER_FROM = "De %s",
 	SCENE_PARCHMENT = "Scènes et livres sur parchemin",

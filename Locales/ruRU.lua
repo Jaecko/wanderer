@@ -907,6 +907,8 @@ for key, text in pairs({
 	SCENE_KEYS_BACK = "Колесо вверх или щелчок здесь: что было сказано раньше",
 	SCENE_SPOKEN_REPLAY = "Послушать снова",
 	SCENE_SPOKEN_REPLAY_DESC = "Spoken снова читает это задание, как его собственная кнопка прослушивания.",
+	SPOKEN_LISTEN = "Прослушать задание",
+	SPOKEN_STOP = "Остановить чтение",
 	READER_KICKER = "Чтение",
 	READER_FROM = "От: %s",
 	SCENE_PARCHMENT = "Сцены и книги на пергаменте",

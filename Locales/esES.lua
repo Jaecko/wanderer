@@ -907,6 +907,8 @@ for key, text in pairs({
 	SCENE_KEYS_BACK = "Rueda hacia arriba o un clic aquí: lo que se dijo antes",
 	SCENE_SPOKEN_REPLAY = "Escuchar de nuevo",
 	SCENE_SPOKEN_REPLAY_DESC = "Spoken vuelve a leer esta misión, como su propio botón Escuchar.",
+	SPOKEN_LISTEN = "Escuchar la misión",
+	SPOKEN_STOP = "Detener la lectura",
 	READER_KICKER = "Lectura",
 	READER_FROM = "De %s",
 	SCENE_PARCHMENT = "Escenas y libros en pergamino",

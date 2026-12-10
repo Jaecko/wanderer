@@ -1,3 +1,8 @@
+# Wanderer 1.4.125
+
+### New
+- Quests: when Spoken has a voice for a quest, a small speaker reads it aloud, in the conversation window and in the other Wanderer windows that show quests (click again to stop; it changes while the voice is reading, and reading another quest stops the first). Nothing appears without Spoken or for a quest it does not voice, and with a Spoken that has no such voice the old "Listen again" link stays.
+
 # Wanderer 1.4.124
 
 ### Fixed

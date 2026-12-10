@@ -91,7 +91,7 @@ local PAPER = {
 }
 
 local panel, skin, portrait, portraitRing, nameText, titleText, rule, saidText, bodyText, rewardsLabel, alsoLabel, moneyText, keysText
-local replayLink, keysLink
+local replayLink, keysLink, voiceButton
 local PlacePanel
 local choiceRows, rewardItems, actionButtons = {}, {}, {}
 local scene -- { kind, name, title, pages, page, choices, rewards, money, action, ... }
@@ -1070,11 +1070,19 @@ end
 local function RenderHeader(y)
 	local margin, inner = layout.margin, layout.inner
 	local nameSize, titleSize = layout.nameSize, layout.titleSize
-	-- Spoken can read the quest again: its control, at the top right.
-	local reread = QUEST_PAGES[scene.kind] and SpokenReread() ~= nil
+	-- Spoken can read the quest: its speaker, at the top right (its voice for this quest); else, with an older
+	-- Spoken, the link that asks it to read it again.
+	local questPage = QUEST_PAGES[scene.kind]
+	local voice = questPage and voiceButton and voiceButton:Refresh() or false
+	if voiceButton and not voice then voiceButton:Hide() end
+	local reread = questPage and not voice and SpokenReread() ~= nil
 	replayLink:SetShown(reread)
 	local replayWidth = 0
-	if reread then
+	if voice then
+		voiceButton:ClearAllPoints()
+		voiceButton:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -margin, -margin + 2)
+		replayWidth = voiceButton:GetWidth() + SMALL_GAP
+	elseif reread then
 		replayLink:SetWidth(U.Measure(replayLink.text, "GetStringWidth", 80) + 10)
 		replayLink:ClearAllPoints()
 		replayLink:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -margin, -margin + 4)
@@ -2167,6 +2175,7 @@ function ns.InitScene()
 		if reread then pcall(reread, "") end
 	end)
 	replayLink:Hide()
+	voiceButton = ns.Skin.SpokenButton(panel, function() return Clean(Safe(GetQuestID)) end, 16)
 	-- Buttons the borrowed keys click.
 	local continue = CreateFrame("Button", "WandererSceneContinue", panel)
 	continue:SetScript("OnClick", function() Continue(false) end)

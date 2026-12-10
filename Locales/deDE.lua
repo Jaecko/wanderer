@@ -907,6 +907,8 @@ for key, text in pairs({
 	SCENE_KEYS_BACK = "Mausrad hoch oder ein Klick hier: was vorher gesagt wurde",
 	SCENE_SPOKEN_REPLAY = "Noch einmal hören",
 	SCENE_SPOKEN_REPLAY_DESC = "Spoken liest diese Quest noch einmal vor, wie sein eigener Anhören-Knopf.",
+	SPOKEN_LISTEN = "Quest anhören",
+	SPOKEN_STOP = "Vorlesen beenden",
 	READER_KICKER = "Lektüre",
 	READER_FROM = "Von %s",
 	SCENE_PARCHMENT = "Szenen und Bücher auf Pergament",
