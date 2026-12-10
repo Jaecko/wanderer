@@ -768,8 +768,29 @@ local function Choose(number)
 		return Render()
 	end
 	if scene.kind == "QUEST_COMPLETE" then return Select(number) end
-	local choice = scene.choices[number]
+	-- (the number is the place on the page of choices shown: a long list goes by pages)
+	local index = (scene.choiceFirst or 1) - 1 + number
+	-- (only a choice on the page shown: 8 or 9 never picks one of the next page, unseen)
+	if (scene.choiceLast or 0) > 0 and index > scene.choiceLast then return end
+	local choice = scene.choices[index]
 	if choice then Pick(choice) end
+end
+
+-- A long list of choices (a city guard: fifteen, twenty) is shown by pages that fit the screen: the page after
+-- (delta 1) or before (-1), by the wheel, PageDown/PageUp, the "+N" lines or the controller's stick. True when it moved.
+local function ScrollChoices(delta)
+	if not (scene and scene.choiceOver and IsLastPage() and not scene.back) then return false end
+	local first, last = scene.choiceFirst or 1, scene.choiceLast or 0
+	if delta > 0 and last < #scene.choices then
+		scene.choiceFirst = last + 1
+	elseif delta < 0 and first > 1 then
+		scene.choiceFirst = math.max(1, first - math.max(1, last - first + 1))
+	else
+		return false
+	end
+	U.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
+	Render()
+	return true
 end
 
 -- Keys -------------------------------------------------------------------------------
@@ -790,7 +811,7 @@ local function BindKeys(bind)
 		return
 	end
 	unbindPending = false
-	local wanted = bind and scene and ("keys" .. (CanCycle() and " tab" or "")) or nil
+	local wanted = bind and scene and ("keys" .. (CanCycle() and " tab" or "") .. (scene.choiceOver and " pages" or "")) or nil
 	if bind and wanted == boundKeys then return end
 	boundKeys = wanted
 	Safe(ClearOverrideBindings, panel)
@@ -800,6 +821,10 @@ local function BindKeys(bind)
 		Safe(SetOverrideBindingClick, panel, true, tostring(number), "WandererSceneChoice" .. number)
 	end
 	if wanted:find("tab", 1, true) then Safe(SetOverrideBindingClick, panel, true, "TAB", "WandererSceneCycle") end
+	if wanted:find("pages", 1, true) then
+		Safe(SetOverrideBindingClick, panel, true, "PAGEDOWN", "WandererSceneMore")
+		Safe(SetOverrideBindingClick, panel, true, "PAGEUP", "WandererSceneLess")
+	end
 end
 
 -- Pieces of the panel ----------------------------------------------------------------
@@ -851,7 +876,29 @@ local function ChoiceRow(index)
 	row:SetScript("OnClick", function(self, button)
 		if button == "LeftButton" then Choose(self.number) elseif button == "RightButton" then Leave() end
 	end)
+	-- (a controller's stick turns the page of a long list)
+	row:SetScript("OnMouseWheel", function(_, delta) ScrollChoices(delta > 0 and -1 or 1) end)
 	choiceRows[index] = row
+	return row
+end
+
+-- The "+N" line above or below a long list's page ("less" or "more"): a click, or a press, turns the page.
+local indicators = {}
+local function Indicator(which)
+	local row = indicators[which]
+	if row then return row end
+	row = CreateFrame("Button", nil, panel)
+	row:RegisterForClicks("LeftButtonUp")
+	row.hover = row:CreateTexture(nil, "BACKGROUND")
+	row.hover:SetAllPoints()
+	row.hover:Hide()
+	row.text = ns.Skin.CreateText(row, "GameTooltipTextSmall", ns.Skin.RGB("label"))
+	row.text:SetPoint("CENTER")
+	row:SetScript("OnEnter", function(self) self.hover:Show() end)
+	row:SetScript("OnLeave", function(self) self.hover:Hide() end)
+	row:SetScript("OnClick", function() ScrollChoices(which == "more" and 1 or -1) end)
+	row:SetScript("OnMouseWheel", function(_, delta) ScrollChoices(delta > 0 and -1 or 1) end)
+	indicators[which] = row
 	return row
 end
 
@@ -1248,20 +1295,21 @@ local function RenderMoney(y)
 	return y + U.Measure(moneyText, "GetStringHeight", 12)
 end
 
--- Choices, one per line; a quest's title in its level's color.
+-- Choices, one per line; a quiet row, a quest's title in its level's color. A list too long for the screen (a city
+-- guard: fifteen, twenty) goes by pages: "+N" above and below, the first nine of the page numbered for the keys.
 local function RenderChoices(y)
 	local last = layout.last
 	for index, row in ipairs(choiceRows) do
 		if not (last and scene.choices[index]) then row:Hide() end
 	end
+	for _, row in pairs(indicators) do row:Hide() end
+	scene.choiceOver, scene.choiceLast = false, 0
 	if not (last and scene.choices[1]) then return y end
 	y = y + GAP
 	local hover, mark = C("hover"), C("mark")
+	local total, heights, labels = #scene.choices, {}, {}
 	for index, choice in ipairs(scene.choices) do
-		-- (more than nine, a guard or a city's guide: all shown as the game does, the first nine numbered by their keys)
-		local numbered = index <= MAX_CHOICES
 		local row = ChoiceRow(index)
-		row.number = index
 		row.hover:SetColorTexture(hover[1], hover[2], hover[3], hover[4])
 		row.mark:SetColorTexture(mark[1], mark[2], mark[3], mark[4])
 		Paint(row.text, "text")
@@ -1271,20 +1319,64 @@ local function RenderChoices(y)
 		if choice.level and choice.level > 0 and type(label) == "string" then
 			label = U.Colorize(label, Tone(ns.World.LevelColor(choice.level, true)))
 		end
-		local shown = numbered and ("%s%d.|r  %s"):format(Hex("accent"), index, label) or label
+		labels[index] = label
+		row:SetSize(layout.inner, layout.choiceHeight)
+		if not pcall(row.text.SetText, row.text, label) then row.text:SetText("?") end
+		heights[index] = math.max(layout.choiceHeight, U.Measure(row.text, "GetStringHeight", 0) + 8) + 2
+	end
+	-- What fits under the screen's height (the panel's own scale), the buttons below kept.
+	local screen = UIParent:GetHeight()
+	if not (screen and screen > 0) then screen = 768 end
+	local room = screen * 0.94 / (ns.Skin.Scale() or 1) - y - (GAP + BUTTON_HEIGHT + layout.margin)
+	local line = layout.choiceHeight
+	-- (the last one that fits from first: a "+N" line kept for what remains after it)
+	local function Fit(first)
+		local used, to = first > 1 and line or 0, first - 1
+		for index = first, total do
+			local reserve = index < total and line or 0
+			if to >= first and used + heights[index] + reserve > room then break end
+			used, to = used + heights[index], index
+		end
+		return to
+	end
+	local first = math.max(1, math.min(scene.choiceFirst or 1, total))
+	local to = Fit(first)
+	while first > 1 and to == total and Fit(first - 1) == total do first = first - 1 end
+	scene.choiceFirst, scene.choiceLast, scene.choiceOver = first, to, first > 1 or to < total
+	local function Line(which, count, at)
+		local row = Indicator(which)
+		row:SetSize(layout.inner, line)
+		row.hover:SetColorTexture(hover[1], hover[2], hover[3], hover[4])
+		StyleFont(row.text, layout.smallSize)
+		row.text:SetText(L.PLAY_MORE:format(count))
+		row:ClearAllPoints()
+		row:SetPoint("TOPLEFT", panel, "TOPLEFT", layout.margin, -at)
+		row:Show()
+		return at + line
+	end
+	if first > 1 then y = Line("less", first - 1, y) end
+	for index = first, to do
+		local row, choice = choiceRows[index], scene.choices[index]
+		-- (more than nine on a page: all shown as the game does, the first nine numbered by their keys)
+		local place = index - first + 1
+		row.number = place
+		local shown = place <= MAX_CHOICES and ("%s%d.|r  %s"):format(Hex("accent"), place, labels[index]) or labels[index]
 		if not pcall(row.text.SetText, row.text, shown) then
-			row.text:SetText(numbered and ("%s%d.|r"):format(Hex("accent"), index) or "?")
+			row.text:SetText(place <= MAX_CHOICES and ("%s%d.|r"):format(Hex("accent"), place) or "?")
 		end
 		-- (already read: dimmed, at its place)
 		row:SetAlpha(ns.ChoiceSeen(choice.seen) and (paper and SEEN_ALPHA_PAPER or SEEN_ALPHA) or 1)
-		row:SetSize(layout.inner, layout.choiceHeight)
-		local height = math.max(layout.choiceHeight, U.Measure(row.text, "GetStringHeight", 0) + 8)
+		local height = heights[index] - 2
 		row:SetHeight(height)
 		row:ClearAllPoints()
 		row:SetPoint("TOPLEFT", panel, "TOPLEFT", layout.margin, -y)
 		row:Show()
 		y = y + height + 2
 	end
+	for index = 1, total do
+		if index < first or index > to then choiceRows[index]:Hide() end
+	end
+	if to < total then y = Line("more", total - to, y) end
 	return y
 end
 
@@ -1370,7 +1462,7 @@ local function RenderActions(y, cost, locked)
 	end
 	-- A controller: the page read again by the game's navigation, the first answer (else the main button) chosen.
 	if ns.Pad.On() then
-		local first = last and choiceRows[1]
+		local first = last and choiceRows[scene.choiceFirst or 1]
 		if not (first and first:IsShown()) then first = actionButtons[1] and actionButtons[1]:IsShown() and actionButtons[1] or actionButtons[2] end
 		ns.Pad.Refresh(panel, first)
 	end
@@ -1857,6 +1949,8 @@ local function OnEvent(_, event, ...)
 	end
 	if event == "PLAYER_REGEN_ENABLED" then
 		if unbindPending and not scene then BindKeys(false) end
+		-- (a list grown long during the fight: its page keys now)
+		if scene then BindKeys(true) end
 		return ns.RefreshScene()
 	end
 	-- Scenes off (or shown by another addon): the game's windows hear their events themselves.
@@ -2024,6 +2118,8 @@ function ns.InitScene()
 	-- The wheel: up, what was said before; down, the next page (never an answer).
 	if panel.EnableMouseWheel then panel:EnableMouseWheel(true) end
 	panel:SetScript("OnMouseWheel", function(_, delta)
+		-- (a long list of choices first: its pages, up and down)
+		if ScrollChoices(delta > 0 and -1 or 1) then return end
 		if delta > 0 then return Back() end
 		if scene and (scene.back or not IsLastPage()) then Continue(false) end
 	end)
@@ -2074,6 +2170,8 @@ function ns.InitScene()
 	-- Buttons the borrowed keys click.
 	local continue = CreateFrame("Button", "WandererSceneContinue", panel)
 	continue:SetScript("OnClick", function() Continue(false) end)
+	CreateFrame("Button", "WandererSceneMore", panel):SetScript("OnClick", function() ScrollChoices(1) end)
+	CreateFrame("Button", "WandererSceneLess", panel):SetScript("OnClick", function() ScrollChoices(-1) end)
 	for number = 1, MAX_CHOICES do
 		local button = CreateFrame("Button", "WandererSceneChoice" .. number, panel)
 		button:SetScript("OnClick", function() Choose(number) end)

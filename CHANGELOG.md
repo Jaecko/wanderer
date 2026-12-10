@@ -1,7 +1,15 @@
-# Wanderer 1.4.123
+# Wanderer 1.4.124
 
 ### Fixed
 - Character sheet: after a reload, the Reputation, Currency, Skills, PvP and Statistics links at the foot of Wanderer's sheet no longer close everything. The game's sheet now comes back in sight on the page asked for, even when the game had not placed it yet. Thanks for the report!
+- Game windows Wanderer replaces (character sheet, mailbox, auction house, bank, trainer) always come back in sight, even after a reload, and are never moved during a fight. Wanderer never calls the game's own window placing, which kept the controller's actions working.
+- Controller: while one of Wanderer's windows has the focus, the triggers and the left button stay Wanderer's and never reach a hidden game window (the game's character view could take over the controller).
+- Controller: a window never opens on a tooltip-only element; the help mentions the touchpad only on a PlayStation controller and draws the Shift button you actually set.
+- Conversations: a long list of choices (city guards) goes by pages that fit the screen; keys 1 to 9 pick on the page shown, PageUp and PageDown turn the page.
+- Settings search keeps every result found by name or key, and says how many description results are cut.
+- Other addons' windows (ElvUI options, Details, WeakAuras...) are no longer held in place by Wanderer, only brought to the front.
+- Tooltips, minimap and quest tracker: Wanderer only gives back what it changed itself, never the scale or opacity another addon or Edit Mode set.
+- The minimap coordinates of other addons are never hidden; hidden addon buttons leave no empty square in the drawer.
 
 # Wanderer 1.4.122
 

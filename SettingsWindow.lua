@@ -1205,9 +1205,14 @@ local function Offered(key) return key ~= "place" or not U.UsingPad() end
 
 function ns.SearchSettings(query)
 	local folded = U.Fold(query or "")
-	local named, described = {}, {}
+	local named, described, cut = {}, {}, 0
+	-- (by name: all kept, they are what was asked for; by description: MAX_RESULTS at most, the rest counted, said by the view)
 	local function Add(list, result)
-		if #named + #described < MAX_RESULTS then list[#list + 1] = result end
+		if list == described and #described >= MAX_RESULTS then
+			cut = cut + 1
+		else
+			list[#list + 1] = result
+		end
 	end
 	for _, page in ipairs(ns.SETTINGS_PAGES) do
 		-- (an extension not installed: no settings to find there)
@@ -1240,7 +1245,7 @@ function ns.SearchSettings(query)
 		end
 	end
 	for _, result in ipairs(described) do named[#named + 1] = result end
-	return named
+	return named, cut
 end
 
 local function ResultsView()
@@ -1283,10 +1288,11 @@ local function ResultsView()
 		return button
 	end
 	function view:Fill(query)
-		self.results = ns.SearchSettings(query)
+		local cut
+		self.results, cut = ns.SearchSettings(query)
 		local count = #self.results
-		self.title:SetText(count > 0 and U.Plural(count, L.SETTINGS_RESULT_ONE, L.SETTINGS_RESULTS)
-			or L.SETTINGS_NO_RESULTS)
+		self.title:SetText(count > 0 and (U.Plural(count, L.SETTINGS_RESULT_ONE, L.SETTINGS_RESULTS)
+			.. ((cut or 0) > 0 and "  " .. L.PLAY_MORE:format(cut) or "")) or L.SETTINGS_NO_RESULTS)
 		for index, result in ipairs(self.results) do
 			local button = Button(index)
 			button.result = result

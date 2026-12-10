@@ -1036,7 +1036,10 @@ local function ReadyPage()
 		revealTip:SetText(key and L.WELCOME_TIP_REVEAL_BOUND:format(KeyWords(key)) or L.WELCOME_TIP_REVEAL)
 		-- (a controller has no mouse to hover with, and its touchpad opens the bar)
 		local pad = U.UsingPad and U.UsingPad()
-		for line, tip in pairs(padTips) do line:SetText(pad and ns.Skin.PadHome(L[tip[3]]) or L[tip[2]]) end
+		-- (a controller without a way into the bar to name: no mouse tip in its place)
+		for line, tip in pairs(padTips) do
+			if pad then line:SetText(ns.Skin.PadHome(L[tip[3]]) or "") else line:SetText(L[tip[2]]) end
+		end
 		takeBack:SetShown(undo ~= nil)
 		later:ClearAllPoints()
 		later:SetPoint("LEFT", undo and takeBack or options, "RIGHT", 12, 0)

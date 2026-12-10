@@ -28,7 +28,17 @@ end
 -- Spacing and scale shared with the label (Skin metrics): the same space on
 -- every side; room at the top only when a badge sits there.
 local function SetRoom(tooltip, skin)
-	if tooltip.SetScale then tooltip:SetScale(Enabled() and ns.Skin.Scale() or 1) end
+	-- (the scale is touched only while the look is on, or to give back what Wanderer set: another addon's tooltip
+	-- skin, or the game's own settings, keep theirs)
+	if tooltip.SetScale then
+		if Enabled() then
+			tooltip:SetScale(ns.Skin.Scale())
+			skin.scaled = true
+		elseif skin.scaled then
+			tooltip:SetScale(1)
+			skin.scaled = nil
+		end
+	end
 	if not tooltip.SetPadding then return end
 	if Enabled() then
 		local pad = ns.Skin.Padding()

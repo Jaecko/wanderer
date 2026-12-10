@@ -32,6 +32,8 @@ local driver
 local since = 0
 local sinceButtons = 0
 local buttonsAlpha -- the opacity the minimap buttons were given last
+-- What Wanderer itself changed, the only things given back (Edit Mode or another addon may own the rest):
+local bordersHidden, buttonsFaded, headersHidden, trackerFaded = false, false, false, false
 local trackerAlpha -- the opacity the tracker was given last
 local BUTTONS_AGAIN = 2 -- seconds: buttons added by other addons meanwhile take the opacity too
 local hoverMinimap, hoverTracker = 0, 1 -- current opacities of the faded parts
@@ -92,6 +94,7 @@ local function OnUpdate(_, elapsed)
 		if hoverMinimap ~= buttonsAlpha or sinceButtons >= BUTTONS_AGAIN then
 			sinceButtons, buttonsAlpha = 0, hoverMinimap
 			SetAlphas(MinimapButtons(), hoverMinimap)
+			buttonsFaded = true
 		end
 	end
 	if world and world.cleanTracker and ObjectiveTrackerFrame and not TrackerTaken() then
@@ -100,6 +103,7 @@ local function OnUpdate(_, elapsed)
 		if hoverTracker ~= trackerAlpha then
 			trackerAlpha = hoverTracker
 			ObjectiveTrackerFrame:SetAlpha(hoverTracker)
+			trackerFaded = true
 		end
 	else
 		trackerAlpha = nil -- (left to the game or to another: written again when it comes back)
@@ -609,17 +613,29 @@ end
 function ns.RefreshClean()
 	if not driver then return end
 	local world = ns.db.enabled and ns.db.world or {}
-	SetAlphas(MinimapBorders(), world.cleanMinimap and 0 or 1)
-	if not world.cleanMinimap then
-		SetAlphas(MinimapButtons(), 1)
+	if world.cleanMinimap then
+		SetAlphas(MinimapBorders(), 0)
+		bordersHidden = true
+	else
+		if bordersHidden then SetAlphas(MinimapBorders(), 1) end
+		bordersHidden = false
+		if buttonsFaded then SetAlphas(MinimapButtons(), 1) end
+		buttonsFaded, buttonsAlpha = false, nil
 		hoverMinimap = 0
 		minimapTween:Set(0)
 	end
-	TrackerHeaders(world.cleanTracker and 0 or 1)
-	if not world.cleanTracker and ObjectiveTrackerFrame then
-		if not TrackerTaken() then ObjectiveTrackerFrame:SetAlpha(1) end
-		hoverTracker = 1
-		trackerTween:Set(1)
+	if world.cleanTracker then
+		TrackerHeaders(0)
+		headersHidden = true
+	else
+		if headersHidden then TrackerHeaders(1) end
+		headersHidden = false
+		if ObjectiveTrackerFrame then
+			if trackerFaded and not TrackerTaken() then ObjectiveTrackerFrame:SetAlpha(1) end
+			trackerFaded = false
+			hoverTracker = 1
+			trackerTween:Set(1)
+		end
 	end
 	driver:SetShown((world.cleanMinimap or world.cleanTracker) and true or false)
 	ApplyLayouts()

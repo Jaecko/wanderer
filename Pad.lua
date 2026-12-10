@@ -62,12 +62,31 @@ function Skin.PadKeys(list, size)
 	return table.concat(parts, "     ")
 end
 
--- The way into Wanderer's bar, said: beside the touchpad, the two buttons every controller has (the touchpad is a
--- PlayStation one's), drawn with the game's icons; without them, the touchpad alone.
+-- The button the game lends the controller as its Shift (its setting "GamePadEmulateShift"), nil when none.
+local function ShiftButton()
+	local button = _G.GetCVar and Clean(Safe(_G.GetCVar, "GamePadEmulateShift"))
+	if type(button) ~= "string" or button == "" or button == "NONE" then return nil end
+	return button
+end
+
+-- The touchpad is a PlayStation controller's: the game labels the buttons of those with its "Shapes" icons.
+local function HasTouchpad()
+	local manager = _G.InputDeviceIconSetManager
+	if not (manager and manager.GetActiveInputDeviceIconSet) then return false end
+	return Clean(Safe(manager.GetActiveInputDeviceIconSet, manager)) == "Shapes"
+end
+
+-- The way into Wanderer's bar, said: the touchpad when the controller has one, and the game's Shift button held with
+-- View (SHIFT-PADBACK), drawn with the game's icons. nil when there is nothing to say (no touchpad, no Shift button,
+-- or an icon missing): the caller says its other words then. The text holds "%s" where the way goes.
 function Skin.PadHome(text)
-	local trigger, view = Pad.Icon("PADLTRIGGER", 22), Pad.Icon("PADBACK", 22)
-	if trigger and view then return (text:format(trigger .. "+" .. view)) end
-	return (text:gsub(" / %%s", ""):gsub("%%s / ", ""))
+	local touchpad = HasTouchpad() and ns.L.PAD_TOUCHPAD or nil
+	local shift = ShiftButton()
+	local first, view = shift and Pad.Icon(shift, 22), Pad.Icon("PADBACK", 22)
+	local combo = first and view and (first .. "+" .. view) or nil
+	local way = (touchpad and combo) and (touchpad .. " / " .. combo) or touchpad or combo
+	if not way then return nil end
+	return (text:format(way))
 end
 
 -- Left out of the navigation (a part only a mouse can use: a bar dragged, a grip).
@@ -340,6 +359,8 @@ local memory = setmetatable({}, { __mode = "k" }) -- window -> its button chosen
 local function Rank(frame)
 	if frame.padFirst then return 2 end
 	if frame.padHeading then return -1 end
+	-- (a frame that is no button and only has a tooltip, padTip: after the real buttons, never the first to stick a tip)
+	if frame.padTip and not BUTTONS[frame.GetObjectType and frame:GetObjectType()] then return -1 end
 	return (frame.padPrimary ~= nil and not frame.padOutside) and 1 or 0
 end
 
@@ -572,7 +593,9 @@ function BindActions()
 	if fighting or InCombatLockdown() or not active or gameTurn then return end
 	local button = current
 	local name = button and button.GetName and button:GetName()
-	local direct = name and (button.padPrimary ~= nil or (button.IsProtected and button:IsProtected()))
+	-- (never one whose press is its own now, padOwnsPress: a slot that takes no click, kept at a merchant)
+	local owned = button and button.padOwnsPress and button.padOwnsPress(button)
+	local direct = name and not owned and (button.padPrimary ~= nil or (button.IsProtected and button:IsProtected()))
 	-- (what only the game's own key may do: padBinding says which, for now)
 	local binding = button and button.padBinding and button.padBinding(button)
 	if binding then
@@ -592,11 +615,9 @@ function BindActions()
 	-- (the left button, Alt + click, the same for every addon; a window's own use of it comes first)
 	local opts = windows[active]
 	if not (opts.actions and opts.actions.PAD3) then
-		if (button and button.padAlt) or opts.alt then
-			BindClick("PAD3", "WandererPadAlt")
-		else
-			BindKey("PAD3", nil)
-		end
+		-- (always ours: with nothing to offer it does nothing, rather than letting the footer of a game window kept
+		-- out of sight under ours answer)
+		BindClick("PAD3", "WandererPadAlt")
 	end
 end
 
@@ -666,9 +687,21 @@ end
 
 -- The game's own arrow, on a window it believes has the controller: not shown while ours has it (its opacity only,
 -- never its state).
+local arrowHooked = setmetatable({}, { __mode = "k" })
 local function GameArrow()
 	local nav = _G.SmartNavigation
-	if nav and nav.SetAlpha then Safe(nav.SetAlpha, nav, active and not gameTurn and 0 or 1) end
+	if not (nav and nav.SetAlpha) then return end
+	-- (the game shows its arrow again by itself, its ShowCursor: put out again at once while ours has the controller)
+	if not arrowHooked[nav] and hooksecurefunc then
+		arrowHooked[nav] = true
+		local function Hide()
+			if active and not gameTurn then Safe(nav.SetAlpha, nav, 0) end
+		end
+		for _, method in ipairs({ "ShowCursor", "ShowCursorAsActive" }) do
+			if nav[method] then Safe(hooksecurefunc, nav, method, Hide) end
+		end
+	end
+	Safe(nav.SetAlpha, nav, active and not gameTurn and 0 or 1)
 end
 
 -- A question of the game's (StaticPopup: gold to pay, an item that binds, a roll that binds) with the controller's
@@ -714,7 +747,9 @@ local function Bindings()
 			Safe(SetOverrideBindingClick, closer, true, "PAD2", "WandererPadClose")
 		end
 	end
-	if #open + (GameWindow() and 1 or 0) > 1 then
+	-- (the triggers are ours whenever one of our windows has the controller, even alone: else the game turns its
+	-- own focus to a window kept out of sight under ours; with one stop, Cycle does nothing)
+	if #open + (GameWindow() and 1 or 0) > 1 or (active and not gameTurn) then
 		Safe(SetOverrideBindingClick, closer, true, "PADRTRIGGER", "WandererPadNext")
 		Safe(SetOverrideBindingClick, closer, true, "PADLTRIGGER", "WandererPadPrevious")
 	end
@@ -801,7 +836,7 @@ function Tick(_, elapsed)
 	if popup then return end
 	-- (the game gives its navigation to a window of its own after ours, and its keys then pass before ours: taken back,
 	-- the triggers too, also while the game's window has its turn: they are the way back)
-	if (#open + (GameWindow() and 1 or 0) > 1 and KeyLost("PADRTRIGGER")) or (active and not gameTurn and KeyLost("PADDRIGHT")) then
+	if ((#open + (GameWindow() and 1 or 0) > 1 or (active and not gameTurn)) and KeyLost("PADRTRIGGER")) or (active and not gameTurn and KeyLost("PADDRIGHT")) then
 		Bindings()
 	end
 	-- (the game's bags close without a panel being hidden: the turn ends with its window)
@@ -1003,6 +1038,11 @@ function Skin.PadEnter(window, opts)
 end
 
 -- Whether the controller is in that window now.
+-- A button whose controller keys changed in place (a slot kept at a merchant): its keys again, when it is the one chosen.
+function Skin.PadRebind(button)
+	if button and current == button and not fighting and not InCombatLockdown() then BindActions() end
+end
+
 function Skin.PadHolds(window) return Pad.On() and active == window and not gameTurn and not fighting end
 
 -- One button of a window chosen, only while the controller is in that window.
@@ -1378,7 +1418,7 @@ local function HomeKey()
 	Swings()
 	if not Pad.On() then return end
 	Safe(SetOverrideBindingClick, homeOwner, false, "PADSOCIAL", "WandererPadHome")
-	-- (SHIFT: the left trigger held, with the controller interface)
+	-- (SHIFT: the button the game lends as the controller's Shift held, "GamePadEmulateShift", with View)
 	Safe(SetOverrideBindingClick, homeOwner, false, "SHIFT-PADBACK", "WandererPadHome")
 end
 

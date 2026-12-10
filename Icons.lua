@@ -105,17 +105,22 @@ end
 local function Layout()
 	table.sort(order, function(a, b) return (Clean(a:GetName()) or "") < (Clean(b:GetName()) or "") end)
 	local margin = ns.Skin.Margin() + 6
-	for index, button in ipairs(order) do
+	-- (a button its addon has hidden since, LibDBIcon:Hide: no empty cell for it)
+	local shown = {}
+	for _, button in ipairs(order) do
+		if button:IsShown() then shown[#shown + 1] = button end
+	end
+	for index, button in ipairs(shown) do
 		local column, row = (index - 1) % COLUMNS, math.floor((index - 1) / COLUMNS)
 		ClearAllPoints(button)
 		SetPoint(button, "CENTER", drawer, "TOPLEFT", margin + CELL / 2 + column * (CELL + GAP),
 			-(margin + 18 + CELL / 2 + row * (CELL + GAP)))
 	end
-	local rows = math.max(1, math.ceil(#order / COLUMNS))
-	local columns = math.max(1, math.min(#order, COLUMNS))
+	local rows = math.max(1, math.ceil(#shown / COLUMNS))
+	local columns = math.max(1, math.min(#shown, COLUMNS))
 	drawer:SetSize(math.max(margin * 2 + columns * CELL + (columns - 1) * GAP, 120),
 		margin * 2 + 18 + rows * CELL + (rows - 1) * GAP)
-	empty:SetShown(not order[1])
+	empty:SetShown(not shown[1])
 	ns.Skin.Get(drawer):Layout()
 end
 

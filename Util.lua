@@ -1180,6 +1180,8 @@ local OFF_SCREEN = -10000
 local offPoints = setmetatable({}, { __mode = "k" })
 local offWatched = setmetatable({}, { __mode = "k" })
 local offPending = setmetatable({}, { __mode = "k" })
+-- (what was last asked for a window during a fight, done as it ends: never undone by the game placing it meanwhile)
+local offAsked = setmetatable({}, { __mode = "k" })
 
 -- Out of sight again when the game places it back on the screen (another window opened: the game's panels
 -- are lined up again, this one with them, still clear but under your clicks). Next frame, never inside the
@@ -1192,20 +1194,41 @@ local function KeepOff(frame)
 		local _, _, _, x = self:GetPoint(1)
 		if x == OFF_SCREEN then return end
 		offPending[self] = true
-		C_Timer.After(0, function()
-			offPending[self] = nil
+		local function Away()
 			if not offPoints[self] then return end
 			local _, _, _, now = self:GetPoint(1)
 			if now == OFF_SCREEN then return end
+			-- (a protected window cannot be moved in a fight: done as it ends)
+			if InCombatLockdown() and self.IsProtected and self:IsProtected() then
+				return Util.AfterFight("off-screen " .. tostring(self), function() if offAsked[self] == nil then Away() end end)
+			end
+			-- (the place the game has just given it kept: where it comes back, even one sent away before the game
+			-- had placed it, as the game's sheet after a reload)
+			local points = {}
+			for index = 1, self:GetNumPoints() do points[index] = { self:GetPoint(index) } end
+			if points[1] then offPoints[self] = points end
 			self:SetAlpha(0)
 			self:ClearAllPoints()
 			self:SetPoint("TOPLEFT", UIParent, "TOPLEFT", OFF_SCREEN, 0)
+		end
+		C_Timer.After(0, function()
+			offPending[self] = nil
+			Away()
 		end)
 	end)
 end
 
 function Util.HideOffScreen(frame, hidden)
 	if not frame then return end
+	-- (a protected window cannot be moved in a fight: done as it ends, as last asked)
+	if InCombatLockdown() and frame.IsProtected and frame:IsProtected() then
+		offAsked[frame] = hidden and true or false
+		return Util.AfterFight(frame, function()
+			offAsked[frame] = nil
+			Util.HideOffScreen(frame, hidden)
+		end)
+	end
+	offAsked[frame] = nil
 	if hidden then
 		KeepOff(frame)
 		local _, _, _, x = frame:GetPoint(1)
@@ -1221,7 +1244,8 @@ function Util.HideOffScreen(frame, hidden)
 		frame:SetAlpha(0)
 		frame:ClearAllPoints()
 		frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", OFF_SCREEN, 0)
-	elseif offPoints[frame] or (frame:GetAlpha() or 1) < 1 then
+	elseif offPoints[frame] or select(4, frame:GetPoint(1)) == OFF_SCREEN then
+		-- (only a window Wanderer sent away: one another addon hides by its opacity, a bank under Bagnon, is left)
 		frame:SetAlpha(1)
 		local points = offPoints[frame]
 		offPoints[frame] = nil
@@ -1229,16 +1253,10 @@ function Util.HideOffScreen(frame, hidden)
 			frame:ClearAllPoints()
 			for _, point in ipairs(points) do frame:SetPoint(point[1], point[2], point[3], point[4], point[5]) end
 		elseif select(4, frame:GetPoint(1)) == OFF_SCREEN then
-			-- (sent away before it had a place, the game placing it only after: the game's own window is placed by
-			-- the game again, any other in the middle; never left out of sight once shown)
+			-- (sent away before it had a place and never placed by the game meanwhile: in the middle, never left out
+			-- of sight once shown; the game places it again when it next opens)
 			frame:ClearAllPoints()
-			local name = frame.GetName and frame:GetName()
-			local panels = rawget(_G, "UIPanelWindows")
-			local layout = frame.GetAttribute and select(2, pcall(frame.GetAttribute, frame, "UIPanelLayout-defined"))
-			if UpdateUIPanelPositions and (layout == true or (name and type(panels) == "table" and panels[name])) then
-				pcall(UpdateUIPanelPositions, frame)
-			end
-			if not frame:GetPoint(1) then frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0) end
+			frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 		end
 	end
 end

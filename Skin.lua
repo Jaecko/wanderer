@@ -693,7 +693,8 @@ function Skin.Front(window)
 	if (U.Clean(U.Safe(window.GetName, window)) or ""):find("^Wanderer") then
 		pcall(window.SetFrameStrata, window, STRATA[ORDER.MEDIUM + 1])
 	end
-	pcall(window.SetToplevel, window, true)
+	-- (toplevel only on ours and the game's own: never left stuck on a window of another addon, only raised)
+	if not ns.KnownWindow or ns.KnownWindow(window) then pcall(window.SetToplevel, window, true) end
 	pcall(window.Raise, window)
 	if ns.UncoverModels then ns.UncoverModels() end
 end
@@ -707,9 +708,13 @@ function Skin.InFront() return front end
 -- window in front covers a model's window, that model is put away; back as soon as it is uncovered or in front.
 local models = {} -- { model, window }
 local function Rect(frame)
-	local left, bottom, width, height = frame:GetRect()
-	if not left then return nil end
-	local scale = frame:GetEffectiveScale() or 1
+	-- (a value the game keeps secret is no number here: nowhere)
+	if not frame.GetRect then return nil end
+	local left, bottom, width, height = U.Safe(frame.GetRect, frame)
+	left, bottom, width, height = U.Clean(left), U.Clean(bottom), U.Clean(width), U.Clean(height)
+	if type(left) ~= "number" or type(bottom) ~= "number" or type(width) ~= "number" or type(height) ~= "number" then return nil end
+	local scale = U.Clean(U.Safe(frame.GetEffectiveScale, frame))
+	if type(scale) ~= "number" then scale = 1 end
 	return left * scale, bottom * scale, (left + width) * scale, (bottom + height) * scale
 end
 local function Overlap(a, b)

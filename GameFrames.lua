@@ -39,6 +39,18 @@ local function Ours(window)
 	local name = window.GetName and U.Clean(Safe(window.GetName, window))
 	return type(name) == "string" and name:find("^Wanderer") ~= nil
 end
+-- A window that is the game's own (the list above, or a panel the game names in UIPanelWindows): the only ones
+-- held where they stand. The windows of other addons (configuration windows, meters...) are only brought in
+-- front: they place themselves, and a place held here would put them back where they were.
+local listed = {}
+for _, name in ipairs(WINDOWS) do listed[name] = true end
+local function Holdable(window)
+	local name = window.GetName and U.Clean(Safe(window.GetName, window))
+	if type(name) ~= "string" then return false end
+	return listed[name] == true or (type(_G.UIPanelWindows) == "table" and _G.UIPanelWindows[name] ~= nil)
+end
+-- (Skin.Front: toplevel only for these)
+function ns.KnownWindow(window) return Ours(window) or Holdable(window) end
 local held = {} -- window -> its points, while it stays open
 local moving
 
@@ -123,6 +135,7 @@ end
 -- opens it).
 local function Take(window)
 	if taken[window] or Ours(window) or not (window.HookScript and window.GetNumPoints) or MapLeftToOther(window) then return end
+	if not Holdable(window) then return end
 	taken[window] = true
 	-- Opening again: where it stood before is forgotten, it opens where the game (or you) put it. (Never a hook
 	-- on the hiding of a game's window: the controller interface hooks it too, and does protected work there.)

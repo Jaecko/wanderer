@@ -107,8 +107,22 @@ end
 
 -- The game's coordinates: the text that reads "26.2, 41.8" around the minimap, wherever it is.
 local COORDS = "^%s*%-?%d+[%.,]?%d*%s*[,;/]%s*%-?%d+[%.,]?%d*%s*$"
+-- (the game's frames only: the buttons and pins other addons hang there (LibDBIcon, HereBeDragons, GatherMate,
+-- HandyNotes...) are never searched, nor the unnamed pins of the map itself, nor a frame the game forbids)
+local FOREIGN = { "^LibDBIcon10_", "^HereBeDragons", "^HBD", "^GatherMate", "^HandyNotes", "^Questie", "^TomTom", "^Wanderer" }
+local function Foreign(frame)
+	if frame.IsForbidden and frame:IsForbidden() then return true end
+	local name = frame.GetName and Clean(Safe(frame.GetName, frame))
+	if type(name) == "string" then
+		for _, pattern in ipairs(FOREIGN) do
+			if name:find(pattern) then return true end
+		end
+		return false
+	end
+	return _G.Minimap ~= nil and frame.GetParent ~= nil and Safe(frame.GetParent, frame) == _G.Minimap
+end
 local function FindCoords(frame, depth)
-	if not frame or depth > 4 then return nil end
+	if not frame or depth > 4 or (depth > 0 and Foreign(frame)) then return nil end
 	for _, region in ipairs({ frame:GetRegions() }) do
 		local text = region.GetText and Clean(Safe(region.GetText, region))
 		if type(text) == "string" and text:match(COORDS) then return region end
