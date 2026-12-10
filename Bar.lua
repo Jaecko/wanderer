@@ -238,18 +238,8 @@ local function Dot(index)
 end
 
 -- Each word as wide as its text and its count; the band as long as them all.
-local CREST = 16
 local function Layout()
-	-- (the crest, once: Wanderer's sign at the head of the line, as on the minimap)
-	if not bar.crest then
-		bar.crest = bar:CreateTexture(nil, "ARTWORK")
-		bar.crest:SetSize(CREST, CREST)
-		bar.crest:SetPoint("LEFT", bar, "LEFT", PAD - 2, 0)
-		bar.crest:SetTexture("Interface\\Icons\\INV_Misc_Spyglass_03")
-		if not ns.Skin.RoundMask(bar, bar.crest) then bar.crest:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
-		bar.crest:SetAlpha(0.9)
-	end
-	local x = PAD + CREST + 6
+	local x = PAD
 	local shown = 0
 	for _, item in ipairs(items) do
 		if item:IsShown() then
