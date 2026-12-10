@@ -29,8 +29,14 @@ local info, driver
 local kept = {} -- frame -> how the game had it { points, scale, alpha, mouse }
 local coords -- the game's coordinates text (found by what it says)
 local since, sinceAgain = 0, 0
-local searched, tries = 0, 0 -- when the coordinates were looked for last, how many times (six at most)
+local searched, tries, began = 0, 0, 0 -- when the coordinates were looked for last, how many slow times (six at most), since when
+local FAST_FOR, FAST_GAP = 20, 0.1 -- seconds: the game's coordinates are looked for ten times a second at first (its text fills in late)
 local masked = false
+
+-- How much of the minimap's radius the eye still sees under the fading mask (alpha a little above a half at that
+-- radius, see Media/MinimapFade.tga); the round game mask shows all of it. Other addons' marks keep inside it.
+local FADE_VISIBLE = 0.84
+function U.MinimapVisible() return masked and FADE_VISIBLE or 1 end
 
 local function On()
 	return ns.db and ns.db.enabled and ns.db.world.styledMinimap and Minimap and MinimapCluster
@@ -273,6 +279,27 @@ local function Top()
 	end
 end
 
+-- The game's coordinates line, looked for until found: its text is empty at the first image and filled a moment later, so
+-- the search goes on often at first (put out within a tenth of a second), then slowly (six more looks).
+local function Hunt()
+	if coords then return end
+	local now = GetTime()
+	local fast = now - began < FAST_FOR
+	if fast then
+		if now - searched < FAST_GAP then return end
+	elseif tries >= 6 or now - searched < SEARCH_AGAIN then
+		return
+	else
+		tries = tries + 1
+	end
+	searched = now
+	coords = FindCoords(MinimapCluster, 0)
+	if coords and coords.SetAlpha then
+		Keep(coords)
+		coords:SetAlpha(0)
+	end
+end
+
 local function Place()
 	Top()
 	Around(Eye(), AROUND.eye)
@@ -280,10 +307,7 @@ local function Place()
 	Around(Mail(), AROUND.mail)
 	for _, part in pairs(ZoneBand()) do Aside(part) end
 	Aside(_G.TimeManagerClockButton)
-	if not coords and tries < 6 and GetTime() - searched >= SEARCH_AGAIN then
-		searched, tries = GetTime(), tries + 1
-		coords = FindCoords(MinimapCluster, 0)
-	end
+	Hunt()
 	if coords and coords.SetAlpha then
 		Keep(coords)
 		coords:SetAlpha(0)
@@ -303,6 +327,7 @@ local function OnUpdate(_, elapsed)
 		since = 0
 		DrawInfo()
 	end
+	Hunt()
 	if sinceAgain >= AGAIN then
 		sinceAgain = 0
 		Place()
@@ -319,7 +344,7 @@ function ns.RefreshMinimapLook()
 		info:ClearAllPoints()
 		info:SetPoint("TOP", Minimap, "BOTTOM", 0, -6)
 		info:Show()
-		searched, tries = -SEARCH_AGAIN, 0 -- (asked again: the coordinates looked for at once)
+		searched, tries, began = -SEARCH_AGAIN, 0, GetTime() -- (asked again: the coordinates looked for at once)
 		Place()
 		DrawInfo()
 		driver:Show()
@@ -337,6 +362,8 @@ function ns.RefreshMinimapLook()
 		if wasOn then ns.RefreshClean() end
 	end
 end
+
+ns.MinimapLookStep = OnUpdate -- (for the tests: one tick of the look)
 
 function ns.InitMinimapLook()
 	if not (Minimap and MinimapCluster) then return end
