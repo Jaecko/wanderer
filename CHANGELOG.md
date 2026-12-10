@@ -1,3 +1,8 @@
+# Wanderer 1.4.123
+
+### Fixed
+- Character sheet: after a reload, the Reputation, Currency, Skills, PvP and Statistics links at the foot of Wanderer's sheet no longer close everything. The game's sheet now comes back in sight on the page asked for, even when the game had not placed it yet. Thanks for the report!
+
 # Wanderer 1.4.122
 
 ### New

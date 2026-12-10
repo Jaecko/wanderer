@@ -1224,11 +1224,22 @@ function Util.HideOffScreen(frame, hidden)
 	elseif offPoints[frame] or (frame:GetAlpha() or 1) < 1 then
 		frame:SetAlpha(1)
 		local points = offPoints[frame]
+		offPoints[frame] = nil
 		if points and points[1] then
 			frame:ClearAllPoints()
 			for _, point in ipairs(points) do frame:SetPoint(point[1], point[2], point[3], point[4], point[5]) end
+		elseif select(4, frame:GetPoint(1)) == OFF_SCREEN then
+			-- (sent away before it had a place, the game placing it only after: the game's own window is placed by
+			-- the game again, any other in the middle; never left out of sight once shown)
+			frame:ClearAllPoints()
+			local name = frame.GetName and frame:GetName()
+			local panels = rawget(_G, "UIPanelWindows")
+			local layout = frame.GetAttribute and select(2, pcall(frame.GetAttribute, frame, "UIPanelLayout-defined"))
+			if UpdateUIPanelPositions and (layout == true or (name and type(panels) == "table" and panels[name])) then
+				pcall(UpdateUIPanelPositions, frame)
+			end
+			if not frame:GetPoint(1) then frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0) end
 		end
-		offPoints[frame] = nil
 	end
 end
 
