@@ -143,7 +143,7 @@ function ns.CharacterLines(key)
 end
 
 -- This character, as it is now (level: the new one, from PLAYER_LEVEL_UP; UnitLevel still says the old one).
-local function Note(level)
+local function Note(level, leaving)
 	local ledger = Ledger()
 	if not ledger then return end
 	local key = ns.CharacterKey()
@@ -156,7 +156,8 @@ local function Note(level)
 	entry.class = Clean(class) or entry.class
 	entry.faction = Clean(Safe(UnitFactionGroup, "player")) or entry.faction
 	entry.level = Clean(level) or Clean(Safe(UnitLevel, "player")) or entry.level
-	entry.money = Clean(Safe(GetMoney)) or entry.money
+	-- (leaving the world, the game says 0: the last amount heard kept)
+	if not leaving then entry.money = Clean(Safe(GetMoney)) or entry.money end
 	entry.seen = time()
 	-- Its rested experience now, and where it rests (an inn, a city: the faster way).
 	local last = Clean(Safe(GetMaxPlayerLevel)) or 60
@@ -427,7 +428,7 @@ function ns.InitCharacters()
 		pcall(events.RegisterEvent, events, event)
 	end
 	events:SetScript("OnEvent", function(_, event, level)
-		Note(event == "PLAYER_LEVEL_UP" and level or nil)
+		Note(event == "PLAYER_LEVEL_UP" and level or nil, event == "PLAYER_LOGOUT")
 		Draw()
 	end)
 end
