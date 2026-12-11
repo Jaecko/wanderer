@@ -1043,6 +1043,9 @@ function Skin.PadRebind(button)
 	if button and current == button and not fighting and not InCombatLockdown() then BindActions() end
 end
 
+-- The controller put on a button of a window now (only while the controller is in that window).
+function Skin.PadChoose(button, window) Pad.Choose(button, window) end
+
 function Skin.PadHolds(window) return Pad.On() and active == window and not gameTurn and not fighting end
 
 -- One button of a window chosen, only while the controller is in that window.
