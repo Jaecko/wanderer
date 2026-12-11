@@ -1175,45 +1175,142 @@ end
 -- The game's windows -----------------------------------------------------------------------------------
 
 -- One of the game's windows out of sight (still open: the game's own window under Wanderer's), then back
--- where the game had placed it (none of the game's placing called from here).
+-- where the game had placed it (none of the game's placing called from here). No place is ever compared to the
+-- far point exactly (a scaled interface, ElvUI's pixel perfect, reads it back a little different): what counts is
+-- what Wanderer decided (away) and the last place on the screen (home).
 local OFF_SCREEN = -10000
-local offPoints = setmetatable({}, { __mode = "k" })
+local FAR = 5000 -- (an offset beyond is never a place on the screen)
+local away = setmetatable({}, { __mode = "k" }) -- (sent away by Wanderer, not given back yet)
+local home = setmetatable({}, { __mode = "k" }) -- (its last valid places)
+local ours = setmetatable({}, { __mode = "k" }) -- (true while Wanderer itself places it)
 local offWatched = setmetatable({}, { __mode = "k" })
 local offPending = setmetatable({}, { __mode = "k" })
 -- (what was last asked for a window during a fight, done as it ends: never undone by the game placing it meanwhile)
 local offAsked = setmetatable({}, { __mode = "k" })
 
+-- Some points, none of them far from the screen: a place worth keeping.
+function Util.ValidPoints(points)
+	if type(points) ~= "table" or not points[1] then return false end
+	for _, point in ipairs(points) do
+		local x, y = point[4], point[5]
+		if (type(x) == "number" and math.abs(x) > FAR) or (type(y) == "number" and math.abs(y) > FAR) then return false end
+	end
+	return true
+end
+
+local function PointsOf(frame)
+	local points = {}
+	for index = 1, frame:GetNumPoints() do points[index] = { frame:GetPoint(index) } end
+	return points
+end
+
+-- Diagnostic (/wanderer fiche dump): where the game's character sheet stands at each step, into the saved data
+-- (WandererDB.sheetDump, the last 60 lines, read after a /reload). A rescue is noted even when it is off.
+local SHEET_LOG = 60
+function Util.SheetLog(step, forced)
+	local root = rawget(_G, "WandererDB")
+	if type(root) ~= "table" or not (forced or root.sheetDumpOn) then return end
+	pcall(function()
+		local frame = rawget(_G, "CharacterFrame")
+		if not frame then return end
+		local function N(value) return type(value) == "number" and ("%.5f"):format(value) or tostring(value) end
+		local parts = { tostring(step) }
+		for index = 1, frame:GetNumPoints() do
+			local point, relative, relativePoint, x, y = frame:GetPoint(index)
+			parts[#parts + 1] = ("pt%d=%s/%s/%s/%s/%s"):format(index, tostring(point), relative and relative.GetName and tostring((relative:GetName())) or "-",
+				tostring(relativePoint), N(x), N(y))
+		end
+		parts[#parts + 1] = "left=" .. N(frame:GetLeft()) .. " top=" .. N(frame:GetTop())
+		parts[#parts + 1] = "alpha=" .. N(frame:GetAlpha()) .. " shown=" .. tostring((frame:IsShown()))
+		parts[#parts + 1] = "clamped=" .. tostring((frame:IsClampedToScreen())) .. " userPlaced=" .. tostring((frame:IsUserPlaced()))
+		parts[#parts + 1] = "protected=" .. tostring((frame:IsProtected())) .. " uiScale=" .. N(UIParent:GetScale())
+		parts[#parts + 1] = "away=" .. tostring(away[frame] == true) .. " home=" .. (home[frame] and ("%d pts"):format(#home[frame]) or "none")
+		local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded or rawget(_G, "IsAddOnLoaded"))
+		parts[#parts + 1] = "elvui=" .. tostring(loaded and select(2, pcall(loaded, "ElvUI")) and true or false)
+		parts[#parts + 1] = "panel=" .. tostring(type(_G.UIPanelWindows) == "table" and _G.UIPanelWindows.CharacterFrame ~= nil)
+		if type(root.sheetDump) ~= "table" then root.sheetDump = {} end
+		local list = root.sheetDump
+		list[#list + 1] = table.concat(parts, " ")
+		while #list > SHEET_LOG do table.remove(list, 1) end
+	end)
+end
+
+-- The place for a window that has none of its own: the game's own for a window of its left side, else the
+-- middle of the screen.
+local function PutDefault(frame)
+	local panel = type(_G.UIPanelWindows) == "table" and frame.GetName and _G.UIPanelWindows[frame:GetName() or ""]
+	frame:ClearAllPoints()
+	if type(panel) == "table" and panel.area == "left" then
+		local scale = frame.GetScale and frame:GetScale() or 1
+		if type(scale) ~= "number" or scale <= 0 then scale = 1 end
+		local layout = _G.GetUIPanelLayoutAttribute
+		local left = layout and select(2, pcall(layout, "LEFT_OFFSET"))
+		local top = layout and select(2, pcall(layout, "TOP_OFFSET"))
+		if type(left) ~= "number" then left = 16 end
+		if type(top) ~= "number" then top = -116 end
+		frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", left / scale, top / scale)
+	else
+		frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+	end
+end
+
+-- The last net: a window given back that does not stand on the screen (no place, or the middle of it outside) goes
+-- to the middle, and it is noted.
+local function Rescue(frame)
+	C_Timer.After(0, function()
+		if away[frame] or not frame:IsShown() then return end
+		if InCombatLockdown() and frame.IsProtected and frame:IsProtected() then return end
+		local left, right, top, bottom = frame:GetLeft(), frame:GetRight(), frame:GetTop(), frame:GetBottom()
+		local lost
+		if type(left) == "number" and type(right) == "number" and type(top) == "number" then
+			local scale = frame:GetEffectiveScale() or 1
+			local uiScale = UIParent:GetEffectiveScale() or 1
+			local width = (UIParent:GetRight() or UIParent:GetWidth() or 0) * uiScale
+			local height = (UIParent:GetTop() or UIParent:GetHeight() or 0) * uiScale
+			local x, y = (left + right) / 2 * scale, (top + (type(bottom) == "number" and bottom or top)) / 2 * scale
+			lost = width > 0 and height > 0 and (x < 0 or x > width or y < 0 or y > height)
+		else
+			lost = not Util.ValidPoints(PointsOf(frame))
+		end
+		if not lost then return end
+		frame:ClearAllPoints()
+		frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+		if frame == rawget(_G, "CharacterFrame") then Util.SheetLog("rescue", true) end
+	end)
+end
+
+-- The window out of sight, its last good place kept.
+local function SendAway(frame)
+	local points = PointsOf(frame)
+	if Util.ValidPoints(points) then home[frame] = points end
+	ours[frame] = true
+	frame:SetAlpha(0)
+	frame:ClearAllPoints()
+	frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", OFF_SCREEN, 0)
+	ours[frame] = nil
+end
+
 -- Out of sight again when the game places it back on the screen (another window opened: the game's panels
 -- are lined up again, this one with them, still clear but under your clicks). Next frame, never inside the
--- game's own placing.
+-- game's own placing, and once only (one timer waiting at most): the place the game has just given it is kept
+-- for its return.
 local function KeepOff(frame)
 	if offWatched[frame] or not hooksecurefunc then return end
 	offWatched[frame] = true
-	hooksecurefunc(frame, "SetPoint", function(self)
-		if not offPoints[self] or offPending[self] then return end
-		local _, _, _, x = self:GetPoint(1)
-		if x == OFF_SCREEN then return end
-		offPending[self] = true
-		local function Away()
-			if not offPoints[self] then return end
-			local _, _, _, now = self:GetPoint(1)
-			if now == OFF_SCREEN then return end
-			-- (a protected window cannot be moved in a fight: done as it ends)
-			if InCombatLockdown() and self.IsProtected and self:IsProtected() then
-				return Util.AfterFight("off-screen " .. tostring(self), function() if offAsked[self] == nil then Away() end end)
-			end
-			-- (the place the game has just given it kept: where it comes back, even one sent away before the game
-			-- had placed it, as the game's sheet after a reload)
-			local points = {}
-			for index = 1, self:GetNumPoints() do points[index] = { self:GetPoint(index) } end
-			if points[1] then offPoints[self] = points end
-			self:SetAlpha(0)
-			self:ClearAllPoints()
-			self:SetPoint("TOPLEFT", UIParent, "TOPLEFT", OFF_SCREEN, 0)
+	local function Away(self)
+		if not away[self] then return end
+		-- (a protected window cannot be moved in a fight: done as it ends)
+		if InCombatLockdown() and self.IsProtected and self:IsProtected() then
+			return Util.AfterFight("off-screen " .. tostring(self), function() if offAsked[self] == nil then Away(self) end end)
 		end
+		SendAway(self)
+	end
+	hooksecurefunc(frame, "SetPoint", function(self)
+		if ours[self] or not away[self] or offPending[self] then return end
+		offPending[self] = true
 		C_Timer.After(0, function()
 			offPending[self] = nil
-			Away()
+			Away(self)
 		end)
 	end)
 end
@@ -1231,38 +1328,36 @@ function Util.HideOffScreen(frame, hidden)
 	offAsked[frame] = nil
 	if hidden then
 		KeepOff(frame)
-		local _, _, _, x = frame:GetPoint(1)
-		if x ~= OFF_SCREEN then
-			local points = {}
-			for index = 1, frame:GetNumPoints() do points[index] = { frame:GetPoint(index) } end
-			-- (a frame without a point yet: the former places kept, if any)
-			if points[1] or not offPoints[frame] then offPoints[frame] = points end
-		elseif not offPoints[frame] then
-			-- (one with no place of its own, left out there when it came back: known as away again)
-			offPoints[frame] = {}
-		end
-		frame:SetAlpha(0)
-		frame:ClearAllPoints()
-		frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", OFF_SCREEN, 0)
-	elseif offPoints[frame] or select(4, frame:GetPoint(1)) == OFF_SCREEN then
+		away[frame] = true
+		SendAway(frame)
+		Util.SheetLog("away")
+	else
 		-- (only a window Wanderer sent away: one another addon hides by its opacity, a bank under Bagnon, is left)
+		local x = select(4, frame:GetPoint(1))
+		if not (away[frame] or (type(x) == "number" and math.abs(x) > FAR)) then return end
+		local kept = home[frame]
+		away[frame], home[frame] = nil, nil
 		frame:SetAlpha(1)
-		local points = offPoints[frame]
-		offPoints[frame] = nil
-		if points and points[1] then
-			frame:ClearAllPoints()
-			for _, point in ipairs(points) do frame:SetPoint(point[1], point[2], point[3], point[4], point[5]) end
-		elseif select(4, frame:GetPoint(1)) == OFF_SCREEN then
-			-- (sent away before it had a place and never placed by the game meanwhile: in the middle, never left out
-			-- of sight once shown; the game places it again when it next opens)
-			frame:ClearAllPoints()
-			frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+		-- (a place the game has just given it, not sent away yet: that one; else the last good one; else the game's own)
+		if not Util.ValidPoints(PointsOf(frame)) then
+			if Util.ValidPoints(kept) then
+				ours[frame] = true
+				frame:ClearAllPoints()
+				for _, point in ipairs(kept) do frame:SetPoint(point[1], point[2], point[3], point[4], point[5]) end
+				ours[frame] = nil
+			else
+				ours[frame] = true
+				PutDefault(frame)
+				ours[frame] = nil
+			end
 		end
+		Util.SheetLog("back")
+		Rescue(frame)
 	end
 end
 
 -- A frame put out of sight by HideOffScreen (still shown for the game, not for you).
-function Util.IsOffScreen(frame) return offPoints[frame] ~= nil end
+function Util.IsOffScreen(frame) return away[frame] == true end
 
 -- A piece of a frame by its key (nil when it has none, or not a frame's table).
 function Util.Part(frame, key)

@@ -96,12 +96,13 @@ end
 local function Hold(window)
 	local points = {}
 	for index = 1, window:GetNumPoints() do points[index] = { window:GetPoint(index) } end
-	held[window] = points[1] and points or nil
+	-- (a place out of sight, sent away by Wanderer or another addon: never kept)
+	held[window] = U.ValidPoints(points) and points or nil
 end
 
 local function PutBack(window)
 	local points = held[window]
-	if not points then return end
+	if not (points and U.ValidPoints(points)) then return end
 	window:ClearAllPoints()
 	for _, point in ipairs(points) do window:SetPoint(point[1], point[2], point[3], point[4], point[5]) end
 end

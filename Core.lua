@@ -2045,6 +2045,12 @@ SlashCmdList.WANDERER = function(msg)
 	elseif msg == "frames dump" or msg == "cadres dump" then
 		-- (diagnostic: the unit frames as the game built them, into the saved data, for a look outside the game)
 		if ns.DumpUnitFrames and ns.DumpUnitFrames() then ns.Print(L.UF_DUMP_DONE) end
+	elseif msg == "fiche dump" or msg == "sheet dump" then
+		-- (diagnostic: where the game's character sheet stands at each step of its links, into the saved data)
+		ns.root.sheetDumpOn = not ns.root.sheetDumpOn or nil
+		if ns.root.sheetDumpOn then ns.root.sheetDump = {} end
+		ns.Util.SheetLog("start")
+		ns.Print(ns.root.sheetDumpOn and L.SHEET_DUMP_ON or L.SHEET_DUMP_OFF)
 	elseif msg == "classe dump" or msg == "class dump" then
 		-- (diagnostic: what the class assistant's readings answer, in and out of a fight, into the saved data)
 		if ns.DumpClassAssist then ns.DumpClassAssist() end

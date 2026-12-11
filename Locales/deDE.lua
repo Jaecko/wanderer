@@ -1563,6 +1563,8 @@ for key, text in pairs({
 	NAV_MARKER_DESC = "Zeigt die Markierung des Spiels zur verfolgten Quest oder zur Kartenmarkierung, mit ihrer Entfernung (die Spieleinstellung „Navigation im Spiel“). Aus, kehrt Ihre eigene Einstellung zurück.",
 
 	SKINS_DUMP_DONE = "Protokoll der Spielgestaltung geschrieben: /reload zum Speichern.",
+	SHEET_DUMP_ON = "Protokoll des Charakterfensters gestartet: Fenster und Links öffnen, dann /reload und die gespeicherten Daten senden (WandererDB.sheetDump).",
+	SHEET_DUMP_OFF = "Protokoll des Charakterfensters beendet.",
 	WELCOME_GUIDE = "Führ mich",
 	WELCOME_GUIDE_DESC = "Ein paar kurze Schritte: deine Spielweise, das Aussehen, dein Bildschirm, dieser Charakter.",
 	WELCOME_QUICK = "Empfohlene Einstellungen behalten",

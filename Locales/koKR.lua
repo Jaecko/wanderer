@@ -1563,6 +1563,8 @@ for key, text in pairs({
 	NAV_MARKER_DESC = "추적 중인 퀘스트나 지도 핀까지의 게임 표시를 거리와 함께 보여 줍니다 (게임의 \"게임 내 길 안내\" 설정). 끄면 원래 설정으로 돌아갑니다.",
 
 	SKINS_DUMP_DONE = "게임 꾸미기 기록 작성: /reload로 저장하세요.",
+	SHEET_DUMP_ON = "캐릭터 창 기록 시작: 창과 링크를 열고 /reload 후 저장된 데이터(WandererDB.sheetDump)를 보내 주세요.",
+	SHEET_DUMP_OFF = "캐릭터 창 기록 중지.",
 	WELCOME_GUIDE = "안내해 줘",
 	WELCOME_GUIDE_DESC = "짧은 몇 단계: 플레이 방식, 모습, 화면, 이 캐릭터.",
 	WELCOME_QUICK = "권장 설정 유지",

@@ -1563,6 +1563,8 @@ for key, text in pairs({
 	NAV_MARKER_DESC = "Muestra el marcador del juego hacia la misión seguida o el punto del mapa, con su distancia (el ajuste «Navegación en el juego» del juego). Desactivado, vuelve tu propio ajuste.",
 
 	SKINS_DUMP_DONE = "Registro del aspecto del juego escrito: /reload para guardarlo.",
+	SHEET_DUMP_ON = "Registro de la hoja de personaje iniciado: abre la hoja y sus enlaces, luego /reload y envía los datos guardados (WandererDB.sheetDump).",
+	SHEET_DUMP_OFF = "Registro de la hoja de personaje detenido.",
 	WELCOME_GUIDE = "Guíame",
 	WELCOME_GUIDE_DESC = "Unos pasos breves: tu forma de jugar, el aspecto, tu pantalla, este personaje.",
 	WELCOME_QUICK = "Mantener los ajustes aconsejados",

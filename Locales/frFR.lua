@@ -1563,6 +1563,8 @@ for key, text in pairs({
 	NAV_MARKER_DESC = "Montre le repère du jeu vers la quête suivie ou l'épingle de la carte, avec sa distance (le réglage « Navigation en jeu » du jeu). Désactivé, votre propre réglage revient.",
 
 	SKINS_DUMP_DONE = "Relevé de l'habillage écrit : /reload pour l'enregistrer.",
+	SHEET_DUMP_ON = "Relevé de la fiche de personnage lancé : ouvrez la fiche et ses liens, puis /reload et envoyez les données enregistrées (WandererDB.sheetDump).",
+	SHEET_DUMP_OFF = "Relevé de la fiche de personnage arrêté.",
 	WELCOME_GUIDE = "Me guider",
 	WELCOME_GUIDE_DESC = "Quelques étapes courtes : votre façon de jouer, l'allure, votre écran, ce personnage.",
 	WELCOME_QUICK = "Garder les réglages conseillés",

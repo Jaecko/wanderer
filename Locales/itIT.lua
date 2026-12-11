@@ -1563,6 +1563,8 @@ for key, text in pairs({
 	NAV_MARKER_DESC = "Mostra l'indicatore del gioco verso la missione seguita o il segnaposto della mappa, con la sua distanza (l'impostazione «Navigazione di gioco» del gioco). Disattivato, torna la tua impostazione.",
 
 	SKINS_DUMP_DONE = "Rilevamento dell'aspetto del gioco scritto: /reload per salvarlo.",
+	SHEET_DUMP_ON = "Rilevamento della scheda del personaggio avviato: apri la scheda e i suoi link, poi /reload e invia i dati salvati (WandererDB.sheetDump).",
+	SHEET_DUMP_OFF = "Rilevamento della scheda del personaggio fermato.",
 	WELCOME_GUIDE = "Guidami",
 	WELCOME_GUIDE_DESC = "Pochi passi brevi: il tuo modo di giocare, l'aspetto, il tuo schermo, questo personaggio.",
 	WELCOME_QUICK = "Tieni le impostazioni consigliate",

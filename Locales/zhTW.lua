@@ -1563,6 +1563,8 @@ for key, text in pairs({
 	NAV_MARKER_DESC = "在螢幕上顯示遊戲指向追蹤任務或地圖標記的標記及其距離（遊戲的「遊戲內導航」設定）。關閉後恢復你自己的設定。",
 
 	SKINS_DUMP_DONE = "遊戲外觀記錄已寫入：/reload 以儲存。",
+	SHEET_DUMP_ON = "角色面板記錄已開始：開啟面板及其連結，然後 /reload 並傳送儲存的資料（WandererDB.sheetDump）。",
+	SHEET_DUMP_OFF = "角色面板記錄已停止。",
 	WELCOME_GUIDE = "引導我",
 	WELCOME_GUIDE_DESC = "幾個簡短的步驟：你的玩法、外觀、你的螢幕、這個角色。",
 	WELCOME_QUICK = "保留建議設定",

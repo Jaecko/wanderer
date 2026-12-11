@@ -84,7 +84,7 @@ local function Lacking()
 				if forGold then
 					local need = math.min(entry.usual - have, U.MerchantMost(index))
 					if need > 0 then
-						list[#list + 1] = { index = index, id = id, name = U.ItemName(id) or "?", have = have,
+						list[#list + 1] = { index = index, id = id, name = (U.ItemLabel(id)), have = have,
 							usual = entry.usual, need = need, cost = U.MerchantCost(index, need) }
 					end
 				end
@@ -185,7 +185,7 @@ function ns.ProvisionsList()
 	if not store then return list end
 	Prune(store)
 	for id, entry in pairs(store) do
-		list[#list + 1] = { id = id, name = U.ItemName(id) or ("#" .. id), usual = entry.usual, have = U.ItemCount(id) }
+		list[#list + 1] = { id = id, name = (U.ItemLabel(id)), usual = entry.usual, have = U.ItemCount(id) }
 	end
 	table.sort(list, function(a, b) return a.name < b.name end)
 	return list
@@ -205,9 +205,9 @@ function Menu(owner)
 		root:CreateTitle(L.PROVISIONS_TITLE)
 		local ids = {}
 		for id in pairs(store or {}) do ids[#ids + 1] = id end
-		table.sort(ids, function(a, b) return (U.ItemName(a) or "") < (U.ItemName(b) or "") end)
+		table.sort(ids, function(a, b) return (U.ItemLabel(a)) < (U.ItemLabel(b)) end)
 		for _, id in ipairs(ids) do
-			root:CreateButton(L.PROVISIONS_FORGET:format(U.ItemName(id) or ("#" .. id), store[id].usual), function() Forget(id) end)
+			root:CreateButton(L.PROVISIONS_FORGET:format((U.ItemLabel(id)), store[id].usual), function() Forget(id) end)
 		end
 	end)
 end

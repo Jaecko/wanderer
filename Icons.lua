@@ -22,7 +22,8 @@ local SetPoint, ClearAllPoints = UIParent.SetPoint, UIParent.ClearAllPoints
 local function Mute() end
 
 local drawer, kicker, empty
-local saved = {} -- button -> { parent, points, setPoint, clear, level }
+local saved = {} -- button -> { parent, points, setPoint, clear, level, strata }
+local hooked = setmetatable({}, { __mode = "k" }) -- buttons whose showing and hiding lay the drawer out again
 local order = {} -- gathered buttons, by name
 local outside = 0
 
@@ -128,9 +129,20 @@ local function Gather(button)
 	local points = {}
 	for index = 1, (button:GetNumPoints() or 0) do points[index] = { button:GetPoint(index) } end
 	saved[button] = { parent = button:GetParent(), points = points, level = button:GetFrameLevel(),
-		setPoint = rawget(button, "SetPoint"), clear = rawget(button, "ClearAllPoints"), padRight = rawget(button, "padRight") }
+		strata = button:GetFrameStrata(), setPoint = rawget(button, "SetPoint"), clear = rawget(button, "ClearAllPoints"), padRight = rawget(button, "padRight") }
 	button:SetParent(drawer)
+	-- LibDBIcon (11.x) fixes its buttons' layer and level (SetFixedFrameStrata): reparented, they stayed on the
+	-- minimap's layer UNDER the drawer (DIALOG): seen through its background (greyed), never reached by the click.
+	-- Set by hand, which a fixed layer allows: the drawer's layer, over its background.
+	button:SetFrameStrata(drawer:GetFrameStrata())
 	button:SetFrameLevel(drawer:GetFrameLevel() + 5)
+	-- (a button its addon shows or hides later, LibDBIcon:Show/Hide: the drawer is laid out again)
+	if not hooked[button] and button.HookScript then
+		hooked[button] = true
+		local function Again() if saved[button] and not InCombatLockdown() then Layout() end end
+		button:HookScript("OnShow", Again)
+		button:HookScript("OnHide", Again)
+	end
 	-- The addon may place its button again (dragging, minimap shape): not here.
 	button.SetPoint, button.ClearAllPoints = Mute, Mute
 	-- (its right click, the addon's own options most often: the controller's top button)
@@ -143,6 +155,7 @@ local function Release(button)
 	button.SetPoint, button.ClearAllPoints = was.setPoint, was.clear
 	button.padRight = was.padRight
 	button:SetParent(was.parent)
+	if was.strata then button:SetFrameStrata(was.strata) end
 	button:SetFrameLevel(was.level or 1)
 	ClearAllPoints(button)
 	for _, point in ipairs(was.points) do SetPoint(button, unpack(point)) end

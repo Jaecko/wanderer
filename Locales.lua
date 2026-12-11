@@ -1577,6 +1577,8 @@ local L = {
 	NAV_MARKER_DESC = "Shows the game's marker toward the tracked quest or the map pin, with its distance (the game's \"In-game navigation\" setting). Off, your own setting comes back.",
 
 	SKINS_DUMP_DONE = "Game skins dump written: /reload to save it.",
+	SHEET_DUMP_ON = "Character sheet log on: open your sheet and its links, then /reload and send the saved data (WandererDB.sheetDump).",
+	SHEET_DUMP_OFF = "Character sheet log stopped.",
 	WELCOME_GUIDE = "Guide me",
 	WELCOME_GUIDE_DESC = "A few short steps: how you play, the look, your screen, this character.",
 	WELCOME_QUICK = "Keep the advised settings",
