@@ -1154,13 +1154,77 @@ function Util.MapName(map, x, y)
 	return type(info) == "table" and Util.Clean(info.name) or nil
 end
 
--- The game's own pin on a map (x, y: 0 to 1), followed; false when it cannot.
+-- What an addon writes into the game's own state (its quest watch list, its pin, the quest chosen in its log) makes
+-- the game answer at once, inside the addon's call, and that answer then runs under the addon's name. The game's
+-- map (Blizzard_MapCanvas) rebuilds its quest and pin marks in that answer, and the game refuses it ("action
+-- blocked": SetPassThroughButtons is protected). Its quest marks are rebuilt by "Supertracking.OnChanged" at every
+-- change of the game's focus, the map shown or not: so Wanderer never writes the game's focus (C_SuperTrack) and
+-- writes the rest only while none of the game's maps is open (their marks listen only then), else once it closes.
+-- (API 25.)
+local MAP_FRAMES = { "WorldMapFrame", "FlightMapFrame" }
+function Util.MapShown()
+	for _, name in ipairs(MAP_FRAMES) do
+		local frame = _G[name]
+		if type(frame) == "table" and frame.IsShown and Util.Clean(Util.Safe(frame.IsShown, frame)) then return true end
+	end
+	return false
+end
+
+local mapWaiting = {} -- { key, fn } in the order asked, one per key (the last asked wins)
+local mapHooked = setmetatable({}, { __mode = "k" })
+local function FlushMapWaiting()
+	if Util.MapShown() or not mapWaiting[1] then return end
+	local waiting = mapWaiting
+	mapWaiting = {}
+	for _, item in ipairs(waiting) do Util.Safe(item.fn) end
+end
+
+-- fn now when none of the game's maps is open, else once they are all closed. A key replaces the earlier ask with
+-- the same key. Whether it ran now.
+function Util.WhenMapClosed(key, fn)
+	if type(fn) ~= "function" then return false end
+	if not Util.MapShown() then
+		Util.Safe(fn)
+		return true
+	end
+	for i = #mapWaiting, 1, -1 do
+		if key ~= nil and mapWaiting[i].key == key then table.remove(mapWaiting, i) end
+	end
+	mapWaiting[#mapWaiting + 1] = { key = key, fn = fn }
+	for _, name in ipairs(MAP_FRAMES) do
+		local frame = _G[name]
+		if type(frame) == "table" and frame.HookScript and not mapHooked[frame] then
+			mapHooked[frame] = true
+			frame:HookScript("OnHide", function() C_Timer.After(0, FlushMapWaiting) end)
+		end
+	end
+	return false
+end
+
+-- The pin the player follows in the game's own tracking is theirs: never moved nor taken away.
+local function PinFollowed()
+	local super = _G.C_SuperTrack
+	return super and super.IsSuperTrackingUserWaypoint and Util.Clean(Util.Safe(super.IsSuperTrackingUserWaypoint)) and true or false
+end
+
+-- The game's own pin on a map (x, y: 0 to 1); false when it cannot. A pin on its map only: the game's focus is
+-- never set from here, the arrow in the world is Wanderer Maps'.
 function Util.Pin(map, x, y)
 	if not (map and x and y and UiMapPoint and C_Map and C_Map.SetUserWaypoint) then return false end
 	local point = Util.Safe(UiMapPoint.CreateFromCoordinates, map, x, y)
 	if not point then return false end
-	Util.Safe(C_Map.SetUserWaypoint, point)
-	if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then Util.Safe(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
+	Util.WhenMapClosed("pin", function()
+		if not PinFollowed() then Util.Safe(C_Map.SetUserWaypoint, point) end
+	end)
+	return true
+end
+
+-- The game's own pin taken away.
+function Util.ClearPin()
+	if not (C_Map and C_Map.ClearUserWaypoint) then return false end
+	Util.WhenMapClosed("pin", function()
+		if not PinFollowed() then Util.Safe(C_Map.ClearUserWaypoint) end
+	end)
 	return true
 end
 
