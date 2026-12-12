@@ -1316,7 +1316,7 @@ for key, text in pairs({
 	PLAY_TOLD_BAGS_BANK = "은행에 넣을 것 표시",
 	PLAY_TOLD_BAGS_PROFESSION = "전문 기술별로 정리된 가방",
 	PLAY_TOLD_AUCTION_MERCHANT = "상인에게 파는 편이 나은 물건 알림",
-	PLAY_TOLD_MAPS_ZONES = "지역별 레벨과 낚시",
+	PLAY_TOLD_MAPS_ZONES = "지역별 레벨, 낚시, 약초 채집, 채광",
 	PLAY_TOLD_TRAINING_TRAINER = "Wanderer의 전문가 창",
 	PLAY_TOLD_CHAT_NAMECARD = "플레이어 이름 위 카드",
 	UF_TEXTURE_CLEAN = "깔끔",

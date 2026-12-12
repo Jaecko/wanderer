@@ -75,8 +75,8 @@ local LIKE_PREVIEW = {
 	{ "world.bar", "BAR_SHOW" }, { "world.moveFrames", "MOVE_FRAMES" }, { "scene.enabled", "SCENE_ENABLE" },
 }
 -- A character's own settings outside its profile, copied with it: where its windows stand, the minimap
--- button, the reminders' size and their opening at login (not its weights or its trade: those are its own).
-local MINE_COPIED = { "framePoints", "spots", "minimap", "todoSize", "todoAtLogin" }
+-- button, the reminders' size and their opening at login, its picture (not its weights or its trade: those are its own).
+local MINE_COPIED = { "framePoints", "spots", "minimap", "todoSize", "todoAtLogin", "image" }
 local TIPS = {
 	{ "Interface\\CURSOR\\Point", "WELCOME_TIP_HOVER", "WELCOME_TIP_HOVER_PAD" },
 	{ "Interface\\Icons\\INV_Misc_Spyglass_02", "WELCOME_TIP_REVEAL" },
@@ -122,10 +122,13 @@ local undo -- what this character had before a copy, while the welcome is open
 local copiedFrom -- the name of the character copied
 local imageBefore -- this character's picture choices when the welcome first told them
 
--- The preset taken here: nil while the picture is as it was, "" once set by hand.
+-- The preset taken here, else the one in place (chosen before, the welcome opened again); nil while the picture is
+-- the game's as you set it, "" once set by hand.
 local function ImageTaken()
 	imageBefore = imageBefore or ns.ImageChoices()
-	return ns.ImagePresetSince(imageBefore)
+	local taken = ns.ImagePresetSince(imageBefore)
+	if taken == nil then taken = ns.ImagePresetNow() end
+	return taken
 end
 
 -- Another character's settings copied into this one's own: its profile, its profiles by place (named for this
@@ -168,6 +171,7 @@ function ns.CopyCharacterSettings(from)
 	end
 	local theirMine = type(root.mine) == "table" and type(root.mine[from]) == "table" and root.mine[from] or {}
 	for _, name in ipairs(MINE_COPIED) do mine[name] = U.Copy(theirMine[name]) end
+	ns.RetakeImage()
 	local who = root.characters and root.characters[from]
 	copiedFrom = type(who) == "table" and who.name or from
 	ns.SetProfile(own)
@@ -194,6 +198,7 @@ function ns.UndoCharacterCopy()
 	for zone, name in pairs(undo.places) do map[zone] = name end
 	local mine = ns.Mine()
 	for _, name in ipairs(MINE_COPIED) do mine[name] = undo.mine[name] end
+	ns.RetakeImage()
 	local chosen = undo.chosen and root.profiles[undo.chosen] and undo.chosen or undo.own
 	undo, copiedFrom = nil, nil
 	ns.SetProfile(chosen)

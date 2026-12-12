@@ -299,6 +299,16 @@ function ns.ImagePresetSince(before)
 	end
 end
 
+-- The preset this character's choices make up now; nil when it chose nothing (the game as you set it) or none.
+function ns.ImagePresetNow()
+	if next(Wishes()) then return PresetShown() end
+end
+
+-- Choices taken from another character (Welcome's copy, or the copy undone): each written again at once.
+function ns.RetakeImage()
+	for _, spec in ipairs(ALL) do ns.RetakeCVar(spec.cvar) end
+end
+
 -- Back to these choices (one gesture; nothing written when nothing changed).
 function ns.ImageBack(before)
 	local wishes, changes = Wishes(), {}

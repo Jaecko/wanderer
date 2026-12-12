@@ -1316,7 +1316,7 @@ for key, text in pairs({
 	PLAY_TOLD_BAGS_BANK = "標出該存銀行的物品",
 	PLAY_TOLD_BAGS_PROFESSION = "按專業整理背包",
 	PLAY_TOLD_AUCTION_MERCHANT = "提示更適合賣給商人的物品",
-	PLAY_TOLD_MAPS_ZONES = "各區域的等級與釣魚",
+	PLAY_TOLD_MAPS_ZONES = "各區域的等級、釣魚、草藥學和採礦",
 	PLAY_TOLD_TRAINING_TRAINER = "Wanderer 的訓練師視窗",
 	PLAY_TOLD_CHAT_NAMECARD = "玩家名字上的卡片",
 	UF_TEXTURE_CLEAN = "簡潔",

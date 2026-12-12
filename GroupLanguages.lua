@@ -166,6 +166,15 @@ local function Toggle()
 	card:Present(button)
 end
 
+-- One choice for every search of Wanderer's: Wanderer Adventures' window reads and writes this one (Wanderer's API),
+-- then says so, so that the game's filter and this button follow it.
+ns.LanguageChoice, ns.LanguageSet = Choice, Wanted
+function ns.LanguagesChanged()
+	SaveFilter()
+	if button then button:SetLabel(Label()) end
+	if card and card:IsShown() then Fill() end
+end
+
 -- The window shown (or a choice made elsewhere): the filter saved, the button saying it. Nothing shown when the
 -- game offers no choice of language.
 local function Update()

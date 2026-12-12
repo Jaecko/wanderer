@@ -457,6 +457,12 @@ _G.Wanderer = setmetatable({
 	Characters = function(others) return ns.Characters(others) or {} end,
 	CharacterKey = function() return ns.CharacterKey() end,
 	ForgetCharacter = function(key) ns.ForgetCharacter(key) end,
+	-- The languages of the group finder's searches, one choice for this character (GroupLanguages.lua): the choice
+	-- itself ({ mode = "game" | "all" | "mine", chosen = { frFR = true } }), the set a search asks (nil: the game's)
+	-- and how many, and LanguagesChanged() once the choice was written. (Checked before use: since 1.4.152.)
+	LanguageChoice = function() return ns.LanguageChoice() end,
+	LanguageSet = function() return ns.LanguageSet() end,
+	LanguagesChanged = function() ns.LanguagesChanged() end,
 	-- fn() called when a line is cast (the double click) without a fishing pole in hand, everything else
 	-- allowing it: an extension may put one in hand.
 	OnFishingNoPole = function(fn) ns.fishingNoPole = fn end,

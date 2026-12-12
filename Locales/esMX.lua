@@ -1316,7 +1316,7 @@ for key, text in pairs({
 	PLAY_TOLD_BAGS_BANK = "Lo que va al banco, marcado",
 	PLAY_TOLD_BAGS_PROFESSION = "Las bolsas ordenadas por profesión",
 	PLAY_TOLD_AUCTION_MERCHANT = "Mejor vendido a un mercader, avisado",
-	PLAY_TOLD_MAPS_ZONES = "Niveles y pesca de cada zona",
+	PLAY_TOLD_MAPS_ZONES = "Niveles, pesca, herboristería y minería de cada zona",
 	PLAY_TOLD_TRAINING_TRAINER = "La ventana de instructores de Wanderer",
 	PLAY_TOLD_CHAT_NAMECARD = "Una tarjeta sobre el nombre de los jugadores",
 	UF_TEXTURE_CLEAN = "Nítida",

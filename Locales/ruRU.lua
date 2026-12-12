@@ -1316,7 +1316,7 @@ for key, text in pairs({
 	PLAY_TOLD_BAGS_BANK = "Что идёт в банк, отмечено",
 	PLAY_TOLD_BAGS_PROFESSION = "Сумки разложены по профессиям",
 	PLAY_TOLD_AUCTION_MERCHANT = "Выгоднее продать торговцу, подсказано",
-	PLAY_TOLD_MAPS_ZONES = "Уровни и рыбалка каждой зоны",
+	PLAY_TOLD_MAPS_ZONES = "Уровни, рыбалка, травничество и горное дело каждой зоны",
 	PLAY_TOLD_TRAINING_TRAINER = "Окно наставников Wanderer",
 	PLAY_TOLD_CHAT_NAMECARD = "Карточка на имени игрока",
 	UF_TEXTURE_CLEAN = "Чистая",
