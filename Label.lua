@@ -172,6 +172,8 @@ local function IsRed(r, g, b)
 end
 
 -- lines: list of { text, r, g, b }. Returns the detected action or nil.
+-- An herb or a vein of your trade: Wanderer Professions knows the skill it asks, and its color for you as for a recipe
+-- (red, orange, yellow, green, grey): action.gather = { skill, color, word, r, g, b }.
 local function DetectProfessionAction(lines)
 	for _, line in ipairs(lines) do
 		local text = line.text
@@ -186,7 +188,18 @@ local function DetectProfessionAction(lines)
 			if text:find(prof.name, 1, true) then
 				local required = tonumber(text:match("%d+"))
 				local possible = not IsRed(line.r, line.g, line.b) and (not required or prof.rank >= required)
-				return { prof = prof, skillLine = prof.skillLine, possible = possible, required = required, text = text }
+				local api = (prof.skillLine == SKILL.HERBALISM or prof.skillLine == SKILL.MINING) and rawget(_G, "WandererProfessions")
+				local ok, gather = false, nil
+				if type(api) == "table" and type(api.GatherTip) == "function" then
+					ok, gather = pcall(api.GatherTip, lines[1].text, prof.skillLine, required)
+				end
+				gather = ok and type(gather) == "table" and gather or nil
+				if gather then
+					required = gather.skill
+					possible = possible and gather.color ~= "red"
+				end
+				return { prof = prof, skillLine = prof.skillLine, possible = possible, required = required, text = text,
+					gather = gather }
 			end
 		end
 	end
@@ -198,6 +211,12 @@ local function FormatProfessionAction(action)
 	if action.possible and prof then
 		local verb = L[ACTION_KEYS[prof.skillLine] or ""] or prof.name
 		local icon = prof.icon and ("|T%s:14:14:0:0|t "):format(prof.icon) or ""
+		-- (an herb or a vein known: the verb and the points it gives in its color, then the skill it asks and yours)
+		local gather = action.gather
+		if gather then
+			return icon .. U.Colorize(verb .. " · " .. gather.word, gather.r, gather.g, gather.b) .. "  "
+				.. Paint(L.PROFESSION_TOO_LOW:format(prof.name, gather.skill, prof.rank), "muted")
+		end
 		return icon .. Paint(verb, "gold") .. "  " .. Paint(("(%s %d)"):format(prof.name, prof.rank), "muted")
 	end
 	-- Shown, but not highlighted: the player lacks the profession or the skill.
@@ -1110,7 +1129,9 @@ local function UpdateObjectContent(data)
 	local action = db.showProfessions and DetectProfessionAction(lines) or nil
 	local quests = db.showQuests and DetectQuests(lines) or nil
 	local guid = data and Clean(data.guid)
-	current = { kind = "object", name = lines[1].text, lines = lines, action = action, quests = quests,
+	-- (read again without the game's data: the same object keeps the one it had)
+	if not guid and not data and current and current.kind == "object" and current.name == lines[1].text then guid = current.guid end
+	current = { kind = "object", name = lines[1].text, guid = guid, lines = lines, action = action, quests = quests,
 		interactable = db.showObjects and IsInteractTarget(Clean(lines[1].text), guid) or nil }
 	if not action and not db.showObjects then return false end
 	for _, quest in ipairs(quests or {}) do

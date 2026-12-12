@@ -1,3 +1,8 @@
+# Wanderer 1.4.149
+
+### New
+- Hovering an herb or a vein, with Wanderer Professions: the label shows it in the colors of your trade, as for a recipe: red when your skill is too low, then orange (a point each time), yellow (likely), green (rare) and grey (no more points), with the skill it asks and yours.
+
 # Wanderer 1.4.143
 
 ### Changed
