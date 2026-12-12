@@ -936,7 +936,7 @@ for key, text in pairs({
 	EMOTE_EAT = "Manger",
 	EMOTE_STAND = "Se lever",
 	SPARKLE_NODES = "Herbes et filons signalés à l'approche",
-	SPARKLE_NODES_DESC = "L'herbe ou le filon devant vous porte l'icône de récolte du jeu (grise si votre compétence est trop basse), et rien d'autre. Demande la touche d'interaction du jeu.",
+	SPARKLE_NODES_DESC = "L'herbe ou le filon devant vous porte l'icône de récolte du jeu (grise si votre compétence est trop basse), et rien d'autre. La touche d'interaction du jeu est activée pour cela.",
 	SPARKLE_QUEST_OBJECTS = "Les objets de quête aussi",
 	SPARKLE_QUEST_OBJECTS_DESC = "La même icône sur les objets que vos quêtes demandent. La plupart des objets de quête posés au sol scintillent déjà d'eux-mêmes, par le jeu.",
 	COMPAT_JOB_NODESPARKLE = "les icônes sur les herbes et les filons",

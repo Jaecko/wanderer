@@ -936,7 +936,7 @@ for key, text in pairs({
 	EMOTE_EAT = "吃東西",
 	EMOTE_STAND = "站起",
 	SPARKLE_NODES = "靠近時標出草藥和礦脈",
-	SPARKLE_NODES_DESC = "你前方的草藥或礦脈會顯示遊戲的採集圖示（技能不足時為灰色），其他東西都不會。需要遊戲的互動按鍵。",
+	SPARKLE_NODES_DESC = "你前方的草藥或礦脈會顯示遊戲的採集圖示（技能不足時為灰色），其他東西都不會。為此會開啟遊戲的互動按鍵。",
 	SPARKLE_QUEST_OBJECTS = "任務物體也標出",
 	SPARKLE_QUEST_OBJECTS_DESC = "在你的任務所需的物體上方顯示同樣的圖示。地上的大多數任務物品本身就已由遊戲顯示閃光。",
 	COMPAT_JOB_NODESPARKLE = "草藥和礦脈上方的圖示",

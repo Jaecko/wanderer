@@ -936,7 +936,7 @@ for key, text in pairs({
 	EMOTE_EAT = "Essen",
 	EMOTE_STAND = "Aufstehen",
 	SPARKLE_NODES = "Kräuter und Erzadern beim Näherkommen markiert",
-	SPARKLE_NODES_DESC = "Das Kraut oder die Ader vor dir zeigt das Sammelsymbol des Spiels (grau, wenn deine Fertigkeit zu niedrig ist), und sonst nichts. Braucht die Interaktionstaste des Spiels.",
+	SPARKLE_NODES_DESC = "Das Kraut oder die Ader vor dir zeigt das Sammelsymbol des Spiels (grau, wenn deine Fertigkeit zu niedrig ist), und sonst nichts. Die Interaktionstaste des Spiels wird dafür aktiviert.",
 	SPARKLE_QUEST_OBJECTS = "Auch Questobjekte",
 	SPARKLE_QUEST_OBJECTS_DESC = "Dasselbe Symbol über den Objekten, die deine Quests verlangen. Die meisten herumliegenden Questgegenstände funkeln schon durch das Spiel selbst.",
 	COMPAT_JOB_NODESPARKLE = "die Symbole über Kräutern und Erzadern",

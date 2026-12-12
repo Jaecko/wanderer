@@ -4,7 +4,7 @@ local _, ns = ...
 -- your skill is too low), and quest objects too when asked; never the chairs, the mailboxes and the rest.
 -- Nothing is drawn by Wanderer: the icon is the game's, the one its interact key gives world objects. The
 -- game shows it on every object or none; Wanderer opens it only over the ones asked for, and lets the game
--- look a little farther ahead. Needs the game's interact key (Options, Controls). The player's own
+-- look a little farther ahead. Needs the game's interact key, turned on while asked for. The player's own
 -- values are kept and given back when it is off, at logout, or when another addon does this job.
 -- Out of a fight only: the game locks these settings in one.
 
@@ -29,6 +29,7 @@ local probe -- a hidden texture the object's cursor is written on
 local gate -- true or false as last written, nil: not known
 local pending = false -- a change waiting for the end of the fight
 local lastGuid, poller
+local keyRefused = false -- the interact key turned off by you since Wanderer turned it on
 
 -- What this character asked for (nil settings: off).
 local function Settings()
@@ -44,14 +45,8 @@ local function LeftToOthers()
 	return ns.Yields ~= nil and ns.Yields("nodeSparkle") ~= nil
 end
 
--- The game's interact key is on (its interaction target exists only then).
-local function InteractKey()
-	local value = tonumber(Clean(Safe(GetCVar, "SoftTargetInteract")))
-	return value ~= nil and value > 0
-end
-
 local function Active()
-	return Settings() ~= nil and not LeftToOthers() and InteractKey()
+	return Settings() ~= nil and not LeftToOthers()
 end
 
 local function Read(name) return Clean(Safe(GetCVar, name)) end
@@ -91,8 +86,25 @@ local function HoldWrite(name, value)
 	ns.root.sparkleWritten[name] = Read(name)
 end
 
+-- The interact key, without which there is no interaction target: 0 off, 1 gamepad only (the game's
+-- default, nothing for a keyboard), 2 keyboard, 3 both. Turned off by you meanwhile: left so.
+local KEY = "SoftTargetInteract"
+local function HoldKey(originals)
+	local now = tonumber(Read(KEY))
+	if not now or now >= 2 then return end
+	local written = ns.root.sparkleWritten
+	if type(written) == "table" and written[KEY] ~= nil then
+		keyRefused = true
+		originals[KEY], written[KEY] = nil, nil
+	end
+	if keyRefused then return end
+	if originals[KEY] == nil then originals[KEY] = Read(KEY) end
+	HoldWrite(KEY, "3")
+end
+
 local function Hold()
 	local originals = Originals()
+	HoldKey(originals)
 	for name, value in pairs(HELD) do
 		local own = Read(name)
 		if own ~= nil then
@@ -225,6 +237,7 @@ function ns.RefreshSparkles()
 		lastGuid = nil
 		Evaluate()
 	else
+		keyRefused = false
 		Release()
 	end
 	if poller then poller:SetScript("OnUpdate", Active() and Poll or nil) end

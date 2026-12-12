@@ -1,3 +1,8 @@
+# Wanderer 1.4.135
+
+### Fixed
+- Gathering icons over herbs and veins: they now show with keyboard and mouse too. Wanderer turns the game's interact key on while the option is ticked, and gives your setting back when it is not.
+
 # Wanderer 1.4.134
 
 ### New

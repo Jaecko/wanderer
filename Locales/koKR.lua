@@ -936,7 +936,7 @@ for key, text in pairs({
 	EMOTE_EAT = "먹기",
 	EMOTE_STAND = "일어서기",
 	SPARKLE_NODES = "다가가면 약초와 광맥 표시",
-	SPARKLE_NODES_DESC = "앞에 있는 약초나 광맥에 게임의 채집 아이콘이 표시되고(숙련도가 낮으면 회색) 다른 것에는 표시되지 않습니다. 게임의 상호작용 키가 필요합니다.",
+	SPARKLE_NODES_DESC = "앞에 있는 약초나 광맥에 게임의 채집 아이콘이 표시되고(숙련도가 낮으면 회색) 다른 것에는 표시되지 않습니다. 이를 위해 게임의 상호작용 키를 켭니다.",
 	SPARKLE_QUEST_OBJECTS = "퀘스트 물체도",
 	SPARKLE_QUEST_OBJECTS_DESC = "퀘스트에 필요한 물체 위에도 같은 아이콘을 표시합니다. 바닥에 놓인 퀘스트 아이템 대부분은 이미 게임 자체에서 반짝입니다.",
 	COMPAT_JOB_NODESPARKLE = "약초와 광맥 위의 아이콘",

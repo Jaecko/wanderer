@@ -936,7 +936,7 @@ for key, text in pairs({
 	EMOTE_EAT = "Comer",
 	EMOTE_STAND = "Levantarse",
 	SPARKLE_NODES = "Hierbas y filones señalados al acercarte",
-	SPARKLE_NODES_DESC = "La hierba o el filón delante de ti muestra el icono de recolección del juego (gris si tu habilidad es demasiado baja), y nada más. Requiere la tecla de interactuar del juego.",
+	SPARKLE_NODES_DESC = "La hierba o el filón delante de ti muestra el icono de recolección del juego (gris si tu habilidad es demasiado baja), y nada más. Activa para ello la tecla de interactuar del juego.",
 	SPARKLE_QUEST_OBJECTS = "También los objetos de misión",
 	SPARKLE_QUEST_OBJECTS_DESC = "El mismo icono sobre los objetos que piden tus misiones. La mayoría de los objetos de misión en el suelo ya brillan por el propio juego.",
 	COMPAT_JOB_NODESPARKLE = "los iconos sobre hierbas y filones",
