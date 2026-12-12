@@ -539,7 +539,17 @@ local function WatchHelp(self, elapsed)
 	if not (owner and owner.IsVisible and owner:IsVisible()) then return self:Hide() end
 	if U.UsingPad and U.UsingPad() then return end
 	-- (a fight may hide the answer: unknown counts as still over, the owner's leave and the tooltip's hide close it)
-	local over = owner.IsMouseOver and U.Clean(U.Safe(owner.IsMouseOver, owner))
+	-- (the owner's reach, not only its drawing: a thin piece heard a little beyond its edges, as its hit rect says)
+	local left, right, top, bottom
+	if owner.GetHitRectInsets then left, right, top, bottom = U.Safe(owner.GetHitRectInsets, owner) end
+	local over
+	if owner.IsMouseOver then
+		if type(left) == "number" and type(right) == "number" and type(top) == "number" and type(bottom) == "number" then
+			over = U.Clean(U.Safe(owner.IsMouseOver, owner, -top, bottom, left, -right))
+		else
+			over = U.Clean(U.Safe(owner.IsMouseOver, owner))
+		end
+	end
 	if over == nil or over == true then
 		self.away = 0
 		return
