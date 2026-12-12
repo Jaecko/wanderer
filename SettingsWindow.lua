@@ -81,6 +81,8 @@ end
 
 -- A slider: its value written beside it, in gold; onValue(value) when moved by the player.
 local function Slider(parent, row, onValue)
+	-- (the welcome asks for one before the settings window was ever built)
+	local Skin = ns.Skin
 	local holder = CreateFrame("Frame", nil, parent)
 	holder:SetSize(CONTROL, 20)
 	local slider = CreateFrame("Slider", nil, holder)
