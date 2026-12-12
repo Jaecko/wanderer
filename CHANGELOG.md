@@ -1,36 +1,21 @@
-# Wanderer 1.4.149
+# Wanderer 1.4.155
 
 ### New
-- Hovering an herb or a vein, with Wanderer Professions: the label shows it in the colors of your trade, as for a recipe: red when your skill is too low, then orange (a point each time), yellow (likely), green (rare) and grey (no more points), with the skill it asks and yours.
-
-# Wanderer 1.4.143
+- "Picture" page in the settings: the game's picture settings, hidden ones included (view distance, grass, shadows, water, weather, colors, sharpness, camera zoom, HDR), with four presets. Nothing changes until you touch one; choices are kept per character, each can return to your own value.
+- "Picture" step in the welcome screen (/wanderer welcome): keep your settings, or try Low, Medium, High or Extra and see it at once.
+- Group search in the languages you want: a button under the filters of the game's group finder (the game's, all, or your selection). Kept per character, nothing is translated.
+- With Wanderer Professions, hovering an herb or a vein shows its color for your skill, as for a recipe, with the skill it asks and yours.
+- The herb or vein in front of you glints like a quest object, anywhere on your screen (option "Herbs and veins marked as you come near").
+- Wanderer Adventures is offered with the other extensions.
 
 ### Changed
-- Herbs and veins marked as you come near: the game looks for them anywhere on the screen, not only straight ahead, so a far one glints without aiming at it (still within about 40 yards, the game's limit).
-
-# Wanderer 1.4.140
+- With the label over heads, it now stands above an herb, a vein or an object within reach.
 
 ### Fixed
-- Herbs and veins marked as you come near: only those of your own gathering trades. A vein no longer glints for a character who isn't a miner, nor an herb for one who isn't an herbalist.
-
-# Wanderer 1.4.139
-
-### New
-- The herb or the vein in front of you glints like a quest object: golden stars twinkle all over it, dimmed a little out of reach, as far as the game lets it look. Part of the option "Herbs and veins marked as you come near".
-
-# Wanderer 1.4.135
-
-### Fixed
-- Gathering icons over herbs and veins: they now show with keyboard and mouse too. Wanderer turns the game's interact key on while the option is ticked, and gives your setting back when it is not.
-
-# Wanderer 1.4.134
-
-### New
-- /wanderer sheet dump: records what happens to the game's character sheet step by step, to help track down a display problem.
-
-### Fixed
-- Your characters: each character's money no longer shows as 0. It is right again once that character has been played.
-- The world map no longer shows an error message from the game because of Wanderer. What Wanderer changes in the game's own quest tracking and map pin now waits until the game's map is closed.
-- Item names never show as a number ("#1708") any more: a discreet "..." waits until the game sends the name. Names already seen are remembered for all your characters. You will notice it in the shopping list's "Usual rebuys" and in the merchant's provisions.
-- Game windows hidden under a Wanderer window (character sheet, mailbox, auction house, guild bank...) no longer come back off the screen with an interface scale other than 1 (ElvUI, pixel perfect). A window lost off the screen comes back in the middle.
-- Addon buttons gathered in Wanderer's drawer (Details, BigWigs, Questie...) no longer look greyed out and answer the click again. A button its addon shows or hides later no longer leaves a gap or sits on top of another one.
+- Gathering icons now show with keyboard and mouse too, and only for your own gathering trades.
+- With the label kept on your target, hovering a plant, a chest or a mailbox describes it again.
+- Controller: sliders move faster.
+- A setting you change in the game's own menu is now always kept, also at your next login.
+- Forgetting a character also removes its own profiles that nobody else uses.
+- Wanderer's card: every extension has its tile.
+- Welcome asked for in a fight: it says so and opens when the fight ends.
