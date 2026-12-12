@@ -211,10 +211,10 @@ local function FormatProfessionAction(action)
 	if action.possible and prof then
 		local verb = L[ACTION_KEYS[prof.skillLine] or ""] or prof.name
 		local icon = prof.icon and ("|T%s:14:14:0:0|t "):format(prof.icon) or ""
-		-- (an herb or a vein known: the verb and the points it gives in its color, then the skill it asks and yours)
+		-- (an herb or a vein known: the verb and the points it gives in its color; below, the skill it asks and yours)
 		local gather = action.gather
 		if gather then
-			return icon .. U.Colorize(verb .. " · " .. gather.word, gather.r, gather.g, gather.b) .. "  "
+			return icon .. U.Colorize(verb .. " · " .. gather.word, gather.r, gather.g, gather.b) .. "\n"
 				.. Paint(L.PROFESSION_TOO_LOW:format(prof.name, gather.skill, prof.rank), "muted")
 		end
 		return icon .. Paint(verb, "gold") .. "  " .. Paint(("(%s %d)"):format(prof.name, prof.rank), "muted")
