@@ -1746,4 +1746,6 @@ for key, text in pairs({
 	GROUPLANG_WAIT = "%d秒後可再次搜尋。",
 	IMAGE_REFUSED = "遊戲不接受這個數值：%s。",
 	WELCOME_AFTER_FIGHT = "戰鬥中：戰鬥結束後開啟歡迎畫面。",
+	EXT_ADVENTURES_SHORT = "尋找隊伍與出行紀錄：每個地城每小時能賺多少",
+	EXT_ADVENTURES = "在 Wanderer 視窗中尋找隊伍，地城優先，還有自動記錄的出行紀錄：每個地城或巡迴每小時能賺多少。需另外下載：在 CurseForge 應用程式中搜尋 Wanderer Adventures，或複製它的網址。",
 }) do L[key] = text end

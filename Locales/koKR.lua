@@ -1746,4 +1746,6 @@ for key, text in pairs({
 	GROUPLANG_WAIT = "%d초 후에 다시 검색할 수 있습니다.",
 	IMAGE_REFUSED = "게임이 이 값을 받아들이지 않습니다: %s.",
 	WELCOME_AFTER_FIGHT = "전투 중: 환영 창은 전투가 끝나면 열립니다.",
+	EXT_ADVENTURES_SHORT = "파티 찾기와 원정 기록: 던전마다 시간당 얼마를 버는지",
+	EXT_ADVENTURES = "Wanderer 창에서 던전부터 파티를 찾고, 저절로 채워지는 원정 기록으로 던전이나 순회마다 시간당 얼마를 버는지 확인합니다. 별도 다운로드: CurseForge 앱에서 Wanderer Adventures를 검색하거나 주소를 복사하세요.",
 }) do L[key] = text end

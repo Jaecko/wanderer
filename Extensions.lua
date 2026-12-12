@@ -29,6 +29,8 @@ ns.EXTENSION_OFFERS = {
 		url = CURSEFORGE .. "wanderer-outfits" },
 	{ addon = "WandererChat", name = "Wanderer Chat", icon = CHAT_ICON, text = "EXT_CHAT",
 		url = CURSEFORGE .. "wanderer-chat" },
+	{ addon = "WandererAdventures", name = "Wanderer Adventures", icon = "Interface\\Icons\\INV_Misc_GroupNeedMore", text = "EXT_ADVENTURES",
+		url = CURSEFORGE .. "wanderer-adventures" },
 	{ addon = "WandererProfessions", name = "Wanderer Professions", icon = "Interface\\Icons\\Trade_BlackSmithing", text = "EXT_PROFESSIONS",
 		url = CURSEFORGE .. "wanderer-professions" },
 }

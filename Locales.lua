@@ -1760,6 +1760,8 @@ local L = {
 	GROUPLANG_WAIT = "Next search possible in %d s.",
 	IMAGE_REFUSED = "The game does not accept this value: %s.",
 	WELCOME_AFTER_FIGHT = "In a fight: the welcome opens when it ends.",
+	EXT_ADVENTURES_SHORT = "group search and a run book: what each dungeon earns you per hour",
+	EXT_ADVENTURES = "Find a group in a Wanderer window, dungeons first, and a run book that fills itself: what each dungeon or tour earns you per hour. A separate download: search Wanderer Adventures in the CurseForge app, or copy its address.",
 }
 
 

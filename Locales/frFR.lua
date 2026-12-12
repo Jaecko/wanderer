@@ -1746,4 +1746,6 @@ for key, text in pairs({
 	GROUPLANG_WAIT = "Nouvelle recherche possible dans %d s.",
 	IMAGE_REFUSED = "Le jeu n'accepte pas cette valeur : %s.",
 	WELCOME_AFTER_FIGHT = "En combat : la bienvenue s'ouvre à la fin.",
+	EXT_ADVENTURES_SHORT = "la recherche de groupe et un carnet de sorties : ce que rapporte chaque donjon par heure",
+	EXT_ADVENTURES = "Trouver un groupe dans une fenêtre Wanderer, les donjons d'abord, et un carnet qui se remplit tout seul : ce que chaque donjon ou tournée vous rapporte par heure. Un téléchargement à part : cherchez Wanderer Adventures dans l'application CurseForge, ou copiez son adresse.",
 }) do L[key] = text end
