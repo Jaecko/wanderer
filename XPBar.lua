@@ -130,7 +130,8 @@ local function Read()
 	end
 	if maxed or disabled then return end
 	local current, maximum = Clean(rawCurrent), Clean(rawMaximum)
-	if type(current) ~= "number" or type(maximum) ~= "number" or maximum <= 0 then return end
+	-- (the numbers not there yet, at the very start: ours is coming, the game's stays out of sight meanwhile)
+	if type(current) ~= "number" or type(maximum) ~= "number" or maximum <= 0 then return nil, false, true end
 	local level = Clean(rawLevel) or 1
 	local last = Clean(Safe(GetMaxPlayerLevel))
 	if type(last) == "number" and level >= last then return end
@@ -186,10 +187,14 @@ end
 
 local function Update()
 	if not ready then return end
-	local state, secret
-	if On() and not EditMode() then state, secret = Read() end
+	local state, secret, pending
+	if On() and not EditMode() then state, secret, pending = Read() end
 	if secret then return end -- (hidden numbers: the last look stays)
-	reading = state or { shown = false }
+	if pending then
+		HideGame()
+		return
+	end
+	reading = state or { shown = false, done = true }
 	if not state then
 		bar:Hide()
 		GiveBack()
@@ -291,11 +296,24 @@ function ns.InitXPBar()
 	bar:Hide()
 
 	soon = U.Debounce(SOON, Update)
-	-- (a container takes another bar: its art is looked at again)
+	-- (a container takes another bar: looked at again at once, so the game's experience bar never shows a frame)
 	for _, name in ipairs({ "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer" }) do
 		local container = _G[name]
 		if type(container) == "table" and type(container.ApplyPendingBarToShow) == "function" then
-			pcall(hooksecurefunc, container, "ApplyPendingBarToShow", function() soon() end)
+			pcall(hooksecurefunc, container, "ApplyPendingBarToShow", function() Update() end)
+		end
+	end
+	-- (the game shows its experience bar, at loading above all: made invisible the same moment, ours wanted)
+	for _, entry in ipairs(GameBars()) do
+		local frame = entry.bar
+		if frame.HookScript then
+			frame:HookScript("OnShow", function(self)
+				if ready and On() and not EditMode() and (reading.maximum or not reading.done) then
+					gameHidden[self] = true
+					pcall(self.SetAlpha, self, 0)
+				end
+				soon()
+			end)
 		end
 	end
 	local events = CreateFrame("Frame")
