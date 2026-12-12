@@ -5,7 +5,7 @@ local L = ns.L
 -- by step, every step named on the rail at the left (the one shown in gold, the ones seen ticked, a click on any
 -- goes there): welcome (what Wanderer is about, the key that shows every name, and at once a choice: be guided,
 -- or keep the advised settings and go straight to the end), the way you play, the look, your screen (lighter, and
--- its look), this character's own (how you play it, the profiles by place, its bars), the extensions when some
+-- its look), the game's picture (yours as it is, or a preset of Image.lua), this character's own (how you play it, the profiles by place, its bars), the extensions when some
 -- are missing, then what it sets out with: each line of it a click away from the step that sets it.
 -- A character met after others opens on one choice: like your main character (a copy of its settings, its own
 -- from then on) or set up apart.
@@ -24,15 +24,17 @@ local SHOW_DELAY_BESIDE = 7 -- with Naowh Forever, after its own first window (i
 local AFTER_OTHER = 1 -- seconds after another addon's first window closed
 local LIKE_HEIGHT, APART_HEIGHT = 92, 64
 local SUMMARY_LINE = 16
--- The way, in order: welcome, the way you play, the look, your screen, this character, the extensions (when some
+-- The way, in order: welcome, the way you play, the look, your screen, the picture, this character, the extensions (when some
 -- are missing), then what this character sets out with (always last).
 local STEPS = {} -- every page in order (made with the window)
 local function BuildSteps()
 	for index = #STEPS, 1, -1 do STEPS[index] = nil end
-	for _, key in ipairs({ "intro", "play", "look", "screen", "character" }) do STEPS[#STEPS + 1] = key end
+	for _, key in ipairs({ "intro", "play", "look", "screen", "image", "character" }) do STEPS[#STEPS + 1] = key end
 	if ns.OffersWanted() and ns.MissingExtensions()[1] then STEPS[#STEPS + 1] = "extensions" end
 	STEPS[#STEPS + 1] = "ready"
 end
+local IMAGE_HEIGHT, IMAGE_GAP = 54, 4
+local IMAGE_SHOWN = { "farclip", "groundEffectDist", "cameraDistanceMaxZoomFactor" } -- the settings seen the most
 local LAYOUT_KEYS = { "stacked", "clean", "blizzard" }
 local SMALL_CARD = 56
 local REVEAL = "WANDERER_REVEAL" -- the key that shows every name while held
@@ -118,6 +120,13 @@ local PLACE_KINDS = { world = true, city = true, dungeon = true }
 
 local undo -- what this character had before a copy, while the welcome is open
 local copiedFrom -- the name of the character copied
+local imageBefore -- this character's picture choices when the welcome first told them
+
+-- The preset taken here: nil while the picture is as it was, "" once set by hand.
+local function ImageTaken()
+	imageBefore = imageBefore or ns.ImageChoices()
+	return ns.ImagePresetSince(imageBefore)
+end
 
 -- Another character's settings copied into this one's own: its profile, its profiles by place (named for this
 -- one), where its windows stand. A copy, never a link: changed here, it stays here. Never in a fight.
@@ -747,6 +756,80 @@ local function ScreenPage()
 	end
 end
 
+-- The game's picture (Image.lua): yours as it is (chosen, nothing written), or one of the four presets, seen at
+-- once behind the window; then the settings seen the most, and the way to all of them.
+local function ImagePage()
+	local page = Page("image", "WELCOME_STEP_IMAGE", "WELCOME_IMAGE_DESC")
+	local cards, previous = {}, page.rule
+	local function Choice(title, text, value, onClick)
+		local card = Card(page, title, text, IMAGE_HEIGHT)
+		card:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, previous == page.rule and -8 or -IMAGE_GAP)
+		card:SetPoint("RIGHT", page, "RIGHT", 0, 0)
+		card.value = value
+		card:SetScript("OnClick", function()
+			ns.Skin.Play("click")
+			onClick()
+			ns.RefreshWelcome()
+		end)
+		cards[#cards + 1] = card
+		previous = card
+	end
+	Choice(L.WELCOME_IMAGE_KEEP, L.WELCOME_IMAGE_KEEP_DESC, nil, function()
+		ImageTaken()
+		ns.ImageBack(imageBefore)
+	end)
+	for index, key in ipairs(ns.IMAGE_PRESETS) do
+		Choice(L[key], L["WELCOME_" .. key .. "_DESC"], tostring(index), function()
+			ImageTaken()
+			ns.SetImagePreset(index)
+		end)
+	end
+	local caption = ns.Skin.Caps(page, L.WELCOME_IMAGE_MOST, "kicker")
+	caption:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -12)
+	caption:SetPoint("RIGHT", page, "RIGHT", 0, 0)
+	caption:SetJustifyH("LEFT")
+	previous = caption
+	local rows = {}
+	for _, cvar in ipairs(IMAGE_SHOWN) do
+		local setting = ns.ImageRow(cvar)
+		if setting then
+			local row = CreateFrame("Frame", nil, page)
+			row:SetHeight(24)
+			row:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -2)
+			row:SetPoint("RIGHT", page, "RIGHT", 0, 0)
+			row.control = ns.SettingSlider(row, setting, function(value)
+				setting.set(value)
+				ns.RefreshWelcome()
+			end)
+			row.control:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+			row.title = ns.Skin.Text(row, "GameTooltipText", "text")
+			row.title:SetPoint("LEFT", row, "LEFT", 6, 0)
+			row.title:SetPoint("RIGHT", row.control, "LEFT", -12, 0)
+			row.title:SetJustifyH("LEFT")
+			if row.title.SetWordWrap then row.title:SetWordWrap(false) end
+			row.title:SetText(setting.label)
+			row:EnableMouse(true)
+			ns.Skin.Tooltip(row, { setting.label, setting.desc })
+			row.setting = setting
+			rows[#rows + 1] = row
+			previous = row
+		end
+	end
+	local all = ns.Skin.Button(page, L.WELCOME_IMAGE_ALL, function()
+		window:Hide()
+		ns.OpenOptions("image")
+	end, nil, 160)
+	all:SetHeight(24)
+	all:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -10)
+	ns.Skin.Tooltip(all, L.WELCOME_IMAGE_ALL_DESC)
+	page.cards, page.rows, page.all = cards, rows, all
+	refreshers.image = function()
+		local taken = ImageTaken()
+		for _, card in ipairs(cards) do card:SetChosen(card.value == taken) end
+		for _, row in ipairs(rows) do row.control:Set(row.setting.get()) end
+	end
+end
+
 -- What is this character's own: how you play it, the profiles by place, the layout of the bars and the
 -- bars shown (the game keeps an active layout for each character).
 local function CharacterPage()
@@ -934,7 +1017,7 @@ local function ReadyPage()
 	local summary = ns.Skin.Panel(page)
 	summary:SetPoint("TOPLEFT", page.rule, "BOTTOMLEFT", 0, -12)
 	summary:SetPoint("RIGHT", page, "RIGHT", 0, 0)
-	summary:SetHeight(24 + 3 * SUMMARY_LINE + 2 * 6)
+	summary:SetHeight(24 + 4 * SUMMARY_LINE + 3 * 6)
 	local left = CreateFrame("Frame", nil, summary)
 	left:SetPoint("TOPLEFT", summary, "TOPLEFT", 0, 0)
 	left:SetPoint("BOTTOMRIGHT", summary, "BOTTOM", -6, 0)
@@ -990,6 +1073,12 @@ local function ReadyPage()
 			if ns.FadeMode() ~= "none" then on = on + 1 end
 			return L.WELCOME_SUM_COUNT:format(on, #INTERFACE + 1)
 		end, "screen" },
+		{ "WELCOME_NAV_IMAGE", function()
+			local taken = ImageTaken()
+			if not taken then return L.WELCOME_IMAGE_KEEP end
+			local key = ns.IMAGE_PRESETS[tonumber(taken)]
+			return key and L[key] or L.WELCOME_SUM_CUSTOM
+		end, "image" },
 	})
 	Column(right, {
 		{ "BAR_SHOW", function() return OnOff(Setting("world.bar")) end, "screen" },
@@ -1205,6 +1294,7 @@ local function CreateWindow()
 	PlayPage()
 	LookPage()
 	ScreenPage()
+	ImagePage()
 	CharacterPage()
 	if tContains(STEPS, "extensions") then ExtensionsPage() end
 	ReadyPage()
@@ -1227,7 +1317,7 @@ local function CreateWindow()
 		if self:IsShown() then return end
 		ns.SetWelcomed()
 		-- (a copy kept: no taking it back once closed)
-		undo, copiedFrom = nil, nil
+		undo, copiedFrom, imageBefore = nil, nil, nil
 	end)
 	window:HookScript("OnShow", function(self)
 		-- On a small screen (or a large interface scale), the window shrinks to fit.

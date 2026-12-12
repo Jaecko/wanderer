@@ -17,7 +17,9 @@ local POLL = 0.25 -- seconds between two looks at the interaction target (some g
 
 -- Held while on, with the value wanted: the game looks for objects as far as it allows, not only within
 -- your reach. The range asks for more than the game may keep: whatever it keeps is its farthest.
-local HELD = { SoftTargetInteractRange = "100", SoftTargetInteractOnlyInRange = "0" }
+-- The arc: anywhere on the screen, not only straight ahead (the game then takes the best placed: near the middle
+-- and near you), so a far herb is found without aiming at it.
+local HELD = { SoftTargetInteractRange = "100", SoftTargetInteractOnlyInRange = "0", SoftTargetInteractArc = "2" }
 local RANGE_FALLBACK = "40" -- (a game refusing the farthest asked outright keeps this one)
 -- The icon over world objects, and their nameplate that carries it: open only over a chosen object.
 local GATES = { "SoftTargetIconGameObject", "SoftTargetNameplateInteract" }

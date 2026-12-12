@@ -1,3 +1,8 @@
+# Wanderer 1.4.143
+
+### Changed
+- Herbs and veins marked as you come near: the game looks for them anywhere on the screen, not only straight ahead, so a far one glints without aiming at it (still within about 40 yards, the game's limit).
+
 # Wanderer 1.4.140
 
 ### Fixed

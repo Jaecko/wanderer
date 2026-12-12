@@ -133,6 +133,9 @@ local function Slider(parent, row, onValue)
 	return holder
 end
 
+-- (the welcome's picture step draws the same one)
+ns.SettingSlider = Slider
+
 -- An option's job left to another addon: the first one done by another, or the only one.
 local function Job(job)
 	if type(job) ~= "table" then return job end

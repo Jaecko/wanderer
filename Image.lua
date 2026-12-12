@@ -253,6 +253,61 @@ local function Restore()
 	Change(changes)
 end
 
+-- One setting's row, as the settings window draws it.
+local function RowFor(spec)
+	local row = { label = L[spec.words], desc = L[spec.words .. "_DESC"] }
+	if spec.choices then
+		row.kind, row.segmented, row.choices = "dropdown", true, Choices(spec)
+	elseif spec.min then
+		row.kind, row.min, row.max, row.step = "slider", spec.min, spec.max, spec.step
+		if spec.sharp then row.min, row.max, row.step = 0, 100, 5 end
+		row.text = function(value) return spec.format:format(value) end
+	else
+		row.kind = "check"
+	end
+	row.get = function() return Shown(spec, Current(spec)) end
+	row.set = function(value) Change({ { spec, Stored(spec, value) } }) end
+	row.hidden = function() return not Exists(spec) end
+	-- (the window's dot and undo glyph, for a setting you chose)
+	row.original = function()
+		if Wishes()[spec.cvar] == nil then return nil end
+		local value = Shown(spec, ns.HeldOriginal(spec.cvar))
+		return ns.SettingText({ choices = row.choices, format = row.text }, value)
+	end
+	row.revert = function() Change({ { spec } }) end
+	return row
+end
+
+-- The welcome's picture step (Welcome.lua): the same presets, rows and gestures as the page.
+ns.IMAGE_PRESETS = PRESETS
+ns.SetImagePreset = SetPreset
+
+-- One setting's row, nil when the game does not have it.
+function ns.ImageRow(cvar)
+	local spec = BY_NAME[cvar]
+	return spec and Exists(spec) and RowFor(spec) or nil
+end
+
+-- What this character has chosen now, to come back to it.
+function ns.ImageChoices() return ns.Util.Copy(Wishes()) end
+
+-- The preset shown since these choices: nil while nothing changed, "" when it is none of them.
+function ns.ImagePresetSince(before)
+	local wishes = Wishes()
+	for _, spec in ipairs(ALL) do
+		if wishes[spec.cvar] ~= before[spec.cvar] then return PresetShown() or "" end
+	end
+end
+
+-- Back to these choices (one gesture; nothing written when nothing changed).
+function ns.ImageBack(before)
+	local wishes, changes = Wishes(), {}
+	for _, spec in ipairs(ALL) do
+		if wishes[spec.cvar] ~= before[spec.cvar] then changes[#changes + 1] = { spec, before[spec.cvar] } end
+	end
+	Change(changes)
+end
+
 -- The page's rows (Options.lua: add puts a row on the page, header starts a section).
 function ns.ImageRows(add, header)
 	local needs = { isOn = function() return ns.db and ns.db.enabled end, words = L.ADDON_TITLE }
@@ -281,26 +336,7 @@ function ns.ImageRows(add, header)
 			return true
 		end
 		for _, spec in ipairs(section[2]) do
-			local row = { label = L[spec.words], desc = L[spec.words .. "_DESC"] }
-			if spec.choices then
-				row.kind, row.segmented, row.choices = "dropdown", true, Choices(spec)
-			elseif spec.min then
-				row.kind, row.min, row.max, row.step = "slider", spec.min, spec.max, spec.step
-				if spec.sharp then row.min, row.max, row.step = 0, 100, 5 end
-				row.text = function(value) return spec.format:format(value) end
-			else
-				row.kind = "check"
-			end
-			row.get = function() return Shown(spec, Current(spec)) end
-			row.set = function(value) Change({ { spec, Stored(spec, value) } }) end
-			row.hidden = function() return not Exists(spec) end
-			-- (the window's dot and undo glyph, for a setting you chose)
-			row.original = function()
-				if Wishes()[spec.cvar] == nil then return nil end
-				local value = Shown(spec, ns.HeldOriginal(spec.cvar))
-				return ns.SettingText({ choices = row.choices, format = row.text }, value)
-			end
-			row.revert = function() Change({ { spec } }) end
+			local row = RowFor(spec)
 			if spec.under then
 				local parent = BY_NAME[spec.under]
 				row.parent, row.isOn = rows[parent], function() return Shown(parent, Current(parent)) end

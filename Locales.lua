@@ -1745,6 +1745,18 @@ local L = {
 	GROUPLANG_PICK = "Pick a category, then refresh the list.",
 	GROUPLANG_NONE = "No language ticked: the game's are used.",
 	GROUPLANG_TIP = "In which languages the groups are searched.",
+	WELCOME_NAV_IMAGE = "Picture",
+	WELCOME_STEP_IMAGE = "The world before your eyes",
+	WELCOME_IMAGE_DESC = "Keep yours, or pick one: the game changes at once behind this window.",
+	WELCOME_IMAGE_KEEP = "My current settings",
+	WELCOME_IMAGE_KEEP_DESC = "Nothing is touched: the game stays just as you set it.",
+	WELCOME_IMAGE_LOW_DESC = "Short view, sparse grass, simple shadows, no sun rays: the smoothest game.",
+	WELCOME_IMAGE_MEDIUM_DESC = "A little farther, more grass, neater shadows and water: a good balance.",
+	WELCOME_IMAGE_HIGH_DESC = "Far landscapes, thick grass, fine shadows, water, clouds and mist.",
+	WELCOME_IMAGE_EXTRA_DESC = "As High, with the farthest view and every small detail. For a strong computer.",
+	WELCOME_IMAGE_MOST = "What shows the most",
+	WELCOME_IMAGE_ALL = "All picture settings",
+	WELCOME_IMAGE_ALL_DESC = "Closes the welcome and opens the Picture page of the settings.",
 }
 
 
