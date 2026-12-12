@@ -1,3 +1,8 @@
+# Wanderer 1.4.140
+
+### Fixed
+- Herbs and veins marked as you come near: only those of your own gathering trades. A vein no longer glints for a character who isn't a miner, nor an herb for one who isn't an herbalist.
+
 # Wanderer 1.4.139
 
 ### New

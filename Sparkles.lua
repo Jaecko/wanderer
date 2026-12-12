@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Sparkles: the herb or the vein you come near shows the game's own gathering icon over it (grey when
+-- Sparkles: the herb or the vein you come near (of your own gathering trades) shows the game's own gathering icon over it (grey when
 -- your skill is too low), and quest objects too when asked; never the chairs, the mailboxes and the rest.
 -- The herb or the vein also glints the way quest objects sparkle (asked for: the game keeps its own sparkle
 -- for quest objects): a few small stars twinkling in turn over it. The icon is the game's, the one its interact key gives world objects. The
@@ -207,13 +207,27 @@ local function ForQuest(unit)
 	return false
 end
 
--- What the interaction target is: "node" (an herb, a vein; true after it: too hard for your skill), "quest",
--- or nil (anything else).
+-- The gathering trades you have: an herb is yours with Herbalism, a vein with Mining (never the others').
+local TRADES = { [182] = "herb", [186] = "ore" }
+local function YourTrades()
+	local yours = {}
+	for _, trade in ipairs(U.Professions and U.Professions() or {}) do
+		local kind = TRADES[tonumber(trade.line)]
+		if kind then yours[kind] = true end
+	end
+	return yours
+end
+
+-- What the interaction target is: "node" (an herb, a vein of your trades; true after it: out of reach or too
+-- hard for your skill), "quest", or nil (anything else, a node of a trade you don't have too).
 function ns.SparkleKind(unit)
 	unit = unit or SOFT
 	if Clean(Safe(UnitIsGameObject, unit)) ~= true then return nil end
 	local kind, unable = CursorKind(unit)
-	if kind then return "node", unable == true end
+	if kind then
+		if YourTrades()[kind] then return "node", unable == true end
+		return nil
+	end
 	if ForQuest(unit) then return "quest" end
 	return nil
 end
