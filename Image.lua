@@ -19,7 +19,7 @@ local KEEPS_YOURS = 3 -- (from this preset up, never under your own value)
 -- min/max/step a slider; levels (from 0) or choices a row of choices; else a switch. presets: low to extra.
 local function Set(cvar, spec)
 	spec = spec or {}
-	spec.cvar, spec.words = cvar, "IMAGE_" .. cvar:upper()
+	spec.cvar, spec.words = cvar, spec.words or ("IMAGE_" .. cvar:upper())
 	return spec
 end
 
@@ -38,6 +38,23 @@ local function Below(parent, spec)
 	spec.under = parent
 	return spec
 end
+
+-- The floating combat numbers (the game's own, hidden settings): words CTEXT_<NAME>, then the presets
+-- (calm, classic, arc): the values each writes, a setting not named there is yours again.
+local function Number(cvar, words, min, max, step, format)
+	local spec = Bar(cvar, min, max, step, nil, format)
+	spec.words = "CTEXT_" .. words
+	return spec
+end
+
+local NUMBER_PRESETS = {
+	{ "CTEXT_PRESET_CALM", { classicStyleWorldText = "0", WorldTextScale_v2 = "0.9", WorldTextGravity_v2 = "0.3",
+		WorldTextStartPosRandomness_v2 = "0.4", floatingCombatTextCombatDamageDirectionalScale_v2 = "0.5" } },
+	{ "CTEXT_PRESET_CLASSIC", { classicStyleWorldText = "1" } },
+	{ "CTEXT_PRESET_ARC", { classicStyleWorldText = "0", WorldTextScale_v2 = "1.1", WorldTextGravity_v2 = "0.9",
+		WorldTextStartPosRandomness_v2 = "1.5", floatingCombatTextCombatDamageDirectionalScale_v2 = "2",
+		floatingCombatTextCombatDamageDirectionalOffset_v2 = "2.5" } },
+}
 
 -- (three sections in view, the rest under "More settings", as every page)
 local SECTIONS = {
@@ -74,6 +91,18 @@ local SECTIONS = {
 		Bar("bloomUserMult", 0, 2, 0.1, nil, "%.1f"),
 		Set("ffxDeath"),
 		Set("ProjectedTextures"),
+	} },
+	-- (the font and the presets are CombatText.lua's and below; the fine settings folded)
+	{ "CTEXT_SECTION", numbers = true, advanced = true, {} },
+	{ "CTEXT_SECTION_FINE", advanced = true, {
+		Set("classicStyleWorldText", { words = "CTEXT_CLASSIC" }),
+		Number("WorldTextScale_v2", "SCALE", 0.5, 2.5, 0.1, "%.1f"),
+		Number("WorldTextGravity_v2", "GRAVITY", 0, 2, 0.05, "%.2f"),
+		Number("WorldTextStartPosRandomness_v2", "SPREAD", 0, 3, 0.1, "%.1f"),
+		Number("floatingCombatTextCombatDamageDirectionalScale_v2", "ARC", 0, 3, 0.1, "%.1f"),
+		Number("floatingCombatTextCombatDamageDirectionalOffset_v2", "ARC_START", 0, 5, 0.1, "%.1f"),
+		Number("WorldTextScreenY_v2", "HEIGHT", 0, 0.1, 0.005, "%.3f"),
+		Number("WorldTextCritScreenY_v2", "CRIT_HEIGHT", 0, 0.1, 0.005, "%.3f"),
 	} },
 	{ "IMAGE_SECTION_DETAIL", advanced = true, {
 		Levels("reflectionMode", LEVELS_DETAIL, 3),
@@ -138,6 +167,8 @@ local function InFight() return ns.inCombat or InCombatLockdown() end
 -- the end of the fight.
 -- (second result: the settings the game refused outside a fight)
 function ns.ApplyImage()
+	-- (the combat numbers' font follows the same Apply: Wanderer on or off)
+	if ns.ApplyCombatFont then ns.ApplyCombatFont() end
 	if not (ns.root and ns.db and ns.db.enabled) then return true end
 	local wishes, done, refused = Wishes(), true, {}
 	local written = type(ns.root.cvarsWritten) == "table" and ns.root.cvarsWritten or {}
@@ -309,6 +340,46 @@ local function Restore()
 	Change(changes)
 end
 
+-- The numbers' presets: the settings of this page that the game has.
+local function NumberSpecs()
+	local list = {}
+	for _, section in ipairs(SECTIONS) do
+		if section.numbers or section[1] == "CTEXT_SECTION_FINE" then
+			for _, spec in ipairs(section[2]) do
+				if Exists(spec) then list[#list + 1] = spec end
+			end
+		end
+	end
+	return list
+end
+
+local function SetNumberPreset(index)
+	local values, changes = NUMBER_PRESETS[index][2], {}
+	for _, spec in ipairs(NumberSpecs()) do
+		local value = values[spec.cvar]
+		changes[#changes + 1] = { spec, value ~= nil and Clamp(spec, value) or nil }
+	end
+	Change(changes)
+end
+
+-- The preset the numbers' settings make up now, nil when none.
+local function NumberPresetShown()
+	local specs, wishes = NumberSpecs(), Wishes()
+	if #specs == 0 then return nil end
+	for index, preset in ipairs(NUMBER_PRESETS) do
+		local same = true
+		for _, spec in ipairs(specs) do
+			local value = preset[2][spec.cvar]
+			if value ~= nil then
+				if not Stands(spec, Clamp(spec, value)) then same = false end
+			elseif wishes[spec.cvar] ~= nil then
+				same = false
+			end
+		end
+		if same then return tostring(index) end
+	end
+end
+
 -- One setting's row, as the settings window draws it.
 local function RowFor(spec)
 	local row = { label = L[spec.words], desc = L[spec.words .. "_DESC"] }
@@ -400,10 +471,20 @@ function ns.ImageRows(add, header)
 		local head = header(L[section[1]], { advanced = section.advanced })
 		-- (a section or a setting the game does not have: not shown)
 		head.hidden = function()
+			if section.numbers then return false end
 			for _, spec in ipairs(section[2]) do
 				if Exists(spec) then return false end
 			end
 			return true
+		end
+		if section.numbers then
+			-- (the font: CombatText.lua; the presets over the settings the game has)
+			if ns.CombatFontRows then ns.CombatFontRows(Row) end
+			local named = {}
+			for index, preset in ipairs(NUMBER_PRESETS) do named[index] = { tostring(index), L[preset[1]] } end
+			Row({ kind = "dropdown", segmented = true, label = L.CTEXT_PRESET, desc = L.CTEXT_PRESET_DESC, choices = named,
+				get = NumberPresetShown, set = function(value) SetNumberPreset(tonumber(value)) end,
+				hidden = function() return #NumberSpecs() == 0 end })
 		end
 		for _, spec in ipairs(section[2]) do
 			local row = RowFor(spec)

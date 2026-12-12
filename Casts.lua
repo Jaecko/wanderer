@@ -13,6 +13,8 @@ local BAR_HEIGHT = 3
 local GAP = 2 -- between the name and the bar, as between the label's lines
 local FALLBACK_WIDTH = 160
 local COLORS = { cast = { 1, 0.7, 0 }, channel = { 0, 1, 0 }, locked = { 0.7, 0.7, 0.7 } } -- as the game's cast bars
+-- (a channel in blue for the red-green kind of colour vision: the family's one setting)
+local COLORS_BY_MODE = { redgreen = { cast = { 1, 0.7, 0 }, channel = { 0.35, 0.7, 1 }, locked = { 0.7, 0.7, 0.7 } } }
 
 local Cast = {}
 Cast.__index = Cast
@@ -45,7 +47,7 @@ function Cast:Read(unit, enabled)
 	self.icon.wanted = (IsSecret(texture) or texture ~= nil) and pcall(self.icon.SetTexture, self.icon, texture) or false
 	local kind = Clean(locked) and "locked" or (channel and "channel" or "cast")
 	-- (the unit frames' cast colours while Wanderer's own bars follow their look)
-	local color = ns.UnitFramesOwnCastColor and ns.UnitFramesOwnCastColor(kind) or COLORS[kind]
+	local color = ns.UnitFramesOwnCastColor and ns.UnitFramesOwnCastColor(kind) or ns.Skin.ModeSet(COLORS_BY_MODE) and ns.Skin.ModeSet(COLORS_BY_MODE)[kind] or COLORS[kind]
 	self.bar:SetStatusBarColor(color[1], color[2], color[3])
 	self.channel = channel
 	if IsSecret(start) or IsSecret(finish) then

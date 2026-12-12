@@ -64,13 +64,15 @@ function Skin.ScreenText(parent, template, role)
 	return Skin.CreateText(parent, template or "GameTooltipText", c[1], c[2], c[3])
 end
 Skin.gamePalette = false
+-- (the roles a colour-vision mode writes: the game's own greens and reds never come back over them)
+local modeWords
 function Skin.UsePalette(game)
 	game = game and true or false
 	if Skin.gamePalette == game then return end
 	Skin.gamePalette = game
 	for role, c in pairs(COLORS) do
 		local from = WANDERER_COLORS[role]
-		local wanted = game and GAME_COLORS[role]
+		local wanted = game and not (modeWords and modeWords[role]) and GAME_COLORS[role]
 		if wanted then
 			local color = rawget(_G, wanted[1])
 			local ok, r, g, b = false, nil, nil, nil
@@ -80,6 +82,119 @@ function Skin.UsePalette(game)
 			c[1], c[2], c[3] = from[1], from[2], from[3]
 		end
 	end
+end
+
+-- Colour vision (2026-12-12) -----------------------------------------------------------------------------------
+-- One setting, per character (ns.Mine().colorMode), for the whole family: "normal", "redgreen" (deuteranopia and
+-- protanopia: the common case) and "blueyellow" (tritanopia). Code reads the role (good, bad, warn, blue), the
+-- bar colors (Skin.BarRGB) or a set of its own by mode (Skin.ModeSet), never a raw green or red. The palettes lean
+-- on the Okabe-Ito set (blue and orange in place of green and red), lightened to hold their contrast on the dark
+-- glass. Where a meaning rests on color alone in an important place, words or a shape say it too.
+Skin.COLOR_MODES = { "normal", "redgreen", "blueyellow" }
+local MODES = {
+	redgreen = {
+		words = { good = { 0.36, 0.66, 1 }, bad = { 0.97, 0.52, 0.26 }, warn = { 0.96, 0.87, 0.35 }, blue = { 0.8, 0.82, 1 } },
+		ink = { good = { 0.05, 0.2, 0.5 }, bad = { 0.55, 0.2, 0 }, warn = { 0.34, 0.28, 0.02 }, blue = { 0.28, 0.2, 0.5 } },
+		bars = { good = { 0.25, 0.62, 0.9 }, warn = { 0.96, 0.85, 0.25 }, bad = { 0.9, 0.4, 0.1 } },
+		-- (a level against yours: grey, easy, even, hard, far above)
+		tiers = { { 0.5, 0.5, 0.5 }, { 0.4, 0.7, 1 }, { 0.96, 0.87, 0.35 }, { 0.98, 0.6, 0.22 }, { 0.86, 0.24, 0.16 } },
+	},
+	blueyellow = {
+		words = { good = { 0.4, 0.9, 0.5 }, bad = { 0.98, 0.42, 0.42 }, warn = { 0.96, 0.62, 0.25 }, blue = { 0.84, 0.72, 0.98 } },
+		ink = { good = { 0.05, 0.3, 0.07 }, bad = { 0.55, 0.08, 0.08 }, warn = { 0.45, 0.22, 0.02 }, blue = { 0.35, 0.15, 0.5 } },
+		bars = { good = { 0.24, 0.8, 0.4 }, warn = { 0.96, 0.6, 0.2 }, bad = { 0.8, 0.14, 0.2 } },
+		tiers = { { 0.5, 0.5, 0.5 }, { 0.4, 0.9, 0.5 }, { 0.98, 0.9, 0.5 }, { 0.96, 0.6, 0.24 }, { 0.82, 0.16, 0.2 } },
+	},
+}
+local NORMAL_BARS = { good = { 0.24, 0.78, 0.3 }, warn = { 0.96, 0.78, 0.18 }, bad = { 0.86, 0.22, 0.2 } }
+local BASE_WORDS, BASE_INK = {}, {}
+for _, role in ipairs({ "good", "bad", "warn", "blue" }) do
+	BASE_WORDS[role] = { COLORS[role][1], COLORS[role][2], COLORS[role][3] }
+end
+local colorMode = "normal"
+local colorSignal = U.Signal()
+
+function Skin.ColorMode() return colorMode end
+-- A set kept by mode ({ normal = ..., redgreen = ..., blueyellow = ... }): the one for the mode now.
+function Skin.ModeSet(sets)
+	if type(sets) ~= "table" then return nil end
+	if sets[colorMode] ~= nil then return sets[colorMode] end
+	return sets.normal
+end
+-- What a bar says by its meaning ("good", "warn", "bad"), as numbers: a monster's threat, a health: r, g, b.
+function Skin.BarRGB(kind)
+	local c = (MODES[colorMode] and MODES[colorMode].bars or NORMAL_BARS)[kind] or NORMAL_BARS.warn
+	return c[1], c[2], c[3]
+end
+-- A level's difficulty color (the game's: grey, green, yellow, orange, red) in the mode's own set; the color
+-- itself in "normal" or when it is none of the five. The five are matched by value (QuestDifficultyColors of the
+-- game, and the lifted tones of Wanderer Professions' skill words), with a small tolerance, never by hue: a gold
+-- or a blue of another use passes unchanged.
+local DIFFICULTY_TONES = {
+	{ 1, 0.5, 0.5, 0.5 }, { 1, 0.498, 0.498, 0.498 }, { 1, 0.6, 0.6, 0.6 }, -- trivial, disabled, Professions' grey
+	{ 2, 0.25, 0.75, 0.25 }, { 2, 0.3, 0.8, 0.3 },
+	{ 3, 1, 0.82, 0 }, { 3, 1, 0.85, 0.1 },
+	{ 4, 1, 0.5, 0.25 },
+	{ 5, 1, 0.1, 0.1 }, { 5, 1, 0.38, 0.35 },
+}
+local TONE_TOLERANCE = 0.04
+function Skin.DifficultyRGB(r, g, b)
+	local mode = MODES[colorMode]
+	if not (mode and type(r) == "number" and type(g) == "number" and type(b) == "number") then return r, g, b end
+	for _, tone in ipairs(DIFFICULTY_TONES) do
+		if math.abs(r - tone[2]) <= TONE_TOLERANCE and math.abs(g - tone[3]) <= TONE_TOLERANCE
+			and math.abs(b - tone[4]) <= TONE_TOLERANCE then
+			local c = mode.tiers[tone[1]]
+			return c[1], c[2], c[3]
+		end
+	end
+	return r, g, b
+end
+-- Listens to the mode changing (the words' colors then already follow it): fn(mode).
+function Skin.OnColorMode(fn) colorSignal.On(fn) end
+
+-- Sets the mode (nothing redrawn here: Skin.ChooseColorMode does that).
+function Skin.SetColorMode(mode)
+	if mode ~= "redgreen" and mode ~= "blueyellow" then mode = "normal" end
+	local set = MODES[mode]
+	-- (the roles' own tables are rewritten in place: every piece holding one follows)
+	for role, base in pairs(BASE_WORDS) do
+		local wanted = set and set.words[role] or base
+		local screen = WANDERER_COLORS[role]
+		screen[1], screen[2], screen[3] = wanted[1], wanted[2], wanted[3]
+		local ink = Skin.INK[role]
+		BASE_INK[role] = BASE_INK[role] or { ink[1], ink[2], ink[3] }
+		local paper = set and set.ink[role] or BASE_INK[role]
+		ink[1], ink[2], ink[3] = paper[1], paper[2], paper[3]
+	end
+	modeWords = set and set.words or nil
+	colorMode = mode
+	-- (the windows' own set: Wanderer's, or the game's with the mode over it)
+	local game = Skin.gamePalette
+	Skin.gamePalette = nil
+	Skin.UsePalette(game)
+end
+
+-- This character's mode, read from its settings (once they are there). The unit frames' older colour-blind switch
+-- becomes the red-green mode, once.
+function Skin.ReadColorMode()
+	if not (ns.root and ns.Mine) then return colorMode end
+	local mine = ns.Mine()
+	local kept = mine.colorMode
+	if kept == nil and ns.db and ns.db.unitFrames and ns.db.unitFrames.colourBlind then kept = "redgreen" end
+	if kept ~= nil then mine.colorMode = kept end
+	if (kept or "normal") ~= colorMode then Skin.SetColorMode(kept) end
+	return colorMode
+end
+
+-- The player's choice: kept, the colors changed, what is on screen redrawn (no reload).
+function Skin.ChooseColorMode(mode)
+	if mode ~= "redgreen" and mode ~= "blueyellow" then mode = "normal" end
+	if ns.root and ns.Mine then ns.Mine().colorMode = mode end
+	Skin.SetColorMode(mode)
+	-- (the listeners first, to put their own colors right; then everything redraws)
+	colorSignal.Fire(mode)
+	if ns.RefreshAll then ns.RefreshAll() end
 end
 
 -- The game look's rows: the game's own hover and chosen pictures (its options' list), else Wanderer's tints.
@@ -136,6 +251,14 @@ local TONES = {
 	green = { 0.31, 0.78, 0.43, 0.15, 0.56, 0.88, 0.64 }, blue = { 0.31, 0.59, 0.9, 0.16, 0.61, 0.78, 0.96 },
 	grey = { 1, 1, 1, 0.07, 0.78, 0.75, 0.69 },
 }
+-- (red and green in a colour-vision mode: the mode's bad and good, words a little lighter on the ground)
+local function Tone(tone)
+	local role = colorMode ~= "normal" and (tone == "red" and "bad" or tone == "green" and "good")
+	if not role then return TONES[tone or "grey"] or TONES.grey end
+	local c = COLORS[role]
+	local function Light(v) return v + (1 - v) * 0.3 end
+	return { c[1], c[2], c[3], 0.15, Light(c[1]), Light(c[2]), Light(c[3]) }
+end
 
 -- Glyphs ----------------------------------------------------------------------------------------------------
 -- Wanderer's own small signs, on two sheets (Media/Glyphs.tga, eight squares; Media/Glyphs2.tga, sixteen): a
@@ -289,7 +412,7 @@ function Skin.Chip(parent)
 	function chip:Set(text, tone)
 		self:SetShown(text ~= nil)
 		if not text then return end
-		local t = TONES[tone or "grey"] or TONES.grey
+		local t = Tone(tone)
 		-- (the game look: the words in their tone on a plain dark ground, as the game's own small labels)
 		if Skin.GameWindows() then self.ground:SetColorTexture(0, 0, 0, 0.5)
 		else self.ground:SetColorTexture(t[1], t[2], t[3], t[4]) end

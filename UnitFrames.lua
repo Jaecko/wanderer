@@ -50,9 +50,24 @@ end
 
 -- Creatures by their attitude towards you; tapped by others; offline (players); the colour-blind safe set.
 local REACTION = { hostile = Hex("C2453A"), unfriendly = Hex("D2763A"), neutral = Hex("D9B54A"), friendly = Hex("4CA35A") }
-local REACTION_SAFE = { hostile = Hex("D96A1F"), unfriendly = Hex("D9813F"), neutral = Hex("D9B54A"), friendly = Hex("3F8FD9") }
 local REACTION_CLASSIC = { hostile = Hex("CC2A1F"), unfriendly = Hex("CC2A1F"), neutral = Hex("D9C21F"), friendly = Hex("00CC00") }
 local TAPPED, OFFLINE = Hex("8C8C8C"), Hex("5C5C61")
+-- The colors for the player's colour vision (the family's one setting): the reactions' sets (the red-green one is
+-- the older "colour-blind safe" set, blue and orange; the older switch still gives it) and the cast bars'.
+local Vision = {
+	safe = { hostile = Hex("D96A1F"), unfriendly = Hex("D9813F"), neutral = Hex("D9B54A"), friendly = Hex("3F8FD9") },
+	tritan = { hostile = Hex("C8323C"), unfriendly = Hex("D9763A"), neutral = Hex("E0A93A"), friendly = Hex("4CA35A") },
+}
+function Vision.Reactions(look)
+	local mode = ns.Skin.ColorMode()
+	if mode == "blueyellow" then return Vision.tritan end
+	if mode == "redgreen" or (look and look.colourBlind) then return Vision.safe end
+	return REACTION
+end
+-- (the classic look's pure green and red, kept for normal vision only)
+function Vision.Classic(look)
+	return look and look.health == "classic" and ns.Skin.ColorMode() == "normal" and REACTION_CLASSIC or nil
+end
 -- Low health (yours, your party's): from its own colour at 35 % to a deep warning red at 20 %, no flash, no glow.
 local LOW_RED = Hex("B8342C")
 local LOW_FROM, LOW_FULL = 0.35, 0.2
@@ -62,6 +77,11 @@ local GAME_MANA = Hex("2E5CE6")
 local POWER_FALLBACK = { 0, 0.55, 1 }
 -- Cast bars: by what is cast; classic: the game's 2004 colours.
 local CAST = { cast = Hex("E3B34A"), channel = Hex("6BBF7A"), locked = Hex("8F8775"), failed = Hex("C2453A"), done = Hex("8FE0A3") }
+-- (by colour vision: a channel and a success in blue for the red-green kind, a failure in orange)
+Vision.cast = {
+	redgreen = { cast = Hex("E3B34A"), channel = Hex("6FB4E6"), locked = Hex("8F8775"), failed = Hex("D96A1F"), done = Hex("8CC8F0") },
+	blueyellow = { cast = Hex("E3B34A"), channel = Hex("6BBF7A"), locked = Hex("8F8775"), failed = Hex("C8323C"), done = Hex("8FE0A3") },
+}
 local CAST_CLASSIC = { cast = { 1, 0.7, 0 }, channel = { 0, 1, 0 }, locked = { 0.7, 0.7, 0.7 }, failed = { 1, 0, 0 }, done = { 0, 1, 0 } }
 local GROUND = { dark = { 0.055, 0.059, 0.071, 0.85 }, classic = { 0, 0, 0, 0.6 } }
 local INK = { 0, 0, 0, 0.9 }
@@ -115,15 +135,18 @@ local function PresetOf(key)
 end
 
 -- The engine-side gradient (the game colours a hidden health itself): offered only when the game has it.
-local curve
+local curve, curveMode
 local function Curve()
+	-- (made again when the colour vision changes: its three colors are the mode's)
+	if curveMode ~= ns.Skin.ColorMode() then curve, curveMode = nil, ns.Skin.ColorMode() end
 	if curve ~= nil then return curve or nil end
 	curve = false
 	local api = _G.C_CurveUtil
 	if not (api and api.CreateColorCurve and _G.UnitHealthPercent and CreateColor) then return nil end
 	local ok, made = pcall(api.CreateColorCurve)
 	if not (ok and type(made) == "table" and made.AddPoint) then return nil end
-	local points = { { 0, REACTION.hostile }, { 0.5, REACTION.neutral }, { 1, REACTION.friendly } }
+	local set = Vision.Reactions(nil)
+	local points = { { 0, set.hostile }, { 0.5, set.neutral }, { 1, set.friendly } }
 	for _, point in ipairs(points) do
 		if not pcall(made.AddPoint, made, point[1], CreateColor(point[2][1], point[2][2], point[2][3], 1)) then return nil end
 	end
@@ -133,9 +156,9 @@ end
 function ns.UnitFramesGradient() return Curve() ~= nil end
 
 -- A colour from green to red as health goes down (share: 0 to 1).
-local function Blend(share, safe)
-	local top = safe and REACTION_SAFE.friendly or REACTION.friendly
-	local low, mid = safe and REACTION_SAFE.hostile or REACTION.hostile, REACTION.neutral
+local function Blend(share, look)
+	local set = Vision.Reactions(look)
+	local top, low, mid = set.friendly, set.hostile, set.neutral
 	local from, to, t
 	if share >= 0.5 then from, to, t = mid, top, (share - 0.5) * 2 else from, to, t = low, mid, share * 2 end
 	return from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t, from[3] + (to[3] - from[3]) * t
@@ -143,7 +166,7 @@ end
 
 local function Reaction(unit, look)
 	local reaction = Clean(Safe(UnitReaction, unit, "player"))
-	local set = look.health == "classic" and REACTION_CLASSIC or (look.colourBlind and REACTION_SAFE or REACTION)
+	local set = Vision.Classic(look) or Vision.Reactions(look)
 	if type(reaction) ~= "number" then return set.friendly end
 	if reaction <= 2 then return set.hostile elseif reaction == 3 then return set.unfriendly elseif reaction == 4 then return set.neutral end
 	return set.friendly
@@ -163,13 +186,13 @@ function ns.UnitFramesHealthColor(unit, look)
 	if Clean(Safe(UnitIsTapDenied, unit)) then return TAPPED[1], TAPPED[2], TAPPED[3], true end
 	local mode = look.health
 	if mode == "one" then
-		local c = look.colourBlind and REACTION_SAFE.friendly or REACTION.friendly
+		local c = Vision.Reactions(look).friendly
 		return c[1], c[2], c[3], true
 	end
 	if mode == "gradient" then
 		local health, most = Clean(Safe(UnitHealth, unit)), Clean(Safe(UnitHealthMax, unit))
 		if type(health) == "number" and type(most) == "number" and most > 0 then
-			local r, g, b = Blend(math.max(0, math.min(1, health / most)), look.colourBlind)
+			local r, g, b = Blend(math.max(0, math.min(1, health / most)), look)
 			return r, g, b, true
 		end
 		local made = Curve()
@@ -181,7 +204,7 @@ function ns.UnitFramesHealthColor(unit, look)
 		end
 		mode = "class"
 	end
-	if isPlayer and mode == "classic" then return REACTION_CLASSIC.friendly[1], REACTION_CLASSIC.friendly[2], REACTION_CLASSIC.friendly[3], true end
+	if isPlayer and mode == "classic" and Vision.Classic(look) then return REACTION_CLASSIC.friendly[1], REACTION_CLASSIC.friendly[2], REACTION_CLASSIC.friendly[3], true end
 	if isPlayer then
 		local _, class = Safe(UnitClass, unit)
 		local r, g, b = U.ClassColor(Clean(class))
@@ -209,7 +232,7 @@ end
 -- A cast's colour in a look ("cast", "channel", "locked", "failed", "done").
 function ns.UnitFramesCastColor(kind, look)
 	look = look or UF() or ns.UF_PRESETS[2]
-	local set = look.texture == "classic" and CAST_CLASSIC or CAST
+	local set = (ns.Skin.ColorMode() ~= "normal" and ns.Skin.ModeSet(Vision.cast)) or (look.texture == "classic" and CAST_CLASSIC or CAST)
 	return unpack(set[kind] or set.cast)
 end
 
@@ -2450,14 +2473,14 @@ local function Sample(parent, height)
 		local r, g, b
 		if who.class then
 			r, g, b = U.ClassColor(who.class)
-			if look.health == "classic" then r, g, b = unpack(REACTION_CLASSIC.friendly) end
-			if look.health == "one" then r, g, b = unpack(look.colourBlind and REACTION_SAFE.friendly or REACTION.friendly) end
-			if look.health == "gradient" then r, g, b = Blend(who.health / 100, look.colourBlind) end
+			if Vision.Classic(look) then r, g, b = unpack(REACTION_CLASSIC.friendly) end
+			if look.health == "one" then r, g, b = unpack(Vision.Reactions(look).friendly) end
+			if look.health == "gradient" then r, g, b = Blend(who.health / 100, look) end
 		else
-			local set = look.health == "classic" and REACTION_CLASSIC or (look.colourBlind and REACTION_SAFE or REACTION)
+			local set = Vision.Classic(look) or Vision.Reactions(look)
 			local c = set[who.reaction or "hostile"]
 			r, g, b = c[1], c[2], c[3]
-			if look.health == "gradient" then r, g, b = Blend(who.health / 100, look.colourBlind) end
+			if look.health == "gradient" then r, g, b = Blend(who.health / 100, look) end
 		end
 		if who.offline then r, g, b = unpack(OFFLINE) end
 		r, g, b = r or 0.5, g or 0.5, b or 0.5
@@ -2777,7 +2800,7 @@ function ns.UnitFramesPreview(holder)
 		local look = UF() or {}
 		local words = {}
 		for _, field in ipairs(ns.UF_FIELDS) do words[#words + 1] = tostring(look[field]) end
-		words[#words + 1] = tostring(look.colourBlind)
+		words[#words + 1] = tostring(look.colourBlind) .. ns.Skin.ColorMode()
 		return table.concat(words, "|")
 	end
 	return card

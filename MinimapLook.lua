@@ -172,6 +172,11 @@ local function PvPState()
 	kind, faction = Clean(kind), Clean(faction)
 	local color = type(kind) == "string" and PVP_COLORS[kind]
 	if not color then return nil end
+	-- (your side's and the enemy's, in the colors the player's colour vision tells apart)
+	if ns.Skin.ColorMode() ~= "normal" then
+		if kind == "friendly" then color = { ns.Skin.BarRGB("good") }
+		elseif kind == "hostile" or kind == "arena" or kind == "combat" then color = { ns.Skin.BarRGB("bad") } end
+	end
 	local text
 	if kind == "sanctuary" then
 		text = _G.SANCTUARY_TERRITORY

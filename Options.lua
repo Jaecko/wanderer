@@ -263,6 +263,7 @@ local function HomePage()
 		function(value) ns.SetMinimapButtonShown(value) end)
 	minimap.descPad = L.MINIMAP_HINT_PAD -- (the button is the mouse's)
 	Mirror("WORLD_MOVEFRAMES")
+	Mirror("COLOR_MODE")
 	-- (placing is the mouse's: not offered under the controller)
 	Shortcut(L.PLACING_TITLE, L.PLACING_BUTTON, L.START_PLACE_DESC, function()
 		CloseSettings()
@@ -557,6 +558,10 @@ local function InterfacePage()
 	Yield(TableCheckbox("world", "gatherIcons", L.GATHER_ICONS, L.GATHER_ICONS_DESC, ns.RefreshIcons), "minimapButtons")
 	TableCheckbox("world", "layer", L.LAYER_OPTION, L.LAYER_OPTION_DESC)
 
+	Header(L.SECTION_BARS_NOTICES, { advanced = true })
+	TableCheckbox("world", "xpBar", L.XPBAR_OPTION, L.XPBAR_OPTION_DESC, ns.RefreshXPBar)
+	TableCheckbox("world", "noticeLook", L.NOTICE_LOOK, L.NOTICE_LOOK_DESC, ns.RefreshNotices)
+
 	-- One choice for the fade (never, when calm, out of a fight), written in its two settings (cinema.enabled,
 	-- cinema.combatOnly: the ways to play and the profiles by place keep them); opacity and delay under it.
 	Header(L.SECTION_FADE)
@@ -583,6 +588,16 @@ local function InterfacePage()
 		ns.Skin.ApplyFont()
 		ns.RefreshAll()
 	end)
+	-- Colour vision: one choice for the whole family (kept for this character, outside its profiles).
+	local visions = {}
+	for _, key in ipairs(ns.Skin.COLOR_MODES) do visions[#visions + 1] = { key, L["COLOR_MODE_" .. key:upper()] } end
+	Dropdown("COLOR_MODE", L.COLOR_MODE, L.COLOR_MODE_DESC, "normal", visions,
+		function() return ns.Skin.ColorMode() end,
+		function(value)
+			-- (the unit frames' older switch, folded into this choice)
+			if value == "normal" and ns.db.unitFrames then ns.db.unitFrames.colourBlind = false end
+			ns.Skin.ChooseColorMode(value)
+		end)
 end
 
 -- The game's picture settings (Image.lua declares its rows).
@@ -692,7 +707,6 @@ local function UnitFramesPage()
 	Header(L.UF_SECTION_TOUCHES, { advanced = true })
 	Under(TableCheckbox("unitFrames", "shortNumbers", L.UF_SHORT_NUMBERS, L.UF_SHORT_NUMBERS_DESC, Apply), switch, on)
 	Under(TableCheckbox("unitFrames", "quarterMarks", L.UF_QUARTER_MARKS, L.UF_QUARTER_MARKS_DESC, Apply), switch, on)
-	Under(TableCheckbox("unitFrames", "colourBlind", L.UF_COLOUR_BLIND, L.UF_COLOUR_BLIND_DESC, Apply), switch, on)
 	Under(TableCheckbox("unitFrames", "wanderer", L.UF_FOLLOW, L.UF_FOLLOW_DESC, Apply), switch, on)
 end
 

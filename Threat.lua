@@ -13,14 +13,13 @@ local _, ns = ...
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
 
--- By the game's threat status (UnitThreatSituation): 0 not on you, 1 about to take it, 2 losing it, 3 on you.
-local COLORS = {
-	[0] = { 0.86, 0.22, 0.2 },
-	[1] = { 0.96, 0.78, 0.18 },
-	[2] = { 0.96, 0.78, 0.18 },
-	[3] = { 0.24, 0.78, 0.3 },
-}
-ns.THREAT_COLORS = COLORS
+-- By the game's threat status (UnitThreatSituation): 0 not on you, 1 about to take it, 2 losing it, 3 on you, as
+-- the meaning the bar says ("good" you hold it, "warn", "bad"): the colors are the family's, by the player's
+-- colour vision (Skin.BarRGB: blue, yellow and orange for the red-green kind).
+local KINDS = { [0] = "bad", [1] = "warn", [2] = "warn", [3] = "good" }
+-- (the colors in normal vision, by status: for the tests and the previews)
+ns.THREAT_COLORS = {}
+for status, kind in pairs(KINDS) do ns.THREAT_COLORS[status] = { ns.Skin.BarRGB(kind) } end
 
 local function On()
 	local db = ns.db
@@ -66,12 +65,12 @@ function ns.ThreatColor(unit)
 	if status == nil then
 		local ours = AfterOneOfYours(unit)
 		if ours == false then return OTHERS[1], OTHERS[2], OTHERS[3] end
-		if ours then return COLORS[0][1], COLORS[0][2], COLORS[0][3] end
+		if ours then return ns.Skin.BarRGB(KINDS[0]) end
 		return nil
 	end
-	local color = COLORS[status]
-	if not color then return nil end
-	return color[1], color[2], color[3]
+	local kind = KINDS[status]
+	if not kind then return nil end
+	return ns.Skin.BarRGB(kind)
 end
 
 -- The game's nameplates --------------------------------------------------------------------------------------
@@ -115,6 +114,11 @@ end
 ns.RefreshThreatColors = PaintAll
 
 function ns.InitThreat()
+	-- (the colour vision changed: the plates and the target's frame in the new colors at once)
+	ns.Skin.OnColorMode(function()
+		PaintAll()
+		if ns.UnitFramesSoon then ns.UnitFramesSoon() end
+	end)
 	-- (the game colors a plate again as it likes: ours laid again right after)
 	if type(rawget(_G, "CompactUnitFrame_UpdateHealthColor")) == "function" then
 		hooksecurefunc("CompactUnitFrame_UpdateHealthColor", PaintPlate)
@@ -125,14 +129,19 @@ function ns.InitThreat()
 		pcall(events.RegisterEvent, events, event)
 	end
 	events:SetScript("OnEvent", function(_, event, unit)
-		unit = Clean(unit)
-		if type(unit) == "string" and unit:match("^nameplate%d+$") then
-			local frame = PlateOf(unit)
-			if frame then PaintPlate(frame) end
+		-- (a fight over, or begun: every plate as it is now; the target's frame follows its own health)
+		if event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_REGEN_DISABLED" then
+			PaintAll()
+			if ns.UnitFramesSoon then ns.UnitFramesSoon() end
 			return
 		end
-		-- (a fight over, or begun: every plate as it is now; the target's frame follows its own health)
-		if event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_REGEN_DISABLED" or not unit then PaintAll() end
-		if ns.UnitFramesSoon then ns.UnitFramesSoon() end
+		unit = Clean(unit)
+		if type(unit) ~= "string" then return end
+		if unit:match("^nameplate%d+$") then
+			local frame = PlateOf(unit)
+			if frame then PaintPlate(frame) end
+		elseif unit == "target" or unit == "focus" or unit:match("^boss[1-5]$") then
+			if ns.UnitFramesSoon then ns.UnitFramesSoon() end
+		end
 	end)
 end

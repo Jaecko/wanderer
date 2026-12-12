@@ -31,7 +31,7 @@ local FADED_FRAMES = {
 	"MicroMenuContainer", "MicroMenu", "MicroButtonAndBagsBar", "BagsBar",
 	-- Experience, reputation and other status bars
 	"StatusTrackingBarManager", "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer",
-	"MainMenuExpBar", "ReputationWatchBar",
+	"MainMenuExpBar", "ReputationWatchBar", "WandererXPBar",
 }
 
 -- Faded only during a conversation scene (needed the rest of the time: a

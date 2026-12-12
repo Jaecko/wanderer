@@ -841,6 +841,8 @@ end
 -- An item's square in a window (Skin.Icon): a bright green arrow on its corner when the item is better for you
 -- (as the bags show it), nothing otherwise. True when it is better.
 local UP_ARROW = "Interface\\Buttons\\Arrow-Up-Up"
+-- (the arrow is its own cue, a shape; its color follows the player's colour vision)
+local UP_COLORS = { normal = { 0.25, 1, 0.3 }, redgreen = { 0.4, 0.8, 1 }, blueyellow = { 0.3, 1, 0.4 } }
 function ns.MarkUpgrade(square, link)
 	if not square then return false end
 	local better = link and ns.IsUpgrade(link) or false
@@ -852,7 +854,10 @@ function ns.MarkUpgrade(square, link)
 		square.upgrade:SetPoint("CENTER", square, "BOTTOMLEFT", 4, 4)
 		square.upgrade:SetTexture(UP_ARROW)
 		square.upgrade:SetDesaturated(true)
-		square.upgrade:SetVertexColor(0.25, 1, 0.3)
+	end
+	if better then
+		local c = ns.Skin.ModeSet(UP_COLORS)
+		square.upgrade:SetVertexColor(c[1], c[2], c[3])
 	end
 	square.upgrade:SetShown(better)
 	return better

@@ -125,6 +125,11 @@ local function Layout()
 	ns.Skin.Get(drawer):Layout()
 end
 
+-- (many buttons shown or hidden at once, the drawer opening or closing: one layout, a moment after the last)
+local layoutSoon = U.Debounce(0.05, function()
+	if not InCombatLockdown() then Layout() end
+end)
+
 local function Gather(button)
 	local points = {}
 	for index = 1, (button:GetNumPoints() or 0) do points[index] = { button:GetPoint(index) } end
@@ -142,7 +147,7 @@ local function Gather(button)
 	-- (a button its addon shows or hides later, LibDBIcon:Show/Hide: the drawer is laid out again)
 	if not hooked[button] and button.HookScript then
 		hooked[button] = true
-		local function Again() if saved[button] and not InCombatLockdown() then Layout() end end
+		local function Again() if saved[button] and not InCombatLockdown() then layoutSoon() end end
 		button:HookScript("OnShow", Again)
 		button:HookScript("OnHide", Again)
 	end

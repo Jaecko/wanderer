@@ -48,7 +48,7 @@ end
 -- forQuest: the quests' own scale (slightly different from creatures').
 -- unit: the character itself, as the game's own frames color it (its
 -- difficulty for you, not only its level); else the level alone.
-function World.LevelColor(level, forQuest, unit)
+local function PlainLevelColor(level, forQuest, unit)
 	if unit and C_PlayerInfo and C_PlayerInfo.GetContentDifficultyCreatureForPlayer and GetDifficultyColor then
 		local difficulty = Clean(Safe(C_PlayerInfo.GetContentDifficultyCreatureForPlayer, unit))
 		local color = difficulty and Safe(GetDifficultyColor, difficulty)
@@ -64,6 +64,12 @@ function World.LevelColor(level, forQuest, unit)
 	local color = Safe(GetCreatureDifficultyColor, level)
 	if type(color) == "table" and color.r then return color.r, color.g, color.b end
 	return CreatureColor(level)
+end
+-- (in the player's colour vision: the five tiers keep their order, in colors it tells apart, Skin.DifficultyRGB)
+function World.LevelColor(level, forQuest, unit)
+	local r, g, b = PlainLevelColor(level, forQuest, unit)
+	if ns.Skin and ns.Skin.DifficultyRGB then return ns.Skin.DifficultyRGB(r, g, b) end
+	return r, g, b
 end
 
 -- Reputation --------------------------------------------------------------------------

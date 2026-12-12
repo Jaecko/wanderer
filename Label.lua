@@ -85,6 +85,11 @@ local REACTION_COLORS = {
 	unknown = { 1, 1, 1 },
 	tapped = { 0.6, 0.6, 0.6 },
 }
+-- (by colour vision: a friend in blue and a foe in orange for the red-green kind; a lighter red for the blue-yellow one)
+REACTION_COLORS.modes = {
+	redgreen = { hostile = { 1, 0.58, 0.24 }, neutral = { 1, 0.9, 0.4 }, friendly = { 0.5, 0.8, 1 } },
+	blueyellow = { hostile = { 1, 0.4, 0.4 }, neutral = { 1, 0.7, 0.3 }, friendly = { 0.45, 1, 0.5 } },
+}
 
 -- Quest visuals, using the game's own markers (atlas when available).
 local QUEST_STYLES = {
@@ -403,9 +408,10 @@ local function GetUnitColor(unit, isPlayer)
 	if Clean(Safe(UnitIsTapDenied, unit)) then return unpack(REACTION_COLORS.tapped) end
 	local reaction = Clean(Safe(UnitReaction, unit, "player"))
 	if not reaction then return unpack(REACTION_COLORS.unknown) end
-	if reaction <= 3 then return unpack(REACTION_COLORS.hostile) end
-	if reaction == 4 then return unpack(REACTION_COLORS.neutral) end
-	return unpack(REACTION_COLORS.friendly)
+	local colors = REACTION_COLORS.modes[ns.Skin.ColorMode()] or REACTION_COLORS
+	if reaction <= 3 then return unpack(colors.hostile) end
+	if reaction == 4 then return unpack(colors.neutral) end
+	return unpack(colors.friendly)
 end
 
 ns.UnitColor = GetUnitColor

@@ -312,6 +312,8 @@ local DEFAULTS = {
 		styledTracker = true,
 		styledMinimap = true,
 		bar = true,
+		xpBar = true, -- the experience bar in Wanderer's look (the game's one made invisible while it is there)
+		noticeLook = true, -- the mirror timers and the raid and boss announcements in Wanderer's look
 		cleanTracker = true,
 		gatherIcons = true, -- other addons' buttons: left alone until asked
 		layer = true, -- your layer: one line over the zone's name, never on the screen
@@ -520,6 +522,12 @@ _G.Wanderer = setmetatable({
 	PlayChoice = function(id) return ns.PlayChoice(id) end,
 	-- A quest level's color, as the quest log colors it: r, g, b.
 	QuestLevelColor = function(level) return ns.World.LevelColor(level, true) end,
+	-- Colour vision (2026-12-12), one setting for the family: "normal", "redgreen" or "blueyellow". The roles of
+	-- Skin.COLORS (good, bad, warn, blue) already follow it; ColorMode() says which, OnColorMode(fn) calls fn(mode)
+	-- when it changes, and Skin.BarRGB(kind) / Skin.ModeSet(sets) / Skin.DifficultyRGB(r, g, b) answer for bars,
+	-- sets of your own and level colors (read them with rawget on an older Wanderer).
+	ColorMode = function() return ns.Skin.ColorMode() end,
+	OnColorMode = function(fn) ns.Skin.OnColorMode(fn) end,
 	-- fn() called when a comparison changed (a weight, a scale, what you play, your talents).
 	OnComparisonChanged = function(fn) ns.OnComparisonChanged(fn) end,
 	-- Gear your class can wear: true or false (nil: not gear).
@@ -1394,7 +1402,7 @@ end
 local REFRESH = { "RefreshOptions", "RefreshLabel", "RefreshMinimapButton", "RefreshCinema", "RefreshTooltips", "RefreshTrainer",
 	"RefreshScreen", "RefreshSounds", "RefreshScene", "RefreshClean", "RefreshIcons", "RefreshBarSlots", "RefreshGameFrames",
 	"RefreshTargetInfo", "RefreshPlates", "RefreshDots", "RefreshHots", "RefreshAway", "RefreshMinimapLook", "RefreshTrackerLook", "RefreshCrafts",
-	"RefreshCurtain", "RefreshLootFeed", "RefreshMerchantWindow", "RefreshLootWindow", "RefreshGameSkins", "RefreshClassAssist" }
+	"RefreshXPBar", "RefreshNotices", "RefreshCurtain", "RefreshLootFeed", "RefreshMerchantWindow", "RefreshLootWindow", "RefreshGameSkins", "RefreshClassAssist" }
 
 -- (one failing is reported, the others still refreshed)
 function ns.RefreshAll()
@@ -1939,11 +1947,13 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		local chosen = ns.ChosenProfile()
 		OwnPlaceProfiles(WandererDB)
 		ns.SetProfile(chosen)
+		-- (the colours of this character's vision, before any window is built)
+		ns.Util.Try(ns.Skin.ReadColorMode)
 		-- Modules are built once: frames, hooks and events must never be doubled.
 		if not ns.initialized then
 			for _, init in ipairs({ "InitCompat", "InitLabel","InitOptions", "InitMinimapButton", "InitBar", "InitCinema", "InitTooltips",
 				"InitMerchant", "InitMerchantWindow", "InitLoot", "InitLootWindow", "InitLootRolls", "InitTrainer", "InitDialogues", "InitSocial", "InitScreen",
-				"InitTagging", "InitAcquaintances", "InitPlates", "InitMarkers", "InitToast", "InitSounds", "InitFishing", "InitCrafts", "InitTodo", "InitThreshold", "InitTown", "InitScene", "InitReader", "InitCamera", "InitGestures", "InitCurtain", "InitCampfire", "InitAway", "InitClean", "InitMinimapLook", "InitLayer", "InitProvisions", "InitDots", "InitDotBars", "InitHots", "InitHotBars", "InitTrackerLook", "InitIcons", "InitHands", "InitCharacters", "InitWorth", "InitThreat", "InitMeter", "InitBuffs", "InitUpgrade", "InitReagents", "InitWeights", "InitTargetInfo", "InitGameFrames", "InitGameSkins", "InitGroupLanguages", "InitBarSlots", "InitNews", "InitUnitFrames", "InitPortraits", "InitClassAssist", "InitPreview", "InitSparkles", "InitLootFeed", "InitEmotes", "InitWelcome" }) do
+				"InitTagging", "InitAcquaintances", "InitPlates", "InitMarkers", "InitToast", "InitSounds", "InitFishing", "InitCrafts", "InitTodo", "InitThreshold", "InitTown", "InitScene", "InitReader", "InitCamera", "InitGestures", "InitCurtain", "InitCampfire", "InitAway", "InitClean", "InitMinimapLook", "InitLayer", "InitProvisions", "InitDots", "InitDotBars", "InitHots", "InitHotBars", "InitTrackerLook", "InitIcons", "InitHands", "InitCharacters", "InitWorth", "InitThreat", "InitMeter", "InitBuffs", "InitUpgrade", "InitReagents", "InitWeights", "InitTargetInfo", "InitGameFrames", "InitGameSkins", "InitGroupLanguages", "InitBarSlots", "InitNews", "InitUnitFrames", "InitPortraits", "InitClassAssist", "InitXPBar", "InitNotices", "InitPreview", "InitSparkles", "InitLootFeed", "InitEmotes", "InitWelcome" }) do
 				-- (one module failing at its start is reported, the others still start)
 				if ns[init] then ns.Util.Try(ns[init]) end
 			end
@@ -1952,6 +1962,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
 	elseif event == "PLAYER_LOGIN" then
 		-- (the character known by its name at loading, when the game had not given its identity yet)
 		MoveCharacterKey(ns.root)
+		ns.Util.Try(ns.Skin.ReadColorMode)
 		ns.FinishOptions()
 		ns.inCombat = InCombatLockdown()
 		ns.zone = DetectZone()
@@ -2093,6 +2104,9 @@ SlashCmdList.WANDERER = function(msg)
 	elseif msg == "classe dump" or msg == "class dump" then
 		-- (diagnostic: what the class assistant's readings answer, in and out of a fight, into the saved data)
 		if ns.DumpClassAssist then ns.DumpClassAssist() end
+	elseif msg == "ctext dump" or msg == "texte dump" then
+		-- (diagnostic: what the game answers about the floating combat numbers, over 40 seconds, into the saved data)
+		if ns.DumpCombatText then ns.DumpCombatText() end
 	elseif msg == "debug" then
 		ns.debug = not ns.debug
 		ns.debugFrame = ns.debug and ns.DebugFrame(true) or nil
