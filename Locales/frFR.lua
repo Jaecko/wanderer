@@ -1743,4 +1743,7 @@ for key, text in pairs({
 	WELCOME_IMAGE_MOST = "Ce qui se voit le plus",
 	WELCOME_IMAGE_ALL = "Tous les réglages d'image",
 	WELCOME_IMAGE_ALL_DESC = "Ferme l'accueil et ouvre la page Image des réglages.",
+	GROUPLANG_WAIT = "Nouvelle recherche possible dans %d s.",
+	IMAGE_REFUSED = "Le jeu n'accepte pas cette valeur : %s.",
+	WELCOME_AFTER_FIGHT = "En combat : la bienvenue s'ouvre à la fin.",
 }) do L[key] = text end

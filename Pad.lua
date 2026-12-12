@@ -479,7 +479,15 @@ local function Adjust(delta)
 	if current.GetObjectType and current:GetObjectType() == "Slider" then
 		if current.IsEnabled and current:IsEnabled() == false then return false end
 		local step = current.GetValueStep and current:GetValueStep() or 1
-		current:SetValue(current:GetValue() + delta * (step > 0 and step or 1))
+		step = step > 0 and step or 1
+		-- (a press: about a hundredth of the range, never under a step; held: five times that after a moment)
+		local press = step
+		if current.GetMinMaxValues then
+			local low, high = current:GetMinMaxValues()
+			press = math.max(1, math.floor(((high or 0) - (low or 0)) / 100 / step + 0.5)) * step
+		end
+		if held and heldCount >= 5 then press = press * 5 end
+		current:SetValue(current:GetValue() + delta * press)
 		return true
 	end
 	return false

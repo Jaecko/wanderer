@@ -1757,6 +1757,9 @@ local L = {
 	WELCOME_IMAGE_MOST = "What shows the most",
 	WELCOME_IMAGE_ALL = "All picture settings",
 	WELCOME_IMAGE_ALL_DESC = "Closes the welcome and opens the Picture page of the settings.",
+	GROUPLANG_WAIT = "Next search possible in %d s.",
+	IMAGE_REFUSED = "The game does not accept this value: %s.",
+	WELCOME_AFTER_FIGHT = "In a fight: the welcome opens when it ends.",
 }
 
 

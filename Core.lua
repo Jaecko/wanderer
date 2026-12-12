@@ -1052,7 +1052,7 @@ local function Hold(cvar, wish)
 	local now = GetCVar(cvar)
 	if written[cvar] ~= nil and not SameValue(now, written[cvar]) then
 		-- First look this session: the game did not keep Wanderer's value (a crash), nothing of yours there.
-		if heldThisSession[cvar] then left[cvar] = written[cvar] end
+		if heldThisSession[cvar] then left[cvar] = clampedWish[cvar] or written[cvar] end
 		written[cvar] = nil
 	end
 	heldThisSession[cvar] = true
@@ -1093,7 +1093,7 @@ end
 -- Your own value of a setting: the one kept while Wanderer's is in the game, else the game's.
 function ns.HeldOriginal(cvar)
 	local original, written = Held()
-	if written[cvar] ~= nil then return original[cvar] end
+	if written[cvar] ~= nil and SameValue(ns.Util.Safe(GetCVar, cvar), written[cvar]) then return original[cvar] end
 	return ns.Util.Safe(GetCVar, cvar)
 end
 
@@ -1107,11 +1107,13 @@ end
 -- Every setting Wanderer wrote given back, unless changed since (yours already). One the game refused (in a
 -- fight) stays written down, given back at the next load.
 function ns.RestoreOriginal()
-	local original, written = Held()
+	local original, written, left = Held()
 	local names = {}
 	for cvar in pairs(written) do names[#names + 1] = cvar end
 	for _, cvar in ipairs(names) do
 		if not CVarExists(cvar) or not SameValue(GetCVar(cvar), written[cvar]) then
+			-- (changed by you in the game: yours, at the next login too; not after a crash, nothing of yours there)
+			if heldThisSession[cvar] and CVarExists(cvar) then left[cvar] = clampedWish[cvar] or written[cvar] end
 			written[cvar] = nil
 		-- (the picture's settings are never written in a fight: kept, given back after it)
 		elseif not (ns.IsImageCVar and ns.IsImageCVar(cvar) and InCombatLockdown()) then

@@ -1743,4 +1743,7 @@ for key, text in pairs({
 	WELCOME_IMAGE_MOST = "最显眼的几项",
 	WELCOME_IMAGE_ALL = "全部画面设置",
 	WELCOME_IMAGE_ALL_DESC = "关闭欢迎窗口，打开设置中的画面页。",
+	GROUPLANG_WAIT = "%d秒后可再次搜索。",
+	IMAGE_REFUSED = "游戏不接受这个数值：%s。",
+	WELCOME_AFTER_FIGHT = "战斗中：战斗结束后打开欢迎界面。",
 }) do L[key] = text end

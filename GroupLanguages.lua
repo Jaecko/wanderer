@@ -13,8 +13,10 @@ local L = ns.L
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
 
+local GAP = 5 -- seconds between two searches, as Wanderer Adventures waits
 local button, card
 local hooked, again = false, false
+local lastSearch = -math.huge -- (any search: the game's, ours)
 
 local function Has(...)
 	if not C_LFGList then return false end
@@ -105,6 +107,8 @@ end
 local function SearchNow()
 	local category, activities = Selection()
 	if not category or LFGBrowseFrame.searching then return end
+	local wait = math.ceil(GAP - (GetTime() - lastSearch))
+	if wait > 0 then return ns.Print(L.GROUPLANG_WAIT:format(wait)) end
 	SaveFilter()
 	again = true
 	pcall(C_LFGList.Search, category, 0, 0, Wanted(), false, nil, activities)
@@ -194,7 +198,10 @@ end
 local function Install()
 	if hooked or not (LFGBrowseFrame and Has("Search", "GetAvailableLanguageSearchFilter")) then return hooked end
 	hooked = true
-	hooksecurefunc(C_LFGList, "Search", AfterSearch)
+	hooksecurefunc(C_LFGList, "Search", function(...)
+		lastSearch = GetTime()
+		AfterSearch(...)
+	end)
 	LFGBrowseFrame:HookScript("OnShow", Update)
 	Update()
 	return true

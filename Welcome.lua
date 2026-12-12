@@ -772,6 +772,8 @@ local function ImagePage()
 		card:SetPoint("RIGHT", page, "RIGHT", 0, 0)
 		card.value = value
 		card:SetScript("OnClick", function()
+			-- (Wanderer off: nothing written, nothing remembered)
+			if ns.SettingsRowNeeds({ needs = ns.IMAGE_NEEDS }) then return end
 			ns.Skin.Play("click")
 			onClick()
 			ns.RefreshWelcome()
@@ -782,6 +784,11 @@ local function ImagePage()
 	Choice(L.WELCOME_IMAGE_KEEP, L.WELCOME_IMAGE_KEEP_DESC, nil, function()
 		ImageTaken()
 		ns.ImageBack(imageBefore)
+		-- (a preset still in place from before: "yours" means the game as you had set it)
+		if ns.ImagePresetNow() then
+			ns.RestoreImage()
+			imageBefore = ns.ImageChoices()
+		end
 	end)
 	for index, key in ipairs(ns.IMAGE_PRESETS) do
 		Choice(L[key], L["WELCOME_" .. key .. "_DESC"], tostring(index), function()
@@ -830,8 +837,18 @@ local function ImagePage()
 	page.cards, page.rows, page.all = cards, rows, all
 	refreshers.image = function()
 		local taken = ImageTaken()
-		for _, card in ipairs(cards) do card:SetChosen(card.value == taken) end
-		for _, row in ipairs(rows) do row.control:Set(row.setting.get()) end
+		local lacks = ns.SettingsRowNeeds({ needs = ns.IMAGE_NEEDS })
+		page.text:SetText(lacks or L.WELCOME_IMAGE_DESC)
+		for _, card in ipairs(cards) do
+			card:SetChosen(card.value == taken)
+			card:SetEnabled(not lacks)
+			card:SetAlpha(lacks and 0.45 or 1)
+		end
+		for _, row in ipairs(rows) do
+			row.control:Set(row.setting.get())
+			row.control:SetUsable(not lacks)
+			row:SetAlpha(lacks and 0.45 or 1)
+		end
 	end
 end
 
@@ -1348,7 +1365,12 @@ local function CreateWindow()
 end
 
 function ns.ShowWelcome()
-	if not ns.root or InCombatLockdown() then return end
+	if not ns.root then return end
+	if InCombatLockdown() then
+		ns.Print(L.WELCOME_AFTER_FIGHT)
+		ns.Util.AfterFight("welcome", ns.ShowWelcome)
+		return
+	end
 	if not window then CreateWindow() end
 	if window:IsShown() then ShowStep(1) else window:Show() end
 end

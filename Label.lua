@@ -1506,7 +1506,8 @@ end
 -- settings only (never from timing): characters always, objects when enabled.
 local function LabelHandlesWorld()
 	if not LabelAllowed() then return false end
-	if Clean(Safe(UnitExists, UNIT)) then return true end
+	-- (not your kept target: it says nothing of what the mouse is on)
+	if Clean(Safe(UnitExists, "mouseover")) or IsSoft(UNIT) and Clean(Safe(UnitExists, UNIT)) then return true end
 	return ns.db.label.showObjects and true or false
 end
 
@@ -1645,8 +1646,11 @@ end
 -- data: the tooltip data when called while the game fills the tooltip.
 local function OnWorldTooltip(data)
 	if not LabelAllowed() or not (ns.db.label.showProfessions or ns.db.label.showObjects) then return end
-	if Clean(Safe(UnitExists, UNIT)) or not IsOverWorld() then return end
+	if Clean(Safe(UnitExists, "mouseover")) or not IsOverWorld() then return end
 	if not data and not GameTooltip:IsShown() then return end
+	-- (your kept target, or the one the game points at, gives way to the object: nothing of its place is kept)
+	if not objectMode then anchoredPlate, anchoredGUID = nil, nil end
+	SetUnit("mouseover")
 	objectMode = true
 	if UpdateObjectContent(data) then
 		Show()
@@ -1836,7 +1840,7 @@ function ns.InitLabel()
 	-- Gatherable objects (herbs, ore...) only exist as game tooltips: read the
 	-- ones shown without data on the next frame. Visibility: ns.WatchTooltip.
 	GameTooltip:HookScript("OnShow", function()
-		C_Timer.After(0, function() if not IsLabelActive() then OnWorldTooltip() end end)
+		C_Timer.After(0, function() if not IsLabelActive() or UNIT == "target" then OnWorldTooltip() end end)
 	end)
 	if TooltipDataProcessor then
 		TooltipDataProcessor.AddTooltipPostCall(TooltipDataProcessor.AllTypes, function(tooltip, data)

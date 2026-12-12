@@ -12,6 +12,8 @@ local GetCVar = (C_CVar and C_CVar.GetCVar) or GetCVar
 local LEVELS_EFFECT = { "IMAGE_OFF", "IMAGE_LIGHT", "IMAGE_MEDIUM", "IMAGE_FULL" }
 local LEVELS_DETAIL = { "IMAGE_LOW", "IMAGE_MEDIUM", "IMAGE_HIGH", "IMAGE_MAX" }
 local PRESETS = { "IMAGE_LOW", "IMAGE_MEDIUM", "IMAGE_HIGH", "IMAGE_EXTRA" }
+local LEVELS_SHADE = { "IMAGE_OFF", "IMAGE_LIGHT", "IMAGE_MEDIUM", "IMAGE_FULL", "IMAGE_MAX" }
+local KEEPS_YOURS = 3 -- (from this preset up, never under your own value)
 
 -- One setting: the game's name, then its words (IMAGE_<NAME> and IMAGE_<NAME>_DESC) and its control:
 -- min/max/step a slider; levels (from 0) or choices a row of choices; else a switch. presets: low to extra.
@@ -50,10 +52,10 @@ local SECTIONS = {
 	{ "IMAGE_SECTION_LIGHT", {
 		Levels("shadowLevel", LEVELS_DETAIL, 2, { 0, 1, 2, 2 }),
 		Set("shadowSoft"),
-		Set("shadowTextureSize", { choices = { { "1024", "IMAGE_STANDARD" }, { "2048", "IMAGE_FINE" } },
+		Set("shadowTextureSize", { choices = { { "1024", "IMAGE_STANDARD" }, { "2048", "IMAGE_FINE" }, { "4096", "IMAGE_MAX" } },
 			presets = { 1024, 1024, 2048, 2048 } }),
 		Levels("sunShafts", LEVELS_EFFECT, 2, { 0, 1, 2, 2 }),
-		Levels("SSAO", LEVELS_EFFECT, 3, { 0, 1, 3, 3 }),
+		Levels("SSAO", LEVELS_SHADE, 4, { 0, 1, 3, 3 }),
 		Set("SSFX"),
 		-- (never above 2: 3 crashes the game)
 		Levels("waterDetail", LEVELS_DETAIL, 2, { 0, 1, 2, 2 }),
@@ -134,9 +136,10 @@ local function InFight() return ns.inCombat or InCombatLockdown() end
 
 -- This character's choices written (called by ns.Apply and after each gesture). False when something waits for
 -- the end of the fight.
+-- (second result: the settings the game refused outside a fight)
 function ns.ApplyImage()
 	if not (ns.root and ns.db and ns.db.enabled) then return true end
-	local wishes, done = Wishes(), true
+	local wishes, done, refused = Wishes(), true, {}
 	local written = type(ns.root.cvarsWritten) == "table" and ns.root.cvarsWritten or {}
 	for _, spec in ipairs(ALL) do
 		local wish = wishes[spec.cvar]
@@ -147,26 +150,43 @@ function ns.ApplyImage()
 				if wish == nil or not ns.Util.SameValue(Read(spec), wish) then done = false end
 			elseif not ns.HoldCVar(spec.cvar, wish) then
 				done = false
+				if wish ~= nil then refused[#refused + 1] = spec end
 			end
 		end
 	end
-	return done
+	return done, refused
 end
 
 -- The changes of this session, the last one first to be undone: { at, list = { { spec, before } }, drag }.
 local history = {}
 
-local function Write()
-	if ns.ApplyImage() then return end
-	if ns.DeferApply() then ns.Print(L.IMAGE_LATER) end
+-- Values the game would not take this session (cvar -> value): a preset asking for one still counts as in place.
+local turnedDown = {}
+
+-- before: cvar -> the wish of before this gesture, put back when the game refuses the new one.
+local function Write(before)
+	local done, refused = ns.ApplyImage()
+	if done then return end
+	if InFight() then
+		if ns.DeferApply() then ns.Print(L.IMAGE_LATER) end
+		return
+	end
+	local wishes, names = Wishes(), {}
+	for _, spec in ipairs(refused or {}) do
+		turnedDown[spec.cvar] = Clamp(spec, wishes[spec.cvar])
+		wishes[spec.cvar] = before[spec.cvar]
+		names[#names + 1] = L[spec.words]
+	end
+	if #names > 0 then ns.Print(L.IMAGE_REFUSED:format(table.concat(names, ", "))) end
 end
 
 -- changes: { { spec, value or nil (yours again) } }.
 local function Change(changes)
-	local wishes, list = Wishes(), {}
+	local wishes, list, before = Wishes(), {}, {}
 	for _, change in ipairs(changes) do
 		local spec, value = change[1], change[2]
 		list[#list + 1] = { spec, wishes[spec.cvar] }
+		before[spec.cvar] = wishes[spec.cvar]
 		wishes[spec.cvar] = value
 		ns.RetakeCVar(spec.cvar)
 	end
@@ -180,7 +200,7 @@ local function Change(changes)
 		history[#history + 1] = { at = now, list = list, drag = drag or nil }
 		if #history > 20 then table.remove(history, 1) end
 	end
-	Write()
+	Write(before)
 end
 
 function ns.UndoImage()
@@ -191,14 +211,16 @@ function ns.UndoImage()
 		wishes[each[1].cvar] = each[2]
 		ns.RetakeCVar(each[1].cvar)
 	end
-	Write()
+	Write({})
 end
 
 -- What the control shows: the game's value, or your choice while it waits for the end of a fight.
 local function Current(spec)
+	if not InFight() then return Read(spec) end
 	local wish = Wishes()[spec.cvar]
-	if wish ~= nil and InFight() then return wish end
-	return Read(spec)
+	if wish ~= nil then return wish end
+	-- (given back once the fight ends: your value already)
+	return ns.HeldOriginal(spec.cvar)
 end
 
 -- A value of the game's as its control says it, and back.
@@ -222,20 +244,54 @@ local function Choices(spec)
 	return list
 end
 
+-- A preset's value of a setting, and whether yours already does as well (High and Extra never lower it).
+local function Target(spec, index)
+	local value = Clamp(spec, spec.presets[index])
+	if index >= KEEPS_YOURS then
+		local yours = ns.HeldOriginal(spec.cvar)
+		if (tonumber(yours) or 0) >= (tonumber(value) or 0) then return yours, true end
+	end
+	return value
+end
+
 local function SetPreset(index)
 	local changes = {}
 	for _, spec in ipairs(ALL) do
-		if spec.presets and Exists(spec) then changes[#changes + 1] = { spec, Clamp(spec, spec.presets[index]) } end
+		if spec.presets and Exists(spec) then
+			local value, yours = Target(spec, index)
+			if yours then value = nil end
+			changes[#changes + 1] = { spec, value }
+		end
 	end
 	Change(changes)
 end
 
+local function HasPresets()
+	for _, spec in ipairs(ALL) do
+		if spec.presets and Exists(spec) then return true end
+	end
+	return false
+end
+
+-- Whether a setting stands at this value: in the game, or asked for and kept within the game's limits.
+local function Stands(spec, value)
+	local Same, now = ns.Util.SameValue, Current(spec)
+	if Same(now, value) then return true end
+	local wish = Wishes()[spec.cvar]
+	if wish == nil then
+		return turnedDown[spec.cvar] ~= nil and Same(turnedDown[spec.cvar], value)
+	end
+	local written = type(ns.root.cvarsWritten) == "table" and ns.root.cvarsWritten[spec.cvar]
+	return written and Same(now, written) and Same(Clamp(spec, wish), value) or false
+end
+
 -- The preset the game's values make up now, nil when none.
 local function PresetShown()
+	if not HasPresets() then return nil end
 	for index in ipairs(PRESETS) do
 		local same = true
 		for _, spec in ipairs(ALL) do
-			if spec.presets and Exists(spec) and not ns.Util.SameValue(Current(spec), Clamp(spec, spec.presets[index])) then
+			if spec.presets and Exists(spec) and not Stands(spec, (Target(spec, index))) then
 				same = false
 				break
 			end
@@ -281,6 +337,10 @@ end
 -- The welcome's picture step (Welcome.lua): the same presets, rows and gestures as the page.
 ns.IMAGE_PRESETS = PRESETS
 ns.SetImagePreset = SetPreset
+ns.RestoreImage = Restore
+
+-- What the rows and the welcome's step need: Wanderer on.
+ns.IMAGE_NEEDS = { isOn = function() return ns.db and ns.db.enabled end, words = L.ADDON_TITLE }
 
 -- One setting's row, nil when the game does not have it.
 function ns.ImageRow(cvar)
@@ -320,16 +380,16 @@ end
 
 -- The page's rows (Options.lua: add puts a row on the page, header starts a section).
 function ns.ImageRows(add, header)
-	local needs = { isOn = function() return ns.db and ns.db.enabled end, words = L.ADDON_TITLE }
 	local function Row(row)
-		row.needs = needs
+		row.needs = ns.IMAGE_NEEDS
 		return add(row)
 	end
 
 	local presets = {}
 	for index, key in ipairs(PRESETS) do presets[index] = { tostring(index), L[key] } end
 	Row({ kind = "dropdown", segmented = true, label = L.IMAGE_PRESET, desc = L.IMAGE_PRESET_DESC, choices = presets,
-		get = PresetShown, set = function(value) SetPreset(tonumber(value)) end })
+		get = PresetShown, set = function(value) SetPreset(tonumber(value)) end,
+		hidden = function() return not HasPresets() end })
 	Row({ kind = "button", label = L.IMAGE_UNDO, desc = L.IMAGE_UNDO_DESC, text = L.CHANGES_UNDO, onClick = ns.UndoImage,
 		usable = function() return history[1] ~= nil end })
 	Row({ kind = "button", label = L.IMAGE_RESTORE, desc = L.IMAGE_RESTORE_DESC, text = L.IMAGE_RESTORE_BUTTON,

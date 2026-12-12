@@ -1743,4 +1743,7 @@ for key, text in pairs({
 	WELCOME_IMAGE_MOST = "가장 눈에 띄는 것",
 	WELCOME_IMAGE_ALL = "화면 설정 전체",
 	WELCOME_IMAGE_ALL_DESC = "환영 창을 닫고 설정의 화면 페이지를 엽니다.",
+	GROUPLANG_WAIT = "%d초 후에 다시 검색할 수 있습니다.",
+	IMAGE_REFUSED = "게임이 이 값을 받아들이지 않습니다: %s.",
+	WELCOME_AFTER_FIGHT = "전투 중: 환영 창은 전투가 끝나면 열립니다.",
 }) do L[key] = text end

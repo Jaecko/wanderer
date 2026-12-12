@@ -252,12 +252,37 @@ function ns.OnCharacterForgotten(fn)
 	if type(fn) == "function" then forgotten.On(fn) end
 end
 
+-- Its own profile and those of its places, named after it, gone unless someone else plays with them.
+local function OwnProfiles(root, key)
+	local own = type(root.ownProfile) == "table" and root.ownProfile[key]
+	if not (own and type(root.profiles) == "table") then return {} end
+	local mine, suffix = { [own] = true }, " (" .. own .. ")"
+	for _, kind in ipairs({ "world", "city", "dungeon" }) do mine[ns.L["PLACE_PROFILE_" .. kind:upper()] .. suffix] = true end
+	for _, name in pairs(type(root.placeProfiles) == "table" and root.placeProfiles[key] or {}) do
+		if name:sub(-#suffix) == suffix then mine[name] = true end
+	end
+	return mine
+end
+
+local function DropUnused(root, names)
+	for _, name in pairs(root.ownProfile or {}) do names[name] = nil end
+	for _, name in pairs(root.profileKeys or {}) do names[name] = nil end
+	for _, places in pairs(root.placeProfiles or {}) do
+		for _, name in pairs(places) do names[name] = nil end
+	end
+	for name in pairs(names) do
+		if name ~= ns.profileName then root.profiles[name] = nil end
+	end
+end
+
 function ns.ForgetCharacter(key)
 	local root = ns.root
 	if not (root and key) then return end
+	local profiles = OwnProfiles(root, key)
 	for _, name in ipairs(ns.BY_CHARACTER) do
 		if type(root[name]) == "table" then root[name][key] = nil end
 	end
+	DropUnused(root, profiles)
 	forgotten.Fire(key)
 end
 

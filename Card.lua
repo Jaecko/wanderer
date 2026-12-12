@@ -14,7 +14,6 @@ local MARGIN = 12
 local TILE_W, TILE_H, TILE_GAP, PER_ROW = 68, 60, 6, 4
 local CREST = 36
 local ICON = "Interface\\Icons\\INV_Misc_Spyglass_03"
-local MAX_TILES = 12
 local HOVER_LINES = 2
 
 local card
@@ -62,7 +61,8 @@ function ns.CardTiles()
 	end
 	for _, extension in ipairs(ns.EXTENSIONS or {}) do
 		local launcher = ns.LauncherOf(extension)
-		if launcher and #list < MAX_TILES then
+		-- (every window has its tile: the card grows by a row)
+		if launcher then
 			local waits = launcher.attention and select(2, pcall(launcher.attention)) == true
 			list[#list + 1] = { key = "ext:" .. tostring(extension.key), label = launcher.label, icon = ExtensionIcon(extension),
 				count = ns.LauncherCount(launcher), waits = waits, open = function() launcher.open() end,
