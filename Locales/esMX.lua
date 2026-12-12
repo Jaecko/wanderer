@@ -1719,4 +1719,16 @@ for key, text in pairs({
 	IMAGE_HDRBRIGHTNESS = "Brillo general",
 	IMAGE_HDRBRIGHTNESS_DESC = "En nits: el brillo del blanco normal.",
 
+	GROUPLANG_TITLE = "Idiomas de la búsqueda de grupo",
+	GROUPLANG_BUTTON = "Idiomas: %s",
+	GROUPLANG_SHORT_GAME = "los del juego",
+	GROUPLANG_SHORT_ALL = "todos",
+	GROUPLANG_ROW_GAME = "Los idiomas del juego",
+	GROUPLANG_ROW_ALL = "Todos los idiomas",
+	GROUPLANG_ROW_MINE = "Mi selección",
+	GROUPLANG_REFRESH = "Actualizar la búsqueda",
+	GROUPLANG_NOTE = "Se guarda para este personaje. No se traduce nada.",
+	GROUPLANG_PICK = "Elige una categoría y actualiza la lista.",
+	GROUPLANG_NONE = "Ningún idioma marcado: se usan los del juego.",
+	GROUPLANG_TIP = "En qué idiomas se buscan los grupos.",
 }) do L[key] = text end

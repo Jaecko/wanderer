@@ -1719,4 +1719,16 @@ for key, text in pairs({
 	IMAGE_HDRBRIGHTNESS = "整體亮度",
 	IMAGE_HDRBRIGHTNESS_DESC = "單位為尼特：一般白色的亮度。",
 
+	GROUPLANG_TITLE = "組隊搜尋語言",
+	GROUPLANG_BUTTON = "語言：%s",
+	GROUPLANG_SHORT_GAME = "遊戲預設",
+	GROUPLANG_SHORT_ALL = "全部",
+	GROUPLANG_ROW_GAME = "遊戲預設語言",
+	GROUPLANG_ROW_ALL = "所有語言",
+	GROUPLANG_ROW_MINE = "我的選擇",
+	GROUPLANG_REFRESH = "重新整理搜尋",
+	GROUPLANG_NOTE = "僅為目前角色儲存。不做任何翻譯。",
+	GROUPLANG_PICK = "請先選擇類別，再重新整理列表。",
+	GROUPLANG_NONE = "未勾選任何語言：使用遊戲預設語言。",
+	GROUPLANG_TIP = "要以哪些語言搜尋隊伍。",
 }) do L[key] = text end

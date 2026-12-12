@@ -1719,4 +1719,16 @@ for key, text in pairs({
 	IMAGE_HDRBRIGHTNESS = "Общая яркость",
 	IMAGE_HDRBRIGHTNESS_DESC = "В нитах: яркость обычного белого.",
 
+	GROUPLANG_TITLE = "Языки поиска группы",
+	GROUPLANG_BUTTON = "Языки: %s",
+	GROUPLANG_SHORT_GAME = "как в игре",
+	GROUPLANG_SHORT_ALL = "все",
+	GROUPLANG_ROW_GAME = "Языки игры",
+	GROUPLANG_ROW_ALL = "Все языки",
+	GROUPLANG_ROW_MINE = "Мой выбор",
+	GROUPLANG_REFRESH = "Обновить поиск",
+	GROUPLANG_NOTE = "Сохраняется для этого персонажа. Ничего не переводится.",
+	GROUPLANG_PICK = "Выберите категорию и обновите список.",
+	GROUPLANG_NONE = "Ни один язык не отмечен: используются языки игры.",
+	GROUPLANG_TIP = "На каких языках искать группы.",
 }) do L[key] = text end

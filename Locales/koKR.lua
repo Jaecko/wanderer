@@ -1719,4 +1719,16 @@ for key, text in pairs({
 	IMAGE_HDRBRIGHTNESS = "전체 밝기",
 	IMAGE_HDRBRIGHTNESS_DESC = "니트 단위이며 일반 흰색의 밝기입니다.",
 
+	GROUPLANG_TITLE = "파티 찾기 언어",
+	GROUPLANG_BUTTON = "언어: %s",
+	GROUPLANG_SHORT_GAME = "게임 설정",
+	GROUPLANG_SHORT_ALL = "전체",
+	GROUPLANG_ROW_GAME = "게임의 언어",
+	GROUPLANG_ROW_ALL = "모든 언어",
+	GROUPLANG_ROW_MINE = "직접 선택",
+	GROUPLANG_REFRESH = "검색 새로 고침",
+	GROUPLANG_NOTE = "이 캐릭터에게만 저장됩니다. 번역은 하지 않습니다.",
+	GROUPLANG_PICK = "분류를 고른 다음 목록을 새로 고치세요.",
+	GROUPLANG_NONE = "선택한 언어가 없어 게임의 언어를 사용합니다.",
+	GROUPLANG_TIP = "어떤 언어의 파티를 검색할지 정합니다.",
 }) do L[key] = text end

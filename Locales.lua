@@ -1733,6 +1733,18 @@ local L = {
 	IMAGE_HDRBRIGHTNESS = "General brightness",
 	IMAGE_HDRBRIGHTNESS_DESC = "In nits: how bright ordinary white is.",
 
+	GROUPLANG_TITLE = "Group search languages",
+	GROUPLANG_BUTTON = "Languages: %s",
+	GROUPLANG_SHORT_GAME = "the game's",
+	GROUPLANG_SHORT_ALL = "all",
+	GROUPLANG_ROW_GAME = "The game's languages",
+	GROUPLANG_ROW_ALL = "All languages",
+	GROUPLANG_ROW_MINE = "My selection",
+	GROUPLANG_REFRESH = "Refresh the search",
+	GROUPLANG_NOTE = "Kept for this character. Nothing is translated.",
+	GROUPLANG_PICK = "Pick a category, then refresh the list.",
+	GROUPLANG_NONE = "No language ticked: the game's are used.",
+	GROUPLANG_TIP = "In which languages the groups are searched.",
 }
 
 
