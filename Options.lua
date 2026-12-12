@@ -585,6 +585,12 @@ local function InterfacePage()
 	end)
 end
 
+-- The game's picture settings (Image.lua declares its rows).
+local function ImagePage()
+	Page(L.PAGE_IMAGE, "image")
+	ns.ImageRows(AddRow, Header)
+end
+
 -- The unit frames (UnitFrames.lua, Portraits.lua): the switch, what the game decides, the three looks; the bars,
 -- the portraits; frame by frame and the rarer touches (folded). Every choice in view, the preview beside it.
 local function UnitFramesPage()
@@ -1054,7 +1060,7 @@ function ns.InitOptions()
 	HomePage()
 	ThemesPage()
 	PlaystylesPage()
-	for _, each in ipairs({ NamesPage, LabelPage, TooltipsPage, InterfacePage, UnitFramesPage, ActionBarsPage, ConversationsPage, ImmersionPage,
+	for _, each in ipairs({ NamesPage, LabelPage, TooltipsPage, InterfacePage, ImagePage, UnitFramesPage, ActionBarsPage, ConversationsPage, ImmersionPage,
 		PracticalPage, GroupPage, SocialPage }) do
 		each()
 	end

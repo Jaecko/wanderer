@@ -695,6 +695,8 @@ local borrowedTests = {} -- hidden ("test_") settings Wanderer turned on, with t
 -- borrowed: the value is Wanderer's own (not the player's being put back).
 local function WriteCVar(name, value, borrowed)
 	if not CVarExists(name) then return true end
+	-- (the water at 3 crashes the game: never written, not even given back)
+	if name == "waterDetail" and (tonumber(value) or 0) > 2 then value = "2" end
 	if name:find("^test_") then borrowedTests[name] = borrowed and value or nil end
 	if GetCVar(name) == value then return true end
 	return (pcall(SetCVar, name, value))
@@ -1073,6 +1075,29 @@ local function Hold(cvar, wish)
 	return true
 end
 
+ns.HoldCVar = Hold
+
+-- A gesture on a held setting: your new choice is written even over a value changed since in the game.
+function ns.RetakeCVar(cvar)
+	local _, written, left = Held()
+	left[cvar] = nil
+	if written[cvar] ~= nil and CVarExists(cvar) and not SameValue(GetCVar(cvar), written[cvar]) then written[cvar] = nil end
+end
+
+-- Your own value of a setting: the one kept while Wanderer's is in the game, else the game's.
+function ns.HeldOriginal(cvar)
+	local original, written = Held()
+	if written[cvar] ~= nil then return original[cvar] end
+	return ns.Util.Safe(GetCVar, cvar)
+end
+
+-- A write refused or put off by a fight: ns.Apply again at its end. True the first time.
+function ns.DeferApply()
+	local first = not pendingApply
+	pendingApply = true
+	return first
+end
+
 -- Every setting Wanderer wrote given back, unless changed since (yours already). One the game refused (in a
 -- fight) stays written down, given back at the next load.
 function ns.RestoreOriginal()
@@ -1082,7 +1107,8 @@ function ns.RestoreOriginal()
 	for _, cvar in ipairs(names) do
 		if not CVarExists(cvar) or not SameValue(GetCVar(cvar), written[cvar]) then
 			written[cvar] = nil
-		else
+		-- (the picture's settings are never written in a fight: kept, given back after it)
+		elseif not (ns.IsImageCVar and ns.IsImageCVar(cvar) and InCombatLockdown()) then
 			GiveBack(cvar, original, written)
 		end
 	end
@@ -1147,6 +1173,7 @@ function ns.Apply()
 	ApplySparkle()
 	if not db.enabled then
 		ns.RestoreOriginal()
+		pendingApply = pendingApply or InCombatLockdown()
 		return
 	end
 	local failed = false
@@ -1159,6 +1186,10 @@ function ns.Apply()
 	-- (nil wanted: yours, given back if Wanderer wrote it and you did not change it since)
 	for cvar, wanted in pairs(MANAGED_CVARS) do
 		if not Hold(cvar, wanted(db)) then failed = true end
+	end
+	-- (your picture settings, Image.lua)
+	if ns.ApplyImage and not ns.ApplyImage() then
+		pendingApply = pendingApply or InCombatLockdown() or ns.inCombat
 	end
 	local _, written = Held()
 	ns.root.dirty = next(written) ~= nil

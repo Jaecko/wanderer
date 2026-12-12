@@ -344,10 +344,18 @@ local function ChangeMarks(frame)
 	frame.changedDot:Hide()
 	frame.reset = Skin.GlyphButton(frame, "undo", 14, function(self)
 		local changes = self.changes or {}
+		-- (a setting of the game's own, Image.lua: your value of before)
+		if changes.back then return { L.IMAGE_BACK, L.IMAGE_WAS:format(changes.was) } end
 		local first = changes[1]
 		if not first then return nil end
 		return { L.SETTINGS_ROW_RESET, L.SETTINGS_ROW_DEFAULT:format(ns.SettingText(first.words, first.default)) }
 	end, function(self)
+		if self.changes and self.changes.back then
+			self.changes.back()
+			Skin.Play("confirm")
+			if ns.RefreshSettingsWindow then ns.RefreshSettingsWindow() end
+			return
+		end
 		local paths = {}
 		for _, changed in ipairs(self.changes or {}) do
 			for _, path in ipairs(changed.paths) do paths[#paths + 1] = path end
@@ -526,6 +534,8 @@ local function RefreshRow(frame)
 	frame.needs:SetText(needs or "")
 	frame.needs:SetShown(needs ~= nil)
 	local changes = RowChanges(row)
+	local was = row.original and row.original()
+	if was then changes = { was = was, back = row.revert } end
 	frame.changes, frame.reset.changes = changes, changes
 	frame.changedDot:SetShown(changes ~= nil)
 	if not changes then frame.reset:Hide() end
