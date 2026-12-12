@@ -82,10 +82,28 @@ local function EditMode()
 	return type(manager) == "table" and Clean(Safe(manager.IsShown, manager)) and true or false
 end
 
--- What the game's bar shows, given back (never touched in a way the game must undo itself).
+-- The game's frames made deaf to the mouse while out of sight (its tooltip no longer answers under ours): frame -> true.
+local gameDeaf = {}
+
+-- What the game's bar shows, given back (never touched in a way the game must undo itself: no move, no size, the
+-- game lays its bars out by itself and Edit Mode keeps them).
 local function GiveBack()
 	for frame in pairs(gameHidden) do pcall(frame.SetAlpha, frame, 1) end
 	wipe(gameHidden)
+	for frame in pairs(gameDeaf) do pcall(frame.EnableMouse, frame, true) end
+	wipe(gameDeaf)
+end
+
+-- A frame and the frames in it (its rest pip, its bar) no longer hear the mouse; given back by GiveBack.
+local function Deafen(frame, depth)
+	if type(frame) ~= "table" or not frame.IsMouseEnabled then return end
+	if Clean(Safe(frame.IsMouseEnabled, frame)) then
+		gameDeaf[frame] = true
+		pcall(frame.EnableMouse, frame, false)
+	end
+	if (depth or 0) < 2 and frame.GetChildren then
+		for _, child in ipairs({ frame:GetChildren() }) do Deafen(child, (depth or 0) + 1) end
+	end
 end
 
 -- The experience bars, and where a container shows one, its frame art and its dividers (pooled frames the game
@@ -100,6 +118,7 @@ local function HideGame()
 	end
 	for _, entry in ipairs(GameBars()) do
 		Fade(entry.bar)
+		Deafen(entry.bar)
 		local container = entry.container
 		-- (a container shows one bar at a time: showing the experience one, all it draws goes, its frame and the
 		-- game's tenth marks over it included; its own alpha stays the game's, which fades it on its own)
@@ -199,6 +218,7 @@ local function HookBars()
 				if ready and On() and not EditMode() and (reading.maximum or not reading.done) then
 					gameHidden[self] = true
 					pcall(self.SetAlpha, self, 0)
+					Deafen(self)
 				end
 				if soon then soon() end
 			end)
