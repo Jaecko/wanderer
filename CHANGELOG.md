@@ -1,7 +1,7 @@
-# Wanderer 1.4.138
+# Wanderer 1.4.139
 
 ### New
-- The herb or the vein in front of you glints like a quest object: golden stars twinkle all over it, grey when your skill is too low, as far as the game lets it look. Part of the option "Herbs and veins marked as you come near".
+- The herb or the vein in front of you glints like a quest object: golden stars twinkle all over it, dimmed a little out of reach, as far as the game lets it look. Part of the option "Herbs and veins marked as you come near".
 
 # Wanderer 1.4.135
 

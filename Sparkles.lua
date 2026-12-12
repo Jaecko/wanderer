@@ -218,14 +218,16 @@ function ns.SparkleKind(unit)
 	return nil
 end
 
--- The glints: small four-point stars, warm white like the game's sparkle (grey when it can't be gathered),
+-- The glints: four-point stars like the game's sparkle on quest objects,
 -- each lighting up and fading in turn, never all at once.
 local STAR = "Interface\\Cooldown\\star4"
 local SPOTS = { -- x, y, delay, size
 	{ -28, 8, 0, 30 }, { 20, 26, 0.3, 26 }, { 30, -8, 0.6, 32 }, { -10, -22, 0.9, 28 }, { 4, 38, 1.2, 24 },
 	{ -34, -14, 1.5, 22 }, { 14, 2, 0.15, 36 }, { 36, 14, 1.05, 22 }, { -18, 30, 0.75, 24 }, { 22, -26, 1.35, 26 },
 }
-local WARM, GREY = { 1, 0.72, 0.22 }, { 0.62, 0.62, 0.62 } -- gold-orange, like the game's quest sparkle
+-- Gold-orange like the game's quest sparkle, always: the game gives an object out of your reach the same
+-- "unable" cursor as one beyond your skill, so the glints only dim a little then (the game's icon says which).
+local GOLD, FAR = { 1, 0.72, 0.22 }, 0.7
 local GLINT_DROP = -22 -- below the plate the game gives the object: on the object itself
 
 local function MakeGlints()
@@ -293,8 +295,8 @@ local function PlaceGlints()
 	local frame = MakeGlints()
 	frame:ClearAllPoints()
 	frame:SetPoint("CENTER", plate, "BOTTOM", 0, GLINT_DROP)
-	local color = glintUnable and GREY or WARM
-	for _, star in ipairs(frame.stars) do star:SetVertexColor(color[1], color[2], color[3], 1) end
+	frame:SetAlpha(glintUnable and FAR or 1)
+	for _, star in ipairs(frame.stars) do star:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1) end
 	if not frame:IsShown() then
 		frame:Show()
 		for _, star in ipairs(frame.stars) do star.twinkle:Play() end
