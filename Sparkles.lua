@@ -15,9 +15,10 @@ local Safe, Clean = U.Safe, U.Clean
 local SOFT = "softinteract"
 local POLL = 0.25 -- seconds between two looks at the interaction target (some games never say it changed)
 
--- Held while on, with the value wanted: the game looks for objects farther than your reach (it still
--- stops near 15 yards).
-local HELD = { SoftTargetInteractRange = "40", SoftTargetInteractOnlyInRange = "0" }
+-- Held while on, with the value wanted: the game looks for objects as far as it allows, not only within
+-- your reach. The range asks for more than the game may keep: whatever it keeps is its farthest.
+local HELD = { SoftTargetInteractRange = "100", SoftTargetInteractOnlyInRange = "0" }
+local RANGE_FALLBACK = "40" -- (a game refusing the farthest asked outright keeps this one)
 -- The icon over world objects, and their nameplate that carries it: open only over a chosen object.
 local GATES = { "SoftTargetIconGameObject", "SoftTargetNameplateInteract" }
 
@@ -114,6 +115,9 @@ local function Hold()
 		if own ~= nil then
 			if originals[name] == nil then originals[name] = own end
 			HoldWrite(name, value)
+			if name == "SoftTargetInteractRange" and (tonumber(Read(name)) or 0) < tonumber(RANGE_FALLBACK) then
+				HoldWrite(name, RANGE_FALLBACK)
+			end
 		end
 	end
 	for _, name in ipairs(GATES) do
@@ -217,14 +221,17 @@ end
 -- The glints: small four-point stars, warm white like the game's sparkle (grey when it can't be gathered),
 -- each lighting up and fading in turn, never all at once.
 local STAR = "Interface\\Cooldown\\star4"
-local SPOTS = { { -15, 6, 0 }, { 12, 16, 0.5 }, { 17, -5, 1.0 }, { -5, -12, 1.5 }, { 3, 24, 1.9 } } -- x, y, delay
-local WARM, GREY = { 1, 0.93, 0.72 }, { 0.62, 0.62, 0.62 }
+local SPOTS = { -- x, y, delay, size
+	{ -28, 8, 0, 30 }, { 20, 26, 0.3, 26 }, { 30, -8, 0.6, 32 }, { -10, -22, 0.9, 28 }, { 4, 38, 1.2, 24 },
+	{ -34, -14, 1.5, 22 }, { 14, 2, 0.15, 36 }, { 36, 14, 1.05, 22 }, { -18, 30, 0.75, 24 }, { 22, -26, 1.35, 26 },
+}
+local WARM, GREY = { 1, 0.72, 0.22 }, { 0.62, 0.62, 0.62 } -- gold-orange, like the game's quest sparkle
 local GLINT_DROP = -22 -- below the plate the game gives the object: on the object itself
 
 local function MakeGlints()
 	if glints then return glints end
 	glints = CreateFrame("Frame", nil, UIParent)
-	glints:SetSize(64, 64)
+	glints:SetSize(100, 100)
 	glints:SetFrameStrata("BACKGROUND")
 	glints:EnableMouse(false)
 	glints:Hide()
@@ -233,25 +240,25 @@ local function MakeGlints()
 		local star = glints:CreateTexture(nil, "ARTWORK")
 		star:SetTexture(STAR)
 		if star.SetBlendMode then star:SetBlendMode("ADD") end
-		star:SetSize(13, 13)
+		star:SetSize(spot[4], spot[4])
 		star:SetPoint("CENTER", glints, "CENTER", spot[1], spot[2])
 		star:SetAlpha(0)
 		local twinkle = star:CreateAnimationGroup()
 		twinkle:SetLooping("REPEAT")
 		local light = twinkle:CreateAnimation("Alpha")
 		light:SetFromAlpha(0)
-		light:SetToAlpha(0.9)
+		light:SetToAlpha(1)
 		light:SetDuration(0.35)
 		light:SetStartDelay(spot[3])
 		light:SetOrder(1)
 		local grow = twinkle:CreateAnimation("Scale")
-		grow:SetScaleFrom(0.5, 0.5)
-		grow:SetScaleTo(1.1, 1.1)
+		grow:SetScaleFrom(0.4, 0.4)
+		grow:SetScaleTo(1.2, 1.2)
 		grow:SetDuration(0.35)
 		grow:SetStartDelay(spot[3])
 		grow:SetOrder(1)
 		local fade = twinkle:CreateAnimation("Alpha")
-		fade:SetFromAlpha(0.9)
+		fade:SetFromAlpha(1)
 		fade:SetToAlpha(0)
 		fade:SetDuration(0.5)
 		fade:SetOrder(2)
