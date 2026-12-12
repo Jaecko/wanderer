@@ -185,11 +185,41 @@ local function Fill(piece, value, maximum)
 	piece:SetValue(math.min(math.max(value, 0), maximum))
 end
 
-local function Update()
+-- The game's experience bars and their containers, hooked once each, whenever they come (the game may make them
+-- after Wanderer starts): shown, the bar is made invisible the same moment, ours wanted; a container taking
+-- another bar is looked at again at once.
+local hookedBars = setmetatable({}, { __mode = "k" })
+local Update, soon
+local function HookBars()
+	for _, entry in ipairs(GameBars()) do
+		local frame, container = entry.bar, entry.container
+		if not hookedBars[frame] and frame.HookScript then
+			hookedBars[frame] = true
+			frame:HookScript("OnShow", function(self)
+				if ready and On() and not EditMode() and (reading.maximum or not reading.done) then
+					gameHidden[self] = true
+					pcall(self.SetAlpha, self, 0)
+				end
+				if soon then soon() end
+			end)
+		end
+		if container and not hookedBars[container] and type(container.ApplyPendingBarToShow) == "function" then
+			hookedBars[container] = true
+			pcall(hooksecurefunc, container, "ApplyPendingBarToShow", function() Update() end)
+		end
+	end
+end
+
+function Update()
 	if not ready then return end
+	HookBars()
 	local state, secret, pending
 	if On() and not EditMode() then state, secret, pending = Read() end
-	if secret then return end -- (hidden numbers: the last look stays)
+	-- (hidden numbers: the last look stays; nothing read yet, the game's bar stays out of sight meanwhile)
+	if secret then
+		if reading.maximum or not reading.done then HideGame() end
+		return
+	end
 	if pending then
 		HideGame()
 		return
@@ -245,7 +275,6 @@ local function Words()
 end
 ns.XPBarWords = Words
 
-local soon
 
 function ns.RefreshXPBar()
 	if not ready then return end
@@ -296,32 +325,20 @@ function ns.InitXPBar()
 	bar:Hide()
 
 	soon = U.Debounce(SOON, Update)
-	-- (a container takes another bar: looked at again at once, so the game's experience bar never shows a frame)
-	for _, name in ipairs({ "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer" }) do
-		local container = _G[name]
-		if type(container) == "table" and type(container.ApplyPendingBarToShow) == "function" then
-			pcall(hooksecurefunc, container, "ApplyPendingBarToShow", function() Update() end)
-		end
-	end
-	-- (the game shows its experience bar, at loading above all: made invisible the same moment, ours wanted)
-	for _, entry in ipairs(GameBars()) do
-		local frame = entry.bar
-		if frame.HookScript then
-			frame:HookScript("OnShow", function(self)
-				if ready and On() and not EditMode() and (reading.maximum or not reading.done) then
-					gameHidden[self] = true
-					pcall(self.SetAlpha, self, 0)
-				end
-				soon()
-			end)
-		end
-	end
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "UPDATE_FACTION", "PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION", "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD",
 		"ENABLE_XP_GAIN", "DISABLE_XP_GAIN", "PLAYER_UPDATE_RESTING" }) do
 		pcall(events.RegisterEvent, events, event)
 	end
-	events:SetScript("OnEvent", function() soon() end)
+	events:SetScript("OnEvent", function(_, event)
+		-- (a new world: looked at at once, then again when the game has laid its bars out)
+		if event == "PLAYER_ENTERING_WORLD" then
+			Update()
+			C_Timer.After(1, Update)
+			C_Timer.After(3, Update)
+		end
+		soon()
+	end)
 	-- (Edit Mode open: the game's bar for its selection boxes; closed: ours again)
 	local manager = _G.EditModeManagerFrame
 	if type(manager) == "table" and manager.HookScript then
