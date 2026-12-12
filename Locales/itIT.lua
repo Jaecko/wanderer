@@ -936,7 +936,7 @@ for key, text in pairs({
 	EMOTE_EAT = "Mangiare",
 	EMOTE_STAND = "Alzarsi",
 	SPARKLE_NODES = "Erbe e vene segnalate avvicinandoti",
-	SPARKLE_NODES_DESC = "L'erba o la vena davanti a te mostra l'icona di raccolta del gioco (grigia se la tua abilità è troppo bassa), e nient'altro. Per questo attiva il tasto di interazione del gioco.",
+	SPARKLE_NODES_DESC = "L'erba o la vena davanti a te scintilla come un oggetto di missione e mostra l'icona di raccolta del gioco (grigia se la tua abilità è troppo bassa), e nient'altro. Per questo attiva il tasto di interazione del gioco.",
 	SPARKLE_QUEST_OBJECTS = "Anche gli oggetti delle missioni",
 	SPARKLE_QUEST_OBJECTS_DESC = "La stessa icona sugli oggetti richiesti dalle tue missioni. La maggior parte degli oggetti delle missioni a terra scintilla già grazie al gioco stesso.",
 	COMPAT_JOB_NODESPARKLE = "le icone su erbe e vene",

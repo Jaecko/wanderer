@@ -2,7 +2,8 @@ local _, ns = ...
 
 -- Sparkles: the herb or the vein you come near shows the game's own gathering icon over it (grey when
 -- your skill is too low), and quest objects too when asked; never the chairs, the mailboxes and the rest.
--- Nothing is drawn by Wanderer: the icon is the game's, the one its interact key gives world objects. The
+-- The herb or the vein also glints the way quest objects sparkle (asked for: the game keeps its own sparkle
+-- for quest objects): a few small stars twinkling in turn over it. The icon is the game's, the one its interact key gives world objects. The
 -- game shows it on every object or none; Wanderer opens it only over the ones asked for, and lets the game
 -- look a little farther ahead. Needs the game's interact key, turned on while asked for. The player's own
 -- values are kept and given back when it is off, at logout, or when another addon does this job.
@@ -22,6 +23,7 @@ local GATES = { "SoftTargetIconGameObject", "SoftTargetNameplateInteract" }
 
 -- The cursor the game gives an object tells what it is (a file, a path or an atlas name).
 local CURSORS = { GatherHerbs = "herb", Mine = "ore", UnableGatherHerbs = "herb", UnableMine = "ore" }
+local UNABLE = { UnableGatherHerbs = true, UnableMine = true } -- (grey: your skill too low)
 local WORDS = { { "herb", "herb" }, { "gather", "herb" }, { "mine", "ore" }, { "mining", "ore" } }
 
 local cursorIds -- file id -> kind, read once
@@ -29,6 +31,8 @@ local probe -- a hidden texture the object's cursor is written on
 local gate -- true or false as last written, nil: not known
 local pending = false -- a change waiting for the end of the fight
 local lastGuid, poller
+local glints -- the stars, made the first time they are wanted
+local glintWanted, glintUnable = false, false -- an herb or a vein in front of you, and too hard for you
 local keyRefused = false -- the interact key turned off by you since Wanderer turned it on
 
 -- What this character asked for (nil settings: off).
@@ -156,7 +160,7 @@ local function KnownCursors()
 	if GetFileIDFromPath then
 		for file, kind in pairs(CURSORS) do
 			local id = Clean(Safe(GetFileIDFromPath, "Interface\\Cursor\\" .. file))
-			if type(id) == "number" then cursorIds[id] = kind end
+			if type(id) == "number" then cursorIds[id] = { kind = kind, unable = UNABLE[file] or false } end
 		end
 	end
 	return cursorIds
@@ -179,8 +183,11 @@ local function CursorKind(unit)
 	end
 	if not Safe(SetUnitCursorTexture, probe, unit, nil, true) then return nil end
 	local texture = Clean(Safe(probe.GetTexture, probe))
-	if type(texture) == "number" and KnownCursors()[texture] then return KnownCursors()[texture] end
-	return KindOfWords(texture) or KindOfWords(probe.GetAtlas and Clean(Safe(probe.GetAtlas, probe)))
+	local known = type(texture) == "number" and KnownCursors()[texture]
+	if known then return known.kind, known.unable end
+	local name = type(texture) == "string" and texture or probe.GetAtlas and Clean(Safe(probe.GetAtlas, probe))
+	local kind = KindOfWords(texture) or KindOfWords(name)
+	return kind, kind ~= nil and type(name) == "string" and name:lower():find("unable", 1, true) ~= nil
 end
 
 local QUEST_LINE = Enum and Enum.TooltipDataLineType and Enum.TooltipDataLineType.QuestObjective
@@ -196,33 +203,126 @@ local function ForQuest(unit)
 	return false
 end
 
--- What the interaction target is: "node" (an herb, a vein), "quest", or nil (anything else).
+-- What the interaction target is: "node" (an herb, a vein; true after it: too hard for your skill), "quest",
+-- or nil (anything else).
 function ns.SparkleKind(unit)
 	unit = unit or SOFT
 	if Clean(Safe(UnitIsGameObject, unit)) ~= true then return nil end
-	if CursorKind(unit) then return "node" end
+	local kind, unable = CursorKind(unit)
+	if kind then return "node", unable == true end
 	if ForQuest(unit) then return "quest" end
 	return nil
 end
 
--- The interaction target looked at: the icon opened over a chosen object.
+-- The glints: small four-point stars, warm white like the game's sparkle (grey when it can't be gathered),
+-- each lighting up and fading in turn, never all at once.
+local STAR = "Interface\\Cooldown\\star4"
+local SPOTS = { { -15, 6, 0 }, { 12, 16, 0.5 }, { 17, -5, 1.0 }, { -5, -12, 1.5 }, { 3, 24, 1.9 } } -- x, y, delay
+local WARM, GREY = { 1, 0.93, 0.72 }, { 0.62, 0.62, 0.62 }
+local GLINT_DROP = -22 -- below the plate the game gives the object: on the object itself
+
+local function MakeGlints()
+	if glints then return glints end
+	glints = CreateFrame("Frame", nil, UIParent)
+	glints:SetSize(64, 64)
+	glints:SetFrameStrata("BACKGROUND")
+	glints:EnableMouse(false)
+	glints:Hide()
+	glints.stars = {}
+	for _, spot in ipairs(SPOTS) do
+		local star = glints:CreateTexture(nil, "ARTWORK")
+		star:SetTexture(STAR)
+		if star.SetBlendMode then star:SetBlendMode("ADD") end
+		star:SetSize(13, 13)
+		star:SetPoint("CENTER", glints, "CENTER", spot[1], spot[2])
+		star:SetAlpha(0)
+		local twinkle = star:CreateAnimationGroup()
+		twinkle:SetLooping("REPEAT")
+		local light = twinkle:CreateAnimation("Alpha")
+		light:SetFromAlpha(0)
+		light:SetToAlpha(0.9)
+		light:SetDuration(0.35)
+		light:SetStartDelay(spot[3])
+		light:SetOrder(1)
+		local grow = twinkle:CreateAnimation("Scale")
+		grow:SetScaleFrom(0.5, 0.5)
+		grow:SetScaleTo(1.1, 1.1)
+		grow:SetDuration(0.35)
+		grow:SetStartDelay(spot[3])
+		grow:SetOrder(1)
+		local fade = twinkle:CreateAnimation("Alpha")
+		fade:SetFromAlpha(0.9)
+		fade:SetToAlpha(0)
+		fade:SetDuration(0.5)
+		fade:SetOrder(2)
+		star.twinkle = twinkle
+		glints.stars[#glints.stars + 1] = star
+	end
+	return glints
+end
+
+-- The plate the game gives the interaction target (the icon sits on it).
+local function SoftPlate()
+	if not C_NamePlate then return nil end
+	local plate = Safe(C_NamePlate.GetNamePlateForUnit, SOFT)
+	if plate then return plate end
+	for _, candidate in ipairs(Safe(C_NamePlate.GetNamePlates) or {}) do
+		local token = type(candidate) == "table" and candidate.namePlateUnitToken
+		if token and Clean(Safe(UnitIsUnit, token, SOFT)) == true then return candidate end
+	end
+	return nil
+end
+
+local function HideGlints()
+	if not (glints and glints:IsShown()) then return end
+	for _, star in ipairs(glints.stars) do star.twinkle:Stop() star:SetAlpha(0) end
+	glints:Hide()
+end
+
+-- Put on the herb or the vein in front of you, followed every look (the game hands plates around).
+local function PlaceGlints()
+	local plate = glintWanted and SoftPlate()
+	if not plate or (plate.IsForbidden and plate:IsForbidden()) then return HideGlints() end
+	local frame = MakeGlints()
+	frame:ClearAllPoints()
+	frame:SetPoint("CENTER", plate, "BOTTOM", 0, GLINT_DROP)
+	local color = glintUnable and GREY or WARM
+	for _, star in ipairs(frame.stars) do star:SetVertexColor(color[1], color[2], color[3], 1) end
+	if not frame:IsShown() then
+		frame:Show()
+		for _, star in ipairs(frame.stars) do star.twinkle:Play() end
+	end
+end
+
+local function StopGlints()
+	glintWanted = false
+	HideGlints()
+end
+
+-- The interaction target looked at: the icon opened over a chosen object, the glints on an herb or a vein.
 local function Evaluate()
 	if InCombatLockdown() then return end
 	local own = Active() and Settings()
-	if not own then return end
-	local kind = ns.SparkleKind(SOFT)
+	if not own then return StopGlints() end
+	local kind, unable = ns.SparkleKind(SOFT)
 	SetGate((kind == "node" and own.nodes or kind == "quest" and own.questObjects) and true or false)
+	glintWanted, glintUnable = kind == "node" and own.nodes and true or false, unable == true
+	PlaceGlints()
 end
 
 local function Poll(_, elapsed)
 	poller.wait = (poller.wait or 0) - elapsed
 	if poller.wait > 0 then return end
 	poller.wait = POLL
+	if glintWanted then PlaceGlints() end
 	local guid = Clean(Safe(UnitGUID, SOFT)) or false
 	if guid == lastGuid then return end
 	lastGuid = guid
 	Evaluate()
 end
+
+-- (for the tests: the glints' frame, nil until wanted once)
+function ns.SparkleGlints() return glints end
 
 function ns.RefreshSparkles()
 	if not ns.root then return end
@@ -238,6 +338,7 @@ function ns.RefreshSparkles()
 		Evaluate()
 	else
 		keyRefused = false
+		StopGlints()
 		Release()
 	end
 	if poller then poller:SetScript("OnUpdate", Active() and Poll or nil) end
@@ -258,6 +359,7 @@ function ns.InitSparkles()
 			Evaluate()
 		elseif event == "PLAYER_REGEN_DISABLED" then
 			-- Closed just before the game locks it: no icon left open through the fight.
+			StopGlints()
 			if ns.root and ns.root.sparkleCvars then SetGate(false) end
 		elseif event == "PLAYER_REGEN_ENABLED" then
 			if pending then ns.RefreshSparkles() else Evaluate() end

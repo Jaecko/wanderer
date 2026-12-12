@@ -936,7 +936,7 @@ for key, text in pairs({
 	EMOTE_EAT = "Comer",
 	EMOTE_STAND = "Levantar",
 	SPARKLE_NODES = "Ervas e veios marcados ao se aproximar",
-	SPARKLE_NODES_DESC = "A erva ou o veio à sua frente mostra o ícone de coleta do jogo (cinza se sua perícia for baixa demais), e nada mais. Para isso, ativa a tecla de interagir do jogo.",
+	SPARKLE_NODES_DESC = "A erva ou o veio à sua frente brilha como um objeto de missão e mostra o ícone de coleta do jogo (cinza se sua perícia for baixa demais), e nada mais. Para isso, ativa a tecla de interagir do jogo.",
 	SPARKLE_QUEST_OBJECTS = "Objetos de missão também",
 	SPARKLE_QUEST_OBJECTS_DESC = "O mesmo ícone sobre os objetos que suas missões pedem. A maioria dos itens de missão no chão já brilha pelo próprio jogo.",
 	COMPAT_JOB_NODESPARKLE = "os ícones sobre ervas e veios",
