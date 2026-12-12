@@ -1360,7 +1360,12 @@ local function ShouldShow()
 end
 
 local function GetNameplate()
-	if objectMode then return end
+	-- An object: on it only while the game offers it to the interact key (its own plate then). Its words may
+	-- come from there with the mouse anywhere else: at the cursor, they would stand far from it.
+	if objectMode then
+		if not (current and current.name and IsInteractTarget(current.name, current.guid)) then return end
+		return (U.NameplateFor("softinteract"))
+	end
 	return (U.NameplateFor(UNIT))
 end
 
@@ -1419,10 +1424,11 @@ local function Position()
 		local low = ns.IsPlateQuiet(plate) and not ns.GameShowsName(UNIT) or false
 		if plate ~= anchoredPlate or low ~= anchoredLow then
 			frame:ClearAllPoints()
-			frame:SetPoint("BOTTOM", plate, low and "BOTTOM" or "TOP", 0, HEAD_OFFSET)
+			-- (above an object's gathering icon and its stars)
+			frame:SetPoint("BOTTOM", plate, low and "BOTTOM" or "TOP", 0, HEAD_OFFSET + (objectMode and 30 or 0))
 			anchoredPlate, anchoredLow = plate, low
 		end
-		anchoredGUID = Clean(Safe(UnitGUID, UNIT)) or anchoredGUID
+		anchoredGUID = not objectMode and (Clean(Safe(UnitGUID, UNIT)) or anchoredGUID) or nil
 		return "head"
 	end
 	anchoredPlate = nil
