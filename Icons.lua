@@ -129,11 +129,14 @@ local function Gather(button)
 	local points = {}
 	for index = 1, (button:GetNumPoints() or 0) do points[index] = { button:GetPoint(index) } end
 	saved[button] = { parent = button:GetParent(), points = points, level = button:GetFrameLevel(),
-		strata = button:GetFrameStrata(), setPoint = rawget(button, "SetPoint"), clear = rawget(button, "ClearAllPoints"), padRight = rawget(button, "padRight") }
+		strata = button:GetFrameStrata(), setPoint = rawget(button, "SetPoint"), clear = rawget(button, "ClearAllPoints"), padRight = rawget(button, "padRight"),
+		fixedStrata = button.IsFixedFrameStrata and button:IsFixedFrameStrata(), fixedLevel = button.IsFixedFrameLevel and button:IsFixedFrameLevel() }
 	button:SetParent(drawer)
-	-- LibDBIcon (11.x) fixes its buttons' layer and level (SetFixedFrameStrata): reparented, they stayed on the
-	-- minimap's layer UNDER the drawer (DIALOG): seen through its background (greyed), never reached by the click.
-	-- Set by hand, which a fixed layer allows: the drawer's layer, over its background.
+	-- LibDBIcon fixes its buttons' layer and level (SetFixedFrameStrata/Level: MEDIUM, 8), and a fixed layer ignores
+	-- SetFrameStrata: reparented, they stayed on the minimap's layer UNDER the drawer (DIALOG), seen through its
+	-- background and never reached by the click. Unfixed while in the drawer (they follow it), fixed again on release.
+	if button.SetFixedFrameStrata then button:SetFixedFrameStrata(false) end
+	if button.SetFixedFrameLevel then button:SetFixedFrameLevel(false) end
 	button:SetFrameStrata(drawer:GetFrameStrata())
 	button:SetFrameLevel(drawer:GetFrameLevel() + 5)
 	-- (a button its addon shows or hides later, LibDBIcon:Show/Hide: the drawer is laid out again)
@@ -157,6 +160,8 @@ local function Release(button)
 	button:SetParent(was.parent)
 	if was.strata then button:SetFrameStrata(was.strata) end
 	button:SetFrameLevel(was.level or 1)
+	if was.fixedStrata and button.SetFixedFrameStrata then button:SetFixedFrameStrata(true) end
+	if was.fixedLevel and button.SetFixedFrameLevel then button:SetFixedFrameLevel(true) end
 	ClearAllPoints(button)
 	for _, point in ipairs(was.points) do SetPoint(button, unpack(point)) end
 	saved[button] = nil
@@ -203,6 +208,12 @@ function ns.ToggleIconDrawer(owner, below)
 	drawer:SetScale(ns.Skin.Scale())
 	outside = 0
 	drawer:Show()
+	-- (its level may have moved since they came: each button put back over its background)
+	local strata, level = drawer:GetFrameStrata(), drawer:GetFrameLevel() + 5
+	for _, button in ipairs(order) do
+		button:SetFrameStrata(strata)
+		button:SetFrameLevel(level)
+	end
 end
 
 function ns.RefreshIcons()
