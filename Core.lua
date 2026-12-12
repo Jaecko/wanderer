@@ -313,6 +313,7 @@ local DEFAULTS = {
 		styledMinimap = true,
 		bar = true,
 		xpBar = true, -- the experience bar in Wanderer's look (the game's one made invisible while it is there)
+		xpBarHeight = "fine", -- its thickness: "thread", "fine" or "normal" (XPBar.lua)
 		noticeLook = true, -- the mirror timers and the raid and boss announcements in Wanderer's look
 		cleanTracker = true,
 		gatherIcons = true, -- other addons' buttons: left alone until asked

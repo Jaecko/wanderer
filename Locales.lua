@@ -1764,7 +1764,7 @@ local L = {
 	EXT_ADVENTURES = "Find a group in a Wanderer window, dungeons first, and a run book that fills itself: what each dungeon or tour earns you per hour. A separate download: search Wanderer Adventures in the CurseForge app, or copy its address.",
 	SECTION_BARS_NOTICES = "Bars and announcements",
 	XPBAR_OPTION = "Experience bar in Wanderer's look",
-	XPBAR_OPTION_DESC = "One thin bar in place of the game's experience bar, in three parts: your experience, the rest bonus waiting after it and, in gold, what the quests you can hand in now will give. The mouse says it in a few words. Reputation and the other bars stay the game's, and so does the experience bar at the last level. Move it with the places of the pieces (right click puts it back).",
+	XPBAR_OPTION_DESC = "A discreet bar in place of the game's experience bar: your experience, the rest bonus in a lighter shade after it and, in gold, what the quests you can hand in now will give. The mouse says what each part is. Reputation and the other bars stay the game's, and so does the experience bar at the last level. Move it with the places of the pieces (right click puts it back).",
 	NOTICE_LOOK = "Timers and announcements in Wanderer's look",
 	NOTICE_LOOK_DESC = "The breath, fatigue and feigned death bars dressed like Wanderer's cast bars, and the raid warnings and boss emotes in Wanderer's font with a soft shadow instead of a thick outline. Their places, their words and their colors stay the game's.",
 	PLACING_XPBAR = "Experience bar",
@@ -1774,7 +1774,7 @@ local L = {
 	XPBAR_ENOUGH = "Handing them in brings you to level %d.",
 	XPBAR_AFTER = "Once handed in, %s XP left before level %d.",
 	XPBAR_LEFT = "%s XP left before level %d.",
-	XPBAR_RESTED = "Rested: %s XP of bonus experience waiting.",
+	XPBAR_RESTED = "Rested: %s bonus XP on monsters (the light part).",
 	CTEXT_SECTION = "Combat numbers",
 	CTEXT_SECTION_FINE = "Combat numbers, fine settings",
 	CTEXT_FONT = "Numbers font",
@@ -1809,6 +1809,11 @@ local L = {
 	COLOR_MODE_NORMAL = "Normal",
 	COLOR_MODE_REDGREEN = "Red-green",
 	COLOR_MODE_BLUEYELLOW = "Blue-yellow",
+	XPBAR_HEIGHT = "Thickness",
+	XPBAR_HEIGHT_DESC = "How thick the experience bar is: a thread, fine or a plain bar. The mouse still finds it however thin.",
+	XPBAR_HEIGHT_THREAD = "A thread",
+	XPBAR_HEIGHT_FINE = "Fine",
+	XPBAR_HEIGHT_NORMAL = "Plain",
 }
 
 

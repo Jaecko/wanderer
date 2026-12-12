@@ -559,7 +559,14 @@ local function InterfacePage()
 	TableCheckbox("world", "layer", L.LAYER_OPTION, L.LAYER_OPTION_DESC)
 
 	Header(L.SECTION_BARS_NOTICES, { advanced = true })
-	TableCheckbox("world", "xpBar", L.XPBAR_OPTION, L.XPBAR_OPTION_DESC, ns.RefreshXPBar)
+	local xpBar = TableCheckbox("world", "xpBar", L.XPBAR_OPTION, L.XPBAR_OPTION_DESC, ns.RefreshXPBar)
+	Under(Dropdown("XPBAR_HEIGHT", L.XPBAR_HEIGHT, L.XPBAR_HEIGHT_DESC, ns.DEFAULTS.world.xpBarHeight,
+		{ { "thread", L.XPBAR_HEIGHT_THREAD }, { "fine", L.XPBAR_HEIGHT_FINE }, { "normal", L.XPBAR_HEIGHT_NORMAL } },
+		function() return ns.db.world.xpBarHeight or ns.DEFAULTS.world.xpBarHeight end,
+		function(value)
+			ns.db.world.xpBarHeight = value
+			ns.RefreshXPBar()
+		end), xpBar, IsOn("world", "xpBar"))
 	TableCheckbox("world", "noticeLook", L.NOTICE_LOOK, L.NOTICE_LOOK_DESC, ns.RefreshNotices)
 
 	-- One choice for the fade (never, when calm, out of a fight), written in its two settings (cinema.enabled,

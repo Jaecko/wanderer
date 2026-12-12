@@ -12,23 +12,31 @@ local L = ns.L
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
 
-local HEIGHT = 10
+-- Its thickness, chosen in the options (world.xpBarHeight): a thread, fine (by default), or a plain bar. The mouse finds it
+-- a little beyond its edges, however thin.
+local HEIGHTS = { thread = 2, fine = 4, normal = 8 }
+local REACH = 6
 local FALLBACK_WIDTH = 480
 local TEXTURE = "Interface\\AddOns\\Wanderer\\Media\\Bar"
+-- Your experience; the rest, the same color in light (the experience it doubles comes after yours); the quests, gold.
 local COLORS = {
 	xp = { 0.6, 0.36, 0.86 },
-	rested = { 0.26, 0.5, 0.92, 0.85 },
+	rested = { 0.6, 0.36, 0.86, 0.35 },
 	quests = { 1, 0.82, 0.3, 0.95 },
 }
 local SOON = 0.15 -- a burst of events: one look
 
-local bar, rested, quests, xp, ground, ticks
+local bar, rested, quests, xp, ground
 local ready = false
 local gameHidden = {} -- the game's frames made invisible: frame -> true
 local reading = { shown = false }
 
 local function On()
 	return ns.db and ns.db.enabled and ns.db.world.xpBar and true or false
+end
+
+local function Height()
+	return HEIGHTS[ns.db and ns.db.world.xpBarHeight] or HEIGHTS.fine
 end
 
 -- Digits in groups ("1 200"), the game's own grouping when it has one.
@@ -93,8 +101,18 @@ local function HideGame()
 	for _, entry in ipairs(GameBars()) do
 		Fade(entry.bar)
 		local container = entry.container
+		-- (a container shows one bar at a time: showing the experience one, all it draws goes, its frame and the
+		-- game's tenth marks over it included; its own alpha stays the game's, which fades it on its own)
 		if container and (container.shownBarIndex == entry.bar.barIndex or Clean(Safe(entry.bar.IsShown, entry.bar))) then
-			Fade(U.Part(container, "BarFrameTexture"))
+			for _, region in ipairs({ container:GetRegions() }) do Fade(region) end
+			-- (its other bars, reputation first, never: the game shows them there in turn)
+			local others = {}
+			for _, other in pairs(U.Part(container, "bars") or {}) do
+				if type(other) == "table" and other.isExpBar ~= true then others[other] = true end
+			end
+			for _, child in ipairs({ container:GetChildren() }) do
+				if not others[child] then Fade(child) end
+			end
 			for divider in pairs(U.Part(U.Part(container, "HorizontalDividersPool"), "activeObjects") or {}) do Fade(divider) end
 		end
 	end
@@ -153,15 +171,12 @@ local function Width()
 	return width and width >= 200 and width <= 1400 and width or FALLBACK_WIDTH
 end
 
-local laidWidth
+local laidWidth, laidHeight
 local function Layout(width)
-	laidWidth = width
-	bar:SetSize(width, HEIGHT)
-	for index, tick in ipairs(ticks) do
-		tick:ClearAllPoints()
-		tick:SetPoint("TOPLEFT", bar, "TOPLEFT", math.floor(width * index / #ticks), 0)
-		tick:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", math.floor(width * index / #ticks), 0)
-	end
+	laidWidth, laidHeight = width, Height()
+	bar:SetSize(width, laidHeight)
+	bar.wandererHeight = laidHeight
+	bar:SetHitRectInsets(0, 0, -REACH, -REACH)
 end
 
 local function Fill(piece, value, maximum)
@@ -187,22 +202,31 @@ local function Update()
 	rested:SetShown(state.rested > 0)
 	-- (the width follows the game's bar, once it is measured; only when it changed)
 	local width = Width()
-	if width ~= laidWidth then Layout(width) end
+	if width ~= laidWidth or Height() ~= laidHeight then Layout(width) end
 	ns.PlaceApply("xpBar", bar)
 	bar:Show()
 	HideGame()
+end
+
+-- A small square of a part's color, before its line (a light part shown as it looks over the dark ground).
+local function Swatch(color)
+	local alpha = color[4] or 1
+	local function Byte(c) return math.floor((0.05 + (c - 0.05) * alpha) * 255 + 0.5) end
+	return ("|TInterface\\Buttons\\WHITE8X8:10:10:0:0:8:8:0:8:0:8:%d:%d:%d|t "):format(Byte(color[1]), Byte(color[2]), Byte(color[3]))
 end
 
 -- What the mouse learns: a few words, the rest and the quests in the family's way of saying.
 local function Words()
 	local state = reading
 	if not state.maximum then return end
+	-- (each part of the bar said with its own color square, as it is drawn)
 	local lines = {}
 	local percent = math.floor(state.current / state.maximum * 100)
-	lines[#lines + 1] = L.XPBAR_PROGRESS:format(Num(state.current), Num(state.maximum), percent)
+	lines[#lines + 1] = Swatch(COLORS.xp) .. L.XPBAR_PROGRESS:format(Num(state.current), Num(state.maximum), percent)
+	if state.rested > 0 then lines[#lines + 1] = Swatch(COLORS.rested) .. L.XPBAR_RESTED:format(Num(state.rested)) end
 	local left = state.maximum - state.current
 	if state.count > 0 and state.quests > 0 then
-		lines[#lines + 1] = L.XPBAR_TURNIN:format(state.count, Num(state.quests))
+		lines[#lines + 1] = Swatch(COLORS.quests) .. L.XPBAR_TURNIN:format(state.count, Num(state.quests))
 		local after = left - state.quests
 		if after <= 0 then
 			lines[#lines + 1] = L.XPBAR_ENOUGH:format(state.level + 1)
@@ -212,7 +236,6 @@ local function Words()
 	else
 		lines[#lines + 1] = L.XPBAR_LEFT:format(Num(left), state.level + 1)
 	end
-	if state.rested > 0 then lines[#lines + 1] = L.XPBAR_RESTED:format(Num(state.rested)) end
 	return table.concat(lines, "\n")
 end
 ns.XPBarWords = Words
@@ -247,22 +270,10 @@ function ns.InitXPBar()
 		return piece
 	end
 	rested, quests, xp = Piece(COLORS.rested, 1), Piece(COLORS.quests, 2), Piece(COLORS.xp, 3)
-	-- Ten faint marks, as the game's bar has them: where a tenth of the level stands.
-	ticks = {}
-	local marks = CreateFrame("Frame", nil, bar)
-	marks:SetAllPoints()
-	marks:SetFrameLevel(bar:GetFrameLevel() + 4)
-	for index = 1, 9 do
-		local tick = marks:CreateTexture(nil, "OVERLAY")
-		tick:SetWidth(1)
-		tick:SetColorTexture(0, 0, 0, 0.4)
-		ticks[index] = tick
-	end
-	bar.wandererHeight = HEIGHT
 
 	ns.Placeable({
 		key = "xpBar", label = function() return L.PLACING_XPBAR end, frame = function() return bar end,
-		size = function() return { Width(), HEIGHT } end, live = false, enabled = On,
+		size = function() return { Width(), Height() } end, live = false, enabled = On,
 		default = function()
 			local container = Container()
 			local x = container and Clean(Safe(container.GetCenter, container))
