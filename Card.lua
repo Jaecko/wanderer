@@ -491,7 +491,11 @@ end
 
 -- The card drawn again while it is open (a count changed).
 function ns.RefreshCard()
-	if card and card:IsShown() then Fill() end
+	if card and card:IsShown() then
+		Fill()
+		-- (the tile under a still mouse shows its words again, not the hint)
+		if ns.Skin.RefreshHover then ns.Skin.RefreshHover(card) end
+	end
 end
 
 function ns.HideCard()
