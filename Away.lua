@@ -81,6 +81,8 @@ end
 local function Peaceful()
 	if InCombatLockdown() or ns.inCombat or ns.sceneActive then return false end
 	if Clean(Safe(IsInInstance)) or Clean(Safe(IsInGroup)) then return false end
+	-- (dead or a ghost: the game's own windows to release or come back must be seen)
+	if Clean(Safe(UnitIsDeadOrGhost, "player")) then return false end
 	if Clean(Safe(UnitIsPVP, "player")) and not Clean(Safe(IsResting)) then return false end
 	return not Clean(Safe(UnitOnTaxi, "player"))
 end
@@ -358,7 +360,9 @@ function ns.InitAway()
 	events:RegisterEvent("PLAYER_REGEN_DISABLED")
 	events:RegisterEvent("PLAYER_REGEN_ENABLED")
 	events:RegisterEvent("PLAYER_ENTERING_WORLD")
+	events:RegisterEvent("PLAYER_DEAD")
 	events:SetScript("OnEvent", function(_, event, unit)
+		if event == "PLAYER_DEAD" then return Finish(false) end
 		if event == "PLAYER_FLAGS_CHANGED" and unit ~= "player" then return end
 		if event == "PLAYER_REGEN_DISABLED" then return Finish(true) end
 		if event == "PLAYER_ENTERING_WORLD" then return Finish(false) end

@@ -78,6 +78,8 @@ end
 local function Wanted()
 	if InCombatLockdown() then return 1 end
 	if next(reasons) == nil then return 1 end
+	-- (dead: the window to release your spirit is the game's, under the curtain otherwise)
+	if Clean(Safe(UnitIsDead, "player")) then return 1 end
 	-- The names key held: the interface back meanwhile (never in the photo, asked for on purpose).
 	if ns.revealing and not reasons.photo then return 1 end
 	if reasons.travel and not reasons.photo and GetTime() < peekUntil then return 1 end
@@ -166,6 +168,8 @@ end
 -- (Wanderer or its travel mode switched off in flight: the interface back at once, the camera at the landing)
 function ns.RefreshCurtain()
 	if reasons.travel and not (ns.db and ns.db.enabled and ns.db.travel.enabled) then EndTravel() end
+	-- (Wanderer switched off: no photo left hiding the interface)
+	if reasons.photo and not (ns.db and ns.db.enabled) then SetReason("photo", false) end
 end
 
 -- Motion -------------------------------------------------------------------------------

@@ -1781,8 +1781,14 @@ local function Extras(entry, parts, anchor, look, edged)
 	-- Your points (the player's block only).
 	if entry.key == "player" then
 		local count, most = Points()
-		mine.comboArt = ns.UnitFramesPresent(_G.ComboFrame, _G.ComboPointPlayerFrame, Walk(entry.frame, "classPowerBar"))
-		for _, region in ipairs(mine.comboArt) do HideArt(region) end
+		-- (the game's points hidden only where ours take their place: a rogue's, a druid's; any other class keeps
+		-- the game's own bar of its power, if it has one)
+		local _, class = Safe(UnitClass, "player")
+		class = Clean(class)
+		if class == "ROGUE" or class == "DRUID" then
+			mine.comboArt = ns.UnitFramesPresent(_G.ComboFrame, _G.ComboPointPlayerFrame, Walk(entry.frame, "classPowerBar"))
+			for _, region in ipairs(mine.comboArt) do HideArt(region) end
+		end
 		if PointsWorth(count) then
 			mine.points = mine.points or PointsRow(entry)
 			local row = mine.points
@@ -1855,12 +1861,14 @@ end
 
 -- (the points change: drawn again with the block)
 local pointsWatch = CreateFrame("Frame")
-for _, event in ipairs({ "UNIT_POWER_FREQUENT", "UNIT_POWER_UPDATE", "UPDATE_SHAPESHIFT_FORM", "PLAYER_TARGET_CHANGED", "PLAYER_REGEN_DISABLED",
-	"PLAYER_REGEN_ENABLED" }) do
+for _, event in ipairs({ "UNIT_POWER_FREQUENT", "UNIT_POWER_UPDATE", "UPDATE_SHAPESHIFT_FORM", "UNIT_DISPLAYPOWER", "PLAYER_TARGET_CHANGED",
+	"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
 	pcall(pointsWatch.RegisterEvent, pointsWatch, event)
 end
 pointsWatch:SetScript("OnEvent", function(_, event, unit, power)
-	if (event == "UNIT_POWER_FREQUENT" or event == "UNIT_POWER_UPDATE") and Clean(unit) ~= "player" then return end
+	if (event == "UNIT_POWER_FREQUENT" or event == "UNIT_POWER_UPDATE" or event == "UNIT_DISPLAYPOWER") and Clean(unit) ~= "player" then
+		return
+	end
 	-- (energy, many times a second, changes no point: the pips are not laid again for it)
 	if event == "UNIT_POWER_FREQUENT" and type(Clean(power)) == "string" and Clean(power) ~= "COMBO_POINTS" then return end
 	if not Lines() then return end

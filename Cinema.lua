@@ -138,6 +138,9 @@ local function TargetLevel(settings)
 	if ns.sceneActive then return 0 end
 	-- The names key held: everything back for a look, faded again once it is let go.
 	if ns.revealing then return 1 end
+	-- (something else at the controls, a mind controlled or a vehicle: its bar stays in sight)
+	local Clean = ns.Util.Clean
+	if Clean(Safe(_G.UnitHasVehicleUI, "player")) or Clean(Safe(_G.HasOverrideActionBar)) or Clean(Safe(_G.IsPossessBarVisible)) then return 1 end
 	local faded = (settings.enabled and calmTime >= settings.delay)
 		or (settings.combatOnly and quietTime >= settings.delay)
 	return faded and settings.alpha / 100 or 1
