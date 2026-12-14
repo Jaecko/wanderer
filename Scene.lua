@@ -790,6 +790,8 @@ local function ScrollChoices(delta)
 	end
 	U.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
 	Render()
+	-- (the line under the mouse shows another choice now: its tip and its tint follow)
+	if panel then ns.Skin.RefreshHover(panel) end
 	return true
 end
 

@@ -777,6 +777,32 @@ function Skin.ShowGameTip(owner, what, anchor, extra)
 	return true
 end
 
+-- After a drawing under a still mouse (a wheel turned, a list filled again, a page changed): the piece of owner the
+-- mouse is on told again, left then come over, so its tooltip and its tint are those of what it shows now, never of
+-- what it showed before. The game's own (protected) pieces are left alone. True when one was told.
+function Skin.RefreshHover(owner)
+	local focus
+	if GetMouseFoci then
+		local foci = U.Safe(GetMouseFoci)
+		focus = foci and foci[1]
+	elseif GetMouseFocus then
+		focus = U.Safe(GetMouseFocus)
+	end
+	if not (owner and focus and focus ~= owner and focus.IsVisible and focus:IsVisible()) then return false end
+	if focus.IsProtected and focus:IsProtected() then return false end
+	local up = focus
+	while up and up ~= owner do up = up.GetParent and up:GetParent() end
+	if not up then return false end
+	for _, script in ipairs({ "OnLeave", "OnEnter" }) do
+		local run = _G.ExecuteFrameScript
+		if not (run and pcall(run, focus, script, false)) then
+			local handler = focus.GetScript and focus:GetScript(script)
+			if handler then pcall(handler, focus, false) end
+		end
+	end
+	return true
+end
+
 -- A tip put away when its owner is left: the game's tooltip if it is the owner's (or always: all), the help card.
 function Skin.HideTip(owner, all)
 	if all or GameTooltip:IsOwned(owner) then GameTooltip:Hide() end
@@ -2110,6 +2136,7 @@ function Skin.Table(parent, spec)
 	list:SetScript("OnMouseWheel", function(self, delta)
 		self.offset = math.max(0, self.offset - delta * 3)
 		spec.onDraw()
+		Skin.RefreshHover(self)
 	end)
 	-- The scroll bar (the one of every list), in rows.
 	local bar = Skin.ScrollBar(list, function(offset)

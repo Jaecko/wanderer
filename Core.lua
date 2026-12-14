@@ -441,7 +441,8 @@ _G.Wanderer = setmetatable({
 	-- way), Skin.DRAWER_CLOSE_AFTER, Skin.CloseButton's and Skin.ScrollBar's SetPaper (in ink on a parchment);
 	-- 24 = Provisions() and ForgetProvision(id) (what this character buys again and again, learned by itself).
 	-- 25 = Util.MapShown, Util.WhenMapClosed, Util.ClearPin (the game's state is written once its maps are closed).
-	API = 26, -- (26 = Skin.ShowGameTip: an item's, a spell's or a slot's tooltip through the kit, extra lines after it)
+	-- 26 = Skin.ShowGameTip (an item's, a spell's or a slot's tooltip through the kit, extra lines after it).
+	API = 27, -- (27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
 	UnitNote = function(fn) ns.UnitNote(fn) end,
 	-- A place's levels and fishing (ZoneData.lua): by its area id, or by its map (onMap); no id: the whole list.
 	ZoneLevels = function(id, onMap) return ns.ZoneLevels and ns.ZoneLevels(id, onMap) end,
