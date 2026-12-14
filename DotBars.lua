@@ -85,6 +85,21 @@ local function HealthFill(bar)
 	return ours or bar:GetStatusBarTexture()
 end
 
+-- How wide a band is: the width Wanderer's block keeps, else the bar's own when clear (kept in the overlay), else
+-- the last clear one (a bar fed hidden values gives a secret width: never laid out from it). overlay: nil at the
+-- making of the band. nil when none was ever clear.
+local function Width(bar, overlay)
+	local area = ns.UnitFramesArea and ns.UnitFramesArea(bar)
+	local kept = area and rawget(area, "wandererWidth")
+	if type(kept) == "number" and kept > 0 then return kept end
+	local width = Clean(Safe(bar.GetWidth, bar))
+	if width and width > 0 then
+		if overlay then overlay.width = width end
+		return width
+	end
+	return overlay and overlay.width or nil
+end
+
 -- A band frame over exactly the bar's visible part (its width, the height the eye sees), its children cut to it.
 -- (all four sides on the part seen: Wanderer's block may stand elsewhere than the game's bar, beside the portrait)
 local function Cover(band, bar)
@@ -115,7 +130,8 @@ local function Band(bar)
 	local health = HealthFill(bar)
 	fill:SetPoint("TOPRIGHT", health, "TOPRIGHT")
 	fill:SetPoint("BOTTOMRIGHT", health, "BOTTOMRIGHT")
-	fill:SetWidth(Clean(Safe(bar.GetWidth, bar)) or 100)
+	local width = Width(bar)
+	fill:SetWidth(width or 100)
 	fill:SetReverseFill(true)
 	fill:SetStatusBarTexture(WHITE)
 	fill:SetStatusBarColor(unpack(BAND_COLOR))
@@ -126,7 +142,7 @@ local function Band(bar)
 	edge:SetPoint("TOPLEFT", fill:GetStatusBarTexture(), "TOPLEFT")
 	edge:SetPoint("BOTTOMLEFT", fill:GetStatusBarTexture(), "BOTTOMLEFT")
 	band:Hide()
-	return { bar = bar, band = band, fill = fill, edge = edge, health = health }
+	return { bar = bar, band = band, fill = fill, edge = edge, health = health, width = width }
 end
 
 -- The band moved onto the fill seen now (the look turned on or off, the block made later).
@@ -180,8 +196,8 @@ local function Paint(overlay, unit, left, lethal)
 	if not left then left, lethal = ns.DotsLeft(unit, true) end
 	if left <= 0 then return Hide(overlay) end
 	Follow(overlay)
-	local width = Clean(Safe(overlay.bar.GetWidth, overlay.bar))
-	if width and width > 0 then overlay.fill:SetWidth(width) end
+	local width = Width(overlay.bar, overlay)
+	if width then overlay.fill:SetWidth(width) end
 	-- (the hidden maximum straight to the bar)
 	if not pcall(overlay.fill.SetMinMaxValues, overlay.fill, 0, UnitHealthMax(unit)) then return Hide(overlay) end
 	overlay.fill:SetValue(left)
@@ -222,8 +238,8 @@ local function FrameOverlay(entry)
 	if not bar then return nil end -- (looked for again later: some frames come late)
 	overlay = Band(bar)
 	bar:HookScript("OnSizeChanged", function(self)
-		local width = Clean(Safe(self.GetWidth, self))
-		if width and width > 0 then overlay.fill:SetWidth(width) end
+		local width = Width(self, overlay)
+		if width then overlay.fill:SetWidth(width) end
 	end)
 	local portrait = entry.skull and Portrait(entry)
 	if portrait then
@@ -389,4 +405,4 @@ end
 
 ns.HealthBands = { Walk = Walk, IsBar = IsBar, Level = Level, PlateBar = PlateBar, FrameBar = FrameBar, Portrait = Portrait,
 	Cover = Cover, Visible = Visible, GameVisible = GameVisible, HealthFill = HealthFill, Tint = Tint, Hide = Hide,
-	Option = Option, NewDriver = NewDriver, WHITE = WHITE }
+	Width = Width, Option = Option, NewDriver = NewDriver, WHITE = WHITE }

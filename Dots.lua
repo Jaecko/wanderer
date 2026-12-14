@@ -205,15 +205,19 @@ end
 local function DropRefused(key)
 	local seen, list = refused[key], tracker.active[key]
 	if not (seen and list) then return end
+	-- (two spells of one school: the latest cast is the one that was refused)
+	local drop
 	for family, dot in pairs(list) do
 		local after = seen.at - dot.cast
 		local limit = REFUSED_AFTER + (Flying(dot) and FLIGHT or 0)
 		if (not seen.school or seen.school == dot.school) and not dot.something[1] and not dot.fromAura
-			and after >= -REFUSED_BEFORE and after <= limit then
-			list[family] = nil
-			refused[key] = nil
-			break
+			and after >= -REFUSED_BEFORE and after <= limit and (not drop or dot.cast > list[drop].cast) then
+			drop = family
 		end
+	end
+	if drop then
+		tracker.Undo(list, drop)
+		refused[key] = nil
 	end
 	if not next(list) then tracker.active[key] = nil end
 end
@@ -242,7 +246,12 @@ local function Landed(unit, action, flag, amount, school)
 	local first = tracker.Told(key, action .. ":" .. tostring(amount) .. ":" .. tostring(school), unit, now)
 	if not first then return end
 	local best, bestN, bestOff
+	local due = 0 -- (spells of its school with a tick at this time: a blow may be any of them)
 	for family, dot in pairs(list) do
+		if not school or school == dot.school then
+			local n = tracker.Due(dot, now)
+			if n then due = due + 1 end
+		end
 		if not first.fed[family] and (not school or school == dot.school) then
 			local n, off = tracker.Due(dot, now)
 			if n and not dot.heard[n] then
@@ -269,7 +278,7 @@ local function Landed(unit, action, flag, amount, school)
 	local sample = amount / Growth(best, bestN)
 	tracker.Keep(best.samples, sample)
 	best.real = Middle(best.samples)
-	if best.estimate > 0 then tracker.Ratio(best.family, sample / best.estimate) end
+	if best.estimate > 0 and due == 1 and (best.fromAura or best.anchored) then tracker.Ratio(best.family, sample / best.estimate) end
 end
 
 -- An option changed (the bars are DotBars.lua's, loaded later).

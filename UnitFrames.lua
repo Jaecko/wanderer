@@ -1265,6 +1265,8 @@ local POWER_KEPT = 300 -- characters remembered at most (then forgotten all at o
 local powerCount = 0
 local powerKnown = {} -- a character's guid -> it has no power (true) or has one (false), as last told clearly
 local function NoPower(unit)
+	-- (you always have a power: a form's maximum read as 0 for a moment must not hide yours for a whole fight)
+	if Clean(Safe(UnitIsUnit, unit, "player")) then return false end
 	local most = Safe(UnitPowerMax, unit)
 	local guid = Clean(Safe(UnitGUID, unit))
 	if IsSecret(most) then
@@ -1315,6 +1317,8 @@ local function StylePower(entry, bar, unit, look, above)
 	end
 	local _, token = Safe(UnitPowerType, unit)
 	local r, g, b = ns.UnitFramesPowerColor(Clean(token), look)
+	-- (your power as drawn: a later change of it, with no event of a form, draws again: UnitFramesPoints)
+	if entry.key == "player" then ns.UnitFramesDrawnToken = Clean(token) end
 	state.on = true
 	-- (the resource in its own full colour, always: the ink rule between the two bars tells them apart)
 	local mirror = above and Mirror(entry, bar, look, r, g, b, true)
@@ -1869,6 +1873,12 @@ pointsWatch:SetScript("OnEvent", function(_, event, unit, power)
 	if (event == "UNIT_POWER_FREQUENT" or event == "UNIT_POWER_UPDATE" or event == "UNIT_DISPLAYPOWER") and Clean(unit) ~= "player" then
 		return
 	end
+	-- (your power no longer the one drawn, a form changed with no event of it: the block drawn again)
+	if ns.UnitFramesSoon and ns.UnitFramesDrawnToken and On() then
+		local _, now = Safe(UnitPowerType, "player")
+		now = Clean(now)
+		if now and now ~= ns.UnitFramesDrawnToken then return ns.UnitFramesSoon() end
+	end
 	-- (energy, many times a second, changes no point: the pips are not laid again for it)
 	if event == "UNIT_POWER_FREQUENT" and type(Clean(power)) == "string" and Clean(power) ~= "COMBO_POINTS" then return end
 	if not Lines() then return end
@@ -1977,7 +1987,8 @@ function Arrange(entry, parts, upper, lower, portrait, size, why)
 	local px = Pixel(upper)
 	local seen = Visible(parts.health)
 	local width = Clean(Safe(seen.GetWidth, seen))
-	if type(width) ~= "number" or width <= 0 then width = 124 end
+	-- (hidden in a fight: the width last kept, not a guess that would change the block at each redraw)
+	if type(width) ~= "number" or width <= 0 then width = rawget(upper, "wandererWidth") or 124 end
 	local withPower = lower and lower:IsShown() and true or false
 	-- (your own block: the class assistant's thin third bar under the power, a druid's mana in forms; 0 else)
 	local third = entry.kind == "player" and withPower and ns.ClassAssistThird and ns.ClassAssistThird() or 0

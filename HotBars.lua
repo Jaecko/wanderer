@@ -66,7 +66,8 @@ local function Band(bar)
 	Parts.Cover(band, bar)
 	band:SetFrameLevel(Level(bar) + 2)
 	local health = Parts.HealthFill(bar)
-	local width = Clean(Safe(bar.GetWidth, bar)) or 100
+	local kept = Parts.Width(bar)
+	local width = kept or 100
 	local lead = CreateFrame("StatusBar", nil, band)
 	lead:SetPoint("TOPLEFT", health, "TOPRIGHT")
 	lead:SetPoint("BOTTOMLEFT", health, "BOTTOMRIGHT")
@@ -84,7 +85,7 @@ local function Band(bar)
 	edge:SetPoint("TOPRIGHT", fill:GetStatusBarTexture(), "TOPRIGHT")
 	edge:SetPoint("BOTTOMRIGHT", fill:GetStatusBarTexture(), "BOTTOMRIGHT")
 	band:Hide()
-	return { bar = bar, band = band, lead = lead, fill = fill, health = health, edge = edge }
+	return { bar = bar, band = band, lead = lead, fill = fill, health = health, edge = edge, width = kept }
 end
 
 
@@ -172,8 +173,8 @@ local function Paint(overlay, unit, predicts)
 	local left = ns.HotsLeft(unit, true)
 	if left <= 0 then return Hide(overlay) end
 	Follow(overlay)
-	local width = Clean(Safe(overlay.bar.GetWidth, overlay.bar))
-	if width and width > 0 then
+	local width = Parts.Width(overlay.bar, overlay)
+	if width then
 		overlay.fill:SetWidth(width)
 		overlay.lead:SetWidth(width)
 	end

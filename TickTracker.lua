@@ -146,12 +146,20 @@ function ns.NewTickTracker(spec)
 			local aura = auras[family]
 			local start = aura and aura.expires and aura.duration and aura.duration > 0 and aura.expires - aura.duration
 			if start and start >= entry.cast - 0.5 then
+				-- (an aura starting with the cast: the cast took, what stood before it is no longer wanted)
+				entry.before = nil
 				if math.abs(start - entry.start) > 0.25 then
 					-- (put on again without a cast seen: its ticks start over)
 					if entry.fromAura then entry.heard, entry.something, entry.checked, entry.missed, entry.anchored = {}, {}, 0, 0, nil end
 					entry.start, entry.drift = start, 0
 				end
 				entry.fromAura = true
+				T.Fit(entry, aura.duration)
+			elseif start and not entry.fromAura and now - entry.cast > AURA_GRACE + (spec.late and spec.late(entry, 1) or 0) then
+				-- (cast again, the time to land gone by, and the game still shows the one from before: this cast did
+				-- not take; the spell followed is the one the game shows, from its start)
+				entry.heard, entry.something, entry.checked, entry.missed, entry.anchored = {}, {}, 0, 0, nil
+				entry.start, entry.drift, entry.cast, entry.before, entry.fromAura = start, 0, start, nil, true
 				T.Fit(entry, aura.duration)
 			elseif complete and not aura and entry.fromAura and now - entry.cast > AURA_GRACE then
 				-- (seen there, now gone: dispelled, pushed off; one never seen is left to its missed ticks, an
@@ -202,13 +210,15 @@ function ns.NewTickTracker(spec)
 		local list = active[key]
 		if not list then return 0, now end
 		local watched = Watched(key, now)
+		-- (amounts hidden: a tick not heard says nothing, so none is waited for past its time)
+		local blind = T.blindUntil ~= nil and now < T.blindUntil
 		local total = 0
 		for family, entry in pairs(list) do
 			if T.ticksSeen then Watch(entry, now, watched) end
 			if entry.missed >= MISSED or Over(entry, now) then
 				list[family] = nil
 			else
-				total = total + Left(entry, now, watched)
+				total = total + Left(entry, now, watched and not blind)
 			end
 		end
 		if not next(list) then active[key] = nil end
@@ -250,6 +260,8 @@ function ns.NewTickTracker(spec)
 		-- (the same spell again, any rank: the new one takes its place, its ticks starting over as the game does;
 		-- what was seen of its size stays when it is the same spell, the same points)
 		local before = list[data[FAMILY]]
+		-- (kept in case this cast did not take: resisted, missed; one not yet confirmed is not stacked on another)
+		if before then entry.before = before.before or (not Over(before, entry.cast) and before or nil) end
 		if before and before.spell == spell and before.combo == entry.combo and before.real then
 			entry.real = before.real
 			for i, value in ipairs(before.samples) do entry.samples[i] = value end
@@ -258,6 +270,13 @@ function ns.NewTickTracker(spec)
 		aligned[key] = nil
 		if spec.settle then spec.settle(key) end
 		if spec.wake then spec.wake() end
+	end
+
+	-- A cast that did not land (resisted, missed): gone, and what it replaced back if that still ticks.
+	function T.Undo(list, family)
+		local entry = list[family]
+		local before = entry and entry.before
+		list[family] = before and not Over(before, GetTime()) and before or nil
 	end
 
 	-- The tick of a spell that lands now, if one: its number, and how far from its time.
@@ -291,7 +310,7 @@ function ns.NewTickTracker(spec)
 
 	-- Tick n of it seen landing, off seconds from its time: the first one sets when the others land.
 	function T.Heard(entry, n, off)
-		entry.heard[n], entry.something[n], entry.missed, T.ticksSeen = true, true, 0, true
+		entry.heard[n], entry.something[n], entry.missed, T.ticksSeen, entry.before = true, true, 0, true, nil
 		if not entry.anchored then
 			entry.anchored = true
 			entry.drift = entry.drift + math.max(-TICK_WINDOW, math.min(off, (spec.flight or 0) + TICK_WINDOW))
