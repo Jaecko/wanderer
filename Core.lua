@@ -440,7 +440,8 @@ _G.Wanderer = setmetatable({
 	-- PlaceMode (Place.lua); 22 = Util.ItemClick (an item's, a battle pet's or a spell's modified click, the game's
 	-- way), Skin.DRAWER_CLOSE_AFTER, Skin.CloseButton's and Skin.ScrollBar's SetPaper (in ink on a parchment);
 	-- 24 = Provisions() and ForgetProvision(id) (what this character buys again and again, learned by itself).
-	API = 25, -- (25 = Util.MapShown, Util.WhenMapClosed, Util.ClearPin: the game's state is written once its maps are closed, its focus never)
+	-- 25 = Util.MapShown, Util.WhenMapClosed, Util.ClearPin (the game's state is written once its maps are closed).
+	API = 26, -- (26 = Skin.ShowGameTip: an item's, a spell's or a slot's tooltip through the kit, extra lines after it)
 	UnitNote = function(fn) ns.UnitNote(fn) end,
 	-- A place's levels and fishing (ZoneData.lua): by its area id, or by its map (onMap); no id: the whole list.
 	ZoneLevels = function(id, onMap) return ns.ZoneLevels and ns.ZoneLevels(id, onMap) end,

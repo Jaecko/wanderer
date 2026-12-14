@@ -739,6 +739,44 @@ function Skin.HideHelp(owner)
 	if helpCard and helpCard:IsShown() and (owner == nil or helpCard.owner == owner) then helpCard:Hide() end
 end
 
+-- A game thing's tooltip beside owner (anchor: "ANCHOR_RIGHT" unless said), the one way the family shows an item, a
+-- spell or a slot: the game's own content (stats, costs, comparisons, and what Wanderer and its extensions add to
+-- it: sell price, upgrade, trainer, marks) on Wanderer's dressed tooltip, then extra (Skin.ShowTip's lines, none in
+-- gold; or a function of the owner giving them). what: an item's link (a string), an item id (a number),
+-- { spell = id }, or a function(tooltip) filling it with one of the game's setters (SetBagItem, SetInventoryItem,
+-- SetLootItem...; false when it had nothing to show). The game showing nothing: extra alone (Skin.ShowTip).
+-- True when shown.
+function Skin.ShowGameTip(owner, what, anchor, extra)
+	if what == nil or what == "" then return extra ~= nil and Skin.ShowTip(owner, extra, anchor) or false end
+	Skin.HideHelp()
+	local tip = GameTooltip
+	tip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
+	local ok, filled
+	if type(what) == "function" then ok, filled = pcall(what, tip)
+	elseif type(what) == "number" then ok = pcall(tip.SetItemByID, tip, what)
+	elseif type(what) == "string" then ok = pcall(tip.SetHyperlink, tip, what)
+	elseif type(what) == "table" and what.spell then ok = pcall(tip.SetSpellByID, tip, what.spell) end
+	if not ok or filled == false or (tip:NumLines() or 0) == 0 then
+		tip:Hide()
+		return extra ~= nil and Skin.ShowTip(owner, extra, anchor) or false
+	end
+	local lines = extra
+	if type(lines) == "function" then
+		local fine, made = pcall(lines, owner)
+		lines = fine and made or nil
+	end
+	if type(lines) == "table" then
+		for _, line in ipairs(lines) do
+			if type(line) == "table" then tip:AddLine(line[1], line[2] or 1, line[3] or 1, line[4] or 1, true)
+			else tip:AddLine(line, 1, 1, 1, true) end
+		end
+	elseif lines ~= nil and lines ~= "" then
+		tip:AddLine(tostring(lines), 1, 1, 1, true)
+	end
+	tip:Show()
+	return true
+end
+
 -- A tip put away when its owner is left: the game's tooltip if it is the owner's (or always: all), the help card.
 function Skin.HideTip(owner, all)
 	if all or GameTooltip:IsOwned(owner) then GameTooltip:Hide() end
@@ -842,14 +880,8 @@ end
 
 -- An item's tooltip under the mouse: item(frame) gives its link (a string) or its id (a number).
 function Skin.ItemTooltip(frame, item, anchor)
-	frame:HookScript("OnEnter", function(self)
-		local what = item(self)
-		if not what then return end
-		GameTooltip:SetOwner(self, anchor or "ANCHOR_LEFT")
-		if type(what) == "number" then GameTooltip:SetItemByID(what) else GameTooltip:SetHyperlink(what) end
-		GameTooltip:Show()
-	end)
-	frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
+	frame:HookScript("OnEnter", function(self) Skin.ShowGameTip(self, item(self), anchor or "ANCHOR_LEFT") end)
+	frame:HookScript("OnLeave", function(self) Skin.HideTip(self) end)
 end
 
 -- Keys ------------------------------------------------------------------------------------------------------------
@@ -2209,21 +2241,16 @@ function Skin.Table(parent, spec)
 			-- (a chosen row keeps its own tint alone: the two never stack)
 			self.hover:SetShown(not self.chosen:IsShown())
 			if entry.link then
-				GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-				GameTooltip:SetHyperlink(entry.link)
-				GameTooltip:Show()
+				Skin.ShowGameTip(self, entry.link, "ANCHOR_LEFT")
 				return
 			end
 			local tip = entry.tip
 			if not tip and self.name:IsTruncated() then tip = self.name:GetText() end
-			if not tip then return end
-			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-			for _, line in ipairs(type(tip) == "table" and tip or { tip }) do GameTooltip:AddLine(line, 1, 1, 1, true) end
-			GameTooltip:Show()
+			if tip then Skin.ShowTip(self, tip, "ANCHOR_LEFT") end
 		end)
 		row:SetScript("OnLeave", function(self)
 			self.hover:Hide()
-			GameTooltip:Hide()
+			Skin.HideTip(self)
 		end)
 		function row:Fill(entry, chosen, values, chip, tone, actionText, actionFn)
 			self.entry = entry
@@ -2697,15 +2724,11 @@ function Skin.CardRow(parent)
 	row:SetScript("OnEnter", function(self)
 		Paint(self, true)
 		local hint = self.spec and self.spec.hint
-		if hint then
-			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			GameTooltip:AddLine(type(hint) == "function" and hint() or hint, 1, 1, 1, true)
-			GameTooltip:Show()
-		end
+		if hint then Skin.ShowTip(self, type(hint) == "function" and hint() or hint) end
 	end)
 	row:SetScript("OnLeave", function(self)
 		Paint(self, false)
-		GameTooltip:Hide()
+		Skin.HideTip(self)
 	end)
 	row:SetScript("OnClick", function(self)
 		if not (self.spec and self.spec.onClick) then return end

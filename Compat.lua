@@ -506,6 +506,19 @@ local function Publish(broker, name, object)
 	pcall(broker.NewDataObject, broker, name, object)
 end
 
+-- A launcher's tip through the kit, on the screen's side of its button (a minimap button on the right: the tip on
+-- its left). lines: Skin.ShowTip's, or a function giving them.
+local function LauncherTip(lines)
+	return function(frame)
+		local x = frame and frame.GetCenter and frame:GetCenter()
+		if x then x = x * frame:GetEffectiveScale() end
+		local wide = UIParent and UIParent:GetWidth() * UIParent:GetEffectiveScale() or 0
+		ns.Skin.ShowTip(frame, lines, (x and wide > 0 and x > wide / 2) and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+	end
+end
+
+local function LauncherLeave(frame) ns.Skin.HideTip(frame) end
+
 -- Wanderer's own launcher: the menu (left click), the options (right click). The one object the minimap button of
 -- LibDBIcon (Minimap.lua) and the bars of other addons share; nil without LibDataBroker.
 function ns.WandererLauncher()
@@ -518,12 +531,11 @@ function ns.WandererLauncher()
 		OnClick = function(frame, button)
 			if button == "RightButton" then ns.ToggleOptions() else ns.ShowMenu(frame) end
 		end,
-		OnTooltipShow = function(tooltip)
-			tooltip:AddLine(L.ADDON_TITLE)
-			tooltip:AddLine(L.MINIMAP_PRESET:format(L["PRESET_" .. ns.db.preset:upper()]), 1, 1, 1)
+		OnEnter = LauncherTip(function()
 			local r, g, b = ns.Skin.RGB("muted")
-			tooltip:AddLine(L.MINIMAP_HINT, r, g, b, true)
-		end,
+			return { L.ADDON_TITLE, L.MINIMAP_PRESET:format(L["PRESET_" .. ns.db.preset:upper()]), { L.MINIMAP_HINT, r, g, b } }
+		end),
+		OnLeave = LauncherLeave,
 	})
 end
 
@@ -543,14 +555,16 @@ function ns.PublishLaunchers()
 					local launcher = ns.LauncherOf(extension)
 					if launcher then launcher.open() else ns.OpenOptions() end
 				end,
-				OnTooltipShow = function(tooltip)
+				OnEnter = LauncherTip(function()
 					local launcher = ns.LauncherOf(extension)
-					tooltip:AddLine(extension.title or extension.addon)
+					local lines = { extension.title or extension.addon }
 					if not launcher then
 						local r, g, b = ns.Skin.RGB("muted")
-						tooltip:AddLine(L.COMPAT_LAUNCHER_OFF, r, g, b, true)
-					elseif launcher.label ~= extension.title then tooltip:AddLine(launcher.label, 1, 1, 1) end
-				end,
+						lines[2] = { L.COMPAT_LAUNCHER_OFF, r, g, b }
+					elseif launcher.label ~= extension.title then lines[2] = launcher.label end
+					return lines
+				end),
+				OnLeave = LauncherLeave,
 			})
 		end
 	end

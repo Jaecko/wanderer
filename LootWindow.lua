@@ -182,15 +182,17 @@ local function Create()
 		row:HookScript("OnEnter", function(self)
 			local entry = self.entry and self.entry.loot
 			if not entry or entry.kind == "money" then return end
-			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			if entry.kind == "currency" and GameTooltip.SetLootCurrency then
-				Safe(GameTooltip.SetLootCurrency, GameTooltip, entry.slot)
-			elseif GameTooltip.SetLootItem then
-				Safe(GameTooltip.SetLootItem, GameTooltip, entry.slot)
-			elseif entry.link then
-				GameTooltip:SetHyperlink(entry.link)
-			end
-			GameTooltip:Show()
+			Skin.ShowGameTip(self, function(tip)
+				if entry.kind == "currency" and tip.SetLootCurrency then
+					Safe(tip.SetLootCurrency, tip, entry.slot)
+				elseif tip.SetLootItem then
+					Safe(tip.SetLootItem, tip, entry.slot)
+				elseif entry.link then
+					tip:SetHyperlink(entry.link)
+				else
+					return false
+				end
+			end)
 		end)
 	end
 	window.list = list

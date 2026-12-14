@@ -501,16 +501,18 @@ local function Create()
 		row:HookScript("OnEnter", function(self)
 			local o = self.entry and self.entry.offer
 			if not o then return end
-			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-			if o.buyback and GameTooltip.SetBuybackItem then
-				Safe(GameTooltip.SetBuybackItem, GameTooltip, o.index)
-			elseif GameTooltip.SetMerchantItem then
-				Safe(GameTooltip.SetMerchantItem, GameTooltip, o.index)
-				Safe(G("GameTooltip_ShowCompareItem"), GameTooltip)
-			elseif o.link then
-				GameTooltip:SetHyperlink(o.link)
-			end
-			GameTooltip:Show()
+			Skin.ShowGameTip(self, function(tip)
+				if o.buyback and tip.SetBuybackItem then
+					Safe(tip.SetBuybackItem, tip, o.index)
+				elseif tip.SetMerchantItem then
+					Safe(tip.SetMerchantItem, tip, o.index)
+					Safe(G("GameTooltip_ShowCompareItem"), tip)
+				elseif o.link then
+					tip:SetHyperlink(o.link)
+				else
+					return false
+				end
+			end, "ANCHOR_LEFT")
 		end)
 		row:SetScript("OnReceiveDrag", DropSell)
 		if row.action then

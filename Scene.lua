@@ -903,10 +903,9 @@ local function Indicator(which)
 end
 
 ShowRewardTip = function(item)
-	GameTooltip:SetOwner(item, "ANCHOR_RIGHT")
-	Safe(GameTooltip.SetQuestItem, GameTooltip, item.kind, item.index)
-	if item.isBest then GameTooltip:AddLine(L.SCENE_BEST_VALUE, ns.Skin.RGB("gold")) end
-	GameTooltip:Show()
+	local r, g, b = ns.Skin.RGB("gold")
+	ns.Skin.ShowGameTip(item, function(tip) Safe(tip.SetQuestItem, tip, item.kind, item.index) end, "ANCHOR_RIGHT",
+		item.isBest and { { L.SCENE_BEST_VALUE, r, g, b } } or nil)
 end
 
 -- An item: its icon with a thin border of its rarity, and its name. A click
@@ -949,7 +948,7 @@ local function RewardItem(index)
 	if item.text.SetWordWrap then item.text:SetWordWrap(false) end
 	if item.price.SetWordWrap then item.price:SetWordWrap(false) end
 	item:SetScript("OnEnter", ShowRewardTip)
-	item:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	item:SetScript("OnLeave", function(self) ns.Skin.HideTip(self) end)
 	item:SetScript("OnClick", function(self, button)
 		if button == "RightButton" then return Leave() end
 		if button ~= "LeftButton" then return end

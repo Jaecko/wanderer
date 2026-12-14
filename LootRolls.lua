@@ -84,12 +84,13 @@ local function Card(index)
 	card.icon:SetScript("OnEnter", function(self)
 		local roll = card.roll
 		if not roll then return end
-		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-		if GameTooltip.SetLootRollItem then Safe(GameTooltip.SetLootRollItem, GameTooltip, roll.id)
-		elseif card.info and card.info.link then GameTooltip:SetHyperlink(card.info.link) end
-		GameTooltip:Show()
+		Skin.ShowGameTip(self, function(tip)
+			if tip.SetLootRollItem then return Safe(tip.SetLootRollItem, tip, roll.id) end
+			if not (card.info and card.info.link) then return false end
+			tip:SetHyperlink(card.info.link)
+		end, "ANCHOR_LEFT")
 	end)
-	card.icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	card.icon:SetScript("OnLeave", function(self) Skin.HideTip(self) end)
 	card.icon:SetScript("OnMouseUp", function()
 		if card.info then U.ItemClick(card.info.link) end
 	end)
