@@ -735,6 +735,25 @@ local function MeasureLines()
 	for _, line in ipairs(LINES) do
 		if line:IsShown() then
 			width = math.max(width, TextWidth(line, FALLBACK_WIDTH))
+			-- (lines of their own, one under the other: each measured alone, the game giving a block of lines
+			-- less than its longest, which then folded under itself)
+			local text = Clean(line:GetText())
+			if type(text) == "string" and text:find("\n", 1, true) then
+				-- (a hidden text: a block's lines measured one by one)
+				frame.probe = frame.probe or ns.Skin.CreateText(frame, "GameTooltipText")
+				local probe = frame.probe
+				local object = line.GetFontObject and line:GetFontObject()
+				if object then probe:SetFontObject(object) end
+				local font, size, flags = line:GetFont()
+				if font then probe:SetFont(font, size, flags) end
+				probe:SetWidth(0)
+				for part in text:gmatch("[^\n]+") do
+					probe:SetText(part)
+					width = math.max(width, TextWidth(probe, 0))
+				end
+				probe:SetText("")
+				probe:Hide()
+			end
 			line.measured = Measure(line, "GetStringHeight", 10)
 			height = height + LINE_GAP + line.measured
 		end
@@ -994,12 +1013,25 @@ local function RenderActions(a)
 	for _, quest in ipairs(a.quests or {}) do if not quest.complete then order[#order + 1] = quest end end
 	for _, quest in ipairs(a.quests or {}) do if quest.complete then order[#order + 1] = quest end end
 	local most = U.PadShiftDown() and #order or MAX_QUEST_LINES
+	-- In a group: each member named once, in their class's color, their objectives under them (in the order they
+	-- first come); yours alone: one line each.
+	local members, byMember = {}, {}
 	for index, quest in ipairs(order) do
 		if index > most then break end
-		local color = quest.complete and U.ColorCode(ns.Skin.ScreenRGB("muted")) or U.ColorCode(ns.Skin.ScreenRGB("gold"))
-		-- In a group: whose objective it is, in their class's color.
-		local who = quest.who and ("|c%s%s|r"):format(MemberColorCode(quest.who), L.QUEST_WHO:format(quest.who)) or ""
-		quests[#quests + 1] = ("%s %s%s%s|r"):format(IconMarkup(nil, QUEST_STYLES.objective.texture, 12), who, color, quest.text)
+		local who = quest.who or false
+		if not byMember[who] then
+			byMember[who] = {}
+			members[#members + 1] = who
+		end
+		table.insert(byMember[who], quest)
+	end
+	local icon = IconMarkup(nil, QUEST_STYLES.objective.texture, 12)
+	for _, who in ipairs(members) do
+		if who then quests[#quests + 1] = ("%s |c%s%s|r"):format(icon, MemberColorCode(who), who) end
+		for _, quest in ipairs(byMember[who]) do
+			local color = quest.complete and U.ColorCode(ns.Skin.ScreenRGB("muted")) or U.ColorCode(ns.Skin.ScreenRGB("gold"))
+			quests[#quests + 1] = ("%s%s%s|r"):format(who and "      " or (icon .. " "), color, quest.text)
+		end
 	end
 	if #order > most then
 		local more = U.UsingPad() and L.QUEST_MORE_SHIFT_PAD or L.QUEST_MORE_SHIFT
