@@ -75,7 +75,7 @@ end
 
 -- The game's nameplates --------------------------------------------------------------------------------------
 
-local painted = setmetatable({}, { __mode = "k" }) -- a plate's health bar we colored -> true
+local painted = setmetatable({}, { __mode = "k" }) -- a plate's health bar we colored -> { game = its color before, ours = ours }
 
 local function PlateBar(frame)
 	if type(frame) ~= "table" or (frame.IsForbidden and frame:IsForbidden()) then return nil end
@@ -92,13 +92,29 @@ local function PaintPlate(frame)
 	if not bar then return end
 	local r, g, b = ns.ThreatColor(unit)
 	if r then
+		-- (the game's own color kept before ours: read back unless it is ours, the game having laid its own again)
+		local mine = painted[bar]
+		local gr, gg, gb = Safe(bar.GetStatusBarColor, bar)
+		gr, gg, gb = Clean(gr), Clean(gg), Clean(gb)
+		local readable = type(gr) == "number" and type(gg) == "number" and type(gb) == "number"
+		if readable and not (mine and mine.ours and math.abs(gr - mine.ours[1]) < 0.01 and math.abs(gg - mine.ours[2]) < 0.01
+			and math.abs(gb - mine.ours[3]) < 0.01) then
+			mine = { game = { gr, gg, gb } }
+			painted[bar] = mine
+		elseif not mine then
+			mine = {}
+			painted[bar] = mine
+		end
+		mine.ours = { r, g, b }
 		pcall(bar.SetStatusBarColor, bar, r, g, b)
-		painted[bar] = true
 	elseif painted[bar] then
+		local game = painted[bar].game
 		painted[bar] = nil
-		if type(bar.r) == "number" then pcall(bar.SetStatusBarColor, bar, bar.r, bar.g, bar.b) end
+		if game then pcall(bar.SetStatusBarColor, bar, game[1], game[2], game[3]) end
 	end
 end
+
+ns.ThreatPaintPlate = PaintPlate
 
 local function PlateOf(unit)
 	local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and Safe(C_NamePlate.GetNamePlateForUnit, unit)
@@ -125,7 +141,7 @@ function ns.InitThreat()
 	end
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "NAME_PLATE_UNIT_ADDED",
-		"PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
+		"NAME_PLATE_UNIT_REMOVED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
 		pcall(events.RegisterEvent, events, event)
 	end
 	events:SetScript("OnEvent", function(_, event, unit)
@@ -139,7 +155,12 @@ function ns.InitThreat()
 		if type(unit) ~= "string" then return end
 		if unit:match("^nameplate%d+$") then
 			local frame = PlateOf(unit)
-			if frame then PaintPlate(frame) end
+			-- (a plate taken or given up: its bar goes to another monster, so the color kept is forgotten)
+			if frame and (event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED") then
+				local bar = PlateBar(frame)
+				if bar then painted[bar] = nil end
+			end
+			if frame and event ~= "NAME_PLATE_UNIT_REMOVED" then PaintPlate(frame) end
 		elseif unit == "target" or unit == "focus" or unit:match("^boss[1-5]$") then
 			if ns.UnitFramesSoon then ns.UnitFramesSoon() end
 		end

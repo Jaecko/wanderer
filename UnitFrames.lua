@@ -1197,6 +1197,14 @@ local function Mirror(entry, game, look, r, g, b, plain)
 			if base and state.health then
 				local lr, lg, lb = LowColor(state.health, base[1], base[2], base[3], value, high)
 				if lr ~= nil then pcall(mirror.SetStatusBarColor, mirror, lr, lg, lb) end
+			elseif state.curved and state.health then
+				-- (a gradient health hidden in a fight: its colour from the game's curve at each value, never frozen)
+				local now = UF()
+				local cr, cg, cb, cplain = ns.UnitFramesHealthColor(state.health, now)
+				if cr ~= nil then
+					pcall(mirror.SetStatusBarColor, mirror, cr, cg, cb)
+					mirror.ground:SetVertexColor(GroundColor(now, cr, cg, cb, cplain))
+				end
 			end
 		end
 		mirror.Copy = Copy
@@ -1222,6 +1230,7 @@ local function HealthBlock(entry, bar, unit, look)
 	state.health, state.on = unit, true
 	local r, g, b, plain = ns.UnitFramesHealthColor(unit, look)
 	state.lowBase = LowWanted(entry) and plain and { r, g, b } or nil
+	state.curved = not plain
 	local mirror = Mirror(entry, bar, look, r, g, b, plain)
 	if not mirror then return nil end
 	local seen = Visible(bar)
@@ -1320,6 +1329,7 @@ local function StylePower(entry, bar, unit, look, above)
 	-- (your power as drawn: a later change of it, with no event of a form, draws again: UnitFramesPoints)
 	if entry.key == "player" then ns.UnitFramesDrawnToken = Clean(token) end
 	state.on = true
+	state.token, state.powerColor = Clean(token), nil
 	-- (the resource in its own full colour, always: the ink rule between the two bars tells them apart)
 	local mirror = above and Mirror(entry, bar, look, r, g, b, true)
 	if mirror then
@@ -1348,6 +1358,7 @@ local function StylePower(entry, bar, unit, look, above)
 	Unmirror(bar, state)
 	Fill(bar, state, TexturePath(look))
 	bar:SetStatusBarColor(r, g, b)
+	state.powerColor = { r, g, b }
 	Pieces(bar, state, look, r, g, b, true)
 	DressTexts(bar, look)
 	return nil
@@ -1690,6 +1701,9 @@ local function CastRow(entry, game)
 	row.serial = 0
 	function row.Begin()
 		if not row.active then return end
+		-- (the cast's id kept: a failure of another spell, pressed during this one, is none of this bar's)
+		local _, _, _, _, _, _, id = Safe(UnitCastingInfo, row.unit)
+		row.castID = Clean(id)
 		row.serial, row.holding = row.serial + 1, false
 		Words()
 		Copy()
@@ -1739,7 +1753,7 @@ for _, list in ipairs({ START, DONE, FAILED }) do
 	for event in pairs(list) do pcall(castWatch.RegisterEvent, castWatch, event) end
 end
 pcall(castWatch.RegisterEvent, castWatch, "PLAYER_TARGET_CHANGED")
-castWatch:SetScript("OnEvent", function(_, event, unit)
+castWatch:SetScript("OnEvent", function(_, event, unit, castID)
 	if event == "PLAYER_TARGET_CHANGED" then
 		local row = castRows.target
 		if row and row.active then
@@ -1752,7 +1766,14 @@ castWatch:SetScript("OnEvent", function(_, event, unit)
 	if START[event] then
 		row.Begin()
 	elseif FAILED[event] then
-		row.Finish(true)
+		-- (as the game's own bar: only the failure of this cast counts; no id readable on either side, only when
+		-- nothing is cast any more)
+		castID = Clean(castID)
+		if castID ~= nil and row.castID ~= nil then
+			if castID == row.castID then row.Finish(true) end
+		elseif not Casting(row.unit) then
+			row.Finish(true)
+		end
 	elseif DONE[event] and not Casting(row.unit) then
 		row.Finish(false)
 	end
@@ -2321,6 +2342,21 @@ end
 local Soon = U.Debounce(0, function() if On() then StyleUnits() end end)
 ns.UnitFramesSoon = Soon
 
+-- The game calls UnitFrameManaBar_UpdateType at every power update, laying its own art and a white colour again:
+-- ours back at once on that bar only; the whole block is drawn again only for another power.
+function ns.UnitFramesManaTypeChanged(bar)
+	if not On() then return end
+	local state = type(bar) == "table" and dressed[bar]
+	local unit = type(bar) == "table" and bar.unit
+	if not (state and state.on and not state.health and state.token and type(unit) == "string") then return ns.UnitFramesSoon() end
+	if not state.mirrored and state.powerColor then
+		Fill(bar, state, TexturePath(UF()))
+		pcall(bar.SetStatusBarColor, bar, state.powerColor[1], state.powerColor[2], state.powerColor[3])
+	end
+	local _, token = Safe(UnitPowerType, unit)
+	if Clean(token) ~= state.token then ns.UnitFramesSoon() end
+end
+
 local hookedGame = false
 local function HookGame()
 	if hookedGame then return end
@@ -2330,7 +2366,7 @@ local function HookGame()
 	end
 	-- (each after the game's own work, never in its place)
 	After("UnitFrameHealthBar_Update", function(bar) if On() then Recolor(bar) end end)
-	After("UnitFrameManaBar_UpdateType", function() if On() then Soon() end end)
+	After("UnitFrameManaBar_UpdateType", ns.UnitFramesManaTypeChanged)
 	for _, name in ipairs({ "PlayerFrame_UpdateHealthBarVisuals", "PlayerFrame_UpdateManaBarVisuals", "PlayerFrame_ToVehicleArt",
 		"PlayerFrame_ToPlayerArt", "PlayerFrame_UpdateArt", "PlayerFrame_UpdateStatus" }) do
 		After(name, function() if On() then Soon() end end)
@@ -2392,7 +2428,7 @@ end
 
 local EVENTS = { "UNIT_HEAL_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_PREDICTION", "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED", "UNIT_DISPLAYPOWER", "UNIT_MAXPOWER", "UPDATE_SHAPESHIFT_FORM", "GROUP_ROSTER_UPDATE",
 	"UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE", "INSTANCE_ENCOUNTER_ENGAGE_UNIT", "UNIT_PET", "UNIT_CONNECTION", "UNIT_FACTION",
-	"UNIT_THREAT_SITUATION_UPDATE", "PLAYER_UPDATE_RESTING", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ADDON_LOADED" }
+	"UNIT_THREAT_SITUATION_UPDATE", "UNIT_FLAGS", "PLAYER_UPDATE_RESTING", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ADDON_LOADED" }
 -- (those events, while the look is on, draw the portraits too: Portraits.lua leaves them to it)
 ns.UF_EVENTS = {}
 for _, event in ipairs(EVENTS) do ns.UF_EVENTS[event] = true end
@@ -2654,6 +2690,8 @@ local STATUS_TEXT = { NUMERIC = "UF_VALUES_NUMERIC", PERCENT = "UF_VALUES_PERCEN
 local function OpenGameOptions()
 	-- (never with a controller: the game's panel opened by an addon blocks the game's own actions)
 	if U.UsingPad() then return end
+	-- (the game's settings cannot be opened from an addon in a fight: said, not blocked)
+	if InCombatLockdown() then return ns.Print(ns.L.SETTINGS_KEY_COMBAT) end
 	if ns.CloseSettings then ns.CloseSettings() end
 	local settings = _G.Settings
 	if settings and settings.OpenToCategory and settings.INTERFACE_CATEGORY_ID and pcall(settings.OpenToCategory, settings.INTERFACE_CATEGORY_ID) then return end

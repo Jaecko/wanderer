@@ -724,10 +724,17 @@ local function Continue(deliberate)
 		end
 		Safe(CompleteQuest)
 	elseif kind == "QUEST_COMPLETE" then
-		if scene.choiceCount <= 1 then
-			Safe(GetQuestReward, scene.choiceCount)
-		elseif scene.selected then
-			Safe(GetQuestReward, scene.selected)
+		local choice = scene.choiceCount <= 1 and scene.choiceCount or scene.selected
+		if not choice then return end
+		-- (a reward that costs gold: the game asks first, here too, never paid unasked)
+		local cost = Clean(Safe(GetQuestMoneyToGet)) or 0
+		if cost > 0 then
+			local words = rawget(_G, "CONFIRM_COMPLETE_EXPENSIVE_QUEST") or L.SCENE_PAY:format("")
+			ns.Skin.Ask(words:find("%s", 1, true) and words:format(U.Coins(cost)) or (words .. " " .. U.Coins(cost)), function()
+				Safe(GetQuestReward, choice)
+			end)
+		else
+			Safe(GetQuestReward, choice)
 		end
 	elseif #scene.choices == 1 then
 		Pick(scene.choices[1])

@@ -24,9 +24,10 @@ local GROWTH = { 0.5, 1, 1.5 } -- Agony: its thirds
 local SCHOOL_INDEX = { [1] = 1, [2] = 2, [4] = 3, [8] = 4, [16] = 5, [32] = 6, [64] = 7 } -- mask -> spell school
 local AIMS = { "target", "softenemy", "focus", "mouseover" } -- where a cast may have gone, by its target's name
 local LOOKED_AT = { "target", "focus" } -- units whose blows the game tells, besides the nameplates
-local REFUSED = { RESIST = true, MISS = true, DODGE = true, PARRY = true, DEFLECT = true, IMMUNE = true } -- what the game says of a spell that did not land
+local REFUSED = { RESIST = true, MISS = true, DODGE = true, PARRY = true, DEFLECT = true, REFLECT = true, IMMUNE = true } -- what the game says of a spell that did not land
 local REFUSED_BEFORE = 0.4 -- seconds the game may tell it before the cast is seen
 local REFUSED_AFTER = 0.7 -- seconds after a cast (and the flight of a missile) it still speaks of that cast
+local REFUSED_AFTER_BLOW = 0.15 -- seconds after a cast a physical refusal still speaks of it (a white blow lands in between)
 
 local tracker -- TickTracker.lua's following of your spells
 local shields = {} -- enemy's key -> when a shield ate a tick
@@ -209,7 +210,7 @@ local function DropRefused(key)
 	local drop
 	for family, dot in pairs(list) do
 		local after = seen.at - dot.cast
-		local limit = REFUSED_AFTER + (Flying(dot) and FLIGHT or 0)
+		local limit = seen.school == 1 and REFUSED_AFTER_BLOW or REFUSED_AFTER + (Flying(dot) and FLIGHT or 0)
 		if (not seen.school or seen.school == dot.school) and not dot.something[1] and not dot.fromAura
 			and after >= -REFUSED_BEFORE and after <= limit and (not drop or dot.cast > list[drop].cast) then
 			drop = family

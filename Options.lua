@@ -238,6 +238,8 @@ end
 local function CloseSettings()
 	if ns.CloseSettingsWindow then ns.CloseSettingsWindow() end
 	if not (SettingsPanel and SettingsPanel:IsShown()) then return end
+	-- (the game's panel is protected: closed in a fight, the game blocks the action)
+	if InCombatLockdown() then return ns.Print(L.SETTINGS_KEY_COMBAT) end
 	-- (with a controller, the game's panel closed from here writes the game's controller state: left open)
 	if ns.Util.UsingPad() then return end
 	if SettingsPanel.Close then pcall(SettingsPanel.Close, SettingsPanel)

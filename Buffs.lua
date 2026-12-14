@@ -32,12 +32,15 @@ local function Units()
 	return list
 end
 
--- One of your auras on a unit: name, icon, duration (nil past the last).
+-- One of your auras on a unit: name, icon, duration (nil past the last; "hidden" when the game keeps it from us).
 local function Aura(unit, index)
 	if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
 		local aura = Safe(C_UnitAuras.GetAuraDataByIndex, unit, index, "HELPFUL|PLAYER")
+		if U.IsSecret(aura) then return "hidden" end
 		if type(aura) ~= "table" then return end
-		return Clean(aura.name), Clean(aura.icon), Clean(aura.duration)
+		local name = Clean(aura.name)
+		if not name then return "hidden" end
+		return name, Clean(aura.icon), Clean(aura.duration)
 	end
 	if UnitBuff then
 		local name, icon, _, _, duration = Safe(UnitBuff, unit, index, "PLAYER")
@@ -51,8 +54,10 @@ local function Carries(unit, name)
 	for index = 1, MAX_AURAS do
 		local aura = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex and Safe(C_UnitAuras.GetAuraDataByIndex, unit, index, "HELPFUL")
 		local found
+		if U.IsSecret(aura) then return true end
 		if type(aura) == "table" then
 			found = Clean(aura.name)
+			if found == nil then return true end
 		elseif not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) and UnitBuff then
 			found = Clean((Safe(UnitBuff, unit, index)))
 		end
@@ -75,6 +80,8 @@ local function Scan()
 			present[guid] = true
 			for index = 1, MAX_AURAS do
 				local name, icon, duration = Aura(unit, index)
+				-- (an aura the game hides: nothing is known of what faded, nothing is said)
+				if name == "hidden" then return end
 				if not name then break end
 				if duration and duration >= MIN_DURATION then
 					local key = guid .. ":" .. name -- (its ranks share its name)

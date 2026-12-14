@@ -24,7 +24,12 @@ function ns.Swap(spec)
 	local function On() return ns.db and ns.db.enabled and spec.wanted() and true or false end
 
 	-- (decided before the game shows its window: its first frame already out of sight)
-	local function Away() return On() and not swap.game end
+	-- (not a window the game shows in Edit Mode: it is there to be placed)
+	local function Away()
+		local frame = spec.frame()
+		if frame and frame.isInEditMode then return false end
+		return On() and not swap.game
+	end
 
 	local function Link()
 		local frame = spec.frame()

@@ -251,6 +251,52 @@ local function AuraChanged(info)
 	end
 end
 
+-- The ids of your helpful auras, as the game tells them in the clear in a fight (the auras themselves hidden
+-- then): a new one just after a cast of a followed family is that family's aura; one gone from the list, gone.
+local knownIDs -- id -> true, the list as last read
+local freshIDs = {} -- id -> when it appeared with no cast waiting for it
+local function ReadIDs()
+	local list = U.AuraIDs("player", "HELPFUL|PLAYER")
+	if not list then return end
+	local now, current, new = GetTime(), {}, {}
+	for _, id in ipairs(list) do
+		id = Clean(id)
+		if id then
+			current[id] = true
+			if knownIDs and not knownIDs[id] then new[#new + 1] = id end
+		end
+	end
+	for family, id in pairs(instances) do
+		if not current[id] then instances[family] = nil end
+	end
+	for id in pairs(freshIDs) do
+		if not current[id] then freshIDs[id] = nil end
+	end
+	knownIDs = current
+	-- (exactly one new aura and exactly one cast of a followed family a moment ago: that one)
+	local family, count = nil, 0
+	for which, when in pairs(pending) do
+		if now - when < 1 then family, count = which, count + 1 end
+	end
+	if #new == 1 and count == 1 then
+		instances[family], pending[family] = new[1], nil
+	else
+		for _, id in ipairs(new) do freshIDs[id] = now end
+	end
+end
+
+-- A followed spell just cast: its aura may have come first (told before the cast's own event).
+local function ClaimFresh(family)
+	local now, found, count = GetTime(), nil, 0
+	for id, when in pairs(freshIDs) do
+		if now - when < 0.5 then found, count = id, count + 1 end
+	end
+	if count == 1 and found then
+		instances[family], pending[family] = found, nil
+		freshIDs[found] = nil
+	end
+end
+
 -- A soulstone you placed (on you or someone of your group): { unit, instance, expires, duration } as last
 -- read out of a fight; kept through it (its time from the game's own object).
 local stone
@@ -454,7 +500,7 @@ local function AuraItem(list, fight, found, family, opts)
 			count = opts.count and info.count, charges = opts.count, instance = info.instance, unit = "player", expires = info.expires,
 			duration = info.duration, soon = soon })
 	elseif not fight and opts.missing and known then
-		Add(list, { key = family, icon = SpellIcon(known), state = "missing", title = SpellName(known) })
+		Add(list, { key = family, icon = SpellIcon(known), state = "missing", title = SpellName(known), byAura = true })
 	end
 end
 
@@ -606,9 +652,17 @@ local function Collect()
 	local fill = CLASSES[Class() or ""]
 	if not fill then return {} end
 	local fight = Fighting()
-	local found = Auras()
+	local found, readable = Auras()
 	local list = {}
 	fill(list, fight, found)
+	-- (the auras hidden out of a fight (arena, challenge, just before the lock lifts): nothing is missing then)
+	if not readable then
+		local shown = {}
+		for _, item in ipairs(list) do
+			if not item.byAura then shown[#shown + 1] = item end
+		end
+		list = shown
+	end
 	if not fight then
 		local kept = {}
 		for _, item in ipairs(list) do
@@ -1490,6 +1544,7 @@ function ns.InitClassAssist()
 				local family = BY_SPELL[spell]
 				if family then
 					pending[family] = GetTime()
+					if knownIDs then ClaimFresh(family) else ReadIDs() end
 					icons[family] = icons[family] or SpellIcon(spell)
 				end
 				if CostsMana(spell) then spentAt = GetTime() end
@@ -1503,6 +1558,7 @@ function ns.InitClassAssist()
 				return
 			end
 			AuraChanged((...))
+			ReadIDs()
 		end
 		if event == "SPELLS_CHANGED" then byName = nil end
 		Soon()

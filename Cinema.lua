@@ -69,8 +69,16 @@ local function IsWindowOpen()
 		local window = name ~= "WandererScene" and _G[name]
 		if window and window.IsShown and window:IsShown() then return true end
 	end
+	-- (the game's panels: character, spellbook... stand in the panel places, not in that list)
+	if _G.GetUIPanel then
+		for _, slot in ipairs({ "left", "center", "doublewide", "fullscreen" }) do
+			local panel = Safe(_G.GetUIPanel, slot)
+			if panel and panel.IsShown and panel:IsShown() then return true end
+		end
+	end
 	return false
 end
+ns.CinemaWindowOpen = IsWindowOpen -- (tests)
 
 -- Frames of the list whose parent is also in the list are skipped: fading
 -- both would multiply the effect. The game's frames rarely change: looked

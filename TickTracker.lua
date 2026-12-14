@@ -115,11 +115,14 @@ function ns.NewTickTracker(spec)
 	local function Auras(unit)
 		local read = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
 		if not read then return nil end
+		-- (the ids of your auras are told in the clear even in a fight: none listed is a sure reading of none)
+		local ids = U.AuraIDs(unit, spec.filter)
+		if ids and #ids == 0 then return {}, true, true end
 		local found, complete = {}, true
 		for index = 1, 40 do
 			local aura = Safe(read, unit, index, spec.filter)
+			if U.IsSecret(aura) or type(aura) ~= "table" and aura ~= nil then return nil end
 			if aura == nil then break end
-			if U.IsSecret(aura) or type(aura) ~= "table" then return nil end
 			local spell, source = Clean(aura.spellId), aura.sourceUnit
 			local data = spell and spec.data[spell]
 			if not spell then
@@ -139,7 +142,7 @@ function ns.NewTickTracker(spec)
 		-- (a unit with nothing of yours: read once, then again only when its auras change for you)
 		if aligned[key] and (not active[key] or now - aligned[key] < ALIGN_EVERY) then return end
 		aligned[key] = now
-		local auras, complete = Auras(unit)
+		local auras, complete, sure = Auras(unit)
 		if not auras then return end
 		local list = active[key] or {}
 		for family, entry in pairs(list) do
@@ -165,7 +168,7 @@ function ns.NewTickTracker(spec)
 				-- (seen there, now gone: dispelled, pushed off; one never seen is left to its missed ticks, an
 				-- empty reading may only be the game keeping them hidden)
 				list[family] = nil
-			elseif complete and not aura and spec.confirmAura and not entry.fromAura and T.aurasToldAt and now - T.aurasToldAt < AURAS_TOLD_FOR
+			elseif complete and not aura and spec.confirmAura and not entry.fromAura and (sure or T.aurasToldAt and now - T.aurasToldAt < AURAS_TOLD_FOR)
 				and now - entry.cast > AURA_GRACE + (spec.late and spec.late(entry, 1) or 0) then
 				-- (cast, the time to land gone by, and the game shows nothing: it did not take)
 				list[family] = nil

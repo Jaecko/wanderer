@@ -46,6 +46,15 @@ function Util.Safe(fn, ...)
 	return Results(pcall(fn, ...))
 end
 
+-- The instance ids of a unit's auras (the game tells them in the clear even in a fight, when the auras
+-- themselves are hidden): a plain list, nil when absent or hidden. An empty list is a sure "none".
+function Util.AuraIDs(unit, filter)
+	local get = C_UnitAuras and C_UnitAuras.GetUnitAuraInstanceIDs
+	local list = get and Util.Safe(get, unit, filter)
+	if type(list) ~= "table" or Util.IsSecret(list) then return nil end
+	return list
+end
+
 -- A value copied all the way down (a table's tables too, never shared with the original).
 function Util.Copy(value)
 	if type(value) ~= "table" then return value end

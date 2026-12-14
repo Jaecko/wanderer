@@ -61,11 +61,31 @@ end
 local function Choose(roll, kind)
 	-- (one roll per item: a choice made, the others wait greyed until the roll ends, never a second roll sent)
 	if not Find(roll.id) or roll.chosen then return end
-	roll.chosen = kind
+	-- (an item bound when picked up: the game asks first, and Cancel sends no roll; the card says "chosen" only
+	-- once ConfirmLootRoll is heard)
+	local item = Read(roll.id)
+	if not (item and item.bop and kind ~= "pass") then roll.chosen = kind end
 	Safe(G("RollOnLoot"), roll.id, ROLL[kind])
 	ns.DrawLootRolls()
 end
 ns.LootRollChoose = Choose -- (tests)
+
+-- The game's confirmation answered yes: the choice stands (its roll type back to our key).
+local function Confirmed(id, rollType)
+	local roll = Find(Clean(id))
+	if not roll or roll.chosen then return end
+	for key, value in pairs(ROLL) do
+		if value == Clean(rollType) then roll.chosen = key end
+	end
+	if roll.chosen then ns.DrawLootRolls() end
+end
+ns.LootRollConfirmed = Confirmed -- (tests)
+
+-- The game's own window for the rolls: its list for a controller, its stack of cards otherwise.
+local function GameFrame()
+	if ns.Pad and ns.Pad.On() then return G("GamepadGroupLootRollFrame") or G("GroupLootContainer") end
+	return G("GroupLootContainer")
+end
 
 local BUTTONS = {
 	{ key = "need", words = function() return G("NEED") or L.ROLL_NEED end, tip = "ROLL_NEED_TIP" },
@@ -315,6 +335,8 @@ local function Add(id, total)
 	if not id or Find(id) then return end
 	total = Clean(total) or Clean(Safe(G("C_Loot") and G("C_Loot").GetLootRollDuration, id))
 	rolls[#rolls + 1] = { id = id, total = total and total / 1000 or nil }
+	-- (the controller's list of the game made after the container: hooked at each roll, the right one)
+	swap:Hook()
 	if not swap.visiting then swap:Start() end
 	Show()
 end
@@ -347,7 +369,7 @@ end
 
 function ns.InitLootRolls()
 	swap = ns.Swap({
-		frame = function() return G("GroupLootContainer") end,
+		frame = GameFrame,
 		wanted = function() return ns.db.loot.rolls and not ns.Yields("lootRolls") end,
 		choose = function(on) ns.KeepChoice("loot", "rolls", on) end,
 		link = L.ROLLS_WINDOW, linkTip = L.SWAP_BACK_DESC,
@@ -357,6 +379,7 @@ function ns.InitLootRolls()
 	})
 	ns.rollsSwap = swap
 	swap:Hook()
+	if G("ConfirmLootRoll") then hooksecurefunc("ConfirmLootRoll", Confirmed) end
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "START_LOOT_ROLL", "CANCEL_LOOT_ROLL", "CANCEL_ALL_LOOT_ROLLS", "GET_ITEM_INFO_RECEIVED", "PLAYER_ENTERING_WORLD" }) do
 		pcall(events.RegisterEvent, events, event)
