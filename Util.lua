@@ -1582,6 +1582,8 @@ function Util.ChatInsert(link)
 	-- (Wanderer Chat's answer line first, when it is the one being written in: the link lands once)
 	local chat = rawget(_G, "WandererChat")
 	if type(chat) == "table" and type(chat.Insert) == "function" and chat.Insert(link) then return true end
+	-- (a controller writes in no chat line of the game's: who hears it is chosen on a card, PadHands.lua)
+	if Util.UsingPad and Util.UsingPad() and ns.PadSay then return ns.PadSay(link) end
 	local util = _G.ChatFrameUtil
 	local insert = _G.ChatEdit_InsertLink or (util and util.InsertLink)
 	if insert and insert(link) then return true end

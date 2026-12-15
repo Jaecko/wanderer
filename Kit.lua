@@ -921,7 +921,12 @@ function Skin.FullKey(key)
 	if IsShiftKeyDown and IsShiftKeyDown() then prefix = prefix .. "SHIFT-" end
 	return prefix .. key
 end
+-- A controller's button ("PAD1", "SHIFT-PADBACK"), never the keyboard's number pad.
+function Skin.IsPadKey(key) return key:find("^PAD") ~= nil or key:find("-PAD", 1, true) ~= nil end
 function Skin.KeyText(key)
+	-- (a controller's: its own sign, Shift and Ctrl as the buttons the game lends for them)
+	local pad = Skin.IsPadKey(key) and ns.Pad.KeyIcons and ns.Pad.KeyIcons(key)
+	if pad then return pad end
 	local words = GetBindingText and GetBindingText(key, "KEY_")
 	return type(words) == "string" and words ~= "" and words or key
 end
@@ -939,6 +944,10 @@ function Skin.KeyListener(button, opts)
 		if on then keyListener = self elseif keyListener == self then keyListener = nil end
 		self.on = on
 		if button.EnableKeyboard then button:EnableKeyboard(on) end
+		-- (a controller's button too: the game reads them apart, out of a fight only)
+		if button.EnableGamePadButton and not InCombatLockdown() and (on == false or (U.UsingPad and U.UsingPad())) then
+			button:EnableGamePadButton(on)
+		end
 		if on and button.SetPropagateKeyboardInput then pcall(button.SetPropagateKeyboardInput, button, false) end
 		if opts.onChange then opts.onChange(on) end
 	end
@@ -952,6 +961,18 @@ function Skin.KeyListener(button, opts)
 		if Skin.MODIFIER_KEYS[key] then return end
 		listener:Set(false)
 		if opts.onKey then opts.onKey(Skin.FullKey(key)) end
+	end)
+	-- (the right button alone lets it go, as Escape; a stick pushed, the buttons lent as Shift, Ctrl or Alt: no key)
+	pcall(button.SetScript, button, "OnGamePadButtonDown", function(_, key)
+		if not listener.on or type(key) ~= "string" then return end
+		local full = Skin.FullKey(key)
+		if full == "PAD2" then
+			Skin.Play("click")
+			return listener:Set(false)
+		end
+		if key:find("^PAD[LR]STICK.") or ns.Pad.Lent(key) then return end
+		listener:Set(false)
+		if opts.onKey then opts.onKey(full) end
 	end)
 	button:HookScript("OnHide", function() if listener.on then listener:Set(false) end end)
 	-- (a fight begins: no more listening, before the game locks the keys)
@@ -1895,6 +1916,20 @@ function Skin.Resizable(window, opts)
 		if keep then keep(window) end
 	end)
 	if opts.onSizing then window:HookScript("OnSizeChanged", function() if sizing then opts.onSizing() end end) end
+	-- A controller makes it larger or smaller the same way (PadHands.lua): begin(), size(width, height), finish().
+	window.padResize = {
+		begin = function()
+			sizing = true
+			if opts.onStart then opts.onStart() end
+		end,
+		size = function(width, height)
+			window:SetSize(Skin.Within(width, opts.minWidth, opts.maxWidth or width), Skin.Within(height, opts.minHeight, opts.maxHeight or height))
+		end,
+		finish = function()
+			local release = grip:GetScript("OnMouseUp")
+			if release then release(grip) end
+		end,
+	}
 	window.grip = grip
 	return grip
 end

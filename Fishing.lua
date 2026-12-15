@@ -23,6 +23,9 @@ local _, ns = ...
 -- still: fn("first"), true when it takes the pole in hand), so the game equips it before the second click casts, in the same gesture (the game
 -- handles the two asks in their order; only near a place this character has fished from, never over a character or
 -- an object). The second click then casts as with a pole (fn("cast")); no second click
+-- One key does it all too (the settings' Keys page: a keyboard's or a controller's button, which has no double click):
+-- pressed, it casts; pressed again while the line is in the water, it pulls it. No pole in hand: it takes it first.
+--
 -- in time: fn("cancel") (the extension may give your weapons back). A double click already begun without it
 -- (an older extension, a slow first click): fn("now"), the pole in hand for the next double click.
 
@@ -138,6 +141,15 @@ local function Button()
 	button:RegisterForClicks("AnyUp", "AnyDown")
 	button:SetAttribute("type", "spell")
 	button:SetAttribute("spell", CastSpell(spell))
+	-- (its own key, no pole in hand: the extension takes it now, the next press casts; a double click has asked already)
+	button:SetScript("PreClick", function()
+		local now = GetTime()
+		if InCombatLockdown() or now - lastCast < RECAST_GUARD then return end
+		if ns.fishingNoPole and not HasFishingPole() and CanCast(true) then
+			lastCast = now
+			pcall(ns.fishingNoPole, "now")
+		end
+	end)
 	-- Removes the binding on the press that casts (down or up, as the game
 	-- casts its action buttons: see OnMouseDown).
 	SecureHandlerWrapScript(button, "PostClick", button, [[
@@ -219,6 +231,21 @@ local function OnMouseUp(mouseButton)
 	end
 end
 
+-- The key of fishing, while the line is in the water: it pulls it (the game's own interaction).
+ns.FISHING_KEY = "CLICK " .. BUTTON_NAME .. ":LeftButton"
+local puller = CreateFrame("Frame")
+local KeyPulls
+function KeyPulls(on)
+	if InCombatLockdown() then return U.AfterFight("fishingKey", function() KeyPulls(status.active) end) end
+	Safe(ClearOverrideBindings, puller)
+	if not (on and GetBindingKey) then
+		-- (a controller's button: held for the next cast at once)
+		if ns.RefreshPadShortcuts then ns.RefreshPadShortcuts() end
+		return
+	end
+	for _, key in ipairs({ GetBindingKey(ns.FISHING_KEY) }) do Safe(SetOverrideBinding, puller, true, key, "INTERACTTARGET") end
+end
+
 -- The splash heard: the music and the ambience lowered while the line is in
 -- the water, given back after (and at the next login after a crash).
 local function Splash(on)
@@ -251,9 +278,11 @@ local function OnLine(event, unit)
 		RememberSpot()
 		-- A pole without a lure: said on the bobber.
 		status.noLure = not Clean(Safe(GetWeaponEnchantInfo))
+		KeyPulls(true)
 		Splash(true)
 	elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" and unit == "player" and status.active then
 		status.active, status.ended = false, GetTime()
+		KeyPulls(false)
 		Splash(false)
 		-- Gone by itself to the end: the fish got away (a click, a move: nothing to say).
 		local left = status.finish and status.finish / 1000 - GetTime() or 0
@@ -310,6 +339,7 @@ function ns.InitFishing()
 	for _, event in ipairs({ "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP" }) do
 		if frame.RegisterUnitEvent then frame:RegisterUnitEvent(event, "player") else frame:RegisterEvent(event) end
 	end
+	Button() -- (there from the start: its key clicks it)
 	frame:SetScript("OnEvent", function(_, event, arg)
 		if event == "GLOBAL_MOUSE_DOWN" then OnMouseDown(arg)
 		elseif event == "GLOBAL_MOUSE_UP" then OnMouseUp(arg)
@@ -317,6 +347,7 @@ function ns.InitFishing()
 		elseif event == "SPELLS_CHANGED" then
 			-- (a rank learned: the button casts it, set again out of a fight)
 			local spell = button and KnownFishingSpell()
+			Button() -- (learned since: there for its key)
 			local function Set() button:SetAttribute("spell", CastSpell(spell)) end
 			if spell and InCombatLockdown() then U.AfterFight("fishingSpell", Set) elseif spell then Set() end
 		else OnLine(event, arg) end

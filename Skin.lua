@@ -514,6 +514,7 @@ local function Keep(window, save)
 	window:HookScript("OnSizeChanged", function(self) if self:IsShown() then Soon() end end)
 end
 Skin.StepAside, Skin.Hold = StepAside, Hold -- (tests)
+Skin.WindowBox, Skin.MoveWindow = Box, MoveTo -- (PadHands.lua: a window moved with the controller)
 
 -- What every Wanderer window does: moved by dragging it (its place kept in
 -- this character's spot "save" when given, else at point), closed by its cross and by
@@ -572,6 +573,8 @@ function Skin.Dress(window, point, save, onClose)
 	-- (only the windows that keep their place: not a passing dialog)
 	if save then Keep(window, save) end
 	window:RegisterForDrag("LeftButton")
+	-- (a controller: its right stick pressed, PadHands.lua)
+	window.padMoves = { point = point or { "CENTER" }, save = save }
 	-- (while dragged: marked, so nothing that places windows moves it from under the mouse)
 	window.wandererDragging = false
 	window:SetScript("OnDragStart", function(self)

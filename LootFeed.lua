@@ -185,7 +185,8 @@ end
 
 local function Click(row)
 	local entry = row.entry
-	if entry and entry.chatLink then U.ItemClick(entry.chatLink) end
+	if not (entry and entry.chatLink) or U.ItemClick(entry.chatLink) then return end
+	if U.UsingPad() then ns.Pad.LinkCard(row, entry.chatLink) end
 end
 
 local function NewRow()

@@ -830,7 +830,8 @@ end
 -- Every key of Wanderer and of its extensions, set right here: a click, then the key (with Shift, Ctrl or Alt);
 -- Escape keeps the one there was. A key another action uses is asked first. Never in a fight.
 
-local KEYS = { "WANDERER_REVEAL", "WANDERER_MARKERS", "WANDERER_TODO", "WANDERER_PHOTO", "CLICK WandererCampfire:LeftButton" }
+local KEYS = { "WANDERER_REVEAL", "WANDERER_MARKERS", "WANDERER_TODO", "WANDERER_PHOTO", "CLICK WandererCampfire:LeftButton",
+	"CLICK WandererFishingButton:LeftButton" }
 
 -- The game's keys of an action: the first, the second.
 local function KeysOf(command)
@@ -842,6 +843,7 @@ end
 
 local function SaveKeys()
 	if SaveBindings then pcall(SaveBindings, GetCurrentBindingSet and GetCurrentBindingSet() or 1) end
+	if ns.RefreshPadShortcuts then ns.RefreshPadShortcuts() end
 end
 
 -- The action on this key, in place of its first key (its second stays); true when set.
@@ -895,6 +897,15 @@ local function KeyGroups()
 	return groups
 end
 
+-- Every action a key may serve (Pad.lua holds those given a controller's button).
+function ns.KeyCommands()
+	local list = {}
+	for _, group in ipairs(KeyGroups()) do
+		for _, command in ipairs(group.commands) do list[#list + 1] = command end
+	end
+	return list
+end
+
 local function KeysView()
 	local view = { frames = {} }
 	local function Said(text)
@@ -902,6 +913,22 @@ local function KeysView()
 	end
 	local function Take(frame, key)
 		local command = frame.command
+		-- (a controller's button: never one the game cannot do without; one its bars use too, asked first)
+		if ns.Skin.IsPadKey(key) then
+			local free, shared = ns.PadKeyFree(key)
+			if free ~= true then
+				Skin.Play("refuse")
+				return Said(free)
+			end
+			if shared then
+				Skin.Ask(L.KEYS_PAD_BARS:format(ns.Skin.KeyText(key), ns.Skin.BindingName(command)), function()
+					if not ns.SetKey(command, key) then return Said(L.SETTINGS_KEY_COMBAT) end
+					Skin.Play("confirm")
+					view:Refresh()
+				end)
+				return
+			end
+		end
 		local action = GetBindingAction and GetBindingAction(key)
 		if type(action) == "string" and action ~= "" and action ~= command then
 			-- (another action's key: asked first)
@@ -935,8 +962,8 @@ local function KeysView()
 		frame.listener = Skin.KeyListener(holder.key, {
 			onChange = function(listening)
 				frame:Refresh()
-				-- (a controller in use: the key waited for is a keyboard's, said under the heading)
-				if U.UsingPad and U.UsingPad() then Said(listening and L.KEYS_KEYBOARD_ONLY or nil) end
+				-- (a controller in use: which of its buttons may be pressed, and the one that gives up)
+				if U.UsingPad and U.UsingPad() then Said(listening and L.KEYS_PAD_PRESS or nil) end
 			end,
 			onKey = function(full)
 				Take(frame, full)
@@ -1078,12 +1105,10 @@ local function PlaceView()
 		end, "main", 160)
 	end
 	function view:Layout(width)
-		-- (said otherwise under a controller: placing the pieces needs a mouse)
 		self.intro:SetText(U.UsingPad() and L.PLACING_DESC_PAD or L.PLACING_DESC)
 		local y = LayoutHeading(self, width)
 		self.button:ClearAllPoints()
 		self.button:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -y)
-		self.button:SetShown(not U.UsingPad())
 		return y + self.button:GetHeight() + 20
 	end
 	function view:Refresh() end
@@ -1206,8 +1231,6 @@ end
 -- by their names first. A result opens its page there, the row lit a moment.
 
 local SYSTEM = { { "keys", "KEYBINDS" }, { "changes", "CHANGES_TITLE" }, { "place", "PLACING_TITLE" }, { "news", "NEWS_SHOW" } }
--- (placing is the mouse's: its page not offered under the controller)
-local function Offered(key) return key ~= "place" or not U.UsingPad() end
 
 function ns.SearchSettings(query)
 	local folded = U.Fold(query or "")
@@ -1240,7 +1263,7 @@ function ns.SearchSettings(query)
 		end
 	end
 	for _, system in ipairs(SYSTEM) do
-		if Offered(system[1]) and U.Matches(L[system[2]], folded, true) then Add(named, { key = system[1], label = L[system[2]] }) end
+		if U.Matches(L[system[2]], folded, true) then Add(named, { key = system[1], label = L[system[2]] }) end
 	end
 	-- (a key by its action's name: the Keys page)
 	for _, group in ipairs(KeyGroups()) do
@@ -1371,7 +1394,7 @@ local function NavEntries()
 	end
 	table.sort(groups.extensions, function(a, b) return a.rank < b.rank end)
 	for _, system in ipairs(SYSTEM) do
-		if Offered(system[1]) then groups.more[#groups.more + 1] = { key = system[1], name = L[system[2]] } end
+		groups.more[#groups.more + 1] = { key = system[1], name = L[system[2]] }
 	end
 	for _, part in ipairs({ { "wanderer", L.ADDON_TITLE }, { "extensions", L.SECTION_EXTENSIONS }, { "more", L.SETTINGS_GROUP_MORE } }) do
 		if groups[part[1]][1] then

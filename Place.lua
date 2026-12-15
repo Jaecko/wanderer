@@ -281,6 +281,37 @@ local function OnUpdate()
 	ShowGuides(lineX, lineY)
 end
 
+-- The same with a controller's stick: held to the lines near it (the cross, a point at a time, is not), kept by the bottom
+-- button, given back by the right one.
+local function CarryProxy(proxy)
+	local left, bottom = proxy.left or 0, proxy.bottom or 0
+	GameTooltip:Hide()
+	ns.Pad.Drive({ window = panel,
+		move = function(dx, dy, step)
+			local width, height = Screen()
+			-- (where the stick is, whatever line holds the piece: it lets go once past it)
+			if step then left, bottom = proxy.left, proxy.bottom end
+			left = math.max(0, math.min(width - proxy.width, left + dx))
+			bottom = math.max(0, math.min(height - proxy.height, bottom + dy))
+			if step then
+				Put(proxy, left, bottom)
+				return HideGuides()
+			end
+			local atLeft, atBottom, lineX, lineY = Snap(proxy, left, bottom)
+			Put(proxy, atLeft, atBottom)
+			ShowGuides(lineX, lineY)
+		end,
+		done = function()
+			HideGuides()
+			Commit(proxy)
+		end,
+		cancel = function()
+			HideGuides()
+			Lay(proxy)
+		end,
+		reset = function() ResetOne(proxy.key) end })
+end
+
 local function Hover(proxy, on)
 	local gold = ns.Skin.COLORS.gold
 	proxy.edges.Color(gold[1], gold[2], gold[3], on and 1 or 0.7)
@@ -317,8 +348,19 @@ local function Proxy()
 	end)
 	proxy:SetScript("OnEnter", function(self)
 		Hover(self, true)
-		ns.Skin.ShowTip(self, { self.name:GetText() or "", L.PLACING_PIECE_TIP }, "ANCHOR_TOP")
+		ns.Skin.ShowTip(self, { self.name:GetText() or "", ns.Util.UsingPad() and L.PLACING_PIECE_TIP_PAD or L.PLACING_PIECE_TIP }, "ANCHOR_TOP")
 	end)
+	-- A controller: the bottom button takes the piece, the stick carries it; the top one gives it back its place.
+	proxy.padRight, proxy.padRightWord = true, "RESET"
+	proxy.padClick = function(self, button)
+		if button == "RightButton" then
+			ns.Skin.Play("click")
+			ResetOne(self.key)
+		else
+			CarryProxy(self)
+		end
+		return true
+	end
 	proxy:SetScript("OnLeave", function(self)
 		Hover(self, false)
 		GameTooltip:Hide()
@@ -347,6 +389,7 @@ end
 local function Leave()
 	if not (mode and mode:IsShown()) then return end
 	dragging = nil
+	ns.Pad.StopDrive(true)
 	HideGuides()
 	mode:Hide()
 	if panel:IsShown() then panel:Hide() end
@@ -398,7 +441,10 @@ local function Build()
 	end
 	hint:SetWidth(300)
 	hint:SetJustifyH("LEFT")
-	hint:SetText(L.PLACING_HINT)
+	panel.hint = hint
+	hint:SetText(ns.Util.UsingPad() and L.PLACING_HINT_PAD or L.PLACING_HINT)
+	-- (a controller: the pieces around are this window's stops too)
+	ns.Skin.PadWindow(panel, { outside = function() return { mode } end })
 	local done = ns.Skin.Button(panel, L.PLACING_DONE, Leave, "main", 110)
 	resetAll = ns.Skin.SmallButton(panel, L.PLACING_RESET_ALL, ResetAll)
 	done:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -margin, margin)
@@ -430,6 +476,7 @@ function ns.PlaceMode()
 		ns.Print(L.PLACING_NOTHING)
 		return false
 	end
+	panel.hint:SetText(ns.Util.UsingPad() and L.PLACING_HINT_PAD or L.PLACING_HINT)
 	panel:Show()
 	ns.Skin.Play("open")
 	return true

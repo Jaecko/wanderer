@@ -359,6 +359,14 @@ local function KeyWords(key) return ns.Skin.KeyText(key) end
 -- action the key does already (asked first, as on the Keys page).
 function ns.SetRevealKey(key)
 	if type(key) ~= "string" or key == "" or InCombatLockdown() then return false end
+	-- (a controller's button the game needs, or its bars: the Keys page asks, not here)
+	if ns.Skin.IsPadKey(key) then
+		local free, shared = ns.PadKeyFree(key)
+		if free ~= true or shared then
+			ns.Print(L.KEYS_PAD_KEPT)
+			return false
+		end
+	end
 	local action = GetBindingAction and GetBindingAction(key)
 	if type(action) == "string" and action ~= "" and action ~= REVEAL then return false, action end
 	return ns.SetKey(REVEAL, key)
@@ -380,8 +388,8 @@ local function RevealCard(parent, anchor)
 		local key = RevealKey()
 		title:SetText(key and L.WELCOME_REVEAL_BOUND:format(KeyWords(key)) or L.WELCOME_REVEAL_TITLE)
 		local listening = listener and listener:Listening()
-		-- (a controller in use: the key waited for is a keyboard's, said in one short line)
-		text:SetText((listening and (U.UsingPad() and L.KEYS_KEYBOARD_ONLY or L.WELCOME_REVEAL_PRESS_DESC)) or (key and (U.UsingPad() and L.WELCOME_REVEAL_BOUND_DESC_PAD or L.WELCOME_REVEAL_BOUND_DESC))
+		-- (a controller in use: one of its buttons, said so)
+		text:SetText((listening and (U.UsingPad() and L.KEYS_PAD_PRESS or L.WELCOME_REVEAL_PRESS_DESC)) or (key and (U.UsingPad() and L.WELCOME_REVEAL_BOUND_DESC_PAD or L.WELCOME_REVEAL_BOUND_DESC))
 			or L.WELCOME_REVEAL_DESC)
 		button:SetText(listening and L.WELCOME_REVEAL_PRESS or (key and L.WELCOME_REVEAL_CHANGE or L.WELCOME_REVEAL_PICK))
 		button:Fit()

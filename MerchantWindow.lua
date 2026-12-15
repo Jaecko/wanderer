@@ -354,9 +354,8 @@ function ns.DrawMerchantFoot()
 	cost = Clean(cost) or 0
 	local needed = repairs and Clean(canRepair) and cost > 0
 	foot.repair:SetShown(repairs)
-	-- (one item: the game's hammer on the mouse, of no use with a controller; Repair all alone then)
-	local pad = U.UsingPad and U.UsingPad() and true or false
-	foot.one:SetShown(repairs and not pad and G("ShowRepairCursor") ~= nil)
+	-- (one item: the game's hammer on the mouse; with a controller, the list of what is worn and damaged)
+	foot.one:SetShown(repairs and G("ShowRepairCursor") ~= nil and G("InRepairMode") ~= nil)
 	foot.repair:SetLabel(needed and L.MERCHANT_REPAIR_ALL:format(U.Coins(cost)) or L.MERCHANT_REPAIR_NONE)
 	foot.repair:SetEnabled(needed and (Clean(Safe(GetMoney)) or 0) >= cost)
 	local guild = repairs and Clean(Safe(CanGuildBankRepair)) and true or false
@@ -375,6 +374,34 @@ function ns.DrawMerchantFoot()
 		end
 	end
 end
+
+-- One piece worn repaired: the game's hammer put on it, then away. (Never a piece taken off: nothing is done without it.)
+local function RepairWorn(slot)
+	Safe(G("ShowRepairCursor"))
+	if not Clean(Safe(G("InRepairMode"))) then return end
+	Safe(G("PickupInventoryItem"), slot)
+	Safe(G("HideRepairCursor"))
+	C_Timer.After(0.5, ns.DrawMerchantSoon)
+end
+
+-- With a controller: the pieces worn and damaged, the worst first, one repaired by its line.
+local LAST_WORN = 18
+local function RepairCard(owner)
+	local rows = {}
+	for slot = 1, LAST_WORN do
+		local now, most = Safe(G("GetInventoryItemDurability"), slot)
+		now, most = tonumber(Clean(now)), tonumber(Clean(most))
+		local link = now and most and now < most and Clean(Safe(G("GetInventoryItemLink"), "player", slot))
+		if link then
+			rows[#rows + 1] = { text = U.LinkName(link) or "?", right = ("%d %%"):format(now / most * 100), share = now / most,
+				onClick = function() RepairWorn(slot) end }
+		end
+	end
+	if not rows[1] then return ns.Print(L.MERCHANT_REPAIR_NONE) end
+	table.sort(rows, function(a, b) return a.share < b.share end)
+	Skin.ActionCard(owner, { title = L.MERCHANT_REPAIR_ONE, rows = rows, width = 280, followOwner = true })
+end
+ns.RepairWorn = RepairWorn -- (tests)
 
 -- A repair asked by its button (your gold, or the guild's).
 local function Repair(guild)
@@ -545,9 +572,10 @@ local function Create()
 		return L.MERCHANT_REPAIR_GUILD_TIP:format(allowance == -1 and L.MERCHANT_NO_LIMIT or U.Coins(allowance))
 	end, 26)
 	-- (a second click puts the hammer away, as the game's button does)
-	foot.one = Skin.SmallButton(foot, L.MERCHANT_REPAIR_ONE, function()
+	foot.one = Skin.SmallButton(foot, L.MERCHANT_REPAIR_ONE, function(self)
+		if U.UsingPad and U.UsingPad() then return RepairCard(self) end
 		if G("InRepairMode") and Clean(Safe(G("InRepairMode"))) then Safe(G("HideRepairCursor")) else Safe(G("ShowRepairCursor")) end
-	end, L.MERCHANT_REPAIR_ONE_TIP, 26)
+	end, function() return U.UsingPad and U.UsingPad() and L.MERCHANT_REPAIR_ONE_TIP_PAD or L.MERCHANT_REPAIR_ONE_TIP end, 26)
 	window.foot = foot
 	window.hint = Skin.Text(window, "GameTooltipTextSmall", "muted")
 	window.hint:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin, margin - 2)

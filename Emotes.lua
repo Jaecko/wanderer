@@ -83,10 +83,18 @@ local function Tip(button)
 	return lines
 end
 
+-- A controller in Wanderer's bar, or in its card: the emotes are there too, the cross goes to them.
+local function PadNear()
+	local holds = ns.Skin.PadHolds
+	local top, card = _G.WandererBar, _G.WandererCard
+	return (top ~= nil and holds(top)) or (card ~= nil and holds(card)) or false
+end
+
 -- The bar comes in while the mouse is near, out of a fight; goes out slowly otherwise.
 local function Watch(self, elapsed)
-	-- (shown a moment when it comes, so you know where it waits; with a controller it is not kept and cannot be reached)
-	local near = not InCombatLockdown() and (self:IsMouseOver(NEAR, -NEAR, -NEAR, NEAR) or GetTime() < (self.showUntil or 0))
+	-- (shown a moment when it comes, so you know where it waits)
+	local near = not InCombatLockdown()
+		and (self:IsMouseOver(NEAR, -NEAR, -NEAR, NEAR) or PadNear() or GetTime() < (self.showUntil or 0))
 	local alpha = ns.Skin.Fade(self, near and 1 or 0, elapsed, FADE_IN, FADE_OUT)
 	-- (clicks taken only once it is seen: an emote never goes from a bar still out of sight)
 	local usable = (alpha or 0) > USABLE_ALPHA
@@ -165,6 +173,7 @@ local function Build()
 	for index, entry in ipairs(ns.EMOTES) do bar.buttons[index] = Button(index, entry) end
 	bar:SetAlpha(0)
 	bar:SetScript("OnUpdate", Watch)
+	ns.Skin.PadPiece(bar)
 end
 
 -- The bar itself (tests).
@@ -188,10 +197,9 @@ function ns.RefreshEmotes()
 		if not shownOnce then
 			shownOnce = true
 			bar.showUntil = GetTime() + SHOW_FIRST
-			-- Under the pad the bar is out of reach: nothing to point at.
-			if not U.UsingPad() and not (ns.Mine and ns.Mine().emotesTold) then
+			if not (ns.Mine and ns.Mine().emotesTold) then
 				if ns.Mine then ns.Mine().emotesTold = true end
-				ns.Print(L.EMOTES_WHERE)
+				ns.Print(U.UsingPad() and (ns.Skin.PadHome(L.EMOTES_WHERE_PAD) or L.EMOTES_WHERE_PAD:format(L.PAD_TOUCHPAD)) or L.EMOTES_WHERE)
 			end
 		end
 	end

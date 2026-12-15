@@ -221,8 +221,21 @@ end
 local function Tools()
 	local list = {}
 	local function Close(fn) return function() card:Hide() fn() end end
-	-- (placing is the mouse's: not offered under the controller)
-	if not U.UsingPad() then list[#list + 1] = { text = L.MENU_PLACE, glyph = "move", onClick = Close(function() ns.PlaceMode() end) } end
+	list[#list + 1] = { text = L.MENU_PLACE, glyph = "move", onClick = Close(function() ns.PlaceMode() end) }
+	-- (with a controller: what a mouse does on the world or on a title bar)
+	if U.UsingPad() and not InCombatLockdown() then
+		local window = ns.Pad.GameWindow()
+		if window and ns.CanMoveGameWindow(window) then
+			list[#list + 1] = { text = L.PAD_GAME_WINDOW, glyph = "move", onClick = Close(function() ns.PadMoveGame(window) end) }
+		end
+		local chat = rawget(_G, "WandererChat")
+		if type(chat) == "table" and type(chat.OpenLines) == "function" then
+			list[#list + 1] = { text = L.PAD_CHAT, glyph = "pencil", onClick = Close(function() chat.OpenLines() end) }
+		end
+		if ns.CanMark and ns.CanMark() then
+			list[#list + 1] = { text = L.PAD_MARKERS, glyph = "star", onClick = Close(function() ns.PadMarkers() end) }
+		end
+	end
 	list[#list + 1] = { text = L.MENU_PHOTO, glyph = "camera", onClick = Close(function() ns.TogglePhotoMode() end) }
 	if ns.IconsGathered() then
 		ns.GatherIcons()
@@ -404,7 +417,8 @@ local function Create()
 	local Skin = ns.Skin
 	C = Skin.COLORS
 	card = Skin.CreateWindow("WandererCard", "DIALOG")
-	Skin.PadWindow(card)
+	-- (the pieces of the screen read from here too: Wanderer's bar may be turned off)
+	Skin.PadWindow(card, { outside = Skin.PadPieces })
 	Skin.Closable(card, "WandererCard")
 	-- (open and close heard like every window, however it closes)
 	Skin.Sounds(card, Skin.SOUNDS.open, Skin.SOUNDS.close)

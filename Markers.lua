@@ -11,8 +11,9 @@ local L = ns.L
 -- as the game asks. The game keeps those buttons to itself in a fight: the
 -- outer ring only shows out of one (the symbols work in a fight).
 --
--- Mouse only, like the placing mode: a controller has the game's own
--- marker bindings.
+-- A controller: the key held (one of its buttons, chosen in the settings' Keys page) opens the wheel in the middle of
+-- the screen for your target, the right stick points at a symbol, in a fight too. Out of one, Wanderer's card opens both
+-- rings to stay, gone through with the cross.
 
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
@@ -44,9 +45,17 @@ local function CanMark()
 	return true
 end
 
+-- With a controller: your target, else who you are turned to.
+local function PadUnit()
+	for _, token in ipairs({ "target", "softenemy" }) do
+		if Clean(Safe(UnitExists, token)) then return token, Clean(Safe(UnitGUID, token)) end
+	end
+end
+
 -- The hovered enemy as a unit that stays valid while the mouse leaves it:
 -- your target, or its nameplate; else the hovered unit itself.
 local function MarkedUnit()
+	if U.UsingPad() then return PadUnit() end
 	local guid = Clean(Safe(UnitGUID, "mouseover"))
 	if not guid then
 		-- (where the game hides the GUIDs, dungeons: the hovered one still, never your target in its place; with
@@ -67,8 +76,22 @@ local function MarkedUnit()
 	return "mouseover", guid
 end
 
+local stickX, stickY = 0, 0 -- the controller's right stick, while the wheel is shown
+local STICK_PICK = 0.5
+
+-- Clockwise from the top, the cross first, as they are drawn: nine slots of 40 degrees.
+local function Toward(dx, dy)
+	local slot = math.floor(((math.deg(atan2(dx, dy)) + 360 + 20) % 360) / 40)
+	return slot == 0 and 9 or slot
+end
+
 -- Slot under the cursor: 1 to 8 around the circle, 9 the cross at the top.
 local function Slot()
+	if wheel.pad then
+		-- (the stick let go: the last symbol stays chosen, the key may be let go after it)
+		if stickX * stickX + stickY * stickY < STICK_PICK * STICK_PICK then return chosen end
+		return Toward(stickX, stickY)
+	end
 	local x, y = GetCursorPosition()
 	local scale = wheel:GetEffectiveScale()
 	local cx, cy = wheel:GetCenter()
@@ -76,10 +99,7 @@ local function Slot()
 	local dx, dy = x / scale - cx, y / scale - cy
 	local distance = math.sqrt(dx * dx + dy * dy)
 	if distance < PICK or distance > REACH then return end
-	-- Clockwise from the top, the cross first, as they are drawn.
-	local angle = (math.deg(atan2(dx, dy)) + 360 + 20) % 360
-	local slot = math.floor(angle / 40) -- nine slots of 40 degrees
-	return slot == 0 and 9 or slot
+	return Toward(dx, dy)
 end
 
 local function Highlight()
@@ -98,6 +118,8 @@ local function Place(frame)
 	frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / scale, y / scale)
 end
 
+local BuildGround
+
 local function Open()
 	if not CanMark() then
 		if UIErrorsFrame then UIErrorsFrame:AddMessage(L.MARKERS_NOT_ALLOWED, 1, 0.1, 0.1) end
@@ -105,14 +127,23 @@ local function Open()
 	end
 	unit, unitGUID = MarkedUnit()
 	chosen = nil
+	wheel.pad, stickX, stickY = U.UsingPad(), 0, 0
 	wheel:SetScale(ns.Skin.Scale())
-	Place(wheel)
+	if wheel.pad then
+		if not unit and UIErrorsFrame then UIErrorsFrame:AddMessage(L.MARKERS_PAD_TARGET, 1, 0.1, 0.1) end
+		wheel:ClearAllPoints()
+		wheel:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
+	else
+		Place(wheel)
+	end
 	wheel:SetAlpha(0)
 	wheel:Show()
 	Highlight()
 	-- The ground markers: the game's own buttons, never touched in a fight.
-	if ground and not InCombatLockdown() then
+	if ground and not wheel.pad and not InCombatLockdown() then
 		Place(ground)
+		for _, button in ipairs(ground.symbols) do button:Hide() end
+		ground.shade:Hide()
 		ground:Show()
 	end
 end
@@ -163,7 +194,7 @@ end
 
 -- The ground markers: the game's secure buttons (set on a click, then the
 -- ground), one to clear them all. Made out of a fight only.
-local function BuildGround()
+function BuildGround()
 	if ground then return end
 	if InCombatLockdown() then
 		pendingBuild = true
@@ -199,10 +230,60 @@ local function BuildGround()
 		local x, y = Around(index, 9, OUTER_RADIUS)
 		button:SetPoint("CENTER", ground, "CENTER", x, y)
 		button:SetScript("OnEnter", function(self)
-			ns.Skin.ShowTip(self, index <= 8 and L.MARKERS_GROUND or L.MARKERS_GROUND_CLEAR, "ANCHOR_RIGHT")
+			ns.Skin.ShowTip(self, index > 8 and L.MARKERS_GROUND_CLEAR or U.UsingPad() and L.MARKERS_GROUND_PAD or L.MARKERS_GROUND, "ANCHOR_RIGHT")
 		end)
 		button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		-- (a controller: the rings go once one is taken, the ground is aimed at then)
+		button:HookScript("PostClick", function()
+			if not U.UsingPad() then return end
+			C_Timer.After(0, function() if not InCombatLockdown() then ground:Hide() end end)
+		end)
 	end
+	-- The symbols as buttons, the inner ring: shown with a controller only (the mouse has the wheel).
+	ground.symbols = {}
+	for slot = 1, 9 do
+		local button = CreateFrame("Button", nil, ground)
+		button:SetSize(INNER_ICON, INNER_ICON)
+		local texture = button:CreateTexture(nil, "ARTWORK")
+		texture:SetAllPoints()
+		texture:SetTexture(slot == 9 and CLEAR_ICON or RAID_ICON:format(slot))
+		button:SetPoint("CENTER", ground, "CENTER", Around(slot == 9 and 1 or slot + 1, 9, INNER_RADIUS))
+		button.padFirst = slot == 8 or nil
+		button:SetScript("OnClick", function()
+			local token = PadUnit()
+			if not token then
+				ns.Skin.Play("refuse")
+				return ns.Print(L.MARKERS_PAD_TARGET)
+			end
+			ns.Skin.Play("click")
+			Safe(SetRaidTarget, token, slot == 9 and 0 or slot)
+			ground:Hide()
+		end)
+		button:SetScript("OnEnter", function(self)
+			local name = slot < 9 and _G["RAID_TARGET_" .. slot] or L.MARKERS_PAD_NONE
+			local token = PadUnit()
+			ns.Skin.ShowTip(self, { name or "", token and Clean(Safe(UnitName, token)) or L.MARKERS_PAD_TARGET }, "ANCHOR_RIGHT")
+		end)
+		button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		ground.symbols[slot] = button
+	end
+	ground.shade = Disc(ground, OUTER_RADIUS * 2 + OUTER_ICON + 16, 0.55)
+	ns.Skin.PadWindow(ground, { anySize = true })
+end
+
+-- Both rings, to stay, for a controller: from Wanderer's card, out of a fight.
+function ns.CanMark() return CanMark() end
+function ns.PadMarkers()
+	if InCombatLockdown() then return ns.Print(L.PLACING_COMBAT) end
+	if not CanMark() then return ns.Print(L.MARKERS_NOT_ALLOWED) end
+	BuildGround()
+	if not ground then return end
+	for _, button in ipairs(ground.symbols) do button:Show() end
+	ground.shade:Show()
+	ground:SetScale(ns.Skin.Scale())
+	ground:ClearAllPoints()
+	ground:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
+	ground:Show()
 end
 
 function ns.InitMarkers()
@@ -222,6 +303,14 @@ function ns.InitMarkers()
 		icons[slot] = icon
 	end
 	wheel:SetScript("OnUpdate", OnUpdate)
+	-- (a controller's right stick, heard only while the wheel is shown; asked for out of a fight, then kept)
+	pcall(wheel.SetScript, wheel, "OnGamePadStick", function(_, which, x, y)
+		if which ~= "Right" or not wheel.pad then return true end
+		stickX, stickY = x or 0, y or 0
+		return false
+	end)
+	local function Listen() if wheel.EnableGamePadStick then wheel:EnableGamePadStick(true) end end
+	if InCombatLockdown() then U.AfterFight("markersStick", Listen) else Listen() end
 	BuildGround()
 	local events = CreateFrame("Frame")
 	events:RegisterEvent("PLAYER_REGEN_DISABLED")

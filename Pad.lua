@@ -96,6 +96,7 @@ end
 
 local current -- the button chosen now
 local active -- our window with the controller's attention
+local drive -- what the left stick and the cross move now (Pad.Drive): a piece of the screen, a window, its size
 local gameTurn = false -- the game's own window has it (a panel opened after ours, or the triggers)
 local fighting = false -- (the event comes just before the game's lock: a window closing then must not take the keys back)
 
@@ -175,6 +176,7 @@ local function Answer(name, ...)
 end
 
 function Pad.Click()
+	if drive then return Pad.StopDrive(true) end
 	if Answer("click") then return true end
 	-- (an item with no name to be bound by: its own first click all the same)
 	return Press(current, current and current.padPrimary or "LeftButton")
@@ -183,16 +185,29 @@ end
 -- The chosen button's right click, only on our buttons marked padRight where they are made (a right click of their
 -- own: a menu, a point taken back), never a protected one.
 -- The left button: what Alt + click does on the chosen button (its menu of choices: padAlt), or the window's own.
+-- (an item or a spell whose tooltip the chosen button shows: its card, tried on, said in the chat; PadHands.lua)
 function Pad.Alt()
+	if drive then return true end
 	if Answer("alt") then return true end
 	if current and current.padAlt then
 		current.padAlt(current)
+		return true
+	end
+	local link = current and Pad.LinkOf and Pad.LinkOf(current)
+	if link then
+		Pad.LinkCard(current, link)
 		return true
 	end
 	return false
 end
 
 function Pad.RightClick()
+	if drive then
+		local reset = drive.reset
+		Pad.StopDrive(false)
+		if reset then reset() end
+		return true
+	end
 	if Answer("right") then return true end
 	-- (an item's second click, when it has no name to be bound by)
 	if current and current.padSecondary and not current.padRight then return Press(current, current.padSecondary) end
@@ -480,6 +495,7 @@ end
 -- The list under the chosen button scrolled one step (its own wheel; never the window's own, where a wheel
 -- means something else: a conversation's pages). True when one took it.
 local function Scroll(delta)
+	if drive then return true end
 	if Answer("wheel", delta) then return true end
 	local frame = current
 	while frame and frame ~= active do
@@ -527,8 +543,17 @@ local function Adjust(delta)
 	return false
 end
 
+-- What is moved goes a point at a time with the cross, farther while it is held.
+local STEPS = { up = { 0, 1 }, down = { 0, -1 }, left = { -1, 0 }, right = { 1, 0 } }
+local function Nudge(direction)
+	local repeats = held and heldCount or 0
+	local far = repeats >= 20 and 10 or repeats >= 5 and 4 or 1
+	drive.move(STEPS[direction][1] * far, STEPS[direction][2] * far, true)
+end
+
 function Pad.Move(direction)
 	if not active then return end
+	if drive then return Nudge(direction) end
 	Answer("onNavigate")
 	if (direction == "left" or direction == "right") and Adjust(direction == "right" and 1 or -1) then return end
 	local found = Targets(active)
@@ -573,6 +598,9 @@ KeyButton("WandererPadDown", function() Pad.Wheel(-1) end)
 KeyButton("WandererPadClose", function() Pad.Close() end)
 KeyButton("WandererPadNext", function() Pad.Cycle(1) end)
 KeyButton("WandererPadPrevious", function() Pad.Cycle(-1) end)
+KeyButton("WandererPadWindow", function()
+	if active and not drive and ns.PadWindowCard then ns.PadWindowCard(active) end
+end)
 
 local KEYS = { PADDUP = "WandererPadNavUp", PADDDOWN = "WandererPadNavDown", PADDLEFT = "WandererPadNavLeft",
 	PADDRIGHT = "WandererPadNavRight", PADRSTICKUP = "WandererPadUp", PADRSTICKDOWN = "WandererPadDown" }
@@ -633,6 +661,12 @@ end
 -- be used that way), the rest through a key of ours.
 function BindActions()
 	if fighting or InCombatLockdown() or not active or gameTurn then return end
+	if drive then
+		BindClick("PAD1", "WandererPadClick")
+		BindClick("PAD3", "WandererPadAlt")
+		BindClick("PAD4", "WandererPadRight")
+		return
+	end
 	local button = current
 	local name = button and button.GetName and button:GetName()
 	-- (never one whose press is its own now, padOwnsPress: a slot that takes no click, kept at a merchant)
@@ -671,7 +705,11 @@ local switchHint
 function SwitchHint()
 	local target = active or open[#open]
 	local lines = {}
-	if Pad.On() and not fighting and target then
+	if drive then
+		local keys = { { "PADLSTICKAXIS", drive.word or "CARRY" }, { "PAD1", "KEEP" }, { "PAD2", "CANCEL" } }
+		if drive.reset then keys[#keys + 1] = { "PAD4", "RESET" } end
+		lines[1] = Skin.PadKeys(keys) or ns.L.PAD_CARRY_HINT
+	elseif Pad.On() and not fighting and target then
 		local opts = active and windows[active]
 		local own = opts and opts.actions
 		-- (never promised where the window keeps the triggers for something of its own)
@@ -681,7 +719,8 @@ function SwitchHint()
 		-- (not when the window binds the left button to something of its own: that says nothing of the button chosen;
 		-- nor the chosen button's own lines while the window holds the stick for itself: opts.owns())
 		local owned = opts and type(opts.owns) == "function" and select(2, pcall(opts.owns)) == true
-		if not owned and active and not gameTurn and not (own and own.PAD3) and ((current and current.padAlt) or Answer("hasAlt")) then
+		if not owned and active and not gameTurn and not (own and own.PAD3)
+			and ((current and (current.padAlt or (Pad.LinkOf and Pad.LinkOf(current)))) or Answer("hasAlt")) then
 			lines[#lines + 1] = Skin.PadKeys({ { "PAD3", current and current.padAltWord or "MORE" } }) or ns.L.PAD_ALT_HINT
 		end
 		-- (the top button: the chosen one's second click when it has one, else its right click)
@@ -693,6 +732,11 @@ function SwitchHint()
 			local words = Skin.PadKeys({ { "PAD4", current.padRightWord or "OPTIONS" } })
 			if words then lines[#lines + 1] = words end
 		end
+		-- (on the heading's small buttons: the window itself, moved or made larger)
+		if mine and current.padHeading and (active.padMoves or active.padResize) then
+			local words = Skin.PadKeys({ { "PADRSTICK", "WINDOW" } })
+			if words then lines[#lines + 1] = words end
+		end
 	end
 	if not lines[1] then
 		if switchHint then switchHint:Hide() end
@@ -701,6 +745,7 @@ function SwitchHint()
 	if not switchHint then
 		switchHint = CreateFrame("Frame", "WandererPadSwitchHint", UIParent)
 		switchHint:SetFrameStrata("TOOLTIP")
+		switchHint:SetClampedToScreen(true)
 		switchHint.ground = switchHint:CreateTexture(nil, "BACKGROUND")
 		switchHint.ground:SetAllPoints()
 		switchHint.ground:SetColorTexture(0.055, 0.059, 0.071, 0.85)
@@ -782,7 +827,7 @@ local function Bindings()
 	if not gameTurn and (closable[1] or active) then
 		-- (a window standing with one of the game's: the game's own key closes that one, and ours goes with it)
 		local target = active or closable[#closable]
-		local binding = windows[target] and windows[target].closeBinding
+		local binding = not drive and windows[target] and windows[target].closeBinding
 		if type(binding) == "function" then binding = binding() end
 		if binding then
 			Safe(SetOverrideBinding, closer, true, "PAD2", binding)
@@ -799,7 +844,9 @@ local function Bindings()
 	if active and not gameTurn then
 		for key, name in pairs(KEYS) do BindClick(key, name) end
 		local actions = windows[active] and windows[active].actions
-		if actions then
+		-- (the right stick pressed: this window's card, to move it or change its size)
+		if active.padMoves or active.padResize then BindClick("PADRSTICK", "WandererPadWindow") end
+		if actions and not drive then
 			for key, action in pairs(actions) do Safe(SetOverrideBinding, closer, true, key, action) end
 		end
 		BindActions()
@@ -823,6 +870,7 @@ local function Eligible()
 end
 
 local function Focus(window)
+	if drive and window ~= active then Pad.StopDrive(true) end
 	if window == active and not gameTurn then
 		if not window then closer:SetScript("OnUpdate", nil) end
 		return Bindings()
@@ -833,6 +881,55 @@ local function Focus(window)
 	if window then gameTurn = false end
 	closer:SetScript("OnUpdate", (window or gameTurn) and Tick or nil)
 	Bindings()
+end
+
+-- Moving with the controller --------------------------------------------------------------------------------------
+-- What a mouse drags, the left stick carries (the cross: a point at a time), until the bottom button keeps it there, the
+-- right one gives it back its place, the top one its place by default. spec: { window (ours, holding the controller
+-- meanwhile), move(dx, dy, step) (points of the screen, up and right positive; step: the cross), done(), cancel(),
+-- reset() (nil: none), word (PAD_DO_<word> for the stick) }. Out of a fight; a fight beginning keeps it where it stands.
+-- The stick is read by a frame of ours, as the atlas's cursor does: the character does not walk meanwhile.
+local STICK_DEAD, STICK_SPEED = 0.18, 620
+local stickX, stickY = 0, 0
+local stick = CreateFrame("Frame")
+stick:Hide()
+stick:SetScript("OnShow", function(self) if self.EnableGamePadStick then self:EnableGamePadStick(true) end end)
+stick:SetScript("OnHide", function(self)
+	stickX, stickY = 0, 0
+	if self.EnableGamePadStick and not InCombatLockdown() then self:EnableGamePadStick(false) end
+end)
+-- (true: left to the game, the right stick; false: taken)
+pcall(stick.SetScript, stick, "OnGamePadStick", function(_, which, x, y)
+	if which ~= "Left" then return true end
+	stickX, stickY = x or 0, y or 0
+	return false
+end)
+stick:SetScript("OnUpdate", function(_, elapsed)
+	if not drive or (math.abs(stickX) < STICK_DEAD and math.abs(stickY) < STICK_DEAD) then return end
+	drive.move(stickX * STICK_SPEED * elapsed, stickY * STICK_SPEED * elapsed, false)
+end)
+
+function Pad.Driving() return drive ~= nil end
+
+function Pad.Drive(spec)
+	if not Pad.On() or fighting or InCombatLockdown() or not (spec and spec.window and windows[spec.window]) then return false end
+	if drive then Pad.StopDrive(true) end
+	Focus(spec.window)
+	drive, held = spec, nil
+	stick:Show()
+	Bindings()
+	return true
+end
+
+function Pad.StopDrive(keep)
+	local was = drive
+	if not was then return false end
+	drive, held = nil, nil
+	stick:Hide()
+	local finish = keep and was.done or was.cancel
+	if finish then U.Try(finish) end
+	Bindings()
+	return true
 end
 
 local dressed = setmetatable({}, { __mode = "k" }) -- our windows (Skin.PadWindow), not pieces of the screen
@@ -912,6 +1009,7 @@ end
 -- The right button: closes the window the controller is in (or, with none, our last one opened); a piece of the
 -- screen is only left, a panel with no cross of its own leaves its place to the game's window.
 function Pad.Close()
+	if drive then return Pad.StopDrive(false) end
 	Prune(closable)
 	-- (opts.leaves: a window entered from the touchpad that the right button only leaves, rolls still waiting)
 	if active and (not Holds(closable, active) or (entered[active] and windows[active].leaves)) then return Leave(active) end
@@ -929,6 +1027,7 @@ end
 
 -- The triggers: the next window open, the game's own taking its turn.
 function Pad.Cycle(step)
+	if drive then return end
 	Prune(open)
 	local stops = {}
 	for _, window in ipairs(open) do stops[#stops + 1] = window end
@@ -1095,6 +1194,14 @@ end
 
 -- The controller put on a button of a window now (only while the controller is in that window).
 function Skin.PadChoose(button, window) Pad.Choose(button, window) end
+
+-- The controller put in a window of ours already open (a card closed over another one than its own).
+function Pad.Take(window)
+	if window and windows[window] and window:IsShown() and Pad.On() and not fighting and not InCombatLockdown() then Focus(window) end
+end
+
+-- The game's window having the controller now, nil when none.
+function Pad.GameWindow() return GameWindow() end
 
 function Skin.PadHolds(window) return Pad.On() and active == window and not gameTurn and not fighting end
 
@@ -1392,6 +1499,7 @@ local notices = {} -- frames holding notices (Skin.PadNotice)
 -- the class's icons, the loot just taken): reached from Wanderer's bar with the cross, to be read.
 local pieces = {}
 local function Pieces() return pieces end
+Skin.PadPieces = Pieces -- (Wanderer's card has them too: the bar may be turned off)
 function Skin.PadPiece(frame)
 	if frame then pieces[#pieces + 1] = frame end
 end
@@ -1472,8 +1580,38 @@ function Skin.PadOnTrackerKey(answer)
 	HearTrackerKey()
 end
 
+-- The controller's buttons given to Wanderer's actions (the settings' Keys page): the game's controller interface holds
+-- its own buttons above the saved keys, so each is held above them too. Kept during a fight (the raid symbols).
+local shortcuts = CreateFrame("Frame")
+local function PadKeys()
+	local list = {}
+	if not GetBindingKey then return list end
+	for _, command in ipairs(ns.KeyCommands and ns.KeyCommands() or {}) do
+		for _, key in ipairs({ GetBindingKey(command) }) do
+			if type(key) == "string" and Skin.IsPadKey(key) then list[#list + 1] = { key, command } end
+		end
+	end
+	return list
+end
+function ns.RefreshPadShortcuts()
+	if fighting or InCombatLockdown() then return end
+	Safe(ClearOverrideBindings, shortcuts)
+	if not Pad.On() then return end
+	for _, entry in ipairs(PadKeys()) do Safe(SetOverrideBinding, shortcuts, true, entry[1], entry[2]) end
+	-- (a window of ours open keeps its own keys above them)
+	if active and not gameTurn then Bindings() end
+end
+-- (the game sets its own again as its bars and windows come and go: taken back while nothing of ours is open)
+C_Timer.NewTicker(2, function()
+	if not Pad.On() or active or fighting or InCombatLockdown() or not _G.GetBindingAction then return end
+	for _, entry in ipairs(PadKeys()) do
+		if Clean(Safe(_G.GetBindingAction, entry[1], true)) ~= entry[2] then return ns.RefreshPadShortcuts() end
+	end
+end)
+
 local function HomeKey()
 	if fighting or InCombatLockdown() then return end
+	ns.RefreshPadShortcuts()
 	HearTrackerKey()
 	Safe(ClearOverrideBindings, homeOwner)
 	Swings()
@@ -1494,6 +1632,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 	if event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then return NoteBlocked(event, ...) end
 	if event == "PLAYER_ENTERING_WORLD" then return HomeKey() end
 	if event == "PLAYER_REGEN_DISABLED" then
+		Pad.StopDrive(true)
 		-- (every key given back before the lock; the marker goes with them, the game's windows are seen again)
 		for window in pairs(standing) do StandDown(window) end
 		-- (the keyboard cannot be used without our keys: put away, what is written stays)
@@ -1515,6 +1654,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 		return Focus(Eligible())
 	end
 	-- The controller interface taken or left.
+	Pad.StopDrive(true)
 	gameTurn = false
 	HomeKey()
 	-- (an open settings page follows: its words, its rows shown or not)

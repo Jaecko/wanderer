@@ -164,6 +164,20 @@ local function Take(window)
 	end)
 end
 
+-- The same done with a controller (PadHands.lua): whether this window may be moved now, its new place kept, its place
+-- given back to the game.
+function ns.CanMoveGameWindow(window)
+	return window ~= nil and taken[window] == true and Movable(window) and window:IsShown() and window:GetName() ~= nil
+end
+function ns.GameWindowMoved(window)
+	Remember(window)
+	Hold(window)
+end
+function ns.GameWindowHome(window)
+	local name = window:GetName()
+	if name then Points()[name] = nil end
+end
+
 local function TakeAll()
 	for _, name in ipairs(WINDOWS) do
 		local window = _G[name]

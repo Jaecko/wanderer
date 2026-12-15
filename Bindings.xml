@@ -13,4 +13,6 @@
 	</Binding>
 	<Binding name="CLICK WandererCampfire:LeftButton">
 	</Binding>
+	<Binding name="CLICK WandererFishingButton:LeftButton">
+	</Binding>
 </Bindings>
