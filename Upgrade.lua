@@ -681,11 +681,9 @@ function ns.ExportScale(id)
 		table.concat(parts, ", "))
 end
 
--- The comparison asked for, and not Pawn's to make (Compat.lua "upgradeArrows"): with Pawn there, it alone
--- judges the items, no second opinion beside its own.
+-- The comparison asked for.
 local function ComparisonOn()
-	if not (ns.db and ns.db.enabled and ns.db.tooltips.upgrade) then return false end
-	return not (ns.Yields and ns.Yields("upgradeArrows"))
+	return ns.db and ns.db.enabled and ns.db.tooltips.upgrade and true or false
 end
 
 -- THE judgment of an item against what you wear, the one every display asks (tooltips, quest rewards in the scene

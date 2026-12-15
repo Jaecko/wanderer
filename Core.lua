@@ -506,7 +506,7 @@ _G.Wanderer = setmetatable({
 	RefreshLaunchers = function() ns.RefreshMinimapButton() end,
 	-- Whether gear is judged for your branch at all (the tooltips' setting).
 	ComparisonOn = function()
-		return ns.db and ns.db.enabled and ns.db.tooltips.upgrade and not (ns.Yields and ns.Yields("upgradeArrows")) and true or false
+		return ns.db and ns.db.enabled and ns.db.tooltips.upgrade and true or false
 	end,
 	Util = ns.Util,
 	Print = function(text) ns.Print(text) end,
@@ -871,7 +871,6 @@ end
 local function AllHeads(db)
 	local zone = ns.zone or "world"
 	return db.label.allHeads and db.label.anchor == "head" and zone ~= "dungeon" and zone ~= "raid" and zone ~= "pvp"
-		and not (ns.Yields and ns.Yields("nameplates")) -- (another addon's plates: left to it)
 end
 
 -- In instances the allies' health bars are the player's own choice (the game's
@@ -921,7 +920,7 @@ local SPARKLE_CVARS = {
 }
 
 local function ActionCam(db)
-	return db.world.actionCam and not (ns.Yields and ns.Yields("camera"))
+	return db.world.actionCam
 end
 
 -- Other variables Wanderer drives: name -> value wanted by the profile, or nil
@@ -934,7 +933,7 @@ local MANAGED_CVARS = {
 	nameplateShowEnemies = function(db)
 		if db.enemyNames == "near" and AllHeads(db) then return "1" end
 		local zone = ns.zone
-		if (zone == "dungeon" or zone == "raid") and not (ns.Yields and ns.Yields("nameplates")) then return "1" end
+		if zone == "dungeon" or zone == "raid" then return "1" end
 		return nil
 	end,
 	nameplateMinAlpha = function(db) return NearNames(db) and "0" or nil end,
@@ -966,7 +965,7 @@ local MANAGED_CVARS = {
 		return nil
 	end,
 	-- Action camera (hidden settings of the game): pitch following the ground,
-	-- camera slightly over the shoulder. (another addon driving the camera: yours, left to it)
+	-- camera slightly over the shoulder.
 	test_cameraDynamicPitch = function(db) return ActionCam(db) and "1" or nil end,
 	test_cameraOverShoulder = function(db) return ActionCam(db) and "0.5" or nil end,
 }
@@ -974,9 +973,7 @@ local MANAGED_CVARS = {
 local function ApplySparkle()
 	local db, root = ns.db, ns.root
 	if not (db and root) then return end
-	-- (another addon keeping the sparkle: left to it)
-	local other = ns.Yields("lootSparkle")
-	local on = db.enabled and db.world.lootSparkle and not other
+	local on = db.enabled and db.world.lootSparkle
 	if not (on or root.sparkleOriginal) then return end
 	if InCombatLockdown() then
 		pendingApply = true
@@ -991,10 +988,8 @@ local function ApplySparkle()
 			end
 		end
 	else
-		-- Your values back; the sparkle's own switch stays the other addon's.
-		for cvar, value in pairs(root.sparkleOriginal) do
-			if not (other and SPARKLE_CVARS[cvar] == "1") then WriteCVar(cvar, value) end
-		end
+		-- Your values back.
+		for cvar, value in pairs(root.sparkleOriginal) do WriteCVar(cvar, value) end
 		root.sparkleOriginal = nil
 	end
 end
@@ -1004,7 +999,7 @@ local sparkleWatch = CreateFrame("Frame")
 pcall(sparkleWatch.RegisterEvent, sparkleWatch, "CVAR_UPDATE")
 sparkleWatch:SetScript("OnEvent", function(_, _, name)
 	local db = ns.db
-	if not (db and db.enabled and db.world.lootSparkle and type(name) == "string") or ns.Yields("lootSparkle") then return end
+	if not (db and db.enabled and db.world.lootSparkle and type(name) == "string") then return end
 	for cvar, value in pairs(SPARKLE_CVARS) do
 		if cvar:lower() == name:lower() and ns.Util.Safe(GetCVar, cvar) ~= value then
 			C_Timer.After(1, ApplySparkle)
@@ -1748,6 +1743,11 @@ function ns.SetProfile(name, byPlace)
 		if type(profile.label) == "table" then profile.label.gameSkins = false end
 		profile.styleVersion = 15
 	end
+	-- 1.4.181: the quests to take shown on the world map (Wanderer Quests), once for every profile (the option stays).
+	if (profile.styleVersion or 0) < 16 then
+		if type(profile.quests) == "table" then profile.quests.mapGivers = true end
+		profile.styleVersion = 16
+	end
 	Sanitize(DEFAULTS, profile)
 	if type(profile.threat) == "table" then profile.threat.colors = nil end -- 2026-12-15: the health colors gave way to the number
 	profile.cinema.combatBars = nil -- 0.18: replaced by combatOnly (every faded element)
@@ -2045,8 +2045,7 @@ SlashCmdList.WANDERER = function(msg)
 		ns.SetEnabled(false)
 		ns.Print(L.MSG_DISABLED)
 	elseif msg == "reset" then
-		ns.SetEnabled(false)
-		ns.Print(L.MSG_RESTORED)
+		ns.AskResetProfile()
 	elseif msg == "reveal" or msg == "reveler" or msg == "révéler" then
 		ns.SetRevealing(not ns.revealing)
 	elseif msg:match("^style") then

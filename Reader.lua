@@ -64,7 +64,7 @@ local function Paper() return ns.ScenePaper() end
 local function On()
 	local db = ns.db
 	-- (asked for with the scenes: nil is on, until said otherwise)
-	return db and db.enabled and db.scene and db.scene.reader ~= false and not ns.StepsAside("books") and true or false
+	return db and db.enabled and db.scene and db.scene.reader ~= false and true or false
 end
 
 -- The game's window --------------------------------------------------------------------------------------------

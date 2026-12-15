@@ -103,21 +103,6 @@ local sceneToken = 0
 local planned -- the event of the scene planned for the next frame
 local paper = false -- drawn on parchment
 
--- Another addon showing conversations or books ----------------------------------------
-
--- DialogueUI (or Immersion) shows the conversations: Wanderer's scenes, their keys, the music lowered and
--- the camera never start. what: "scenes" or "books". The compatibility rules decide when they exist.
-local REPLACERS = { scenes = { "DialogueUI", "Immersion" }, books = { "DialogueUI" } }
-function ns.StepsAside(what)
-	if ns.Yields then return ns.Yields(what) and true or false end
-	local loaded = C_AddOns and C_AddOns.IsAddOnLoaded
-	for _, name in ipairs(REPLACERS[what] or {}) do
-		if loaded and Clean(Safe(loaded, name)) then return true end
-	end
-	return false
-end
-function ns.SceneYielded() return ns.StepsAside("scenes") end
-
 -- Spoken voices the conversations: its voice plays as usual, its words read again from the scene's quest.
 function ns.SpokenLoaded() return rawget(_G, "Spoken") ~= nil end
 local function SpokenReread()
@@ -1892,7 +1877,6 @@ local function Wanted()
 	local db = ns.db
 	-- (Shift never asks for the game's window with a controller: see Relay)
 	return db and db.enabled and db.scene.enabled and not InCombatLockdown() and (U.UsingPad() or not U.IsSkipping())
-		and not ns.SceneYielded()
 end
 
 -- The game's own rule (its gossip window): no quest and a single option the game marks to be taken alone (and
@@ -2023,7 +2007,7 @@ local retryPending = false
 
 function ns.RefreshScene()
 	local db = ns.db
-	local wanted = db.enabled and db.scene.enabled and not InCombatLockdown() and not ns.SceneYielded() and true or false
+	local wanted = db.enabled and db.scene.enabled and not InCombatLockdown() and true or false
 	if wanted and not taker.taken and GameWindowOpen() then
 		if not retryPending then
 			retryPending = true
@@ -2112,7 +2096,7 @@ function ns.InitScene()
 	ns.Placeable({ key = "scene", label = function() return L.PLACING_SCENE end, frame = panel,
 		size = function() return { PanelWidth(), 200 } end, scale = function() return ns.Skin.Scale() end,
 		default = { "BOTTOM", "BOTTOM", 0, PANEL_BOTTOM },
-		enabled = function() return ns.db and ns.db.enabled and ns.db.scene.enabled and not ns.SceneYielded() or false end,
+		enabled = function() return ns.db and ns.db.enabled and ns.db.scene.enabled or false end,
 		onMoved = function() PlacePanel(1) end })
 	-- (this character's list: once the game knows who it is, at login; loaded after it, a /reload: now)
 	if IsLoggedIn and IsLoggedIn() then

@@ -73,13 +73,9 @@ local function Points()
 	return mine.framePoints
 end
 
--- The full screen map stays the game's.
-local function MapLeftToOther(window)
-	return window == _G.WorldMapFrame and ns.Yields("mapSize") ~= nil
-end
-
 local function Movable(window)
-	if not On() or U.IsOffScreen(window) or MapLeftToOther(window) then return false end
+	if not On() or U.IsOffScreen(window) then return false end
+	-- (the full screen map stays the game's)
 	if window.IsMaximized and Safe(window.IsMaximized, window) then return false end
 	-- Never tried where the game forbids it.
 	return not (InCombatLockdown() and window.IsProtected and Safe(window.IsProtected, window))
@@ -135,7 +131,7 @@ end
 -- opens), every one of them; dragged by its title bar when it has the game's (else it stays where the game
 -- opens it).
 local function Take(window)
-	if taken[window] or Ours(window) or not (window.HookScript and window.GetNumPoints) or MapLeftToOther(window) then return end
+	if taken[window] or Ours(window) or not (window.HookScript and window.GetNumPoints) then return end
 	if not Holdable(window) then return end
 	taken[window] = true
 	-- Opening again: where it stood before is forgotten, it opens where the game (or you) put it. (Never a hook

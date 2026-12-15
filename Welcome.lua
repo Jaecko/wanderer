@@ -62,7 +62,7 @@ local APPEARANCE = {
 -- by default; yield: its job, greyed as in the settings while another addon does it)
 local LOOKS = {
 	{ "MINIMAP_LOOK", function(profile) return ns.MinimapLook(profile) end, function(value) ns.SetMinimapLook(value) end,
-		yield = "minimapLook" },
+	},
 	{ "TRACKER_LOOK", function(profile) return ns.TrackerLook(profile) end, function(value) ns.SetTrackerLook(value) end,
 		yield = "trackerLook" },
 }
@@ -567,12 +567,8 @@ local function LookPage()
 		caption:ClearAllPoints()
 		caption:SetPoint("TOPLEFT", windows, "BOTTOMLEFT", 0, -(8 + grid:Height() + 14))
 		caption:SetPoint("RIGHT", page, "RIGHT", 0, 0)
-		-- (another addon drawing the unit frames: nothing offered here)
-		local yielded = ns.Yields("unitFrames") ~= nil
-		caption:SetShown(frames ~= nil and not yielded)
+		caption:SetShown(frames ~= nil)
 		if not frames then return end
-		for _, card in ipairs(frames.cards) do card:SetShown(not yielded) end
-		if yielded then return end
 		frames:Layout(caption, width, 8)
 		frames:Refresh()
 	end
@@ -718,7 +714,7 @@ function LookRow(page, look, previous)
 	ns.Skin.Tooltip(row, { L[look[1]], L[look[1] .. "_DESC"] })
 	function row:Refresh()
 		self.choices:Select(look[2]())
-		-- (left to another addon: greyed, its "Done by" line in place of the description)
+		-- (taken by an extension of the family: greyed, its "Done by" line in place of the description)
 		local taken = look.yield and ns.YieldText and ns.YieldText(look.yield)
 		self:SetAlpha(taken and 0.45 or 1)
 		for _, button in ipairs(self.choices.buttons) do button:SetEnabled(not taken) end

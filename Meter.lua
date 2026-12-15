@@ -13,8 +13,7 @@ local watched = setmetatable({}, { __mode = "k" }) -- frames already hooked
 
 local function Look()
 	local db = ns.db
-	-- (another addon dressing the meter: the game's look under it)
-	if not (db and db.enabled and db.meter) or ns.Yields("meterLook") then return "game" end
+	if not (db and db.enabled and db.meter) then return "game" end
 	return db.meter.look == "text" and "text" or "game"
 end
 

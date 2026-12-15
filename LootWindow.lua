@@ -301,7 +301,7 @@ function ns.InitLootWindow()
 	swap = ns.Swap({
 		frame = function() return G("LootFrame") end,
 		-- (master loot keeps the game's window, its menus need it: known before the loot opens, so the game hears it)
-		wanted = function() return ns.db.loot.window and not ns.Yields("lootWindow") and not MasterLoot() end,
+		wanted = function() return ns.db.loot.window and not MasterLoot() end,
 		choose = function(on) ns.KeepChoice("loot", "window", on) end,
 		method = "event", events = { "LOOT_OPENED" },
 		-- (the game's window chosen while a loot is open: it opens what it did not hear)

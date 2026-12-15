@@ -88,7 +88,7 @@ ns.PLAYSTYLES = {
 		["gestures.read"] = true, ["gestures.levelUp"] = true, ["gestures.greet"] = true, ["emotes.enabled"] = true,
 		["dots.enabled"] = true, ["hots.enabled"] = true, ["social.acceptResurrect"] = true, ["social.acceptSummon"] = true,
 		["outfits.poleOnCast"] = true, ["outfits.weaponsOnMount"] = true,
-		["quests.mapGivers"] = false, ["quests.foldStory"] = true, ["maps.arrowQuiet"] = true,
+		["quests.foldStory"] = true, ["maps.arrowQuiet"] = true,
 		["chat.messagesWindow"] = true, ["chat.quietChannels"] = true,
 	}, { "scene.reader", "travel.camera", "gestures.sitAtFire", "fishing.doubleClick", "world.layer" }),
 	-- Quiet scenes, whispers as conversations, a character who greets, reads and expresses itself.
@@ -99,7 +99,7 @@ ns.PLAYSTYLES = {
 		["world.filterErrors"] = true, ["sparkles.nodes"] = true,
 		["gestures.read"] = true, ["gestures.levelUp"] = true, ["gestures.greet"] = true, ["emotes.enabled"] = true,
 		["hands.bagsClosed"] = true, ["fishing.splash"] = true,
-		["quests.mapGivers"] = false, ["quests.foldStory"] = true, ["maps.arrowQuiet"] = true,
+		["quests.foldStory"] = true, ["maps.arrowQuiet"] = true,
 		["chat.messagesWindow"] = true, ["chat.quietChannels"] = true,
 	}, { "scene.reader", "gestures.sitAtFire", "chat.nameCard", "rp.useName" }),
 	-- Quests without delay, the way shown, nothing in the way.
@@ -172,7 +172,6 @@ local LINES = {
 	{ "social.acceptResurrect", true, "SOCIAL_RESURRECT", "done" },
 	{ "social.acceptSummon", true, "SOCIAL_SUMMON", "done" },
 	{ "names", "immersion", "PLAY_LINE_NAMES_QUIET", "left" },
-	{ "quests.mapGivers", false, "PLAY_LINE_QUESTS_GIVERS_OFF", "left" },
 	{ "scene.enabled", false, "PLAY_LINE_SCENES_OFF", "left" },
 	{ "scene.camera", false, "PLAY_LINE_CAMERA_STILL", "left", function(values) return values["scene.enabled"] ~= false end },
 }

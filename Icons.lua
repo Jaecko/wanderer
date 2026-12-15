@@ -174,8 +174,7 @@ end
 
 -- The icons are gathered when asked in the options (the bar's "Other addons" list follows that choice).
 function ns.IconsGathered()
-	-- (another addon gathering them: left to it)
-	return ns.db.enabled and ns.db.world.gatherIcons and not ns.Yields("minimapButtons") or false
+	return ns.db.enabled and ns.db.world.gatherIcons or false
 end
 
 -- Looks for new buttons (and keeps the drawer in order).

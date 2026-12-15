@@ -19,8 +19,7 @@ local L = ns.L
 -- key ends the ambiance at once; a mouse simply moved does not. Still away
 -- and quiet for a while, it comes back. The mark gone (moving, acting, /afk),
 -- everything is back. Never during a fight, in an instance, on a flight, in
--- a conversation, in a group or marked for PvP out of a resting place. The
--- calm movements asked for: the ambiance never moves the camera.
+-- a conversation, in a group or marked for PvP out of a resting place.
 
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
@@ -67,8 +66,6 @@ local settleAt, settledZoom -- the zoom of the ambiance, watched for the wheel
 
 local function Settings()
 	local db = ns.db
-	-- (another addon's away screen, ElvUI's: left to it, the camera never turned by both)
-	if ns.Yields and ns.Yields("away") then return nil end
 	return db and db.enabled and db.away.enabled and db.away or nil
 end
 
@@ -166,13 +163,10 @@ local function HoldFollow(on)
 	end
 end
 
--- Another addon driving the camera (DynamicCam): the ambiance shows without moving it.
-local cameraHeld = false
+local cameraHeld = false -- the ambiance has the camera (given back only then)
 
 local function CameraAway()
 	moves = moves + 1
-	-- (the calm movements: the ambiance shows without moving it either)
-	cameraHeld = not (ns.Yields and ns.Yields("camera")) and not ns.CalmMotion()
 	if style == "hearth" then
 		-- Seated, resting (the game does it only when it marks you away itself).
 		local token = moves
@@ -180,7 +174,7 @@ local function CameraAway()
 			if token == moves and style == "hearth" and DoEmote then Safe(DoEmote, "SIT") end
 		end)
 	end
-	if not cameraHeld then return end
+	cameraHeld = true
 	-- Counted from the camera you have now: it is the one to come back to.
 	StopSpin()
 	yaw = 0

@@ -252,24 +252,24 @@ end
 
 -- Nameplates ---------------------------------------------------------------------------------------------
 
--- The health bar of a plate: the game's own, or, when another addon draws the plates, theirs if found as a
--- plain shown bar (never a guess further down).
--- (Plater, ElvUI, ThreatPlates old and new, KuiNameplates; the game's own)
-local OTHER_PLATE_BARS = { { "unitFrame", "healthBar" }, { "unitFrame", "Health" }, { "TPFrame", "visual", "Healthbar" },
-	{ "TPFrame", "visual", "healthbar" }, { "kui", "HealthBar" } }
-local GAME_PLATE_BARS = { { "UnitFrame", "healthBar" }, { "UnitFrame", "HealthBarsContainer", "healthBar" } }
-local function PlateBar(unit, yielded)
+-- The health bar seen on a plate: the one of an addon drawing the plates when there is one, else the game's own;
+-- a plain shown bar (never a guess further down).
+-- (Plater, ElvUI, ThreatPlates old and new, KuiNameplates; then the game's)
+local PLATE_BARS = { { "unitFrame", "healthBar" }, { "unitFrame", "Health" }, { "TPFrame", "visual", "Healthbar" },
+	{ "TPFrame", "visual", "healthbar" }, { "kui", "HealthBar" },
+	{ "UnitFrame", "healthBar" }, { "UnitFrame", "HealthBarsContainer", "healthBar" } }
+local function PlateBar(unit)
 	local plate = U.NameplateFor(unit)
 	if type(plate) ~= "table" then return nil end
-	for _, path in ipairs(yielded and OTHER_PLATE_BARS or GAME_PLATE_BARS) do
+	for _, path in ipairs(PLATE_BARS) do
 		local bar = IsBar(Walk(plate, unpack(path)))
 		if bar and Clean(Safe(bar.IsVisible, bar)) then return bar end
 	end
 	return nil
 end
 
-local function PlateOverlay(unit, yielded)
-	local bar = PlateBar(unit, yielded)
+local function PlateOverlay(unit)
+	local bar = PlateBar(unit)
 	if not bar then return nil end
 	local overlay = plateOverlays[bar]
 	if not overlay then
@@ -314,14 +314,12 @@ local function Draw()
 		end
 	end
 	local plates = Setting("plates")
-	-- (asked once a drawing, not for every plate)
-	local yielded = plates and ns.Yields and ns.Yields("nameplates") ~= nil
 	wipe(drawn)
 	if plates then
 		for unit in pairs(plateUnits) do
 			-- (an overlay made only on an enemy carrying something of yours: never on allies)
 			local left, lethal = ns.DotsLeft(unit, true)
-			local overlay = left > 0 and PlateOverlay(unit, yielded)
+			local overlay = left > 0 and PlateOverlay(unit)
 			if overlay then
 				drawn[overlay] = true
 				if Paint(overlay, unit, left, lethal) then shown = true end

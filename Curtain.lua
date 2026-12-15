@@ -135,10 +135,7 @@ local function StartTravel()
 	if not Clean(Safe(UnitOnTaxi, "player")) then return end
 	SetReason("travel", true)
 	ShowCard()
-	-- (another addon driving the camera, DynamicCam: left to it)
-	-- (the calm movements: the camera left where it is)
-	if ns.db.travel.camera and CameraZoomOut and not ns.Kept("travelZoom") and not (ns.Yields and ns.Yields("camera"))
-		and not ns.CalmMotion() then
+	if ns.db.travel.camera and CameraZoomOut and not ns.Kept("travelZoom") then
 		-- (a dialogue's camera still coming back: the distance it keeps for you, not the one on the way)
 		local scene = ns.Kept("sceneCamera")
 		local zoom = scene and scene.zoom or Clean(Safe(GetCameraZoom))

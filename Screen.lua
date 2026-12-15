@@ -80,8 +80,7 @@ end
 
 function ns.RefreshScreen()
 	local db = ns.db
-	local other = ns.Yields and ns.Yields("errors")
-	SetFiltering(db.enabled and db.world.filterErrors and not other and true or false)
+	SetFiltering(db.enabled and db.world.filterErrors and true or false)
 	HookTalkingHead()
 end
 

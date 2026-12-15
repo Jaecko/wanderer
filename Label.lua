@@ -1578,26 +1578,11 @@ local function UpdateTooltipVisibility(tooltip)
 	SetTooltipHidden(tooltip, hide)
 end
 
--- Another addon drawing the tooltips (TipTac, ElvUI: Compat.lua "tooltip") fades them itself: their
--- opacity is then written only when the decision changes, never fought over on every frame.
-local tooltipsLeft = false
-
-local function OnTooltipShow(tooltip)
-	tooltipsLeft = ns.Yields("tooltip") ~= nil
-	UpdateTooltipVisibility(tooltip)
-end
-
-local function OnTooltipUpdate(tooltip)
-	if not tooltipsLeft then return UpdateTooltipVisibility(tooltip) end
-	local hide = TooltipWanted(tooltip)
-	if hide ~= decided[tooltip] then UpdateTooltipVisibility(tooltip) end
-end
-
 -- Any game tooltip (watched by Tooltips.lua): checked when it shows and on
 -- every frame before drawing, so the game cannot bring it back.
 function ns.WatchTooltip(tooltip)
-	tooltip:HookScript("OnShow", OnTooltipShow)
-	tooltip:HookScript("OnUpdate", OnTooltipUpdate)
+	tooltip:HookScript("OnShow", UpdateTooltipVisibility)
+	tooltip:HookScript("OnUpdate", UpdateTooltipVisibility)
 	tooltip:HookScript("OnHide", function(self)
 		decided[self] = nil
 		SetTooltipHidden(self, false)

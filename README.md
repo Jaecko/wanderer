@@ -11,7 +11,7 @@ Names leave the heads of everyone around you and a label appears right above som
 
 Everything comes pre-set and can be changed, each character has its own profile, holding Shift keeps every automation manual, nothing decides for you in a fight, and every game setting Wanderer touches is given back when you turn it off.
 
-**Works with your other addons.** When ElvUI, DialogueUI, Leatrix Plus, Naowh Forever or another addon already does a job, Wanderer steps aside and its option says who does it. Compatible with **Total RP 3** and **Spoken** (its voices play in Wanderer's scenes).
+**With your other addons.** Wanderer does its own job whatever else is loaded, and each part has its own switch: when two addons do the same thing, turn one of the two off. Compatible with **Total RP 3** and **Spoken** (its voices play in Wanderer's scenes).
 
 **The Wanderer family.** Free extensions, each a separate download: Wanderer Bags, Auction, Quests, Campfire Game, Training, Chat, Mail, Maps and Outfits.
 

@@ -404,7 +404,7 @@ local function CharacterButton()
 	button:SetFrameLevel(((column or sheet):GetFrameLevel() or 1) + 20)
 	local function ShowIfOn()
 		local db = ns.db
-		button:SetShown(db and db.enabled and db.tooltips and db.tooltips.upgrade and not (ns.Yields and ns.Yields("upgradeArrows")) and true or false)
+		button:SetShown(db and db.enabled and db.tooltips and db.tooltips.upgrade and true or false)
 	end
 	sheet:HookScript("OnShow", ShowIfOn)
 	ShowIfOn()

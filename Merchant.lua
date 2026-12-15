@@ -149,7 +149,7 @@ end
 -- than your allowance (its balance is not known before it is opened): still to repair a moment later, your gold.
 function Repair()
 	local db = ns.db.merchant
-	if not (db.repair and Clean(Safe(CanMerchantRepair))) or ns.Yields("repair") then return end
+	if not (db.repair and Clean(Safe(CanMerchantRepair))) then return end
 	local cost = RepairCost()
 	if not cost then return end
 	if db.guildRepair and Clean(Safe(CanGuildBankRepair)) then
@@ -186,7 +186,7 @@ function ns.IsMerchantOpen() return open end
 function ns.IsSellingJunk() return queue[1] ~= nil or startMoney ~= nil end
 
 local function Start()
-	if not (open and ns.db and ns.db.enabled and ns.db.merchant.sellJunk) or ns.Yields("sellJunk") then return end
+	if not (open and ns.db and ns.db.enabled and ns.db.merchant.sellJunk) then return end
 	if not MerchantBuys() then return end
 	local junk, waiting = FindJunk(true)
 	-- What waits for your click (made junk by an addon, uncommon or better): never sold here, and said only

@@ -7,8 +7,8 @@ local _, ns = ...
 -- invisible, always, even when turned on in the game's options: they are
 -- only where the label stands, the label says the rest. Enemies keep theirs
 -- (out of a fight only if the game's options show them then). In dungeons,
--- raids and battlegrounds every plate is the game's own, left alone; with
--- another addon drawing the plates (ElvUI, Plater...), every plate is its own.
+-- raids and battlegrounds every plate is the game's own, left alone. Another
+-- addon drawing the plates (ElvUI, Plater...): its plates are kept the same way.
 -- Nothing runs while no plate is shown; only a plate fading is looked at
 -- every frame.
 --
@@ -49,21 +49,21 @@ local KNOWN_COLOR = { 0.92, 0.88, 0.78 } -- a warm parchment white, apart from t
 -- Whether a plate is kept invisible (the label then stands lower, on the head).
 function ns.IsPlateQuiet(plate) return quiet[plate] == true end
 
--- Another addon drawing the nameplates (Compat.lua): its plates are its own, Wanderer neither turns them
--- on nor touches them, and the label stands over them as they are.
-local function Yielded() return ns.Yields ~= nil and ns.Yields("nameplates") ~= nil end
-
 local function On()
 	local db = ns.db
 	if ns.zone == "dungeon" or ns.zone == "raid" or ns.zone == "pvp" then return false end -- the game's own plates there
-	if not (db and db.enabled and db.label.allHeads and db.label.anchor == "head") then return false end
-	return not Yielded()
+	return db and db.enabled and db.label.allHeads and db.label.anchor == "head" and true or false
 end
 
--- The part of the game's plate that draws (a nameplate addon's own frame is never touched).
+-- The part of a plate that draws: the frame of the addon drawing it (Plater and ElvUI, Threat Plates,
+-- KuiNameplates), else the game's own.
+local DRAWERS = { "unitFrame", "TPFrame", "kui", "UnitFrame" }
 local function Drawn(plate)
-	local drawn = plate.UnitFrame
-	return type(drawn) == "table" and drawn.SetAlpha and drawn or nil
+	for _, key in ipairs(DRAWERS) do
+		local drawn = plate[key]
+		if type(drawn) == "table" and drawn.SetAlpha and not (drawn.IsForbidden and drawn:IsForbidden()) then return drawn end
+	end
+	return nil
 end
 
 -- The player's own choice in the game's options (saved before Wanderer wrote).
@@ -189,20 +189,25 @@ end
 -- once to the opacity Wanderer holds, never a second seen. (hooked once per plate, a light check)
 local held = setmetatable({}, { __mode = "k" }) -- drawn part -> the opacity Wanderer holds it at
 local holding = setmetatable({}, { __mode = "k" })
+local putting = false -- our own write (another addon answering it is not answered back: never a loop)
 local function Hold(drawn, alpha)
 	held[drawn] = alpha
 	if holding[drawn] or not hooksecurefunc then return end
 	holding[drawn] = true
 	hooksecurefunc(drawn, "SetAlpha", function(self, value)
 		local want = held[self]
-		if want == nil or (self.IsForbidden and self:IsForbidden()) then return end
+		if want == nil or putting or (self.IsForbidden and self:IsForbidden()) then return end
 		-- (the plate handed to someone who can be attacked meanwhile: no longer an ally to keep unseen)
 		local unit = rawget(self, "unit")
 		if type(unit) == "string" and Clean(Safe(UnitCanAttack, "player", unit)) then
 			held[self] = nil
 			return
 		end
-		if U.IsSecret(value) or value ~= want then self:SetAlpha(want) end
+		if U.IsSecret(value) or value ~= want then
+			putting = true
+			pcall(self.SetAlpha, self, want)
+			putting = false
+		end
 	end)
 end
 

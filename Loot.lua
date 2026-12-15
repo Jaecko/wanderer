@@ -18,7 +18,7 @@ local function GameLootsAutomatically(autoLoot)
 end
 
 local function OnLootReady(_, _, autoLoot)
-	if not (ns.db and ns.db.enabled and ns.db.loot.fast) or ns.Yields("fastLoot") then return end
+	if not (ns.db and ns.db.enabled and ns.db.loot.fast) then return end
 	if not GameLootsAutomatically(autoLoot) then return end
 	local now = GetTime()
 	if now - lastLoot < LOOT_DELAY then return end

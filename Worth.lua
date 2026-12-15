@@ -11,7 +11,7 @@ local Safe, Clean = U.Safe, U.Clean
 local function Wanted()
 	local db = ns.db
 	-- (another addon writing it already: once is enough)
-	return db and db.enabled and db.tooltips.sellPrice and not ns.Yields("sellPrice") and true or false
+	return db and db.enabled and db.tooltips.sellPrice and true or false
 end
 
 -- The game's own line, when it is there (at a merchant, or a client that always says it).

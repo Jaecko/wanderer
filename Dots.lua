@@ -35,9 +35,8 @@ local refused = {} -- enemy's key -> { at, school } the last spell it shrugged o
 local points -- your combo points when the last spell was sent
 local power = {} -- spell school -> your spell power, last read out of a fight
 
--- (another addon marking them: left to it)
 function ns.DotsOn()
-	return ns.db and ns.db.enabled and ns.db.dots and ns.db.dots.enabled and not (ns.Yields and ns.Yields("dots")) and true or false
+	return ns.db and ns.db.enabled and ns.db.dots and ns.db.dots.enabled and true or false
 end
 
 -- Your stats ---------------------------------------------------------------------------------------------

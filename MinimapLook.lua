@@ -39,8 +39,7 @@ local FADE_VISIBLE = 0.84
 function U.MinimapVisible() return masked and FADE_VISIBLE or 1 end
 
 local function On()
-	return ns.db and ns.db.enabled and ns.db.world.styledMinimap and Minimap and MinimapCluster
-		and not ns.Yields("minimapLook") and true or false
+	return ns.db and ns.db.enabled and ns.db.world.styledMinimap and Minimap and MinimapCluster and true or false
 end
 
 local function Free(frame)

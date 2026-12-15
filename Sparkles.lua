@@ -47,14 +47,7 @@ local function Settings()
 	return own
 end
 
--- Another addon doing it (their own sparkles over the same settings, Compat.lua): left to it.
-local function LeftToOthers()
-	return ns.Yields ~= nil and ns.Yields("nodeSparkle") ~= nil
-end
-
-local function Active()
-	return Settings() ~= nil and not LeftToOthers()
-end
+local function Active() return Settings() ~= nil end
 
 local function Read(name) return Clean(Safe(GetCVar, name)) end
 

@@ -374,7 +374,7 @@ function ns.InitLootRolls()
 	-- unheard: the container also adds the rolls again by itself on a reload or a controller change.
 	swap = ns.Swap({
 		frame = GameFrame,
-		wanted = function() return ns.db.loot.rolls and not ns.Yields("lootRolls") end,
+		wanted = function() return ns.db.loot.rolls end,
 		choose = function(on) ns.KeepChoice("loot", "rolls", on) end,
 		link = L.ROLLS_WINDOW, linkTip = L.SWAP_BACK_DESC,
 		point = { "BOTTOM", "TOP", 0, 6 },

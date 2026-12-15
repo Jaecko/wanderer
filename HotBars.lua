@@ -305,10 +305,8 @@ local function Collect()
 		end
 	end
 	if Setting("plates") then
-		-- (asked once a drawing, not for every plate)
-		local yielded = ns.Yields and ns.Yields("nameplates") ~= nil
 		for unit in pairs(plateUnits) do
-			if Clean(Safe(UnitCanAssist, "player", unit)) then Add(Parts.PlateBar(unit, yielded), unit, nil, BESIDE) end
+			if Clean(Safe(UnitCanAssist, "player", unit)) then Add(Parts.PlateBar(unit), unit, nil, BESIDE) end
 		end
 	end
 	return list

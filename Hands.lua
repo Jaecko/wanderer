@@ -33,9 +33,9 @@ local function AcceptButton(dialog)
 	return type(button) == "table" and button or nil
 end
 
--- The word written in the dialog's box, once the game has set it up (left to another addon that writes it).
+-- The word written in the dialog's box, once the game has set it up.
 local function FillDestroyWord(which)
-	if not (Wanted("easyDestroy") and DELETE_ITEM_CONFIRM_STRING and StaticPopup_FindVisible) or ns.Yields("easyDestroy") then return end
+	if not (Wanted("easyDestroy") and DELETE_ITEM_CONFIRM_STRING and StaticPopup_FindVisible) then return end
 	local dialog = Safe(StaticPopup_FindVisible, which)
 	local box = type(dialog) == "table" and U.EditBoxOf(dialog)
 	if not (box and box.SetText) then return end

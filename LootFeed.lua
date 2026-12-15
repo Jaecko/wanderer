@@ -7,7 +7,7 @@ local L = ns.L
 -- its count grows, with a soft pulse. The mouse over it holds every line and shows the item; Shift click
 -- links it in the chat. Read from the game's own messages about you only (your loot, the items put in your
 -- bags, your money and currencies, the money taken from a letter); a secret line is left alone. Hidden while a conversation scene shows,
--- and caught up after. Another addon showing its own loot feed: left to it (Compat.lua).
+-- and caught up after.
 
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
@@ -61,7 +61,7 @@ end
 
 local function On()
 	local settings = FeedSettings()
-	return settings and ns.db.enabled and settings.feed and not ns.Yields("lootFeed") and true or false
+	return settings and ns.db.enabled and settings.feed and true or false
 end
 
 -- What a message says: the link it carries and its count, or nil (not one of these messages).
@@ -451,7 +451,7 @@ local function OnEvent(_, event, text)
 	end
 end
 
--- Turned off (or left to another addon): every line goes at once.
+-- Turned off: every line goes at once.
 function ns.RefreshLootFeed()
 	if On() then
 		if holder:IsShown() then holder:SetScale(ns.Skin.Scale()) end

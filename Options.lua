@@ -108,9 +108,8 @@ local function Proxy(variable, label, setter)
 	return set
 end
 
--- An option whose job another addon may do (Compat.lua): greyed while it does, with who does it, and found
--- by that addon's name too. partial: only part of the job is left to it (the option stays usable). job: one
--- job, or a list of jobs (any of them left to another addon greys it).
+-- An option whose job an extension of the family may take (Compat.lua): greyed while it does, with who does it.
+-- partial: only part of the job is taken (the option stays usable).
 local function Yield(row, job, partial)
 	if type(row) == "table" then row.yield, row.partial = job, partial end
 	return row
@@ -222,7 +221,8 @@ local function ImportProfileAsk()
 	end, 0)
 end
 
-local function ResetAsk()
+-- (/wanderer reset asks the same)
+function ns.AskResetProfile()
 	ns.Skin.Ask(L.RESET_PROFILE_PROMPT:format(ns.profileName), function() ns.ResetProfile() end)
 end
 
@@ -315,37 +315,37 @@ local function NamesPage()
 		function(value) ns.db.combatEnemies = value; ns.Apply() end)
 	local enemyChoices = {}
 	for _, choice in ipairs(ns.ENEMY_NAMES) do enemyChoices[#enemyChoices + 1] = { choice, L["ENEMY_NAMES_" .. choice:upper()] } end
-	local enemyNames = Yield(Dropdown("ENEMY_NAMES", L.ENEMY_NAMES, L.ENEMY_NAMES_DESC, "names", enemyChoices,
+	local enemyNames = Dropdown("ENEMY_NAMES", L.ENEMY_NAMES, L.ENEMY_NAMES_DESC, "names", enemyChoices,
 		function() return ns.db.enemyNames end,
 		function(value)
 			ns.db.enemyNames = value
 			ns.Apply()
 			ns.RefreshPlates()
-		end), "nameplates", true)
+		end)
 	local near = function() return ns.db.enemyNames == "near" end
-	Under(Yield(Dropdown("NEAR_SHOW", L.NEAR_SHOW, L.NEAR_SHOW_DESC, "bar", { { "bar", L.NEAR_SHOW_BAR }, { "name", L.NEAR_SHOW_NAME } },
+	Under(Dropdown("NEAR_SHOW", L.NEAR_SHOW, L.NEAR_SHOW_DESC, "bar", { { "bar", L.NEAR_SHOW_BAR }, { "name", L.NEAR_SHOW_NAME } },
 		function() return ns.db.nearNames.show end,
 		function(value)
 			ns.db.nearNames.show = value
 			ns.RefreshPlates()
-		end), "nameplates"), enemyNames, near)
-	Under(Yield(Slider("NEAR_DISTANCE", L.NEAR_DISTANCE, "nearNames.distance", L.NEAR_DISTANCE_FORMAT, ns.Apply), "nameplates"),
+		end), enemyNames, near)
+	Under(Slider("NEAR_DISTANCE", L.NEAR_DISTANCE, "nearNames.distance", L.NEAR_DISTANCE_FORMAT, ns.Apply),
 		enemyNames, near)
 	-- (written on the plates Wanderer keeps invisible: left with them to a nameplate addon)
-	Yield(Checkbox("GROUP_MARKS", L.GROUP_MARKS, L.GROUP_MARKS_DESC, true,
+	Checkbox("GROUP_MARKS", L.GROUP_MARKS, L.GROUP_MARKS_DESC, true,
 		function() return ns.db.groupMarks end,
-		function(value) ns.db.groupMarks = value; ns.RefreshPlates() end), "nameplates")
-	Yield(Checkbox("GUILD_MARKS", L.GUILD_MARKS, L.GUILD_MARKS_DESC, true,
+		function(value) ns.db.groupMarks = value; ns.RefreshPlates() end)
+	Checkbox("GUILD_MARKS", L.GUILD_MARKS, L.GUILD_MARKS_DESC, true,
 		function() return ns.db.guildMarks end,
-		function(value) ns.db.guildMarks = value; ns.RefreshPlates() end), "nameplates")
-	Yield(Checkbox("KNOWN_MARKS", L.KNOWN_MARKS, L.KNOWN_MARKS_DESC, false,
+		function(value) ns.db.guildMarks = value; ns.RefreshPlates() end)
+	Checkbox("KNOWN_MARKS", L.KNOWN_MARKS, L.KNOWN_MARKS_DESC, false,
 		function() return ns.db.knownMarks end,
 		function(value)
 			ns.db.knownMarks = value
 			if value and ns.LearnGroupAcquaintances then ns.LearnGroupAcquaintances() end
 			if ns.PlatesForget then ns.PlatesForget() end
 			ns.RefreshPlates()
-		end), "nameplates")
+		end)
 	Checkbox("PVP_SIGNS", L.PVP_SIGNS, L.PVP_SIGNS_DESC, true,
 		function() return ns.db.pvpSigns end,
 		function(value) ns.db.pvpSigns = value; ns.RefreshPvpSigns() end)
@@ -443,7 +443,7 @@ local function LabelPage()
 			if ns.NeedReload then ns.NeedReload(L.WINDOW_LOOK) end
 		end)
 	-- (the game's windows dressed once: off, their own look comes back at the next /reload)
-	Yield(TableCheckbox("label", "gameSkins", L.LABEL_GAME_SKINS, L.LABEL_GAME_SKINS_DESC, ns.RefreshGameSkins), "gameSkins")
+	TableCheckbox("label", "gameSkins", L.LABEL_GAME_SKINS, L.LABEL_GAME_SKINS_DESC, ns.RefreshGameSkins)
 
 	Header(L.SECTION_HIGHLIGHTS)
 	LabelCheckbox("highlight", L.LABEL_HIGHLIGHT, L.LABEL_HIGHLIGHT_DESC)
@@ -459,10 +459,10 @@ local function LabelPage()
 	-- Folded: where exactly, then each line of what it says.
 	Header(L.SECTION_POSITION, { advanced = true })
 	Under(Slider("LABEL_OFFSET", L.LABEL_OFFSET, "label.offset", "%d"), enabled, labelOn)
-	Under(Yield(TableCheckbox("label", "allHeads", L.LABEL_ALL_HEADS, L.LABEL_ALL_HEADS_DESC, function()
+	Under(TableCheckbox("label", "allHeads", L.LABEL_ALL_HEADS, L.LABEL_ALL_HEADS_DESC, function()
 		ns.Apply()
 		ns.RefreshPlates()
-	end), "nameplates"), enabled, labelOn)
+	end), enabled, labelOn)
 	Under(LabelCheckbox("worldOnly", L.LABEL_WORLD_ONLY, L.LABEL_WORLD_ONLY_DESC), enabled, labelOn)
 	Under(LabelCheckbox("stickyTarget", L.LABEL_STICKY_TARGET, L.LABEL_STICKY_TARGET_DESC), enabled, labelOn)
 
@@ -510,26 +510,26 @@ end
 -- The game's tooltips: Wanderer's look, the lines added on items; on the portraits (folded).
 local function TooltipsPage()
 	Page(L.PAGE_TOOLTIPS, "tooltips")
-	local styled = Yield(TableCheckbox("tooltips", "enabled", L.TOOLTIPS_STYLE, L.TOOLTIPS_STYLE_DESC, ns.RefreshTooltips), "tooltip")
+	local styled = TableCheckbox("tooltips", "enabled", L.TOOLTIPS_STYLE, L.TOOLTIPS_STYLE_DESC, ns.RefreshTooltips)
 	local styledOn = IsOn("tooltips", "enabled")
 	Under(TableCheckbox("tooltips", "cursor", L.TOOLTIPS_CURSOR, L.TOOLTIPS_CURSOR_DESC), styled, styledOn)
 	Under(TableCheckbox("tooltips", "icon", L.TOOLTIPS_ICON, L.TOOLTIPS_ICON_DESC), styled, styledOn)
 	Under(TableCheckbox("tooltips", "quality", L.TOOLTIPS_QUALITY, L.TOOLTIPS_QUALITY_DESC), styled, styledOn)
 
 	Header(L.SECTION_TOOLTIP_LINES)
-	Yield(TableCheckbox("tooltips", "sellPrice", L.TOOLTIPS_SELL_PRICE, L.TOOLTIPS_SELL_PRICE_DESC), "sellPrice")
+	TableCheckbox("tooltips", "sellPrice", L.TOOLTIPS_SELL_PRICE, L.TOOLTIPS_SELL_PRICE_DESC)
 	TableCheckbox("tooltips", "reagents", L.TOOLTIPS_REAGENTS, L.TOOLTIPS_REAGENTS_DESC)
 	-- (Pawn there: it alone judges the items, the scales with it)
-	local upgrade = Yield(TableCheckbox("tooltips", "upgrade", L.TOOLTIPS_UPGRADE, L.TOOLTIPS_UPGRADE_DESC), "upgradeArrows")
-	Under(Yield(Button(L.WEIGHTS_OPEN, L.WEIGHTS_OPEN_BUTTON, L.WEIGHTS_OPEN_DESC, function()
+	local upgrade = TableCheckbox("tooltips", "upgrade", L.TOOLTIPS_UPGRADE, L.TOOLTIPS_UPGRADE_DESC)
+	Under(Button(L.WEIGHTS_OPEN, L.WEIGHTS_OPEN_BUTTON, L.WEIGHTS_OPEN_DESC, function()
 		CloseSettings()
 		ns.ToggleWeights()
-	end), "upgradeArrows"), upgrade, IsOn("tooltips", "upgrade"))
-	Under(Yield(TableCheckbox("tooltips", "calculatedWeights", L.CALC_USE, L.CALC_USE_DESC, function()
+	end), upgrade, IsOn("tooltips", "upgrade"))
+	Under(TableCheckbox("tooltips", "calculatedWeights", L.CALC_USE, L.CALC_USE_DESC, function()
 		ns.ComparisonChanged()
 		ns.RefreshWeights()
-	end), "upgradeArrows"), upgrade, IsOn("tooltips", "upgrade"))
-	Under(Yield(Button(L.UPGRADE_IMPORT, L.UPGRADE_IMPORT_BUTTON, L.UPGRADE_IMPORT_DESC, ImportScale), "upgradeArrows"),
+	end), upgrade, IsOn("tooltips", "upgrade"))
+	Under(Button(L.UPGRADE_IMPORT, L.UPGRADE_IMPORT_BUTTON, L.UPGRADE_IMPORT_DESC, ImportScale),
 		upgrade, IsOn("tooltips", "upgrade"))
 
 	Header(L.SECTION_TOOLTIP_LABEL, { advanced = true })
@@ -546,25 +546,24 @@ local function InterfacePage()
 	Header(L.SECTION_GAME_WINDOWS)
 	local moveFrames = TableCheckbox("world", "moveFrames", L.MOVE_FRAMES, L.MOVE_FRAMES_DESC, ns.RefreshGameFrames)
 	moveFrames.descPad = L.MOVE_FRAMES_DESC_PAD -- (dragging is the mouse's)
-	Yield(moveFrames, "mapSize", true)
 	TableCheckbox("world", "hideTalkingHead", L.WORLD_TALKING_HEAD, L.WORLD_TALKING_HEAD_DESC)
-	Yield(TableCheckbox("world", "filterErrors", L.WORLD_ERRORS, L.WORLD_ERRORS_DESC, ns.RefreshScreen), "errors")
+	TableCheckbox("world", "filterErrors", L.WORLD_ERRORS, L.WORLD_ERRORS_DESC, ns.RefreshScreen)
 
 	Header(L.SECTION_MINIMAP_TRACKER)
 	local looks = {}
 	for _, key in ipairs(ns.LOOK_CHOICES) do looks[#looks + 1] = { key, L["LOOK_" .. key:upper()] } end
-	Yield(Dropdown("MINIMAP_LOOK", L.MINIMAP_LOOK, L.MINIMAP_LOOK_DESC, "game", looks,
-		function() return ns.MinimapLook() end, function(value) ns.SetMinimapLook(value) end), "minimapLook")
+	Dropdown("MINIMAP_LOOK", L.MINIMAP_LOOK, L.MINIMAP_LOOK_DESC, "game", looks,
+		function() return ns.MinimapLook() end, function(value) ns.SetMinimapLook(value) end)
 	-- (Wanderer Quests' own list in the game's place: nothing of the game's to dress)
 	Yield(Dropdown("TRACKER_LOOK", L.TRACKER_LOOK, L.TRACKER_LOOK_DESC, "game", looks,
 		function() return ns.TrackerLook() end, function(value) ns.SetTrackerLook(value) end), "trackerLook")
 	Composite("MINIMAP_LOOK", ns.MinimapLook, { "world.cleanMinimap", "world.styledMinimap" })
 	Composite("TRACKER_LOOK", ns.TrackerLook, { "world.cleanTracker", "world.styledTracker" })
-	Yield(TableCheckbox("world", "gatherIcons", L.GATHER_ICONS, L.GATHER_ICONS_DESC, ns.RefreshIcons), "minimapButtons")
+	TableCheckbox("world", "gatherIcons", L.GATHER_ICONS, L.GATHER_ICONS_DESC, ns.RefreshIcons)
 	TableCheckbox("world", "layer", L.LAYER_OPTION, L.LAYER_OPTION_DESC)
 
 	Header(L.SECTION_BARS_NOTICES, { advanced = true })
-	local xpBar = Yield(TableCheckbox("world", "xpBar", L.XPBAR_OPTION, L.XPBAR_OPTION_DESC, ns.RefreshXPBar), "xpBar")
+	local xpBar = TableCheckbox("world", "xpBar", L.XPBAR_OPTION, L.XPBAR_OPTION_DESC, ns.RefreshXPBar)
 	Under(Dropdown("XPBAR_HEIGHT", L.XPBAR_HEIGHT, L.XPBAR_HEIGHT_DESC, ns.DEFAULTS.world.xpBarHeight,
 		{ { "thread", L.XPBAR_HEIGHT_THREAD }, { "fine", L.XPBAR_HEIGHT_FINE }, { "normal", L.XPBAR_HEIGHT_NORMAL } },
 		function() return ns.db.world.xpBarHeight or ns.DEFAULTS.world.xpBarHeight end,
@@ -588,10 +587,10 @@ local function InterfacePage()
 	Under(Slider("CINEMA_DELAY", L.CINEMA_DELAY, "cinema.delay", "%d s"), fade, fading)
 
 	Header(L.SECTION_IN_WORLD)
-	local nodes = Yield(TableCheckbox("sparkles", "nodes", L.SPARKLE_NODES, L.SPARKLE_NODES_DESC, ns.RefreshSparkles), "nodeSparkle")
-	Under(Yield(TableCheckbox("sparkles", "questObjects", L.SPARKLE_QUEST_OBJECTS, L.SPARKLE_QUEST_OBJECTS_DESC,
-		ns.RefreshSparkles), "nodeSparkle"), nodes, IsOn("sparkles", "nodes"))
-	Yield(TableCheckbox("world", "lootSparkle", L.LOOT_SPARKLE, L.LOOT_SPARKLE_DESC, ns.Apply), "lootSparkle")
+	local nodes = TableCheckbox("sparkles", "nodes", L.SPARKLE_NODES, L.SPARKLE_NODES_DESC, ns.RefreshSparkles)
+	Under(TableCheckbox("sparkles", "questObjects", L.SPARKLE_QUEST_OBJECTS, L.SPARKLE_QUEST_OBJECTS_DESC,
+		ns.RefreshSparkles), nodes, IsOn("sparkles", "nodes"))
+	TableCheckbox("world", "lootSparkle", L.LOOT_SPARKLE, L.LOOT_SPARKLE_DESC, ns.Apply)
 	TableCheckbox("world", "navigation", L.NAV_MARKER, L.NAV_MARKER_DESC, ns.Apply)
 
 	-- Wanderer's own windows: the size of their words (rarely changed: folded).
@@ -624,7 +623,7 @@ local function UnitFramesPage()
 	Page(L.PAGE_UNIT_FRAMES, "unitframes")
 	page.preview = "unitframes"
 	local function Apply() ns.ApplyUnitFrames() end
-	local switch = Yield(TableCheckbox("unitFrames", "enabled", L.UF_ENABLE, L.UF_ENABLE_DESC, Apply), "unitFrames")
+	local switch = TableCheckbox("unitFrames", "enabled", L.UF_ENABLE, L.UF_ENABLE_DESC, Apply)
 	local on = IsOn("unitFrames", "enabled")
 	AddRow({ kind = "block", build = function(canvas) return ns.UnitFramesGameCard(canvas) end })
 	AddRow({ kind = "block", build = function(canvas) return ns.UnitFramesPresetBlock(canvas) end })
@@ -703,7 +702,6 @@ local function UnitFramesPage()
 		Under(row, switch, on)
 	end
 	Header(L.UF_SECTION_FRAMES, { advanced = true })
-	local JOBS = { group = "unitFramesGroup", castBars = "unitFramesCasts" }
 	for _, key in ipairs(ns.UF_FRAMES) do
 		local variable = "UF_FRAME_" .. key:upper()
 		local row = Checkbox(variable, L["UF_FRAME_" .. key:upper()], key == "group" and L.UF_FRAME_GROUP_DESC or nil, true,
@@ -713,7 +711,6 @@ local function UnitFramesPage()
 				Apply()
 			end)
 		ns.OPTION_WORDS.paths["unitFrames.frames." .. key] = ns.OPTION_WORDS.variables[variable]
-		if JOBS[key] then Yield(row, JOBS[key]) end
 		Under(row, switch, on)
 	end
 	Header(L.UF_SECTION_TOUCHES, { advanced = true })
@@ -790,22 +787,21 @@ end
 -- Conversations: the scenes and the reading window, the quests in them, what is done for you (off).
 local function ConversationsPage()
 	Page(L.PAGE_CONVERSATIONS, "conversations")
-	-- (another addon showing the conversations: the scene, its camera and its hush are left to it)
 	-- (Spoken installed: the scenes follow its voice, said where the scenes are switched on)
 	local spoken = ns.SpokenLoaded and ns.SpokenLoaded()
 	local sceneDesc = spoken and (L.SCENE_ENABLE_DESC .. "\n\n" .. L.SCENE_SPOKEN_HINT) or L.SCENE_ENABLE_DESC
-	local scene = Yield(TableCheckbox("scene", "enabled", L.SCENE_ENABLE, sceneDesc, ns.RefreshScene), "scenes")
+	local scene = TableCheckbox("scene", "enabled", L.SCENE_ENABLE, sceneDesc, ns.RefreshScene)
 	scene.descPad = spoken and (L.SCENE_ENABLE_DESC_PAD .. "\n\n" .. L.SCENE_SPOKEN_HINT) or L.SCENE_ENABLE_DESC_PAD
-	Under(Yield(Slider("SCENE_TEXT_SIZE", L.SCENE_TEXT_SIZE, "scene.textSize", "%d"), "scenes"), scene, IsOn("scene", "enabled"))
-	Under(Yield(Slider("SCENE_BG_OPACITY", L.SCENE_BG_OPACITY, "scene.bgOpacity", "%d %%", ns.RefreshScene), "scenes"), scene,
+	Under(Slider("SCENE_TEXT_SIZE", L.SCENE_TEXT_SIZE, "scene.textSize", "%d"), scene, IsOn("scene", "enabled"))
+	Under(Slider("SCENE_BG_OPACITY", L.SCENE_BG_OPACITY, "scene.bgOpacity", "%d %%", ns.RefreshScene), scene,
 		IsOn("scene", "enabled"))
-	Yield(TableCheckbox("scene", "hush", L.SCENE_HUSH, L.SCENE_HUSH_DESC), "scenes")
-	Yield(TableCheckbox("scene", "reader", L.SCENE_READER, L.SCENE_READER_DESC, ns.RefreshReader), "books")
-	Yield(TableCheckbox("scene", "parchment", L.SCENE_PARCHMENT, L.SCENE_PARCHMENT_DESC, ns.RefreshScene), "scenes", true)
-	local camera = Yield(TableCheckbox("scene", "camera", L.SCENE_CAMERA, L.SCENE_CAMERA_DESC), { "scenes", "camera" })
-	Under(Yield(TableCheckbox("scene", "cameraShops", L.SCENE_CAMERA_SHOPS, L.SCENE_CAMERA_SHOPS_DESC), { "scenes", "camera" }),
+	TableCheckbox("scene", "hush", L.SCENE_HUSH, L.SCENE_HUSH_DESC)
+	TableCheckbox("scene", "reader", L.SCENE_READER, L.SCENE_READER_DESC, ns.RefreshReader)
+	TableCheckbox("scene", "parchment", L.SCENE_PARCHMENT, L.SCENE_PARCHMENT_DESC, ns.RefreshScene)
+	local camera = TableCheckbox("scene", "camera", L.SCENE_CAMERA, L.SCENE_CAMERA_DESC)
+	Under(TableCheckbox("scene", "cameraShops", L.SCENE_CAMERA_SHOPS, L.SCENE_CAMERA_SHOPS_DESC),
 		camera, IsOn("scene", "camera"))
-	Under(Yield(TableCheckbox("scene", "cameraFrame", L.SCENE_CAMERA_FRAME, L.SCENE_CAMERA_FRAME_DESC), { "scenes", "camera" }),
+	Under(TableCheckbox("scene", "cameraFrame", L.SCENE_CAMERA_FRAME, L.SCENE_CAMERA_FRAME_DESC),
 		camera, IsOn("scene", "camera"))
 
 	Header(L.QUESTS)
@@ -813,9 +809,9 @@ local function ConversationsPage()
 	TableCheckbox("quest", "bestReward", L.QUEST_BEST_REWARD, L.QUEST_BEST_REWARD_DESC)
 
 	Header(L.SECTION_AUTOMATIONS)
-	Yield(TableCheckbox("quest", "autoAccept", L.QUEST_AUTO_ACCEPT, L.QUEST_AUTO_ACCEPT_DESC), "questAuto")
-	Yield(TableCheckbox("quest", "autoTurnIn", L.QUEST_AUTO_TURNIN, L.QUEST_AUTO_TURNIN_DESC), "questAuto")
-	Yield(TableCheckbox("quest", "skipGossip", L.QUEST_SKIP_GOSSIP, L.QUEST_SKIP_GOSSIP_DESC), "skipGossip")
+	TableCheckbox("quest", "autoAccept", L.QUEST_AUTO_ACCEPT, L.QUEST_AUTO_ACCEPT_DESC)
+	TableCheckbox("quest", "autoTurnIn", L.QUEST_AUTO_TURNIN, L.QUEST_AUTO_TURNIN_DESC)
+	TableCheckbox("quest", "skipGossip", L.QUEST_SKIP_GOSSIP, L.QUEST_SKIP_GOSSIP_DESC)
 end
 
 -- Immersion: travels, photos, the away ambiance, the camera, the emotes; gestures; the sounds (folded).
@@ -825,9 +821,9 @@ local function ImmersionPage()
 	local travel = Yield(TableCheckbox("travel", "enabled", L.TRAVEL_ENABLE, L.TRAVEL_ENABLE_DESC,
 		function() ns.RefreshCurtain() end), "flightCard", true)
 	travel.descPad = L.TRAVEL_ENABLE_DESC_PAD
-	Under(Yield(TableCheckbox("travel", "camera", L.TRAVEL_CAMERA, L.TRAVEL_CAMERA_DESC), "camera"), travel,
+	Under(TableCheckbox("travel", "camera", L.TRAVEL_CAMERA, L.TRAVEL_CAMERA_DESC), travel,
 		IsOn("travel", "enabled"))
-	local away = Yield(TableCheckbox("away", "enabled", L.AWAY_ENABLE, L.AWAY_ENABLE_DESC, ns.RefreshAway), "away")
+	local away = TableCheckbox("away", "enabled", L.AWAY_ENABLE, L.AWAY_ENABLE_DESC, ns.RefreshAway)
 	Under(Dropdown("AWAY_STYLE", L.AWAY_STYLE, L.AWAY_STYLE_DESC, "hearth",
 		function()
 			local list = {}
@@ -848,7 +844,7 @@ local function ImmersionPage()
 		ns.TogglePhotoMode()
 	end)
 	photo.descPad = L.PHOTO_DESC_PAD
-	Yield(TableCheckbox("world", "actionCam", L.WORLD_ACTION_CAM, L.WORLD_ACTION_CAM_DESC, ns.RefreshAll), "camera")
+	TableCheckbox("world", "actionCam", L.WORLD_ACTION_CAM, L.WORLD_ACTION_CAM_DESC, ns.RefreshAll)
 	TableCheckbox("world", "calmMotion", L.WORLD_CALM_MOTION, L.WORLD_CALM_MOTION_DESC)
 	local emotes = TableCheckbox("emotes", "enabled", L.EMOTES_BAR, L.EMOTES_BAR_DESC, ns.RefreshEmotes)
 	emotes.descPad = L.EMOTES_BAR_DESC_PAD
@@ -871,23 +867,23 @@ local function PracticalPage()
 	Page(L.PAGE_PRACTICAL, "practical")
 	-- Wanderer's merchant window (MerchantWindow.lua); off: the game's own, the automations below still there.
 	TableCheckbox("merchant", "window", L.MERCHANT_WINDOW, L.MERCHANT_WINDOW_DESC, function() ns.RefreshMerchantWindow() end)
-	Yield(TableCheckbox("merchant", "sellJunk", L.MERCHANT_SELL_JUNK, L.MERCHANT_SELL_JUNK_DESC), "sellJunk")
-	local repair = Yield(TableCheckbox("merchant", "repair", L.MERCHANT_REPAIR, L.MERCHANT_REPAIR_DESC), "repair")
-	Under(Yield(TableCheckbox("merchant", "guildRepair", L.MERCHANT_GUILD_REPAIR, L.MERCHANT_GUILD_REPAIR_DESC), "repair"),
+	TableCheckbox("merchant", "sellJunk", L.MERCHANT_SELL_JUNK, L.MERCHANT_SELL_JUNK_DESC)
+	local repair = TableCheckbox("merchant", "repair", L.MERCHANT_REPAIR, L.MERCHANT_REPAIR_DESC)
+	Under(TableCheckbox("merchant", "guildRepair", L.MERCHANT_GUILD_REPAIR, L.MERCHANT_GUILD_REPAIR_DESC),
 		repair, IsOn("merchant", "repair"))
 	TableCheckbox("merchant", "repairReminder", L.REPAIR_REMINDER, L.REPAIR_REMINDER_DESC)
 	TableCheckbox("world", "townCard", L.TOWN_CARD, L.TOWN_CARD_DESC)
-	Yield(TableCheckbox("merchant", "provisions", L.PROVISIONS_OPTION, L.PROVISIONS_OPTION_DESC, ns.RefreshProvisions), "restock")
+	TableCheckbox("merchant", "provisions", L.PROVISIONS_OPTION, L.PROVISIONS_OPTION_DESC, ns.RefreshProvisions)
 	-- (an extension showing the trainers in its own window, Wanderer Training: its buttons buy there)
 	Yield(TableCheckbox("trainer", "learnAll", L.TRAINER_LEARN_ALL_OPTION, L.TRAINER_LEARN_ALL_DESC, ns.RefreshTrainer), "trainerWindow")
 
 	Header(L.SECTION_LOOT)
-	Yield(TableCheckbox("loot", "fast", L.LOOT_FAST, L.LOOT_FAST_DESC), "fastLoot")
+	TableCheckbox("loot", "fast", L.LOOT_FAST, L.LOOT_FAST_DESC)
 	-- Wanderer's loot window and the group's rolls (LootWindow.lua, LootRolls.lua).
-	Yield(TableCheckbox("loot", "window", L.LOOT_WINDOW, L.LOOT_WINDOW_DESC, function() ns.RefreshLootWindow() end), "lootWindow")
-	Yield(TableCheckbox("loot", "rolls", L.ROLLS_WINDOW, L.ROLLS_WINDOW_DESC, function() ns.RefreshLootRolls() end), "lootRolls")
+	TableCheckbox("loot", "window", L.LOOT_WINDOW, L.LOOT_WINDOW_DESC, function() ns.RefreshLootWindow() end)
+	TableCheckbox("loot", "rolls", L.ROLLS_WINDOW, L.ROLLS_WINDOW_DESC, function() ns.RefreshLootRolls() end)
 	-- The loot feed (LootFeed.lua): what you pick up, one line each.
-	local feed = Yield(TableCheckbox("loot", "feed", L.LOOT_FEED, L.LOOT_FEED_DESC, ns.RefreshLootFeed), "lootFeed")
+	local feed = TableCheckbox("loot", "feed", L.LOOT_FEED, L.LOOT_FEED_DESC, ns.RefreshLootFeed)
 	feed.descPad = L.LOOT_FEED_DESC_PAD -- (without the mouse's Shift click)
 	local feedOn = IsOn("loot", "feed")
 	local qualities = {}
@@ -914,7 +910,7 @@ local function PracticalPage()
 	Header(L.SECTION_AUTOMATIONS)
 	TableCheckbox("hands", "bagsClosed", L.HANDS_BAGS, L.HANDS_BAGS_DESC)
 	TableCheckbox("hands", "standUp", L.HANDS_STAND, L.HANDS_STAND_DESC)
-	Yield(TableCheckbox("hands", "easyDestroy", L.HANDS_DESTROY, L.HANDS_DESTROY_DESC), "easyDestroy")
+	TableCheckbox("hands", "easyDestroy", L.HANDS_DESTROY, L.HANDS_DESTROY_DESC)
 
 	-- The kinds of notices silenced for good on this character (a right click on one): taken back here; the
 	-- reminders. One quiet section for both.
@@ -954,20 +950,20 @@ local function GroupPage()
 			ns.db.meter.show = value
 			ns.Apply()
 		end)
-	Under(Yield(Dropdown("METER_LOOK", L.METER_LOOK, L.METER_LOOK_DESC, "game",
+	Under(Dropdown("METER_LOOK", L.METER_LOOK, L.METER_LOOK_DESC, "game",
 		{ { "game", L.METER_LOOK_GAME }, { "text", L.METER_LOOK_TEXT } },
 		function() return ns.db.meter.look end,
 		function(value)
 			ns.db.meter.look = value
 			ns.ApplyMeter()
-		end), "meterLook"), meter, function() return ns.db.meter.show ~= "off" end)
+		end), meter, function() return ns.db.meter.show ~= "off" end)
 
 	Header(L.SECTION_DOTS)
-	local dots = Yield(TableCheckbox("dots", "enabled", L.DOTS_ENABLE, L.DOTS_ENABLE_DESC, ns.RefreshDots), "dots")
+	local dots = TableCheckbox("dots", "enabled", L.DOTS_ENABLE, L.DOTS_ENABLE_DESC, ns.RefreshDots)
 	-- (where it shows, then the skull: each part on unless turned off)
 	for _, part in ipairs({ "target", "focus", "tot", "plates", "mark" }) do
 		local key = "DOTS_" .. part:upper()
-		Under(Yield(TableCheckbox("dots", part, L[key], L[key .. "_DESC"], ns.RefreshDots), "dots"), dots,
+		Under(TableCheckbox("dots", part, L[key], L[key .. "_DESC"], ns.RefreshDots), dots,
 			IsOn("dots", "enabled"))
 	end
 	local hots = TableCheckbox("hots", "enabled", L.HOTS_ENABLE, L.HOTS_ENABLE_DESC, ns.RefreshHots)
@@ -1019,7 +1015,7 @@ local function ProfilesPage()
 	-- (a character's own profile is never deleted: greyed while it is the one in use)
 	local delete = Button(L.PROFILE_DELETE, L.PROFILE_DELETE_BUTTON, L.PROFILE_DELETE_DESC, DeleteAsk)
 	delete.usable = function() return ns.profileName ~= ns.OwnProfile() end
-	Button(L.RESET_PROFILE, L.RESET_PROFILE_BUTTON, L.RESET_PROFILE_DESC, ResetAsk)
+	Button(L.RESET_PROFILE, L.RESET_PROFILE_BUTTON, L.RESET_PROFILE_DESC, ns.AskResetProfile)
 	Button(L.CHARACTERS_TITLE, L.OPEN, L.CHARACTERS_DESC, function()
 		CloseSettings()
 		ns.ToggleCharacters()
@@ -1098,7 +1094,7 @@ function ns.FinishOptions()
 	if finished or not ns.SETTINGS_PAGES[1] then return end
 	finished = true
 	-- (Toggle: a check box whose value the extension keeps itself, e.g. for each character; Yield: an option
-	-- whose job another addon may do, see Compat.lua; Header(text, { advanced = true }): the rows after it
+	-- whose job an extension may take, see Compat.lua; Header(text, { advanced = true }): the rows after it
 	-- folded under "More settings", see the top of this file)
 	local tools = { Header = Header, Checkbox = TableCheckbox, Toggle = Checkbox, Slider = Slider, Dropdown = Dropdown,
 		Button = Button, Under = Under, IsOn = IsOn, CloseSettings = CloseSettings, Yield = Yield, Needs = Needs }

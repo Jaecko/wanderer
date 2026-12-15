@@ -16,9 +16,8 @@ local Safe, Clean = U.Safe, U.Clean
 
 local skins = {} -- tooltip -> its skin
 
--- (another addon drawing the tooltips, TipTac or ElvUI's: their look is its own, never dressed twice)
 local function Enabled()
-	return ns.db and ns.db.enabled and ns.db.tooltips.enabled and not (ns.Yields and ns.Yields("tooltip")) or false
+	return ns.db and ns.db.enabled and ns.db.tooltips.enabled or false
 end
 
 local function IsUsable(tooltip)

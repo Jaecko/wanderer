@@ -7,7 +7,7 @@ local U = ns.Util
 -- each installed extension's, then Profiles, Keys, What you changed, Pieces on the screen and News. On the
 -- right, the page, its rows drawn from the declarations of Options.lua: a switch, a slider with its value, a
 -- list, a button, each with its description under its name. An option under another one is stepped in and
--- greyed while that one is off; one left to another addon is greyed and says who does it. The less used rows
+-- greyed while that one is off; one taken by an extension is greyed and says who does it. The less used rows
 -- (an advanced section) wait at the bottom, folded under "More settings". Values apply at once, through the
 -- same setters. Its place is kept for each character, Escape closes it, the size of its
 -- words follows Wanderer's.
@@ -138,19 +138,10 @@ end
 -- (the welcome's picture step draws the same one)
 ns.SettingSlider = Slider
 
--- An option's job left to another addon: the first one done by another, or the only one.
-local function Job(job)
-	if type(job) ~= "table" then return job end
-	for _, one in ipairs(job) do
-		if ns.Yields(one) then return one end
-	end
-	return job[1]
-end
-
 -- Who does a row's job now (its muted words), nil when nobody.
 function ns.SettingsRowNote(row)
 	if not (row and row.yield) then return nil end
-	return ns.YieldText(Job(row.yield))
+	return ns.YieldText(row.yield)
 end
 
 -- What a row needs and lacks now ("Needs: words"), nil when it has it (or needs nothing).
@@ -162,9 +153,9 @@ function ns.SettingsRowNeeds(row)
 	return L.NEEDS_PREFIX:format(tostring(needs.words or ""))
 end
 
--- A row can be used: its job not left to another addon, what it needs there, the options it sits under on.
+-- A row can be used: its job not taken by an extension, what it needs there, the options it sits under on.
 function ns.SettingsRowUsable(row)
-	if row.yield and not row.partial and ns.Yields(Job(row.yield)) then return false end
+	if row.yield and not row.partial and ns.Yields(row.yield) then return false end
 	if ns.SettingsRowNeeds(row) then return false end
 	if type(row.usable) == "function" then
 		local ok, usable = pcall(row.usable)
@@ -518,7 +509,7 @@ end
 
 -- The family's page doing a row's job (its blue words open it).
 local function NotePage(row)
-	return row.yield and ns.YieldPage and ns.YieldPage(Job(row.yield)) or nil
+	return row.yield and ns.YieldPage and ns.YieldPage(row.yield) or nil
 end
 
 local function RefreshRow(frame)

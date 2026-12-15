@@ -54,7 +54,7 @@ function ns.DrawPvpSign(plate, unit)
 	local quiet = ns.IsPlateQuiet(plate)
 	-- (the label stands there and says it)
 	if quiet and ns.LabelPlate() == plate then return Hide(plate) end
-	local bar = not quiet and ns.HealthBands.PlateBar(unit, ns.Yields ~= nil and ns.Yields("nameplates") ~= nil) or nil
+	local bar = not quiet and ns.HealthBands.PlateBar(unit) or nil
 	if not (quiet or bar) then return Hide(plate) end
 	local sign = signs[plate]
 	if not sign then

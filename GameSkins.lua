@@ -89,7 +89,7 @@ local tabs = setmetatable({}, { __mode = "k" }) -- a tab dressed -> its pieces
 
 -- On: Wanderer on, this look chosen, no other addon skinning the game's windows.
 local function Active()
-	return ns.db and ns.db.enabled and ns.db.label and ns.db.label.gameSkins and ns.Yields("gameSkins") == nil or false
+	return ns.db and ns.db.enabled and ns.db.label and ns.db.label.gameSkins or false
 end
 GameSkins.Active = Active
 
@@ -1067,7 +1067,7 @@ function GameSkins.DumpScreen()
 	end
 	ns.root.skinsDump = {
 		at = date and date("%Y-%m-%d %H:%M:%S") or nil, active = Active(),
-		setting = ns.db and ns.db.label and ns.db.label.gameSkins, yields = ns.Yields("gameSkins"),
+		setting = ns.db and ns.db.label and ns.db.label.gameSkins,
 		fight = InCombatLockdown(),
 		menuMixin = type(rawget(_G, "MenuStyle1Mixin")) == "table", menuHooked = menuHooked, errors = screenErrors,
 		buttons = buttons,

@@ -377,14 +377,9 @@ end
 
 -- The settings ----------------------------------------------------------------------------------------------
 
-local yielded = {} -- job -> another addon does it (read once per drawing)
-local function ReadYields()
-	for _, job in ipairs({ "unitFrames", "unitFramesGroup", "unitFramesCasts" }) do yielded[job] = ns.Yields and ns.Yields(job) ~= nil end
-end
-
 local function On()
 	local db, uf = ns.db, UF()
-	return db and db.enabled and uf and uf.enabled and not yielded.unitFrames and true or false
+	return db and db.enabled and uf and uf.enabled and true or false
 end
 ns.UnitFramesOn = On
 
@@ -392,8 +387,6 @@ local function FrameOn(key)
 	if not On() then return false end
 	local frames = UF().frames
 	if type(frames) == "table" and frames[key] == false then return false end
-	if key == "group" and yielded.unitFramesGroup then return false end
-	if key == "castBars" and yielded.unitFramesCasts then return false end
 	return true
 end
 ns.UnitFramesFrameOn = FrameOn
@@ -1294,12 +1287,17 @@ end
 -- (a field, not a local: this file's main chunk holds as many locals as Lua allows)
 ns.UnitFramesHoldUnseen = (function()
 	local alphaHeld = setmetatable({}, { __mode = "k" })
+	local putting = false -- (our own write: another addon answering it is not answered back)
 	return function(bar, state)
 		if alphaHeld[bar] or not hooksecurefunc then return end
 		alphaHeld[bar] = true
 		hooksecurefunc(bar, "SetAlpha", function(self, value)
-			if not state.powerHidden or (self.IsForbidden and self:IsForbidden()) then return end
-			if IsSecret(value) or value ~= 0 then self:SetAlpha(0) end
+			if putting or not state.powerHidden or (self.IsForbidden and self:IsForbidden()) then return end
+			if IsSecret(value) or value ~= 0 then
+				putting = true
+				pcall(self.SetAlpha, self, 0)
+				putting = false
+			end
 		end)
 	end
 end)()
@@ -2410,7 +2408,6 @@ end
 
 -- Everything drawn again in the look (a setting, a profile, Wanderer on or off).
 function ns.ApplyUnitFrames()
-	ReadYields()
 	if On() then
 		HookGame()
 		StyleUnits()
@@ -2436,7 +2433,7 @@ end
 
 local EVENTS = { "UNIT_HEAL_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_PREDICTION", "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED", "UNIT_DISPLAYPOWER", "UNIT_MAXPOWER", "UPDATE_SHAPESHIFT_FORM", "GROUP_ROSTER_UPDATE",
 	"UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE", "INSTANCE_ENCOUNTER_ENGAGE_UNIT", "UNIT_PET", "UNIT_CONNECTION", "UNIT_FACTION",
-	"UNIT_THREAT_SITUATION_UPDATE", "UNIT_FLAGS", "PLAYER_UPDATE_RESTING", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ADDON_LOADED" }
+	"UNIT_THREAT_SITUATION_UPDATE", "UNIT_FLAGS", "PLAYER_UPDATE_RESTING", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
 -- (those events, while the look is on, draw the portraits too: Portraits.lua leaves them to it)
 ns.UF_EVENTS = {}
 for _, event in ipairs(EVENTS) do ns.UF_EVENTS[event] = true end
@@ -2447,13 +2444,6 @@ function ns.InitUnitFrames()
 	frame:SetScript("OnEvent", function(_, event, unit)
 		-- (a unit's event for a unit none of these frames shows: nothing to draw; raids fire them all the time)
 		if event:sub(1, 5) == "UNIT_" and not ns.UF_UNITS[Clean(unit) or ""] then return end
-		-- (another frame addon loaded late: the look steps aside for it)
-		if event == "ADDON_LOADED" then
-			local before = yielded.unitFrames
-			ReadYields()
-			if before ~= yielded.unitFrames then ns.ApplyUnitFrames() end
-			return
-		end
 		if not On() then return end
 		-- (out of a fight: everything drawn again, whatever a fight left behind; the pieces it could not make, made)
 		if event == "PLAYER_REGEN_ENABLED" then

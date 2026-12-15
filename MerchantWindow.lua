@@ -670,7 +670,7 @@ end
 function ns.InitMerchantWindow()
 	swap = ns.Swap({
 		frame = function() return G("MerchantFrame") end,
-		wanted = function() return ns.db.merchant.window and not ns.Yields("merchantWindow") end,
+		wanted = function() return ns.db.merchant.window end,
 		choose = function(on) ns.KeepChoice("merchant", "window", on) end,
 		-- Tucked: the game tests MerchantFrame:IsShown() (its own show, the bags' sell click) and closes the merchant
 		-- when it is not, IsVisible is never asked. The sell click also reads MerchantFrame.selectedTab, set to 1 by

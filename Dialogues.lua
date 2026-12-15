@@ -25,12 +25,7 @@ end
 local function Settings()
 	local db = ns.db
 	if not (db and db.enabled) or U.IsSkipping() then return end
-	-- (another addon accepting quests or passing dialogues: left to it, whatever was set here)
-	local auto = ns.Yields and ns.Yields("questAuto")
-	local skip = ns.Yields and ns.Yields("skipGossip")
-	if not (auto or skip) then return db.quest end
-	return setmetatable({ autoAccept = not auto and db.quest.autoAccept, autoTurnIn = not auto and db.quest.autoTurnIn,
-		skipGossip = not skip and db.quest.skipGossip }, { __index = db.quest })
+	return db.quest
 end
 
 -- Gossip window: finished quests first, then new ones, then a single choice.

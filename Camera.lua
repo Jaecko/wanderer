@@ -4,8 +4,7 @@ local _, ns = ...
 -- quests (merchants, trainers, bankers, flight masters and auction houses too
 -- when asked). It frames the character when asked (a hidden setting of the
 -- game, which warns about it) and goes back to your own distance once every
--- window of that character is closed. Another addon driving the camera
--- (DynamicCam): it never moves. Going from a
+-- window of that character is closed. Going from a
 -- conversation to its merchant keeps it close: no back and forth.
 --
 -- The motion is slow and never hurried: a window must stay open a moment
@@ -21,8 +20,8 @@ local _, ns = ...
 -- The player's values are kept in the saved variables while the camera is
 -- borrowed: they come back even after a crash.
 --
--- Never inside a dungeon or a raid (a group waits), never with the calm
--- movements asked for (world.calmMotion: no camera moved by Wanderer at all).
+-- Never inside a dungeon or a raid (a group waits). The calm movements
+-- (world.calmMotion) are about Wanderer's pieces: the camera has its own options.
 -- The first time it moves (a conversation, a flight), one notice says so,
 -- with a way to leave the camera where it is.
 
@@ -30,7 +29,7 @@ local L = ns.L
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
 
--- Calm movements: Wanderer never moves the camera (scenes, travels, away) and its pieces only fade.
+-- Calm movements: Wanderer's pieces only fade, without sliding.
 function ns.CalmMotion()
 	local db = ns.db
 	return db and db.enabled and db.world and db.world.calmMotion and true or false
@@ -209,15 +208,11 @@ end
 -- character, never for a mailbox or another object).
 local function Hold(kind)
 	local db = ns.db
-	if not (db and db.enabled and db.scene.camera) or InCombatLockdown() or ns.CalmMotion() then return end
+	if not (db and db.enabled and db.scene.camera) or InCombatLockdown() then return end
 	if not TALKS[kind] and not db.scene.cameraShops then return end
 	-- In a dungeon or a raid the camera stays still: a group waits.
 	local _, inside = Safe(IsInInstance)
 	if inside == "party" or inside == "raid" then return end
-	-- Another addon drives the camera (DynamicCam): never two hands on it.
-	if ns.Yields and ns.Yields("camera") then return end
-	-- Another addon shows the conversations (and moves the camera itself): never two hands on it.
-	if ns.SceneYielded and ns.SceneYielded() then return end
 	if not (Clean(Safe(UnitExists, "npc")) or Clean(Safe(UnitExists, "questnpc"))) then return end
 	holders[kind] = true
 	releaseToken = releaseToken + 1
