@@ -1805,5 +1805,5 @@ for key, text in pairs({
 	PLACING_THREAT = "Ameaça do alvo",
 	PLACING_THREAT_FOCUS = "Ameaça do foco",
 	PVP_SIGNS = "Sinal de JxJ nas placas de nome",
-	PVP_SIGNS_DESC = "O emblema do lado deles na placa de cada criatura, guarda ou jogador em JxJ: combatê-los, ou ajudar um aliado em JxJ, coloca você em JxJ também. Ao lado da barra de vida, ou sobre a cabeça enquanto a barra estiver oculta. Os guardas e habitantes do seu próprio lado não o exibem.",
+	PVP_SIGNS_DESC = "O emblema do lado deles na placa de cada criatura, guarda ou jogador do outro lado em JxJ: combatê-los coloca você em JxJ também. Ao lado da barra de vida, ou sobre a cabeça enquanto a barra estiver oculta. Os do seu próprio lado não o exibem.",
 }) do L[key] = text end

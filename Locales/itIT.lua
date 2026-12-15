@@ -1805,5 +1805,5 @@ for key, text in pairs({
 	PLACING_THREAT = "Minaccia del bersaglio",
 	PLACING_THREAT_FOCUS = "Minaccia del focus",
 	PVP_SIGNS = "Segno PvP sulle barre dei nomi",
-	PVP_SIGNS_DESC = "Lo stemma della loro fazione sulla barra di ogni creatura, guardia o giocatore in PvP: combatterli, o aiutare un alleato in PvP, mette in PvP anche te. Accanto alla barra della salute, o sopra la testa finché la barra è nascosta. Le guardie e gli abitanti della tua fazione non lo portano.",
+	PVP_SIGNS_DESC = "Lo stemma della loro fazione sulla barra di ogni creatura, guardia o giocatore della fazione avversa in PvP: combatterli mette in PvP anche te. Accanto alla barra della salute, o sopra la testa finché la barra è nascosta. Chi è della tua fazione non lo porta.",
 }) do L[key] = text end

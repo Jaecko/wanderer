@@ -1,9 +1,8 @@
 local _, ns = ...
 
 -- Flagged for PvP, seen before you strike: the sign of their side (the game's crest) on the nameplate of every
--- character whose fight would flag you too. A creature or a guard that is not a friend, any other player (helping a
--- friend flagged for PvP flags you as well); your own side's guards and folk carry none, a town would be full of
--- them. At the left of the health bar, past the game's raid symbol and elite sign; over the head while Wanderer
+-- character whose fight would flag you too: a creature, a guard or a player that is not of your side. Friends carry
+-- none, players included (asked by the user, 2026-12-15: a town would be full of them). At the left of the health bar, past the game's raid symbol and elite sign; over the head while Wanderer
 -- keeps the bar unseen (out of a fight: that is when it matters). Nothing in dungeons, raids and battlegrounds.
 -- With another addon's nameplates: beside their health bar, when it is found.
 
@@ -28,9 +27,12 @@ local function Side(unit)
 	local flagged, free = Safe(_G.UnitIsPVP, unit), Safe(_G.UnitIsPVPFreeForAll, unit)
 	if U.IsSecret(flagged) or U.IsSecret(free) then return nil end
 	if not (flagged or free) or Clean(Safe(UnitIsUnit, unit, "player")) then return false end
-	if not Clean(Safe(UnitIsPlayer, unit)) and Clean(Safe(_G.UnitIsFriend, "player", unit)) then return false end
+	if Clean(Safe(_G.UnitIsFriend, "player", unit)) then return false end
 	-- (flagged without a side of the two: the sign of the free for all)
-	return ns.PortraitPvpSide(unit) or "FFA"
+	local side = ns.PortraitPvpSide(unit) or "FFA"
+	-- (of your side, whatever the game says of a friend at this moment: a duel)
+	if side == Clean(Safe(UnitFactionGroup, "player")) then return false end
+	return side
 end
 ns.PvpSide = Side
 

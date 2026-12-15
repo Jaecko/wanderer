@@ -1805,5 +1805,5 @@ for key, text in pairs({
 	PLACING_THREAT = "目标仇恨",
 	PLACING_THREAT_FOCUS = "焦点仇恨",
 	PVP_SIGNS = "姓名板上的 PvP 标志",
-	PVP_SIGNS_DESC = "在每个处于 PvP 状态的生物、卫兵或玩家的姓名板上显示其阵营徽记：与他们战斗，或帮助处于 PvP 状态的盟友，也会让你进入 PvP 状态。显示在生命条旁，生命条隐藏时显示在头顶。己方阵营的卫兵和居民不显示。",
+	PVP_SIGNS_DESC = "在每个处于 PvP 状态的敌方生物、卫兵或玩家的姓名板上显示其阵营徽记：与他们战斗也会让你进入 PvP 状态。显示在生命条旁，生命条隐藏时显示在头顶。己方阵营的角色不显示。",
 }) do L[key] = text end

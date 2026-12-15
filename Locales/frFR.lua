@@ -1805,5 +1805,5 @@ for key, text in pairs({
 	PLACING_THREAT = "Menace de la cible",
 	PLACING_THREAT_FOCUS = "Menace du focus",
 	PVP_SIGNS = "Signe JcJ sur les barres de nom",
-	PVP_SIGNS_DESC = "L'emblème de leur camp sur la barre de nom de chaque créature, garde ou joueur en JcJ : les combattre, ou aider un allié en JcJ, vous y fait passer aussi. À côté de la barre de vie, ou au-dessus de la tête tant que la barre est cachée. Les gardes et habitants de votre propre camp n'en portent pas.",
+	PVP_SIGNS_DESC = "L'emblème de leur camp sur la barre de nom de chaque créature, garde ou joueur d'en face en JcJ : les combattre vous y fait passer aussi. À côté de la barre de vie, ou au-dessus de la tête tant que la barre est cachée. Ceux de votre propre camp n'en portent pas.",
 }) do L[key] = text end
