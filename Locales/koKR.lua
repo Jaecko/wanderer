@@ -1582,8 +1582,6 @@ for key, text in pairs({
 	WELCOME_NAV_EXTENSIONS = "확장",
 	WELCOME_NAV_READY = "출발",
 
-	THREAT_COLORS = "몬스터 생명력 색으로 위협 수준 표시",
-	THREAT_COLORS_DESC = "전투 중 몬스터의 생명력 바가 누구를 노리는지 알려 줍니다: 초록, 나를 노림; 노랑, 위협을 잃는 중이거나 곧 가져옴; 빨강, 다른 사람을 노림. 이름표, 라벨, 대상 프레임에 표시됩니다.",
 
 	WINDOW_LOOK = "창 모습",
 	WINDOW_LOOK_DESC = "Wanderer와 확장 창을 그리는 방식: 게임 본래 디자인(틀, 제목 표시줄, 닫기 단추, 버튼) 또는 Wanderer 디자인. 인터페이스를 다시 불러온 뒤 적용됩니다.",
@@ -1791,7 +1789,7 @@ for key, text in pairs({
 	CTEXT_DUMP_START = "전투 숫자: %d초 동안 기록합니다. 그동안 전투를 한 뒤 /reload 로 저장하세요.",
 	CTEXT_DUMP_DONE = "전투 숫자 기록을 작성했습니다: /reload 로 저장하세요.",
 	COLOR_MODE = "색각 보정 색상",
-	COLOR_MODE_DESC = "Wanderer의 초록색과 빨간색(완료 또는 실패, 몬스터의 위협, 적대 또는 우호, 레벨 난이도, 더 좋은 장비)을 구분하기 쉬운 색으로 바꿉니다. 적록 색약(적색약, 녹색약)이 가장 흔하며 초록과 빨강 대신 파랑과 주황을 씁니다. 청황 색약(청색약)은 드문 편입니다. 이 캐릭터에 저장되며 모든 Wanderer 애드온이 따릅니다.",
+	COLOR_MODE_DESC = "Wanderer의 초록색과 빨간색(완료 또는 실패, 위협 프레임, 적대 또는 우호, 레벨 난이도, 더 좋은 장비)을 구분하기 쉬운 색으로 바꿉니다. 적록 색약(적색약, 녹색약)이 가장 흔하며 초록과 빨강 대신 파랑과 주황을 씁니다. 청황 색약(청색약)은 드문 편입니다. 이 캐릭터에 저장되며 모든 Wanderer 애드온이 따릅니다.",
 	COLOR_MODE_NORMAL = "기본",
 	COLOR_MODE_REDGREEN = "적록",
 	COLOR_MODE_BLUEYELLOW = "청황",
@@ -1800,4 +1798,6 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "실",
 	XPBAR_HEIGHT_FINE = "얇게",
 	XPBAR_HEIGHT_NORMAL = "일반",
+	THREAT_NUMBER = "대상 프레임에 위협 수치 표시",
+	THREAT_NUMBER_DESC = "전투 중 대상(과 주시 대상) 위의 작은 프레임에 그 대상에 대한 내 위협 비율이 표시되며, 내가 어그로를 잡고 있을 때는 다음 사람과의 격차가 표시됩니다.",
 }) do L[key] = text end

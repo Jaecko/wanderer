@@ -3,8 +3,8 @@ local L = ns.L
 
 -- One quiet line over the game's target frame, in Wanderer's look, for what
 -- the target frame does not say: a monster on you that nobody has hit yet
--- ("Not yours yet"); nothing to say, nothing shown. (Its threat: the color
--- of its health, Threat.lua.)
+-- ("Not yours yet"); nothing to say, nothing shown. (Its threat: the game's
+-- own number frame over the target, Threat.lua; this line sits above it.)
 --
 -- Over the frame, not under it: below, the game shows the target's buffs,
 -- debuffs and its own target. Fades in and out softly; checked a few times a
@@ -45,6 +45,12 @@ local function TargetAnchor()
 	end
 end
 
+-- The game's number of threat over its target frame, when it shows: the line goes above it.
+local function NumericThreat(target)
+	local numeric = target == _G.TargetFrame and target.threatNumericIndicator
+	if type(numeric) == "table" and numeric.IsVisible and numeric:IsVisible() then return numeric end
+end
+
 local function Update()
 	local target, offset = TargetAnchor()
 	-- A conversation scene: the target frame steps aside, this line with it.
@@ -58,7 +64,12 @@ local function Update()
 	frame:SetSize(U.Measure(text, "GetStringWidth", 120) + margin * 2, U.Measure(text, "GetStringHeight", 12) + margin * 2)
 	frame:ClearAllPoints()
 	-- Centered over the name and the bars (the portrait is on the right).
-	frame:SetPoint("BOTTOM", target, "TOP", offset, -2)
+	local numeric = NumericThreat(target)
+	if numeric then
+		frame:SetPoint("BOTTOM", numeric, "TOP", 0, 2)
+	else
+		frame:SetPoint("BOTTOM", target, "TOP", offset, -2)
+	end
 	frame:SetScale(ns.Skin.Scale())
 	skin:Layout()
 	wanted = 1
@@ -104,4 +115,10 @@ function ns.InitTargetInfo()
 		Update()
 		driver:Show()
 	end)
+	-- (the number of threat shown or hidden by the game: the line moves with it)
+	local numeric = _G.TargetFrame and _G.TargetFrame.threatNumericIndicator
+	if type(numeric) == "table" and numeric.HookScript then
+		numeric:HookScript("OnShow", ns.RefreshTargetInfo)
+		numeric:HookScript("OnHide", ns.RefreshTargetInfo)
+	end
 end

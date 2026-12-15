@@ -8,7 +8,8 @@ local L = ns.L
 -- up, being rolled for. A click takes it (the game asks first for what binds); Take all takes the rest at once,
 -- except what binds (a click on it, and the game asks). Master loot keeps the game's window (its menus need it),
 -- as the button that brings the game's window back (a link above it comes back here). The window stands under
--- the mouse when the game's option asks for it.
+-- the mouse when the game's option asks for it. While Wanderer's is chosen, the game's window never opens: it is
+-- left deaf to LOOT_OPENED (U.GameWindowAway, method "event"), so nothing of it shows, hides, or is closed by hand.
 
 local U = ns.Util
 local Skin = ns.Skin
@@ -283,6 +284,7 @@ ns.LootOpened, ns.LootClosed = Opened, Closed -- (tests)
 
 function ns.RefreshLootWindow()
 	if ns.RefreshLootRolls then ns.RefreshLootRolls() end
+	if swap and not looting then return swap:Place() end
 	if not (looting and swap) then return end
 	swap.game = MasterLoot()
 	swap:Place()
@@ -298,8 +300,14 @@ end
 function ns.InitLootWindow()
 	swap = ns.Swap({
 		frame = function() return G("LootFrame") end,
-		wanted = function() return ns.db.loot.window and not ns.Yields("lootWindow") end,
+		-- (master loot keeps the game's window, its menus need it: known before the loot opens, so the game hears it)
+		wanted = function() return ns.db.loot.window and not ns.Yields("lootWindow") and not MasterLoot() end,
 		choose = function(on) ns.KeepChoice("loot", "window", on) end,
+		method = "event", events = { "LOOT_OPENED" },
+		-- (the game's window chosen while a loot is open: it opens what it did not hear)
+		reopen = function(frame)
+			if looting and type(frame.Open) == "function" and (Clean(Safe(G("GetNumLootItems"))) or 0) > 0 then Safe(frame.Open, frame) end
+		end,
 		link = L.LOOT_WINDOW, linkTip = L.SWAP_BACK_DESC,
 		onGame = function()
 			if window and window:IsShown() then
@@ -315,7 +323,7 @@ function ns.InitLootWindow()
 	swap:Hook()
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "LOOT_OPENED", "LOOT_CLOSED", "LOOT_SLOT_CLEARED", "LOOT_SLOT_CHANGED", "OPEN_MASTER_LOOT_LIST",
-		"GET_ITEM_INFO_RECEIVED", "UI_ERROR_MESSAGE" }) do
+		"GET_ITEM_INFO_RECEIVED", "UI_ERROR_MESSAGE", "PARTY_LOOT_METHOD_CHANGED", "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD" }) do
 		pcall(events.RegisterEvent, events, event)
 	end
 	events:SetScript("OnEvent", function(_, event, first, second)
@@ -323,6 +331,9 @@ function ns.InitLootWindow()
 			Opened(Clean(first) and true or false)
 		elseif event == "LOOT_CLOSED" then
 			if looting then Closed() end
+		elseif event == "PARTY_LOOT_METHOD_CHANGED" or event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
+			-- (master loot begun or ended: the game's window is the one to hear the loot, or not)
+			if not looting then swap:Place() end
 		elseif not looting then
 			return
 		elseif event == "OPEN_MASTER_LOOT_LIST" then

@@ -1582,8 +1582,6 @@ for key, text in pairs({
 	WELCOME_NAV_EXTENSIONS = "Erweiterungen",
 	WELCOME_NAV_READY = "Aufbrechen",
 
-	THREAT_COLORS = "Bedrohung in der Lebensfarbe der Monster",
-	THREAT_COLORS_DESC = "Im Kampf zeigt die Lebensleiste eines Monsters, wen es angreift: grün, es ist auf dir; gelb, du verlierst es oder ziehst es gleich; rot, es ist auf jemand anderem. Auf den Namensplaketten, dem Etikett und dem Zielrahmen.",
 
 	WINDOW_LOOK = "Aussehen der Fenster",
 	WINDOW_LOOK_DESC = "Wie die Fenster von Wanderer und seinen Erweiterungen gezeichnet werden: im Design des Spiels (seine Rahmen, Titelleisten, Kreuze und Knöpfe) oder in dem von Wanderer. Sichtbar nach einem Neuladen der Oberfläche.",
@@ -1791,7 +1789,7 @@ for key, text in pairs({
 	CTEXT_DUMP_START = "Kampfzahlen: Aufzeichnung für %d Sekunden. Kämpfe in der Zwischenzeit und lade dann mit /reload neu, um sie zu behalten.",
 	CTEXT_DUMP_DONE = "Kampfzahlen-Protokoll geschrieben: /reload zum Speichern.",
 	COLOR_MODE = "Farben für Farbsehschwäche",
-	COLOR_MODE_DESC = "Die Grün- und Rottöne von Wanderer (erledigt oder verloren, die Bedrohung eines Monsters, feindlich oder freundlich, die Schwierigkeit einer Stufe, bessere Ausrüstung) werden durch Farben ersetzt, die sich gut unterscheiden lassen. Rot-Grün ist der häufige Fall (Deuteranopie, Protanopie): Blau und Orange statt Grün und Rot. Blau-Gelb ist der seltenere (Tritanopie). Gilt für diesen Charakter; alle Wanderer-Addons folgen dem.",
+	COLOR_MODE_DESC = "Die Grün- und Rottöne von Wanderer (erledigt oder verloren, der Bedrohungsrahmen, feindlich oder freundlich, die Schwierigkeit einer Stufe, bessere Ausrüstung) werden durch Farben ersetzt, die sich gut unterscheiden lassen. Rot-Grün ist der häufige Fall (Deuteranopie, Protanopie): Blau und Orange statt Grün und Rot. Blau-Gelb ist der seltenere (Tritanopie). Gilt für diesen Charakter; alle Wanderer-Addons folgen dem.",
 	COLOR_MODE_NORMAL = "Normal",
 	COLOR_MODE_REDGREEN = "Rot-Grün",
 	COLOR_MODE_BLUEYELLOW = "Blau-Gelb",
@@ -1800,4 +1798,6 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "Ein Faden",
 	XPBAR_HEIGHT_FINE = "Fein",
 	XPBAR_HEIGHT_NORMAL = "Voll",
+	THREAT_NUMBER = "Bedrohung als Zahl am Zielrahmen",
+	THREAT_NUMBER_DESC = "Im Kampf zeigt ein kleiner Rahmen über deinem Ziel (und deinem Fokus) deinen Anteil an dessen Bedrohung; wenn du sie hältst, deinen Vorsprung vor dem Nächsten.",
 }) do L[key] = text end

@@ -9,8 +9,10 @@ local L = ns.L
 -- price (no arithmetic); its right click or its Buy button: one lot, as the game's right click. Every purchase
 -- goes through the game's own confirmations (tokens, items that cannot be returned, an expensive item). The
 -- buy back page; repairs (yours, the guild's, one item) with their cost; the junk sold on a click; the
--- provisions running low with their Fill up. The game's window stays open out of sight: a right click on an
--- item of your bags still sells it, and its button brings it back (a link above it comes back here).
+-- provisions running low with their Fill up. The game's window stays open out of sight (tucked under a hidden
+-- parent before it opens: still shown for the game, never drawn, no click, nothing of its own set-up; see
+-- U.GameWindowAway): a right click on an item of your bags still sells it, and its button brings it back (a link
+-- above it comes back here).
 
 local U = ns.Util
 local Skin = ns.Skin
@@ -603,6 +605,13 @@ end
 
 -- Init ----------------------------------------------------------------------------------------------------------
 
+-- (the game's window opens the bags as it shows and closes them as it hides: a tucked one never shows, so here)
+local function BagsFor(opened)
+	local frame = G("MerchantFrame")
+	if not (frame and swap:Tucked()) then return end
+	if opened then Safe(G("OpenAllBags"), frame, true) else Safe(G("CloseAllBags"), frame, true) end
+end
+
 local function Visit(on)
 	open = on
 	if on then
@@ -613,6 +622,7 @@ local function Visit(on)
 		if list then list.offset = 0 end
 		swap:Start()
 		if swap:Wanderer() then
+			BagsFor(true)
 			if not window then Create() end
 			-- (the game's window plays its own sound as the visit begins and ends)
 			window.quiet = not window:IsShown()
@@ -621,6 +631,7 @@ local function Visit(on)
 		end
 	else
 		Skin.ActionCard(nil)
+		BagsFor(false)
 		swap:End()
 		if window and window:IsShown() then
 			window.quiet = true
@@ -632,7 +643,9 @@ ns.MerchantVisit = Visit -- (tests)
 
 -- The settings' row changed (or Wanderer switched off) while at a merchant: the window chosen now is the one shown.
 function ns.RefreshMerchantWindow()
-	if not (open and swap) then return end
+	if not swap then return end
+	-- (out of a visit: only the game's window kept aside, or given back)
+	if not open then return swap:Place() end
 	swap.game = false
 	swap:Place()
 	if swap:Wanderer() then
@@ -647,8 +660,18 @@ end
 function ns.InitMerchantWindow()
 	swap = ns.Swap({
 		frame = function() return G("MerchantFrame") end,
-		wanted = function() return ns.db.merchant.window end,
+		wanted = function() return ns.db.merchant.window and not ns.Yields("merchantWindow") end,
 		choose = function(on) ns.KeepChoice("merchant", "window", on) end,
+		-- Tucked: the game tests MerchantFrame:IsShown() (its own show, the bags' sell click) and closes the merchant
+		-- when it is not, IsVisible is never asked. The sell click also reads MerchantFrame.selectedTab, set to 1 by
+		-- the frame's OnLoad and OnShow only: a tab left on buy back by a visit in the game's window would stop the
+		-- right click selling, so that visit keeps it off-screen (its OnShow puts the tab right).
+		method = function(frame)
+			local tab = frame.selectedTab
+			if tab ~= nil and tab ~= 1 then return "offscreen" end
+			return "tuck"
+		end,
+		close = function() Safe(G("CloseMerchant")) end,
 		link = L.MERCHANT_WINDOW, linkTip = L.SWAP_BACK_DESC,
 		onGame = function()
 			Skin.ActionCard(nil)

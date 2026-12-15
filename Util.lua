@@ -1429,8 +1429,140 @@ function Util.HideOffScreen(frame, hidden)
 	end
 end
 
--- A frame put out of sight by HideOffScreen (still shown for the game, not for you).
-function Util.IsOffScreen(frame) return away[frame] == true end
+-- A frame put out of sight by HideOffScreen or tucked away by GameWindowAway (still shown for the game, not for you).
+local tucked = setmetatable({}, { __mode = "k" }) -- (frame -> its own parent, while it is kept under the shelf)
+function Util.IsOffScreen(frame) return away[frame] == true or tucked[frame] ~= nil end
+
+-- The game's window kept aside while Wanderer's own takes its place. The game opens its windows by itself and
+-- tests them as it goes (IsShown, now and then IsVisible), so each way keeps it "open" for the game:
+--   "tuck": under a hidden shelf BEFORE it opens: IsShown is true, IsVisible false, nothing drawn, no click,
+--     no OnShow (so no game set-up), no OnHide when it closes (opts.close is called then). A window already
+--     visible cannot be tucked (its OnHide would end the visit): it goes off-screen (HideOffScreen) until the
+--     visit is over, then is tucked once it is hidden.
+--   "event": the game's window never opens: opts.events are unregistered from it; given back, they are
+--     registered again and opts.reopen(frame) opens what is waiting (if anything).
+--   "offscreen" (default): HideOffScreen, the window open under our eyes but out of sight.
+-- opts.method may be a function(frame) giving one of them (asked each time a window is put away), opts.close the
+-- function that closes the game's side (CloseMerchant...), run when the game hides a tucked window. opts.plain: a
+-- frame the game places and opens itself (the bags), tucked even while it is shown, never moved in a fight, never
+-- put back on the screen by us.
+-- Returns { Set(away), Away() }, one for each frame. NEVER writes a field of the game's frame (taint).
+local shelf
+local awayObjects = setmetatable({}, { __mode = "k" })
+function Util.GameWindowAway(frame, opts)
+	if type(frame) ~= "table" or not frame.IsShown then return nil end
+	local known = awayObjects[frame]
+	if known then
+		for key, value in pairs(opts or {}) do
+			if known.opts[key] == nil then known.opts[key] = value end
+		end
+		return known
+	end
+	local object = { opts = opts or {} }
+	local how -- (how it is kept now: "tuck", "event", "offscreen" or nil)
+	local wanted, closing = false, false
+	awayObjects[frame] = object
+
+	local function Locked()
+		return InCombatLockdown() and (object.opts.plain or (frame.IsProtected and frame:IsProtected())) and true or false
+	end
+
+	local function Method()
+		local method = object.opts.method
+		if type(method) == "function" then method = Util.Safe(method, frame) end
+		if method == "tuck" or method == "event" then return method end
+		return "offscreen"
+	end
+
+	local function Visible() return frame.IsVisible and frame:IsVisible() and true or false end
+
+	local function Tuck()
+		if not shelf then
+			shelf = CreateFrame("Frame", nil, UIParent)
+			shelf:Hide()
+		end
+		tucked[frame] = frame:GetParent() or UIParent
+		if not pcall(frame.SetParent, frame, shelf) then
+			tucked[frame] = nil
+			return false
+		end
+		how = "tuck"
+		return true
+	end
+
+	local function Untuck()
+		-- (a protected window cannot be moved to another parent in a fight: done as it ends)
+		if Locked() then
+			return Util.AfterFight(frame, function() if not wanted and how == "tuck" then Untuck() end end)
+		end
+		local parent = tucked[frame] or UIParent
+		tucked[frame] = nil
+		how = nil
+		-- (its OnShow comes now, if it is open: the game sets it up as it would at its own opening)
+		pcall(frame.SetParent, frame, parent)
+		if not object.opts.plain then Rescue(frame) end
+	end
+
+	function object.Set(on)
+		on = on and true or false
+		wanted = on
+		if not on then
+			if how == "tuck" then
+				Untuck()
+			elseif how == "event" then
+				how = nil
+				for _, event in ipairs(object.opts.events or {}) do pcall(frame.RegisterEvent, frame, event) end
+				if object.opts.reopen then Util.Safe(object.opts.reopen, frame) end
+			else
+				how = nil
+				Util.HideOffScreen(frame, false)
+			end
+			return
+		end
+		if how == "tuck" or how == "event" then return end
+		local method = Method()
+		if method == "event" then
+			for _, event in ipairs(object.opts.events or {}) do pcall(frame.UnregisterEvent, frame, event) end
+			how = "event"
+			return
+		end
+		-- (kept off-screen while it was open, hidden since: the shelf now)
+		if method == "tuck" and how == "offscreen" and not Visible() then
+			Util.HideOffScreen(frame, false)
+			how = nil
+		end
+		-- (open under our eyes, tucking it would end the game's side: off-screen until it is hidden)
+		if method == "tuck" and how == nil and (object.opts.plain or not Visible()) then
+			if Locked() then
+				return Util.AfterFight(frame, function() if wanted and how == nil then object.Set(true) end end)
+			end
+			if Tuck() then return end
+		end
+		Util.HideOffScreen(frame, true)
+		how = "offscreen"
+	end
+
+	function object.Away() return how ~= nil end
+	function object.Tucked() return how == "tuck" end
+
+	-- (hidden by the game while tucked: its OnHide never comes, the game's side is closed here; Escape is this)
+	if hooksecurefunc then
+		hooksecurefunc(frame, "Hide", function()
+			if how ~= "tuck" or closing or not object.opts.close then return end
+			closing = true
+			Util.Safe(object.opts.close)
+			closing = false
+		end)
+	end
+	-- (the visit over, the window hidden after being kept off-screen: tucked from now on)
+	if frame.HookScript then
+		frame:HookScript("OnHide", function()
+			if how ~= "offscreen" or not wanted or Method() ~= "tuck" then return end
+			C_Timer.After(0, function() if wanted and how == "offscreen" then object.Set(true) end end)
+		end)
+	end
+	return object
+end
 
 -- A piece of a frame by its key (nil when it has none, or not a frame's table).
 function Util.Part(frame, key)

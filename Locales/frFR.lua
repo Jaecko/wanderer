@@ -1582,8 +1582,6 @@ for key, text in pairs({
 	WELCOME_NAV_EXTENSIONS = "Extensions",
 	WELCOME_NAV_READY = "En route",
 
-	THREAT_COLORS = "La menace dans la couleur de vie des monstres",
-	THREAT_COLORS_DESC = "Pendant un combat, la barre de vie d'un monstre dit qui il vise : vert, il est sur vous ; jaune, vous le perdez ou allez le prendre ; rouge, il est sur un autre. Sur les barres de nom, l'étiquette et le cadre de la cible.",
 
 	WINDOW_LOOK = "Allure des fenêtres",
 	WINDOW_LOOK_DESC = "Comment sont dessinées les fenêtres de Wanderer et de ses extensions : dans le design du jeu (ses cadres, barres de titre, croix et boutons), ou dans celui de Wanderer. Visible après un rechargement de l'interface.",
@@ -1791,7 +1789,7 @@ for key, text in pairs({
 	CTEXT_DUMP_START = "Chiffres de combat : enregistrement pendant %d secondes. Battez-vous entre-temps, puis /reload pour le garder.",
 	CTEXT_DUMP_DONE = "Relevé des chiffres de combat écrit : /reload pour l'enregistrer.",
 	COLOR_MODE = "Couleurs pour la vision des couleurs",
-	COLOR_MODE_DESC = "Les verts et les rouges de Wanderer (fait ou perdu, la menace d'un monstre, hostile ou ami, la difficulté d'un niveau, un meilleur équipement) laissent la place à des couleurs qui se distinguent. Rouge-vert est le cas courant (deutéranopie, protanopie) : du bleu et de l'orange à la place du vert et du rouge. Bleu-jaune est le plus rare (tritanopie). Gardé pour ce personnage ; tous les addons Wanderer le suivent.",
+	COLOR_MODE_DESC = "Les verts et les rouges de Wanderer (fait ou perdu, le cadre de menace, hostile ou ami, la difficulté d'un niveau, un meilleur équipement) laissent la place à des couleurs qui se distinguent. Rouge-vert est le cas courant (deutéranopie, protanopie) : du bleu et de l'orange à la place du vert et du rouge. Bleu-jaune est le plus rare (tritanopie). Gardé pour ce personnage ; tous les addons Wanderer le suivent.",
 	COLOR_MODE_NORMAL = "Normale",
 	COLOR_MODE_REDGREEN = "Rouge-vert",
 	COLOR_MODE_BLUEYELLOW = "Bleu-jaune",
@@ -1800,4 +1798,6 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "Un fil",
 	XPBAR_HEIGHT_FINE = "Fine",
 	XPBAR_HEIGHT_NORMAL = "Pleine",
+	THREAT_NUMBER = "La menace en chiffres sur le cadre de la cible",
+	THREAT_NUMBER_DESC = "En combat, un petit cadre au-dessus de votre cible (et de votre focus) donne votre part de sa menace ; quand vous la tenez, votre avance sur le suivant.",
 }) do L[key] = text end

@@ -1582,8 +1582,6 @@ for key, text in pairs({
 	WELCOME_NAV_EXTENSIONS = "扩展",
 	WELCOME_NAV_READY = "出发",
 
-	THREAT_COLORS = "用怪物血条颜色显示仇恨",
-	THREAT_COLORS_DESC = "战斗中，怪物的血条显示它在攻击谁：绿色，在你身上；黄色，你正在失去或即将拿到仇恨；红色，在别人身上。显示于姓名板、标签和目标框体。",
 
 	WINDOW_LOOK = "窗口外观",
 	WINDOW_LOOK_DESC = "Wanderer 及其扩展的窗口如何绘制：使用游戏原本的设计（边框、标题栏、关闭按钮和按钮），或使用 Wanderer 的设计。重新载入界面后生效。",
@@ -1791,7 +1789,7 @@ for key, text in pairs({
 	CTEXT_DUMP_START = "战斗数字：记录 %d 秒。期间请战斗，然后用 /reload 保存。",
 	CTEXT_DUMP_DONE = "战斗数字记录已写入：/reload 以保存。",
 	COLOR_MODE = "色觉辅助配色",
-	COLOR_MODE_DESC = "把 Wanderer 的绿色和红色（完成或失败、怪物的仇恨、敌对或友好、等级难度、更好的装备）换成容易区分的颜色。红绿色觉异常最常见（绿色弱、红色弱）：用蓝色和橙色代替绿色和红色。蓝黄色觉异常较少见（蓝色弱）。按角色保存，所有 Wanderer 插件都会跟随。",
+	COLOR_MODE_DESC = "把 Wanderer 的绿色和红色（完成或失败、仇恨框、敌对或友好、等级难度、更好的装备）换成容易区分的颜色。红绿色觉异常最常见（绿色弱、红色弱）：用蓝色和橙色代替绿色和红色。蓝黄色觉异常较少见（蓝色弱）。按角色保存，所有 Wanderer 插件都会跟随。",
 	COLOR_MODE_NORMAL = "正常",
 	COLOR_MODE_REDGREEN = "红绿",
 	COLOR_MODE_BLUEYELLOW = "蓝黄",
@@ -1800,4 +1798,6 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "细线",
 	XPBAR_HEIGHT_FINE = "细条",
 	XPBAR_HEIGHT_NORMAL = "完整",
+	THREAT_NUMBER = "在目标框体上显示仇恨数值",
+	THREAT_NUMBER_DESC = "战斗中，目标（和焦点）上方的小框会显示你在其仇恨中所占的比例；当你拥有仇恨时，则显示你领先下一位的幅度。",
 }) do L[key] = text end

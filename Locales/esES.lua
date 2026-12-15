@@ -1582,8 +1582,6 @@ for key, text in pairs({
 	WELCOME_NAV_EXTENSIONS = "Extensiones",
 	WELCOME_NAV_READY = "En marcha",
 
-	THREAT_COLORS = "La amenaza en el color de vida de los monstruos",
-	THREAT_COLORS_DESC = "En combate, la barra de vida de un monstruo dice a quién va: verde, está sobre ti; amarillo, lo pierdes o vas a tomarlo; rojo, está sobre otro. En las placas de nombre, la etiqueta y el marco del objetivo.",
 
 	WINDOW_LOOK = "Aspecto de las ventanas",
 	WINDOW_LOOK_DESC = "Cómo se dibujan las ventanas de Wanderer y de sus extensiones: con el diseño del juego (sus marcos, barras de título, cruces y botones) o con el de Wanderer. Visible tras recargar la interfaz.",
@@ -1791,7 +1789,7 @@ for key, text in pairs({
 	CTEXT_DUMP_START = "Cifras de combate: grabando durante %d segundos. Combate mientras tanto y luego /reload para conservarlo.",
 	CTEXT_DUMP_DONE = "Registro de las cifras de combate escrito: /reload para guardarlo.",
 	COLOR_MODE = "Colores para la visión del color",
-	COLOR_MODE_DESC = "Los verdes y rojos de Wanderer (hecho o perdido, la amenaza de un monstruo, hostil o amigo, la dificultad de un nivel, mejor equipo) pasan a colores que se distinguen bien. Rojo-verde es el caso común (deuteranopía, protanopía): azul y naranja en lugar de verde y rojo. Azul-amarillo es el más raro (tritanopía). Se guarda para este personaje; todos los addons de Wanderer lo siguen.",
+	COLOR_MODE_DESC = "Los verdes y rojos de Wanderer (hecho o perdido, el marco de amenaza, hostil o amigo, la dificultad de un nivel, mejor equipo) pasan a colores que se distinguen bien. Rojo-verde es el caso común (deuteranopía, protanopía): azul y naranja en lugar de verde y rojo. Azul-amarillo es el más raro (tritanopía). Se guarda para este personaje; todos los addons de Wanderer lo siguen.",
 	COLOR_MODE_NORMAL = "Normal",
 	COLOR_MODE_REDGREEN = "Rojo-verde",
 	COLOR_MODE_BLUEYELLOW = "Azul-amarillo",
@@ -1800,4 +1798,6 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "Un hilo",
 	XPBAR_HEIGHT_FINE = "Fina",
 	XPBAR_HEIGHT_NORMAL = "Completa",
+	THREAT_NUMBER = "La amenaza en cifras sobre el marco del objetivo",
+	THREAT_NUMBER_DESC = "En combate, un pequeño marco sobre tu objetivo (y tu foco) indica tu parte de su amenaza; cuando la tienes, tu ventaja sobre el siguiente.",
 }) do L[key] = text end

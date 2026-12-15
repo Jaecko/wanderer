@@ -1596,8 +1596,6 @@ local L = {
 	WELCOME_NAV_EXTENSIONS = "Extensions",
 	WELCOME_NAV_READY = "Set out",
 
-	THREAT_COLORS = "Threat in the monsters' health color",
-	THREAT_COLORS_DESC = "During a fight, a monster's health bar says who it is after: green, it is on you; yellow, you are losing it or about to take it; red, it is on someone else. On the nameplates, the label and the target frame.",
 
 	WINDOW_LOOK = "Look of the windows",
 	WINDOW_LOOK_DESC = "How Wanderer's windows and those of its extensions are drawn: in the game's own design (its frames, title bars, crosses and buttons), or in Wanderer's. Shows after a reload of the interface.",
@@ -1805,7 +1803,7 @@ local L = {
 	CTEXT_DUMP_START = "Combat numbers: recording for %d seconds. Fight meanwhile, then /reload to keep it.",
 	CTEXT_DUMP_DONE = "Combat numbers dump written: /reload to save it.",
 	COLOR_MODE = "Colors for colour vision",
-	COLOR_MODE_DESC = "Wanderer's greens and reds (done or lost, a monster's threat, hostile or friendly, a level's difficulty, better gear) change for colors that tell apart. Red-green is the common kind (deuteranopia, protanopia): blue and orange instead of green and red. Blue-yellow is the rarer one (tritanopia). Kept for this character; every Wanderer addon follows it.",
+	COLOR_MODE_DESC = "Wanderer's greens and reds (done or lost, the threat frame, hostile or friendly, a level's difficulty, better gear) change for colors that tell apart. Red-green is the common kind (deuteranopia, protanopia): blue and orange instead of green and red. Blue-yellow is the rarer one (tritanopia). Kept for this character; every Wanderer addon follows it.",
 	COLOR_MODE_NORMAL = "Normal",
 	COLOR_MODE_REDGREEN = "Red-green",
 	COLOR_MODE_BLUEYELLOW = "Blue-yellow",
@@ -1814,6 +1812,8 @@ local L = {
 	XPBAR_HEIGHT_THREAD = "A thread",
 	XPBAR_HEIGHT_FINE = "Fine",
 	XPBAR_HEIGHT_NORMAL = "Plain",
+	THREAT_NUMBER = "Threat as a number on the target frame",
+	THREAT_NUMBER_DESC = "In a fight, a small frame over your target (and your focus) gives your share of its threat; when you hold it, your lead over the next.",
 }
 
 

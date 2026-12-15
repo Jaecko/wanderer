@@ -176,11 +176,6 @@ end
 -- is a plain colour (the faded ground can follow it).
 function ns.UnitFramesHealthColor(unit, look)
 	look = look or UF() or ns.UF_PRESETS[2]
-	-- (a monster in a fight: who it is after, in its threat's color: Threat.lua)
-	if ns.ThreatColor then
-		local tr, tg, tb = ns.ThreatColor(unit)
-		if tr then return tr, tg, tb, true end
-	end
 	local isPlayer = Clean(Safe(UnitIsPlayer, unit))
 	if isPlayer and Safe(UnitIsConnected, unit) == false then return OFFLINE[1], OFFLINE[2], OFFLINE[3], true end
 	if Clean(Safe(UnitIsTapDenied, unit)) then return TAPPED[1], TAPPED[2], TAPPED[3], true end
@@ -917,7 +912,7 @@ local function DressTexts(bar, look)
 end
 
 -- The ink line's colour: the game's states on its frames, as a quiet tint of the line while the metal is gone
--- (threat in the game's colour, a fight warm, resting faintly gold).
+-- (the game's threat status on the player and on a target or boss: a dark red edge when holding or about to, dark amber above the others; else a fight warm, resting faintly gold)
 local THREAT_EDGE, WARY_EDGE = { 0.45, 0.12, 0.1, 1 }, { 0.4, 0.28, 0.08, 1 }
 local function Threat(status)
 	if type(status) ~= "number" or status < 1 then return nil end

@@ -1582,8 +1582,6 @@ for key, text in pairs({
 	WELCOME_NAV_EXTENSIONS = "Estensioni",
 	WELCOME_NAV_READY = "In cammino",
 
-	THREAT_COLORS = "La minaccia nel colore della vita dei mostri",
-	THREAT_COLORS_DESC = "In combattimento, la barra della vita di un mostro dice chi sta attaccando: verde, è su di te; giallo, lo stai perdendo o stai per prenderlo; rosso, è su un altro. Sulle targhette, sull'etichetta e sul riquadro del bersaglio.",
 
 	WINDOW_LOOK = "Aspetto delle finestre",
 	WINDOW_LOOK_DESC = "Come vengono disegnate le finestre di Wanderer e delle sue estensioni: con il design del gioco (le sue cornici, barre del titolo, croci e pulsanti) o con quello di Wanderer. Visibile dopo un ricaricamento dell'interfaccia.",
@@ -1791,7 +1789,7 @@ for key, text in pairs({
 	CTEXT_DUMP_START = "Numeri di combattimento: registrazione per %d secondi. Combatti nel frattempo, poi /reload per conservarla.",
 	CTEXT_DUMP_DONE = "Registro dei numeri di combattimento scritto: /reload per salvarlo.",
 	COLOR_MODE = "Colori per la visione dei colori",
-	COLOR_MODE_DESC = "I verdi e i rossi di Wanderer (fatto o perso, la minaccia di un mostro, ostile o amico, la difficoltà di un livello, un equipaggiamento migliore) cambiano in colori ben distinguibili. Rosso-verde è il caso comune (deuteranopia, protanopia): blu e arancione al posto di verde e rosso. Blu-giallo è il più raro (tritanopia). Salvato per questo personaggio; tutti gli addon Wanderer lo seguono.",
+	COLOR_MODE_DESC = "I verdi e i rossi di Wanderer (fatto o perso, il riquadro della minaccia, ostile o amico, la difficoltà di un livello, un equipaggiamento migliore) cambiano in colori ben distinguibili. Rosso-verde è il caso comune (deuteranopia, protanopia): blu e arancione al posto di verde e rosso. Blu-giallo è il più raro (tritanopia). Salvato per questo personaggio; tutti gli addon Wanderer lo seguono.",
 	COLOR_MODE_NORMAL = "Normale",
 	COLOR_MODE_REDGREEN = "Rosso-verde",
 	COLOR_MODE_BLUEYELLOW = "Blu-giallo",
@@ -1800,4 +1798,6 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "Un filo",
 	XPBAR_HEIGHT_FINE = "Sottile",
 	XPBAR_HEIGHT_NORMAL = "Piena",
+	THREAT_NUMBER = "La minaccia in cifre sul riquadro del bersaglio",
+	THREAT_NUMBER_DESC = "In combattimento, un piccolo riquadro sopra il tuo bersaglio (e il tuo focus) indica la tua parte della sua minaccia; quando la detieni, il tuo vantaggio sul successivo.",
 }) do L[key] = text end

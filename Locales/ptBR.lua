@@ -1582,8 +1582,6 @@ for key, text in pairs({
 	WELCOME_NAV_EXTENSIONS = "Extensões",
 	WELCOME_NAV_READY = "Pé na estrada",
 
-	THREAT_COLORS = "A ameaça na cor da vida dos monstros",
-	THREAT_COLORS_DESC = "Em combate, a barra de vida de um monstro diz quem ele ataca: verde, está em você; amarelo, você está perdendo ou vai tomá-lo; vermelho, está em outro. Nas placas de nome, na etiqueta e no quadro do alvo.",
 
 	WINDOW_LOOK = "Aparência das janelas",
 	WINDOW_LOOK_DESC = "Como as janelas do Wanderer e de suas extensões são desenhadas: no design do jogo (suas molduras, barras de título, cruzes e botões) ou no do Wanderer. Aparece depois de recarregar a interface.",
@@ -1791,7 +1789,7 @@ for key, text in pairs({
 	CTEXT_DUMP_START = "Números de combate: gravando por %d segundos. Lute enquanto isso e depois use /reload para guardar.",
 	CTEXT_DUMP_DONE = "Registro dos números de combate escrito: /reload para salvar.",
 	COLOR_MODE = "Cores para a visão de cores",
-	COLOR_MODE_DESC = "Os verdes e vermelhos do Wanderer (feito ou perdido, a ameaça de um monstro, hostil ou amigo, a dificuldade de um nível, equipamento melhor) passam para cores que se distinguem bem. Vermelho-verde é o caso comum (deuteranopia, protanopia): azul e laranja no lugar de verde e vermelho. Azul-amarelo é o mais raro (tritanopia). Guardado para este personagem; todos os addons Wanderer o seguem.",
+	COLOR_MODE_DESC = "Os verdes e vermelhos do Wanderer (feito ou perdido, a moldura de ameaça, hostil ou amigo, a dificuldade de um nível, equipamento melhor) passam para cores que se distinguem bem. Vermelho-verde é o caso comum (deuteranopia, protanopia): azul e laranja no lugar de verde e vermelho. Azul-amarelo é o mais raro (tritanopia). Guardado para este personagem; todos os addons Wanderer o seguem.",
 	COLOR_MODE_NORMAL = "Normal",
 	COLOR_MODE_REDGREEN = "Vermelho-verde",
 	COLOR_MODE_BLUEYELLOW = "Azul-amarelo",
@@ -1800,4 +1798,6 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "Um fio",
 	XPBAR_HEIGHT_FINE = "Fina",
 	XPBAR_HEIGHT_NORMAL = "Cheia",
+	THREAT_NUMBER = "A ameaça em números no quadro do alvo",
+	THREAT_NUMBER_DESC = "Em combate, um pequeno quadro sobre o seu alvo (e o seu foco) mostra a sua parte da ameaça dele; quando você a mantém, a sua vantagem sobre o seguinte.",
 }) do L[key] = text end

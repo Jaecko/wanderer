@@ -268,7 +268,7 @@ local DEFAULTS = {
 		enabled = true, -- the emote bar: asked for
 	},
 	threat = {
-		colors = true, -- a monster's health in a fight: green on you, yellow losing or taking it, red on another (Threat.lua)
+		number = true, -- the game's little frame over the target and the focus with your share of its threat (Threat.lua): asked for
 	},
 	scene = {
 		enabled = true,
@@ -442,7 +442,7 @@ _G.Wanderer = setmetatable({
 	-- 24 = Provisions() and ForgetProvision(id) (what this character buys again and again, learned by itself).
 	-- 25 = Util.MapShown, Util.WhenMapClosed, Util.ClearPin (the game's state is written once its maps are closed).
 	-- 26 = Skin.ShowGameTip (an item's, a spell's or a slot's tooltip through the kit, extra lines after it).
-	API = 27, -- (27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
+	API = 28, -- (28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
 	UnitNote = function(fn) ns.UnitNote(fn) end,
 	-- A place's levels and fishing (ZoneData.lua): by its area id, or by its map (onMap); no id: the whole list.
 	ZoneLevels = function(id, onMap) return ns.ZoneLevels and ns.ZoneLevels(id, onMap) end,
@@ -1404,7 +1404,7 @@ end
 -- discreet minimap and tracker give back).
 local REFRESH = { "RefreshOptions", "RefreshLabel", "RefreshMinimapButton", "RefreshCinema", "RefreshTooltips", "RefreshTrainer",
 	"RefreshScreen", "RefreshSounds", "RefreshScene", "RefreshClean", "RefreshIcons", "RefreshBarSlots", "RefreshGameFrames",
-	"RefreshTargetInfo", "RefreshPlates", "RefreshDots", "RefreshHots", "RefreshAway", "RefreshMinimapLook", "RefreshTrackerLook", "RefreshCrafts",
+	"RefreshTargetInfo", "RefreshThreat", "RefreshPlates", "RefreshDots", "RefreshHots", "RefreshAway", "RefreshMinimapLook", "RefreshTrackerLook", "RefreshCrafts",
 	"RefreshXPBar", "RefreshNotices", "RefreshCurtain", "RefreshLootFeed", "RefreshMerchantWindow", "RefreshLootWindow", "RefreshGameSkins", "RefreshClassAssist" }
 
 -- (one failing is reported, the others still refreshed)
@@ -1734,6 +1734,7 @@ function ns.SetProfile(name, byPlace)
 		profile.styleVersion = 15
 	end
 	Sanitize(DEFAULTS, profile)
+	if type(profile.threat) == "table" then profile.threat.colors = nil end -- 2026-12-15: the health colors gave way to the number
 	profile.cinema.combatBars = nil -- 0.18: replaced by combatOnly (every faded element)
 	profile.scene.speak = nil -- 0.37: the voice, tried and dropped
 	root.rareKills = nil

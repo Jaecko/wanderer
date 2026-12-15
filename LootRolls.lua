@@ -368,6 +368,10 @@ function ns.RefreshLootRolls()
 end
 
 function ns.InitLootRolls()
+	-- Kept off-screen, not tucked: the game's roll cards register their cancel and win events in their OnShow
+	-- (GroupLootFrame_OnShow) and the container shows them as it adds a roll, so under a hidden parent that OnShow never
+	-- comes and the cards would stay for the game forever once a roll ended. START_LOOT_ROLL is no better to leave
+	-- unheard: the container also adds the rolls again by itself on a reload or a controller change.
 	swap = ns.Swap({
 		frame = GameFrame,
 		wanted = function() return ns.db.loot.rolls and not ns.Yields("lootRolls") end,

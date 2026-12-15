@@ -136,12 +136,53 @@ function ns.NewTickTracker(spec)
 		return found, complete
 	end
 
+	-- The ids of your auras listed now as a set (nil: not readable).
+	local function IdSet(unit)
+		local ids = U.AuraIDs(unit, spec.filter)
+		if not ids then return nil end
+		local set = {}
+		for _, id in ipairs(ids) do set[id] = true end
+		return set
+	end
+
+	-- A unit of ours for this key (a token that shows it now), nil when none.
+	local function UnitOf(key)
+		for _, unit in ipairs(spec.looked) do
+			if spec.keyOf(unit) == key then return unit end
+		end
+		for token in pairs(plates) do
+			if spec.keyOf(token) == key then return token end
+		end
+	end
+
+	-- A new spell (nothing of its family running before it) cast: the ids of your auras on the unit then. An id
+	-- not in that list after it is its aura (maybe another's: kept rather than dropped wrongly); none by the end
+	-- of the grace, the list readable: it did not take (the ids are in the clear even when the aura data is not).
+	local function IdCheck(unit, list, now)
+		for family, entry in pairs(list) do
+			if entry.ids then
+				local set = IdSet(unit)
+				if set then
+					for id in pairs(set) do
+						if not entry.ids[id] then entry.ids = nil break end
+					end
+					if entry.ids and not entry.fromAura and not next(entry.something) and not entry.before
+						and now - entry.cast > AURA_GRACE + (spec.late and spec.late(entry, 1) or 0) then
+						list[family] = nil
+					end
+				end
+				if entry.fromAura then entry.ids = nil end
+			end
+		end
+	end
+
 	-- The game's word on your spells on a unit: their true start and length, the ones gone, the ones you put
 	-- there without Wanderer seeing the cast (before a reload, from a talent).
 	local function Align(key, unit, now)
 		-- (a unit with nothing of yours: read once, then again only when its auras change for you)
 		if aligned[key] and (not active[key] or now - aligned[key] < ALIGN_EVERY) then return end
 		aligned[key] = now
+		if active[key] then IdCheck(unit, active[key], now) end
 		local auras, complete, sure = Auras(unit)
 		if not auras then return end
 		local list = active[key] or {}
@@ -270,6 +311,11 @@ function ns.NewTickTracker(spec)
 			for i, value in ipairs(before.samples) do entry.samples[i] = value end
 		end
 		list[data[FAMILY]] = entry
+		-- (nothing of its family before: the ids of your auras on the unit, to know later whether this one came)
+		if not entry.before and not before then
+			local unit = UnitOf(key)
+			entry.ids = unit and IdSet(unit) or nil
+		end
 		aligned[key] = nil
 		if spec.settle then spec.settle(key) end
 		if spec.wake then spec.wake() end

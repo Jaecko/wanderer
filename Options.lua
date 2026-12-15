@@ -935,9 +935,8 @@ end
 -- damage over time.
 local function GroupPage()
 	Page(L.PAGE_GROUP, "group")
-	TableCheckbox("threat", "colors", L.THREAT_COLORS, L.THREAT_COLORS_DESC, function()
-		if ns.RefreshThreatColors then ns.RefreshThreatColors() end
-		if ns.ApplyUnitFrames then ns.ApplyUnitFrames() end
+	TableCheckbox("threat", "number", L.THREAT_NUMBER, L.THREAT_NUMBER_DESC, function()
+		if ns.RefreshThreat then ns.RefreshThreat() end
 	end)
 	TableCheckbox("buffs", "remind", L.BUFF_REMIND, L.BUFF_REMIND_DESC)
 	TableCheckbox("world", "threshold", L.THRESHOLD, L.THRESHOLD_DESC)

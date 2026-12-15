@@ -879,18 +879,17 @@ end
 
 -- The game's window out of sight while Wanderer's is used in its place (still open under it), back in its
 -- place otherwise; the game places its windows again and again (another one opened, its tabs): out of sight
--- each time. away() says when. Gives Place(), to call when that changes.
-function Skin.AsideGameWindow(frame, away)
-	local function Place()
-		-- (a window the game protects cannot be moved in a fight: done as it ends)
-		if InCombatLockdown() and frame.IsProtected and frame:IsProtected() then return U.AfterFight(frame, Place) end
-		U.HideOffScreen(frame, away() and true or false)
-	end
+-- each time. away() says when. opts as U.GameWindowAway: how it is kept (method "tuck" under a hidden parent,
+-- "event" never opened, else off-screen), what closes the game's side (close), what opens it again (reopen).
+-- Gives Place(), to call when that changes, and the object of U.GameWindowAway (Set(away), Away()).
+function Skin.AsideGameWindow(frame, away, opts)
+	local object = U.GameWindowAway(frame, opts)
+	local function Place() object.Set(away() and true or false) end
 	frame:HookScript("OnShow", Place)
 	if UpdateUIPanelPositions then
 		hooksecurefunc("UpdateUIPanelPositions", function() if away() then Place() end end)
 	end
-	return Place
+	return Place, object
 end
 
 -- A button in the game's own look, for a game window (the mailbox, a merchant): as wide as its words.
