@@ -1960,7 +1960,9 @@ local ARRANGE_GAP = 4
 -- The target's auras above it (the game's own setting): they stand where the game's name was, just over the
 -- portrait's top. The whole composition (name, portrait, block, cast) then comes down by the name's room, never
 -- the game's auras moved (moving them from an addon would leave its mark on them).
-local NAME_ROOM = 15
+-- (room for the words and some air under the icons; no more, the target's target stands right under the portrait)
+local NAME_ROOM = 19
+local NAME_CLOSER = 2 -- and the name that much nearer its block
 function ns.UnitFramesDrop(entry)
 	if type(entry) ~= "table" or entry.kind ~= "target" or not Lines() then return 0 end
 	return rawget(entry.frame, "buffsOnTop") and NAME_ROOM or 0
@@ -2036,8 +2038,9 @@ function Arrange(entry, parts, upper, lower, portrait, size, why)
 		text:ClearAllPoints()
 		text:SetJustifyH(flip and "RIGHT" or "LEFT")
 		if flip then
-			text:SetPoint("BOTTOMRIGHT", portrait, "TOPRIGHT", 0, NAME_GAP - drop)
-			text:SetPoint("BOTTOMLEFT", upper, "TOPLEFT", -px, NAME_GAP + px)
+			local gap = drop > 0 and NAME_GAP - NAME_CLOSER or NAME_GAP
+			text:SetPoint("BOTTOMRIGHT", portrait, "TOPRIGHT", 0, gap - drop)
+			text:SetPoint("BOTTOMLEFT", upper, "TOPLEFT", -px, gap + px)
 		else
 			text:SetPoint("BOTTOMLEFT", portrait, "TOPLEFT", 0, NAME_GAP - drop)
 			text:SetPoint("BOTTOMRIGHT", upper, "TOPRIGHT", px, NAME_GAP + px)
