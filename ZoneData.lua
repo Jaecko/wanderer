@@ -2,9 +2,10 @@ local _, ns = ...
 
 -- The world's levels, shared world data (read through Wanderer.ZoneLevels): each outdoor zone's level range,
 -- the dungeons' and the raids'. Forever's client gives none (no level range on its maps or areas), so they are
--- written here: the original world's ranges, Forever's own zones as played, its four new dungeons with their
--- highest level estimated (marked). Places by the game's own area ids (their names come from the game, in your
--- language); a zone also by its map (uiMapID), as the world map shows it.
+-- written here: the original world's ranges, Forever's own zones as played, its new dungeons with their first
+-- level from the game's own table (ContentTuning) and their highest estimated (marked). Places by the game's own
+-- area ids (their names come from the game, in your language); a zone also by its map (uiMapID), as the world map
+-- shows it. A new dungeon or raid of the game missing here stops a delivery (check_data.js).
 --
 -- Fishing: the skill a zone's waters ask, as the original world counts it (its base): from the base you catch
 -- something, from the base and 95 nothing gets away. The cities fish as the second zones do.
@@ -78,19 +79,26 @@ local DUNGEONS = {
 	{ area = 133, low = 29, high = 38 }, -- Gnomeregan
 	{ area = 1717, low = 30, high = 40 }, -- Razorfen Kraul
 	{ area = 796, low = 34, high = 45 }, -- Scarlet Monastery
+	{ area = 16550, low = 35, high = 40, estimated = true }, -- The Drowned City (Forever)
+	{ area = 16842, low = 40, high = 45 }, -- Krol'dok Stronghold (Forever)
 	{ area = 722, low = 40, high = 50 }, -- Razorfen Downs
 	{ area = 1517, low = 41, high = 51 }, -- Uldaman
 	{ area = 978, low = 44, high = 54 }, -- Zul'Farrak
 	{ area = 2100, low = 46, high = 55 }, -- Maraudon
+	{ area = 16620, low = 48, high = 53, estimated = true }, -- Alcaz Prison (Forever)
 	{ area = 1417, low = 50, high = 56 }, -- The Temple of Atal'Hakkar
 	{ area = 1584, low = 52, high = 60 }, -- Blackrock Depths
 	{ area = 1583, low = 55, high = 60 }, -- Blackrock Spire
+	{ area = 16554, low = 55, high = 60, estimated = true }, -- Blackmaw Hold (Forever)
 	{ area = 2557, low = 56, high = 60 }, -- Dire Maul
 	{ area = 2017, low = 58, high = 60 }, -- Stratholme
 	{ area = 2057, low = 58, high = 60 }, -- Scholomance
+	{ area = 16667, low = 60, high = 60 }, -- The Shaper's Terrace (Forever)
 }
 
 local RAIDS = {
+	{ area = 16597, low = 60, high = 60 }, -- Hyjal Summit (Forever)
+	{ area = 16871, low = 60, high = 60 }, -- The Barrow Deeps (Forever)
 	{ area = 1977, low = 60, high = 62 }, -- Zul'Gurub
 	{ area = 3429, low = 60, high = 62 }, -- Ruins of Ahn'Qiraj
 	{ area = 2717, low = 60, high = 63 }, -- Molten Core
