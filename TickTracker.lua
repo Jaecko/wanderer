@@ -158,7 +158,9 @@ function ns.NewTickTracker(spec)
 	-- A new spell (nothing of its family running before it) cast: the ids of your auras on the unit then. An id
 	-- not in that list after it is its aura (maybe another's: kept rather than dropped wrongly); none by the end
 	-- of the grace, the list readable: it did not take (the ids are in the clear even when the aura data is not).
-	local function IdCheck(unit, list, now)
+	-- (auras: your auras as read, when readable; one of the family started with this cast is the cast having taken,
+	-- a relaunch keeping the same id included)
+	local function IdCheck(unit, list, now, auras)
 		for family, entry in pairs(list) do
 			if entry.ids then
 				local set = IdSet(unit)
@@ -166,7 +168,10 @@ function ns.NewTickTracker(spec)
 					for id in pairs(set) do
 						if not entry.ids[id] then entry.ids = nil break end
 					end
+					local aura = auras and auras[family]
+					local start = aura and aura.expires and aura.duration and aura.duration > 0 and aura.expires - aura.duration
 					if entry.ids and not entry.fromAura and not next(entry.something) and not entry.before
+						and not (start and start >= entry.cast - 0.5)
 						and now - entry.cast > AURA_GRACE + (spec.late and spec.late(entry, 1) or 0) then
 						list[family] = nil
 					end
@@ -182,8 +187,8 @@ function ns.NewTickTracker(spec)
 		-- (a unit with nothing of yours: read once, then again only when its auras change for you)
 		if aligned[key] and (not active[key] or now - aligned[key] < ALIGN_EVERY) then return end
 		aligned[key] = now
-		if active[key] then IdCheck(unit, active[key], now) end
 		local auras, complete, sure = Auras(unit)
+		if active[key] then IdCheck(unit, active[key], now, auras) end
 		if not auras then return end
 		local list = active[key] or {}
 		for family, entry in pairs(list) do
@@ -284,7 +289,8 @@ function ns.NewTickTracker(spec)
 		if unit == false then
 			sent[cast] = { unknown = true, at = now }
 		else
-			sent[cast] = { key = unit and spec.keyOf(unit), at = now }
+			-- (the ids of your auras now, before the spell goes off: its own aura may be listed by the time it is told)
+			sent[cast] = { key = unit and spec.keyOf(unit), at = now, ids = unit and IdSet(unit) or nil }
 		end
 	end
 
@@ -314,7 +320,7 @@ function ns.NewTickTracker(spec)
 		-- (nothing of its family before: the ids of your auras on the unit, to know later whether this one came)
 		if not entry.before and not before then
 			local unit = UnitOf(key)
-			entry.ids = unit and IdSet(unit) or nil
+			entry.ids = aim and aim.ids or unit and IdSet(unit) or nil
 		end
 		aligned[key] = nil
 		if spec.settle then spec.settle(key) end

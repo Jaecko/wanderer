@@ -24,6 +24,7 @@ local function PathOf(key)
 end
 
 local originalWorld, originalText, loadedWorld
+local ourText -- (the file this one put in CombatTextFont, nil when none)
 local ours -- (the font this file put in DAMAGE_TEXT_FONT: any other value there is another addon's)
 local settled = false -- (the world is loaded: the font it read stays)
 
@@ -45,9 +46,18 @@ function ns.ApplyCombatFont()
 	if not settled then loadedWorld = _G.DAMAGE_TEXT_FONT or false end
 	local object = _G.CombatTextFont
 	if type(object) == "table" and object.GetFont and object.SetFont then
-		if not originalText then originalText = { Safe(object.GetFont, object) } end
-		local file = path or originalText[1]
-		if file then Safe(object.SetFont, object, file, originalText[2], originalText[3]) end
+		-- (a font the object holds that is not the one this file put there is another addon's: taken as the original)
+		if not (ourText and Safe(object.GetFont, object) == ourText) then
+			originalText = { Safe(object.GetFont, object) }
+			ourText = nil
+		end
+		if path then
+			Safe(object.SetFont, object, path, originalText[2], originalText[3])
+			ourText = path
+		elseif ourText then
+			if originalText[1] then Safe(object.SetFont, object, originalText[1], originalText[2], originalText[3]) end
+			ourText = nil
+		end
 	end
 end
 

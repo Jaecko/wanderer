@@ -781,17 +781,16 @@ end
 -- mouse is on told again, left then come over, so its tooltip and its tint are those of what it shows now, never of
 -- what it showed before. The game's own (protected) pieces are left alone. True when one was told.
 function Skin.RefreshHover(owner)
-	local focus
-	if GetMouseFoci then
-		local foci = U.Safe(GetMouseFoci)
-		focus = foci and foci[1]
-	elseif GetMouseFocus then
-		focus = U.Safe(GetMouseFocus)
-	end
-	if not (owner and focus and focus ~= owner and focus.IsVisible and focus:IsVisible()) then return false end
-	if focus.IsProtected and focus:IsProtected() then return false end
+	local focus = U.MouseFocus()
+	-- (a forbidden frame, the trade's gold field: nothing of it can be read)
+	if not (owner and focus and focus ~= owner and U.Safe(focus.IsForbidden, focus) == false) then return false end
+	if not (focus.IsVisible and U.Clean(U.Safe(focus.IsVisible, focus))) then return false end
+	if focus.IsProtected and U.Clean(U.Safe(focus.IsProtected, focus)) then return false end
 	local up = focus
-	while up and up ~= owner do up = up.GetParent and up:GetParent() end
+	while up and up ~= owner do
+		if U.Safe(up.IsForbidden, up) ~= false then return false end
+		up = up.GetParent and U.Safe(up.GetParent, up)
+	end
 	if not up then return false end
 	for _, script in ipairs({ "OnLeave", "OnEnter" }) do
 		local run = _G.ExecuteFrameScript

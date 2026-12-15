@@ -22,11 +22,8 @@ local function On()
 	return db and db.enabled and db.threat and db.threat.number and true or false
 end
 
--- The console variable follows the setting (the player's own game setting otherwise: not touched when Wanderer is off).
-local function WriteSetting()
-	if not (ns.db and ns.db.enabled and ns.db.threat) then return end
-	ns.WriteCVar("threatShowNumeric", ns.db.threat.number and "1" or "0")
-end
+-- (The console variable follows the setting through Core.lua MANAGED_CVARS: your own value given back when it is off,
+-- when Wanderer is off, never written in a fight.)
 
 -- The look -----------------------------------------------------------------------------------------------------
 
@@ -92,9 +89,8 @@ local function Update(indicator, numeric)
 	numeric.bg:SetVertexColor(r, g, b)
 end
 
--- The setting written and the frames laid again (a click, a profile, the colour vision).
+-- The frames laid again (a click, a profile, the colour vision).
 function ns.RefreshThreat()
-	WriteSetting()
 	local update = rawget(_G, "UnitFrame_UpdateThreatIndicator")
 	if type(update) ~= "function" then return end
 	for _, name in ipairs(FRAMES) do
@@ -106,7 +102,6 @@ function ns.RefreshThreat()
 end
 
 function ns.InitThreat()
-	WriteSetting()
 	ns.Skin.OnColorMode(ns.RefreshThreat)
 	if type(rawget(_G, "UnitFrame_UpdateThreatIndicator")) == "function" then
 		hooksecurefunc("UnitFrame_UpdateThreatIndicator", Update)

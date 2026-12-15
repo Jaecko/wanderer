@@ -561,7 +561,7 @@ local function InterfacePage()
 	TableCheckbox("world", "layer", L.LAYER_OPTION, L.LAYER_OPTION_DESC)
 
 	Header(L.SECTION_BARS_NOTICES, { advanced = true })
-	local xpBar = TableCheckbox("world", "xpBar", L.XPBAR_OPTION, L.XPBAR_OPTION_DESC, ns.RefreshXPBar)
+	local xpBar = Yield(TableCheckbox("world", "xpBar", L.XPBAR_OPTION, L.XPBAR_OPTION_DESC, ns.RefreshXPBar), "xpBar")
 	Under(Dropdown("XPBAR_HEIGHT", L.XPBAR_HEIGHT, L.XPBAR_HEIGHT_DESC, ns.DEFAULTS.world.xpBarHeight,
 		{ { "thread", L.XPBAR_HEIGHT_THREAD }, { "fine", L.XPBAR_HEIGHT_FINE }, { "normal", L.XPBAR_HEIGHT_NORMAL } },
 		function() return ns.db.world.xpBarHeight or ns.DEFAULTS.world.xpBarHeight end,
@@ -936,6 +936,7 @@ end
 local function GroupPage()
 	Page(L.PAGE_GROUP, "group")
 	TableCheckbox("threat", "number", L.THREAT_NUMBER, L.THREAT_NUMBER_DESC, function()
+		ns.Apply()
 		if ns.RefreshThreat then ns.RefreshThreat() end
 	end)
 	TableCheckbox("buffs", "remind", L.BUFF_REMIND, L.BUFF_REMIND_DESC)

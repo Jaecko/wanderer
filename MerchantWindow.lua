@@ -657,6 +657,16 @@ function ns.RefreshMerchantWindow()
 	end
 end
 
+-- The game's own purchase questions put away with the visit: its OnHide does it, and never runs while the window is tucked (a question left
+-- open would buy the item at the same place from the next merchant).
+local PURCHASE_ASKS = { "CONFIRM_PURCHASE_TOKEN_ITEM", "CONFIRM_PURCHASE_NONREFUNDABLE_ITEM", "CONFIRM_HIGH_COST_ITEM", "CONFIRM_PURCHASE_ITEM_DELAYED",
+	"CONFIRM_REFUND_TOKEN_ITEM", "CONFIRM_REFUND_MAX_HONOR", "CONFIRM_REFUND_MAX_ARENA_POINTS" }
+local function HidePurchaseAsks()
+	local hide = G("StaticPopup_Hide")
+	if not hide then return end
+	for _, name in ipairs(PURCHASE_ASKS) do Safe(hide, name) end
+end
+
 function ns.InitMerchantWindow()
 	swap = ns.Swap({
 		frame = function() return G("MerchantFrame") end,
@@ -671,7 +681,7 @@ function ns.InitMerchantWindow()
 			if tab ~= nil and tab ~= 1 then return "offscreen" end
 			return "tuck"
 		end,
-		close = function() Safe(G("CloseMerchant")) end,
+		close = function() HidePurchaseAsks(); Safe(G("CloseMerchant")) end,
 		link = L.MERCHANT_WINDOW, linkTip = L.SWAP_BACK_DESC,
 		onGame = function()
 			Skin.ActionCard(nil)
@@ -694,6 +704,7 @@ function ns.InitMerchantWindow()
 		if event == "MERCHANT_SHOW" then
 			if not open then Visit(true) end
 		elseif event == "MERCHANT_CLOSED" then
+				HidePurchaseAsks()
 			if open then Visit(false) end
 		elseif event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
 			local merchant = Enum and Enum.PlayerInteractionType and Enum.PlayerInteractionType.Merchant

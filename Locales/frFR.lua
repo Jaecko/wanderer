@@ -1379,6 +1379,7 @@ for key, text in pairs({
 
 
 	COMPAT_JOB_TRACKERLOOK = "l'allure des quêtes suivies à l'écran",
+	COMPAT_JOB_XPBAR = "la barre d'expérience",
 	CAMERA_NOTICE = "La caméra a bougé",
 	CAMERA_NOTICE_TEXT = "Wanderer approche la caméra pendant les conversations et la recule en vol.",
 	CAMERA_NOTICE_KEEP = "Laisser la caméra où elle est",

@@ -256,14 +256,20 @@ end
 local knownIDs -- id -> true, the list as last read
 local freshIDs = {} -- id -> when it appeared with no cast waiting for it
 local function ReadIDs()
-	local list = U.AuraIDs("player", "HELPFUL|PLAYER")
+	-- (every caster for what is gone: a followed buff may come from another player; yours only for what is new)
+	local list = U.AuraIDs("player", "HELPFUL")
 	if not list then return end
+	local mine, ownIDs = U.AuraIDs("player", "HELPFUL|PLAYER"), nil
+	if mine then
+		ownIDs = {}
+		for _, id in ipairs(mine) do id = Clean(id) if id then ownIDs[id] = true end end
+	end
 	local now, current, new = GetTime(), {}, {}
 	for _, id in ipairs(list) do
 		id = Clean(id)
 		if id then
 			current[id] = true
-			if knownIDs and not knownIDs[id] then new[#new + 1] = id end
+			if knownIDs and not knownIDs[id] and (not ownIDs or ownIDs[id]) then new[#new + 1] = id end
 		end
 	end
 	for family, id in pairs(instances) do

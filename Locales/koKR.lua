@@ -1379,6 +1379,7 @@ for key, text in pairs({
 
 
 	COMPAT_JOB_TRACKERLOOK = "화면에 추적 중인 퀘스트의 모습",
+	COMPAT_JOB_XPBAR = "경험치 바",
 	CAMERA_NOTICE = "카메라가 움직였습니다",
 	CAMERA_NOTICE_TEXT = "Wanderer는 대화 중 카메라를 가까이 당기고 비행 중에는 뒤로 물립니다.",
 	CAMERA_NOTICE_KEEP = "카메라를 지금 위치에 두기",

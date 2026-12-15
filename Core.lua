@@ -964,6 +964,8 @@ local MANAGED_CVARS = {
 		if show == "off" then return "0" end
 		return nil
 	end,
+	-- The game's little threat number over the target (Threat.lua dresses it); off: your own value given back.
+	threatShowNumeric = function(db) return db.threat and db.threat.number and "1" or nil end,
 	-- Action camera (hidden settings of the game): pitch following the ground,
 	-- camera slightly over the shoulder. (another addon driving the camera: yours, left to it)
 	test_cameraDynamicPitch = function(db) return ActionCam(db) and "1" or nil end,

@@ -1379,6 +1379,7 @@ for key, text in pairs({
 
 
 	COMPAT_JOB_TRACKERLOOK = "屏幕上追踪任务的外观",
+	COMPAT_JOB_XPBAR = "经验条",
 	CAMERA_NOTICE = "镜头移动了",
 	CAMERA_NOTICE_TEXT = "Wanderer 会在对话时拉近镜头，在飞行时拉远镜头。",
 	CAMERA_NOTICE_KEEP = "让镜头保持原位",

@@ -1393,6 +1393,7 @@ local L = {
 
 
 	COMPAT_JOB_TRACKERLOOK = "the look of the quests followed on screen",
+	COMPAT_JOB_XPBAR = "the experience bar",
 	CAMERA_NOTICE = "The camera moved",
 	CAMERA_NOTICE_TEXT = "Wanderer brings the camera closer in conversations and steps it back on flights.",
 	CAMERA_NOTICE_KEEP = "Leave the camera where it is",

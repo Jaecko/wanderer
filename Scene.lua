@@ -676,6 +676,8 @@ end
 local ShowRewardTip
 local function Select(number)
 	if not (scene and number and number >= 1 and number <= (scene.choiceCount or 0)) then return end
+	-- (a question about paying for the reward before is put away: it asked about another one)
+	if scene.asking then ns.Skin.CancelAsk(scene.asking); scene.asking = nil end
 	scene.selected = number
 	U.PlaySound("IG_MAINMENU_OPTION_CHECKBOX_ON")
 	Render()
@@ -730,8 +732,11 @@ local function Continue(deliberate)
 		local cost = Clean(Safe(GetQuestMoneyToGet)) or 0
 		if cost > 0 then
 			local words = rawget(_G, "CONFIRM_COMPLETE_EXPENSIVE_QUEST") or L.SCENE_PAY:format("")
-			ns.Skin.Ask(words:find("%s", 1, true) and words:format(U.Coins(cost)) or (words .. " " .. U.Coins(cost)), function()
-				Safe(GetQuestReward, choice)
+			-- (the reward is read when "yes" is pressed, from the scene still open: never the one seen when asking)
+			scene.asking = ns.Skin.Ask(words:find("%s", 1, true) and words:format(U.Coins(cost)) or (words .. " " .. U.Coins(cost)), function()
+				if not (scene and scene.kind == "QUEST_COMPLETE") then return end
+				local now = scene.choiceCount <= 1 and scene.choiceCount or scene.selected
+				if now then Safe(GetQuestReward, now) end
 			end)
 		else
 			Safe(GetQuestReward, choice)
@@ -1782,6 +1787,7 @@ end
 
 local function Finish(closeConversation)
 	if not scene then return end
+	if scene.asking then ns.Skin.CancelAsk(scene.asking) end
 	if closeConversation then CloseConversation() end
 	scene = nil
 	said = nil

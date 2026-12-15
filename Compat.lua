@@ -373,6 +373,12 @@ local OTHERS = {
 	lootFeed = { { addon = NAOWH_QOL, name = NAOWH, on = function() return NaowhAny("qol", "lootFeed") end } },
 	meterLook = { { addon = NAOWH_QOL, name = NAOWH, on = function() return NaowhAny("qol", "damageMeterSkin") end } },
 	easyDestroy = { { addon = NAOWH_QOL, name = NAOWH, on = function() return NaowhAny("qol", "deleteConfirm") end } },
+	-- The experience bar (XPBar.lua): two bars on the screen when another addon draws its own (ElvUI's data bar, on
+	-- unless saved off; Dominos' progress bar).
+	xpBar = {
+		{ addon = ELVUI, name = "ElvUI", on = function() return ElvValue("databars", "experience", "enable") ~= false end },
+		{ addon = "Dominos_Progress", name = "Dominos" },
+	},
 	-- The unit frames' look (UnitFrames.lua): left whole to the addons drawing their own frames, and to the ones
 	-- restyling the game's while their look is on (BetterBlizzFrames: its dark mode, class colours or textures).
 	unitFrames = {
@@ -432,7 +438,7 @@ local ORDER = { "scenes", "reader", "questAuto", "skipGossip", "repair", "sellJu
 	"away", "minimapLook", "minimapButtons",
 	"lootFeed", "lootSparkle", "nodeSparkle", "meterLook", "unitFrames", "unitFramesGroup", "unitFramesCasts", "easyDestroy", "dots", "errors", "nameplates", "camera", "upgradeArrows", "tooltip",
 	"lootWindow", "lootRolls", "altCounts", "bags", "auctionWindow", "questTracker", "questGivers", "arrow", "chatHistory", "chatLog", "chatLook", "whispers", "mailButtons", "gearSwap",
-	"trainerWindow", "flightCard", "trackerLook", "gameSkins" }
+	"trainerWindow", "flightCard", "trackerLook", "gameSkins", "xpBar" }
 
 -- The other addon doing this job now (its name as shown), or nil: Wanderer's to do. An extension of the
 -- family taking it is asked first.

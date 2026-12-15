@@ -1511,6 +1511,8 @@ function Util.GameWindowAway(frame, opts)
 				Untuck()
 			elseif how == "event" then
 				how = nil
+				-- (one open when it was put away: brought back, if it is Wanderer who sent it away)
+				Util.HideOffScreen(frame, false)
 				for _, event in ipairs(object.opts.events or {}) do pcall(frame.RegisterEvent, frame, event) end
 				if object.opts.reopen then Util.Safe(object.opts.reopen, frame) end
 			else
@@ -1524,6 +1526,8 @@ function Util.GameWindowAway(frame, opts)
 		if method == "event" then
 			for _, event in ipairs(object.opts.events or {}) do pcall(frame.UnregisterEvent, frame, event) end
 			how = "event"
+			-- (already open: out of sight, never hidden, which would close the loot itself)
+			if Visible() then Util.HideOffScreen(frame, true) end
 			return
 		end
 		-- (kept off-screen while it was open, hidden since: the shelf now)

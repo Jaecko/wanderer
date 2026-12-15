@@ -32,7 +32,7 @@ local gameHidden = {} -- the game's frames made invisible: frame -> true
 local reading = { shown = false }
 
 local function On()
-	return ns.db and ns.db.enabled and ns.db.world.xpBar and true or false
+	return ns.db and ns.db.enabled and ns.db.world.xpBar and not ns.Yields("xpBar") and true or false
 end
 
 local function Height()
