@@ -1800,7 +1800,7 @@ for key, text in pairs({
 	XPBAR_HEIGHT_FINE = "Sottile",
 	XPBAR_HEIGHT_NORMAL = "Piena",
 	THREAT_NUMBER = "La minaccia accanto al riquadro del bersaglio",
-	THREAT_NUMBER_DESC = "In combattimento, una piccola targhetta nella barra della vita del tuo bersaglio (e del tuo focus) indica la tua minaccia, da solo o in gruppo. Il mostro attacca un altro: la tua parte rispetto a lui, e si volta verso di te poco oltre 100. Attacca te: il tuo vantaggio sul successivo, 130 vuol dire 30 in più di lui. Ambra quando sta per passare a te, rossa quando è su di te (il contrario per un tank). Si sposta come gli altri elementi.",
+	THREAT_NUMBER_DESC = "In combattimento, una barra sottile in cima alla barra della vita del tuo bersaglio (e del tuo focus) indica la tua minaccia, da solo o in gruppo. Il mostro attacca un altro: la tua parte rispetto a lui, e si volta verso di te poco oltre 100. Attacca te: il tuo vantaggio sul successivo, 130 vuol dire 30 in più di lui. Ambra quando sta per passare a te, rossa quando è su di te (il contrario per un tank). Si sposta come gli altri elementi.",
 	THREAT_WORD = "Minaccia",
 	PLACING_THREAT = "Minaccia del bersaglio",
 	PLACING_THREAT_FOCUS = "Minaccia del focus",

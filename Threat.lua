@@ -1,11 +1,11 @@
 local _, ns = ...
 local L = ns.L
 
--- Threat: a small plate inside your target's health bar, at its top (and one for your focus), that says your threat,
--- "Threat 78 %". Not on you: your share, against who holds it (the monster turns a little past 100 %, the game's
+-- Threat: a bar along the very top of your target's health bar, as wide as it (and one for your focus): its fill and its
+-- number say your threat, "Threat  78 %", a fine mark stands at 100. Not on you: your share, against who holds it (the monster turns a little past 100 %, the game's
 -- rule); on you: your lead over the next, 128 % and more, never cut at 100. Shown all through a fight as soon as you
 -- are on that monster's list, alone (100 %) as in a group; hidden otherwise (out of a fight, a friend, a dead one, no
--- threat, a conversation scene). Only the text takes a color (calm, about to take it, on you: for a tank the other
+-- threat, a conversation scene). Only this bar takes a color (calm, about to take it, on you: for a tank the other
 -- way round), through the colour vision; never the health bar. Movable with the other pieces (Place.lua).
 -- (Before 2026-12-15: the health bar of a monster in a fight in three colors; then the game's own number frame,
 -- hidden when you are alone. Both replaced at a player's request.)
@@ -13,11 +13,15 @@ local L = ns.L
 local U = ns.Util
 local Safe, Clean, IsSecret = U.Safe, U.Clean, U.IsSecret
 
-local HEIGHT, PAD, INSET = 17, 5, 3
-local FONT = 12
-local SAMPLE = 888 -- the widest number: a hidden (secret) one cannot be measured, the plate is made for this one
-local GROUND = 0.82 -- the plate, dark enough to read any of the colors on a red bar
-local LIGHTER = 0.35 -- the meaning colors, lifted toward white (made for bars, too dark for words)
+local HEIGHT = 14
+local ALONE_WIDTH = 150 -- moved away by you: no bar to be as wide as
+local WORD_FROM = 100 -- narrower (the game's art: the portrait): the number alone
+local FULL = 130 -- percent: where a monster surely turns, whoever you are; more is a full bar, the number says it
+local FONT, WORD_FONT = 11, 10
+local PAD = 5
+local INK = { 0.035, 0.035, 0.045 }
+local CALM = { 0.52, 0.56, 0.62 } -- no meaning yet: a quiet steel
+local FLAT = "Interface\\Buttons\\WHITE8X8"
 local CHECK_EVERY = 0.3
 local WARN_FROM = 70 -- percent: about to take it
 local UNITS = { "target", "focus" }
@@ -73,44 +77,54 @@ local function Kind(state)
 	return nil
 end
 
--- Where it stands: inside the frame, at the top of the health bar (UnitFrames.lua says the spot of each look); a place
+-- Where it stands: inside the frame, along the top edge of the health bar (UnitFrames.lua says the spot of each look); a place
 -- chosen (Place.lua) wins. False: no frame to stand in.
 local function Lay(unit, piece)
 	local frame = piece.frame
 	local _, _, _, _, chosen = ns.PlaceSpot(piece.key)
-	if chosen then return ns.PlaceApply(piece.key, frame) end
+	if chosen then
+		frame:SetScale(ns.Skin.Scale())
+		frame:SetSize(ALONE_WIDTH, HEIGHT)
+		piece.word:Show()
+		return ns.PlaceApply(piece.key, frame)
+	end
 	local shown = ns.UnitFrameAnchor(unit)
 	if not shown then return false end
 	-- (a unit frames addon's: the top of its own frame)
 	local region = ns.UnitFramesThreatSpot and ns.UnitFramesThreatSpot(shown) or shown
 	frame:ClearAllPoints()
-	frame:SetPoint("TOP", region, "TOP", 0, -INSET)
+	-- (its size against the bar's own scale: the two edges meet to the pixel)
+	local of = region.GetEffectiveScale and region or (region.GetParent and region:GetParent())
+	local theirs, whole = of and Clean(Safe(of.GetEffectiveScale, of)), Clean(Safe(UIParent.GetEffectiveScale, UIParent))
+	if type(theirs) == "number" and type(whole) == "number" and theirs > 0 and whole > 0 then frame:SetScale(theirs / whole) end
+	frame:SetHeight(HEIGHT)
+	frame:SetPoint("TOPLEFT", region, "TOPLEFT", 0, 0)
+	frame:SetPoint("TOPRIGHT", region, "TOPRIGHT", 0, 0)
+	local wide = rawget(region, "wandererWidth") or Clean(Safe(region.GetWidth, region))
+	piece.word:SetShown(type(wide) ~= "number" or wide >= WORD_FROM)
 	return true
 end
 
 local function Hide(piece)
 	if piece.frame:IsShown() then piece.frame:Hide() end
 	piece.text:SetText("")
+	piece.bar:SetValue(0)
 end
 
 local function Show(unit, piece, state)
 	if not Lay(unit, piece) then return Hide(piece) end
 	local r, g, b
 	local kind = Kind(state)
-	if kind then
-		r, g, b = ns.Skin.BarRGB(kind)
-		r, g, b = r + (1 - r) * LIGHTER, g + (1 - g) * LIGHTER, b + (1 - b) * LIGHTER
-	else
-		r, g, b = 1, 1, 1
-	end
-	piece.text:SetTextColor(r, g, b)
-	-- (the number written by the game's own text method: a hidden value is shown, never read)
+	if kind then r, g, b = ns.Skin.BarRGB(kind) else r, g, b = CALM[1], CALM[2], CALM[3] end
+	piece.bar:SetStatusBarColor(r, g, b)
+	-- (the number and the fill given to the game as they are: a hidden value is shown, never read)
 	local percent = state.percent
-	if type(percent) == "number" and not IsSecret(percent) then percent = math.max(0, percent) end
-	local ok = (IsSecret(percent) or percent ~= nil) and pcall(piece.text.SetFormattedText, piece.text, L.THREAT_WORD .. " %.0f %%", percent)
-	-- (refused: the state only, by its color)
-	if not ok then piece.text:SetText(L.THREAT_WORD) end
-	piece.frame:SetScale(ns.Skin.Scale())
+	local known = IsSecret(percent) or type(percent) == "number"
+	if not IsSecret(percent) and type(percent) == "number" then percent = math.max(0, percent) end
+	local ok = known and pcall(piece.text.SetFormattedText, piece.text, "%.0f %%", percent)
+	-- (refused: the state only, by its color, on a full bar)
+	if not ok then piece.text:SetText("") end
+	if not (known and pcall(piece.bar.SetValue, piece.bar, percent)) then piece.bar:SetValue(FULL) end
 	if not piece.frame:IsShown() then piece.frame:Show() end
 end
 
@@ -149,27 +163,70 @@ function ns.RefreshThreat()
 end
 
 local function Make(unit)
-	-- (a plain plate, not a window: it lives inside the bar)
+	-- (a plain bar, not a window: it lives inside the health bar)
 	local frame = CreateFrame("Frame", "WandererThreat" .. (unit == "focus" and "Focus" or "Target"), UIParent)
 	frame:SetFrameStrata("MEDIUM")
 	frame:Hide()
 	frame:EnableMouse(false)
+	frame:SetSize(ALONE_WIDTH, HEIGHT)
 	local ground = frame:CreateTexture(nil, "BACKGROUND")
 	ground:SetAllPoints()
-	ground:SetColorTexture(0.04, 0.04, 0.05, GROUND)
-	local text = ns.Skin.CreateText(frame, "GameTooltipText", 1, 1, 1)
-	local file, _, flags = Safe(text.GetFont, text)
-	if file then pcall(text.SetFont, text, file, FONT, flags or "") end
-	text:SetPoint("CENTER")
-	text:SetJustifyH("CENTER")
-	if text.SetWordWrap then text:SetWordWrap(false) end
-	text:SetText(("%s %d %%"):format(L.THREAT_WORD, SAMPLE))
-	local width = math.ceil(U.Measure(text, "GetStringWidth", 90)) + PAD * 2
-	text:SetText("")
-	frame:SetSize(width, HEIGHT)
-	pieces[unit] = { frame = frame, text = text, key = Key(unit) }
+	ground:SetColorTexture(INK[1], INK[2], INK[3], 1)
+	-- The fill, the last pixel row left to the ink: a clean line between the two bars.
+	local bar = CreateFrame("StatusBar", nil, frame)
+	bar:SetPoint("TOPLEFT")
+	bar:SetPoint("BOTTOMRIGHT", 0, 1)
+	bar:SetStatusBarTexture(FLAT)
+	bar:SetMinMaxValues(0, FULL)
+	bar:SetValue(0)
+	bar:EnableMouse(false)
+	-- (a soft light along its top, a soft shade along its foot: some depth, no shine)
+	local light = bar:CreateTexture(nil, "OVERLAY")
+	light:SetPoint("TOPLEFT")
+	light:SetPoint("TOPRIGHT")
+	light:SetHeight(1)
+	light:SetColorTexture(1, 1, 1, 0.16)
+	local shade = bar:CreateTexture(nil, "OVERLAY")
+	shade:SetPoint("BOTTOMLEFT")
+	shade:SetPoint("BOTTOMRIGHT")
+	shade:SetHeight(HEIGHT / 2 - 1)
+	shade:SetColorTexture(0, 0, 0, 0.18)
+	-- The mark at 100: placed by a second bar, unseen, whose fill ends there (no measure of ours needed).
+	local ruler = CreateFrame("StatusBar", nil, bar)
+	ruler:SetAllPoints()
+	ruler:SetStatusBarTexture(FLAT)
+	ruler:SetStatusBarColor(0, 0, 0, 0)
+	ruler:SetMinMaxValues(0, FULL)
+	ruler:SetValue(100)
+	ruler:EnableMouse(false)
+	local mark = ruler:CreateTexture(nil, "OVERLAY")
+	mark:SetWidth(1)
+	local edge = ruler:GetStatusBarTexture() or ruler
+	mark:SetPoint("TOP", edge, "TOPRIGHT", 0, 0)
+	mark:SetPoint("BOTTOM", edge, "BOTTOMRIGHT", 0, 0)
+	mark:SetColorTexture(1, 1, 1, 0.55)
+	-- The words: what it is on the left, quiet; the number on the right.
+	local over = CreateFrame("Frame", nil, ruler)
+	over:SetAllPoints()
+	local function Words(size, alpha)
+		local words = ns.Skin.CreateText(over, "GameTooltipText", 1, 1, 1)
+		local file = Safe(words.GetFont, words)
+		if file then pcall(words.SetFont, words, file, size, "") end
+		words:SetTextColor(1, 1, 1, alpha)
+		words:SetShadowColor(0, 0, 0, 1)
+		words:SetShadowOffset(1, -1)
+		if words.SetWordWrap then words:SetWordWrap(false) end
+		return words
+	end
+	local text, word = Words(FONT, 1), Words(WORD_FONT, 0.85)
+	word:SetText(L.THREAT_WORD)
+	word:SetPoint("LEFT", PAD, 0)
+	word:SetJustifyH("LEFT")
+	text:SetPoint("RIGHT", -PAD, 0)
+	text:SetJustifyH("RIGHT")
+	pieces[unit] = { frame = frame, bar = bar, text = text, word = word, key = Key(unit) }
 	ns.Placeable({
-		key = Key(unit), label = function() return L[LABELS[unit]] end, frame = frame, size = { width, HEIGHT }, live = false,
+		key = Key(unit), label = function() return L[LABELS[unit]] end, frame = frame, size = { ALONE_WIDTH, HEIGHT }, live = false,
 		scale = function() return ns.Skin.Scale() end, enabled = On,
 		default = function()
 			-- (against the screen: where the frame stands now when there is one)
@@ -177,7 +234,7 @@ local function Make(unit)
 			local region = shown and ns.UnitFramesThreatSpot and ns.UnitFramesThreatSpot(shown) or shown
 			local top = region and tonumber(Clean(Safe(region.GetTop, region)))
 			local middle = region and tonumber(Clean((Safe(region.GetCenter, region))))
-			if top and middle then return { "TOP", "BOTTOMLEFT", middle, top - INSET } end
+			if top and middle then return { "TOP", "BOTTOMLEFT", middle, top } end
 			return { "LEFT", "LEFT", 20, unit == "focus" and -40 or 0 }
 		end,
 	})

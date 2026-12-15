@@ -1800,7 +1800,7 @@ for key, text in pairs({
 	XPBAR_HEIGHT_FINE = "Fina",
 	XPBAR_HEIGHT_NORMAL = "Cheia",
 	THREAT_NUMBER = "A ameaça ao lado do quadro do alvo",
-	THREAT_NUMBER_DESC = "Em combate, uma pequena placa na barra de vida do seu alvo (e do seu foco) mostra a sua ameaça, sozinho ou em grupo. O monstro ataca outro: a sua parte em relação a ele, e ele se vira para você um pouco acima de 100. Ele ataca você: a sua vantagem sobre o próximo, 130 são 30 a mais que ele. Âmbar quando está para passar a você, vermelho quando está em você (o contrário para um tanque). Dá para mover como as outras peças.",
+	THREAT_NUMBER_DESC = "Em combate, uma barra fina no alto da barra de vida do seu alvo (e do seu foco) mostra a sua ameaça, sozinho ou em grupo. O monstro ataca outro: a sua parte em relação a ele, e ele se vira para você um pouco acima de 100. Ele ataca você: a sua vantagem sobre o próximo, 130 são 30 a mais que ele. Âmbar quando está para passar a você, vermelho quando está em você (o contrário para um tanque). Dá para mover como as outras peças.",
 	THREAT_WORD = "Ameaça",
 	PLACING_THREAT = "Ameaça do alvo",
 	PLACING_THREAT_FOCUS = "Ameaça do foco",

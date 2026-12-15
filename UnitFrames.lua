@@ -1968,8 +1968,8 @@ end
 
 local arranged = setmetatable({}, { __mode = "k" }) -- a unit frame -> what it was last arranged with
 
--- The region the threat plate stands at the top of, inside a game target or focus frame: the health block of the ink
--- lines (tall: its words stay free under the plate); with the game's art, whose bar is too thin for both, the portrait.
+-- The region the threat bar runs along the top of, inside a game target or focus frame: the health block of the ink
+-- lines (tall: its words stay free under it); with the game's art, whose bar is too thin for both, the portrait.
 -- nil: not a frame of the game's.
 function ns.UnitFramesThreatSpot(frame)
 	if frame ~= _G.TargetFrame and frame ~= _G.FocusFrame then return nil end
