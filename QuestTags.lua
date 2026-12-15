@@ -64,6 +64,22 @@ function ns.QuestSceneTag(questID)
 	return text and ("|c%s%s|r"):format(COLOR, U.Upper(text)) or nil
 end
 
+-- The little sign of a quest born with Forever, from Wanderer Quests (its mark, and its words for the tip): "" when it
+-- is not one, when the setting is off there, or when that addon is not here (or older: no call made).
+local FOREVER_SIZE = 14
+function ns.QuestForeverMark(questID, size)
+	local quests = _G.WandererQuests
+	questID = tonumber(questID)
+	if not (questID and type(quests) == "table" and quests.ForeverMark) then return "" end
+	local ok, mark = pcall(quests.ForeverMark, questID, size or FOREVER_SIZE)
+	return ok and type(mark) == "string" and mark or ""
+end
+
+function ns.QuestForeverWords()
+	local words = type(_G.WandererQuests) == "table" and _G.WandererQuests.FOREVER_WORDS
+	return type(words) == "string" and words ~= "" and words or nil
+end
+
 -- A quest in a character's list: its mark after its name.
 function ns.QuestChoiceTag(questID)
 	if not On() then return "" end

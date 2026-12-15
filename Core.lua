@@ -122,6 +122,7 @@ local DEFAULTS = {
 		combatLight = false, -- in a fight, only what matters for it (asked for: the label stays whole by default)
 		scale = 1,
 		textScale = 1,
+		windowScale = 1, -- every window of the family, at once (Skin.WindowScale); never past the screen (Skin.FitScale)
 		offset = 22,
 		bgOpacity = 55,
 		windowLook = "wanderer", -- Wanderer's windows: "wanderer" (Skin.lua) or "game" (the game's own frames, buttons and parts)
@@ -270,6 +271,7 @@ local DEFAULTS = {
 	},
 	threat = {
 		number = true, -- the game's little frame over the target and the focus with your share of its threat (Threat.lua): asked for
+		list = false, -- the list of the monsters engaged with you, in a fight (ThreatList.lua): asked for
 	},
 	scene = {
 		enabled = true,
@@ -312,6 +314,7 @@ local DEFAULTS = {
 		-- Wanderer's looks: the quest tracker, the minimap, the bar (offered at the welcome; off until asked).
 		styledTracker = true,
 		styledMinimap = true,
+		squareMinimap = false, -- a square, sharp-edged minimap in Wanderer's style (MinimapLook.lua): asked for
 		bar = true,
 		xpBar = true, -- the experience bar in Wanderer's look (the game's one made invisible while it is there)
 		xpBarHeight = "fine", -- its thickness: "thread", "fine" or "normal" (XPBar.lua)
@@ -608,6 +611,7 @@ ns.RANGES = {
 	["label.padding"] = { 0, 20, 1 },
 	["label.bgOpacity"] = { 0, 100, 5 },
 	["label.textScale"] = { 0.9, 1.3, 0.05 },
+	["label.windowScale"] = { 1, 1.6, 0.05 },
 	["cinema.alpha"] = { 0, 80, 5 },
 	["cinema.delay"] = { 1, 15, 1 },
 	["bars.border"] = { 0, 100, 5 },
@@ -1414,7 +1418,7 @@ end
 -- discreet minimap and tracker give back).
 local REFRESH = { "RefreshOptions", "RefreshLabel", "RefreshMinimapButton", "RefreshCinema", "RefreshTooltips", "RefreshTrainer",
 	"RefreshScreen", "RefreshSounds", "RefreshScene", "RefreshClean", "RefreshIcons", "RefreshBarSlots", "RefreshGameFrames",
-	"RefreshTargetInfo", "RefreshThreat", "RefreshPlates", "RefreshDots", "RefreshHots", "RefreshAway", "RefreshMinimapLook", "RefreshTrackerLook", "RefreshCrafts",
+	"RefreshTargetInfo", "RefreshThreat", "RefreshThreatList", "RefreshPlates", "RefreshDots", "RefreshHots", "RefreshAway", "RefreshMinimapLook", "RefreshTrackerLook", "RefreshCrafts",
 	"RefreshXPBar", "RefreshNotices", "RefreshCurtain", "RefreshLootFeed", "RefreshMerchantWindow", "RefreshLootWindow", "RefreshGameSkins", "RefreshClassAssist" }
 
 -- (one failing is reported, the others still refreshed)
@@ -1972,7 +1976,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		if not ns.initialized then
 			for _, init in ipairs({ "InitCompat", "InitLabel","InitOptions", "InitMinimapButton", "InitBar", "InitCinema", "InitTooltips",
 				"InitMerchant", "InitMerchantWindow", "InitLoot", "InitLootWindow", "InitLootRolls", "InitTrainer", "InitDialogues", "InitSocial", "InitScreen",
-				"InitTagging", "InitAcquaintances", "InitPlates", "InitPvpSigns", "InitMarkers", "InitToast", "InitSounds", "InitFishing", "InitCrafts", "InitTodo", "InitThreshold", "InitTown", "InitScene", "InitReader", "InitCamera", "InitGestures", "InitCurtain", "InitCampfire", "InitAway", "InitClean", "InitMinimapLook", "InitLayer", "InitProvisions", "InitDots", "InitDotBars", "InitHots", "InitHotBars", "InitTrackerLook", "InitIcons", "InitHands", "InitCharacters", "InitWorth", "InitThreat", "InitMeter", "InitBuffs", "InitUpgrade", "InitReagents", "InitWeights", "InitTargetInfo", "InitGameFrames", "InitGameSkins", "InitGroupLanguages", "InitBarSlots", "InitNews", "InitUnitFrames", "InitPortraits", "InitClassAssist", "InitXPBar", "InitNotices", "InitPreview", "InitSparkles", "InitLootFeed", "InitEmotes", "InitWelcome" }) do
+				"InitTagging", "InitAcquaintances", "InitPlates", "InitPvpSigns", "InitMarkers", "InitToast", "InitSounds", "InitFishing", "InitCrafts", "InitTodo", "InitThreshold", "InitTown", "InitScene", "InitReader", "InitCamera", "InitGestures", "InitCurtain", "InitCampfire", "InitAway", "InitClean", "InitMinimapLook", "InitLayer", "InitProvisions", "InitDots", "InitDotBars", "InitHots", "InitHotBars", "InitTrackerLook", "InitIcons", "InitHands", "InitCharacters", "InitWorth", "InitThreat", "InitThreatList", "InitMeter", "InitBuffs", "InitUpgrade", "InitReagents", "InitWeights", "InitTargetInfo", "InitGameFrames", "InitGameSkins", "InitGroupLanguages", "InitBarSlots", "InitNews", "InitUnitFrames", "InitPortraits", "InitClassAssist", "InitXPBar", "InitNotices", "InitPreview", "InitSparkles", "InitLootFeed", "InitEmotes", "InitWelcome" }) do
 				-- (one module failing at its start is reported, the others still start)
 				if ns[init] then ns.Util.Try(ns[init]) end
 			end

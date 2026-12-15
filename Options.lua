@@ -552,8 +552,11 @@ local function InterfacePage()
 	Header(L.SECTION_MINIMAP_TRACKER)
 	local looks = {}
 	for _, key in ipairs(ns.LOOK_CHOICES) do looks[#looks + 1] = { key, L["LOOK_" .. key:upper()] } end
-	Dropdown("MINIMAP_LOOK", L.MINIMAP_LOOK, L.MINIMAP_LOOK_DESC, "game", looks,
+	local minimapLook = Dropdown("MINIMAP_LOOK", L.MINIMAP_LOOK, L.MINIMAP_LOOK_DESC, "game", looks,
 		function() return ns.MinimapLook() end, function(value) ns.SetMinimapLook(value) end)
+	-- (a square map: only in Wanderer's style, which draws the map's edge itself)
+	Under(TableCheckbox("world", "squareMinimap", L.MINIMAP_SQUARE, L.MINIMAP_SQUARE_DESC, ns.RefreshMinimapLook),
+		minimapLook, function() return ns.MinimapLook() == "wanderer" end)
 	-- (Wanderer Quests' own list in the game's place: nothing of the game's to dress)
 	Yield(Dropdown("TRACKER_LOOK", L.TRACKER_LOOK, L.TRACKER_LOOK_DESC, "game", looks,
 		function() return ns.TrackerLook() end, function(value) ns.SetTrackerLook(value) end), "trackerLook")
@@ -599,6 +602,8 @@ local function InterfacePage()
 		ns.Skin.ApplyFont()
 		ns.RefreshAll()
 	end)
+	-- (the windows take the new size when they open: not while this one is being dragged)
+	Slider("LABEL_WINDOW_SCALE", L.LABEL_WINDOW_SCALE, "label.windowScale", "%.2f")
 	-- Colour vision: one choice for the whole family (kept for this character, outside its profiles).
 	local visions = {}
 	for _, key in ipairs(ns.Skin.COLOR_MODES) do visions[#visions + 1] = { key, L["COLOR_MODE_" .. key:upper()] } end
@@ -937,6 +942,9 @@ local function GroupPage()
 	TableCheckbox("threat", "number", L.THREAT_NUMBER, L.THREAT_NUMBER_DESC, function()
 		ns.Apply()
 		if ns.RefreshThreat then ns.RefreshThreat() end
+	end)
+	TableCheckbox("threat", "list", L.THREAT_LIST, L.THREAT_LIST_DESC, function()
+		if ns.RefreshThreatList then ns.RefreshThreatList() end
 	end)
 	TableCheckbox("buffs", "remind", L.BUFF_REMIND, L.BUFF_REMIND_DESC)
 	TableCheckbox("world", "threshold", L.THRESHOLD, L.THRESHOLD_DESC)

@@ -90,6 +90,7 @@ local PAPER = {
 	mark = { 0.45, 0.26, 0.05, 0.85 }, ring = { 0.3, 0.19, 0.07, 0.75 },
 }
 
+local foreverHover -- over the quest's title: the tip of its Forever sign
 local panel, skin, portrait, portraitRing, nameText, titleText, rule, saidText, bodyText, rewardsLabel, alsoLabel, moneyText, keysText
 local replayLink, keysLink, voiceButton
 local PlacePanel
@@ -332,8 +333,10 @@ end
 
 -- A quest in the choices, its title colored by its level as the quest log does.
 local function QuestChoice(title, questID, level, trivial, icon, action)
-	return { label = title and (title .. (ns.QuestChoiceTag(questID) or "")), level = Clean(level),
-		trivial = trivial and true or false, atlas = icon.atlas, icon = icon.texture, action = action }
+	-- (born with Forever: its little sign after the title, and its words under the mouse)
+	local forever = ns.QuestForeverMark(questID)
+	return { label = title and (title .. (ns.QuestChoiceTag(questID) or "") .. forever), level = Clean(level),
+		trivial = trivial and true or false, atlas = icon.atlas, icon = icon.texture, action = action, forever = forever ~= "" }
 end
 
 -- A daily or repeatable quest of the gossip (its frequency other than the default, or said repeatable).
@@ -595,6 +598,7 @@ local function Build(event, startItem)
 		s.title = Safe(GetTitleText)
 		-- Elite, a group advised: said under the title, before you say yes.
 		s.tag = ns.QuestSceneTag(Clean(Safe(GetQuestID)))
+		s.questID = Clean(Safe(GetQuestID))
 		s.pages = Pages(Safe(GetQuestText))
 		local objectives = Clean(Safe(GetObjectiveText))
 		if objectives then s.pages[#s.pages + 1] = Hex("accent") .. L.SCENE_OBJECTIVES .. "|r " .. objectives end
@@ -605,6 +609,7 @@ local function Build(event, startItem)
 		s.declinable = not Clean(Safe(QuestGetAutoAccept))
 	elseif event == "QUEST_PROGRESS" then
 		s.title = Safe(GetTitleText)
+		s.questID = Clean(Safe(GetQuestID))
 		s.pages = Pages(Safe(GetProgressText))
 		local objectives = Objectives()
 		if objectives then s.pages[#s.pages + 1] = objectives end
@@ -614,6 +619,7 @@ local function Build(event, startItem)
 		s.action = s.completable and L.SCENE_CONTINUE or nil
 	elseif event == "QUEST_COMPLETE" then
 		s.title = Safe(GetTitleText)
+		s.questID = Clean(Safe(GetQuestID))
 		s.pages = Pages(Safe(GetRewardText))
 		s.rewards, s.money = Rewards(false), RewardMoney(false)
 		s.waitingPrices = Prices(s.rewards)
@@ -870,8 +876,17 @@ local function ChoiceRow(index)
 	-- (two lines at most: a long answer in German or Russian is read whole)
 	if row.text.SetWordWrap then row.text:SetWordWrap(true) end
 	if row.text.SetMaxLines then row.text:SetMaxLines(2) end
-	row:SetScript("OnEnter", function(self) self.hover:Show() self.mark:Show() end)
-	row:SetScript("OnLeave", function(self) self.hover:Hide() self.mark:Hide() end)
+	row:SetScript("OnEnter", function(self)
+		self.hover:Show()
+		self.mark:Show()
+		local words = self.forever and ns.QuestForeverWords()
+		if words then ns.Skin.ShowTip(self, words, "ANCHOR_RIGHT") end
+	end)
+	row:SetScript("OnLeave", function(self)
+		self.hover:Hide()
+		self.mark:Hide()
+		if self.forever then ns.Skin.HideTip(self) end
+	end)
 	row:SetScript("OnClick", function(self, button)
 		if button == "LeftButton" then Choose(self.number) elseif button == "RightButton" then Leave() end
 	end)
@@ -1111,7 +1126,11 @@ local function RenderHeader(y)
 	if not pcall(nameText.SetText, nameText, speaker) then nameText:SetText("") end
 	local title = Clean(scene.title)
 	titleText:SetWidth(textWidth)
+	-- (a quest born with Forever: its little sign after the title, a tip on it)
+	local forever = title and scene.questID and ns.QuestForeverMark(scene.questID, titleSize) or ""
+	if forever ~= "" then title = title .. forever end
 	titleText:SetText(title and (scene.tag and (title .. "\n" .. scene.tag) or title) or "")
+	foreverHover:SetShown(forever ~= "")
 	titleText:SetShown(title ~= nil)
 	-- The name and the quest stand beside the portrait, centered on it.
 	local textHeight = U.Measure(nameText, "GetStringHeight", nameSize)
@@ -1366,6 +1385,7 @@ local function RenderChoices(y)
 		-- (more than nine on a page: all shown as the game does, the first nine numbered by their keys)
 		local place = index - first + 1
 		row.number = place
+		row.forever = choice.forever
 		local shown = place <= MAX_CHOICES and ("%s%d.|r  %s"):format(Hex("accent"), place, labels[index]) or labels[index]
 		if not pcall(row.text.SetText, row.text, shown) then
 			row.text:SetText(place <= MAX_CHOICES and ("%s%d.|r"):format(Hex("accent"), place) or "?")
@@ -2143,6 +2163,22 @@ function ns.InitScene()
 	ns.Skin.RoundMask(panel, portrait)
 	nameText = ns.Skin.CreateText(panel, "GameTooltipHeaderText", ns.Skin.RGB("gold"))
 	titleText = ns.Skin.CreateText(panel, "GameTooltipText", ns.Skin.RGB("kicker"))
+	-- (a frame over the title for the tip of its Forever sign; a click on it is the panel's, as anywhere else)
+	foreverHover = CreateFrame("Frame", nil, panel)
+	foreverHover:SetAllPoints(titleText)
+	foreverHover:EnableMouse(true)
+	foreverHover:Hide()
+	foreverHover:SetScript("OnEnter", function(self)
+		local words = ns.QuestForeverWords()
+		if words then ns.Skin.ShowTip(self, words, "ANCHOR_BOTTOM") end
+	end)
+	foreverHover:SetScript("OnLeave", function(self) ns.Skin.HideTip(self) end)
+	for _, script in ipairs({ "OnMouseDown", "OnMouseUp" }) do
+		foreverHover:SetScript(script, function(_, button)
+			local pass = panel:GetScript(script)
+			if pass then pass(panel, button) end
+		end)
+	end
 	rule = panel:CreateTexture(nil, "ARTWORK")
 	rule:SetColorTexture(ns.Skin.RGB("gold", 0.25))
 	rule:SetHeight(1)

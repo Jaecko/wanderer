@@ -184,6 +184,13 @@ function Skin.Scale()
 	return ns.db.label.scale or 1
 end
 
+-- The scale of a WINDOW (never of a piece laid on the screen): Wanderer's, times the size chosen for the windows
+-- (label.windowScale). Windows get it through Skin.FitScale, which keeps them inside the screen.
+function Skin.WindowScale()
+	local chosen = tonumber(ns.db.label.windowScale) or 1
+	return Skin.Scale() * math.max(1, math.min(1.6, chosen))
+end
+
 -- Fonts of the game's tooltips, also used by the label: changing them changes
 -- every window at once.
 Skin.FONT_OBJECTS = { "GameTooltipHeaderText", "GameTooltipText", "GameTooltipTextSmall" }

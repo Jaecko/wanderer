@@ -216,7 +216,7 @@ local function Layout()
 	-- (its cross and its scroll bar in ink on the paper: seen, as its words)
 	if window.closeButton and window.closeButton.SetPaper then window.closeButton:SetPaper(paper) end
 	if bar.SetPaper then bar:SetPaper(paper) end
-	window:SetScale(Skin.Scale())
+	window:SetScale(Skin.FitScale(window))
 	local margin = Skin.Margin() + 8
 	local inner = WIDTH - margin * 2 - Skin.SCROLL_WIDTH
 	local size = (ns.db.scene.textSize or 15)

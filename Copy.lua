@@ -82,7 +82,7 @@ end
 function ns.CopyChat(frame)
 	if not window then CreateWindow() end
 	box:SetText(table.concat(ChatLines(type(frame) == "table" and frame or nil), "\n"))
-	window:SetScale(ns.Skin.Scale())
+	window:SetScale(ns.Skin.FitScale(window))
 	window:Show()
 	ns.Skin.Get(window):Layout()
 	SetOffset(0)

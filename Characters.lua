@@ -433,7 +433,7 @@ local function Create()
 	local head = Skin.GameWindows() and 20 or margin + 30
 	window:SetSize(WIDTH, head + 12 + list:GetHeight() + 8 + 18 + margin)
 	window:HookScript("OnShow", function(self)
-		self:SetScale(Skin.Scale())
+		self:SetScale(Skin.FitScale(self))
 		Note()
 		Draw()
 	end)

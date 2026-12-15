@@ -39,8 +39,8 @@ local function Key(unit) return unit == "focus" and "threatFocus" or "threatTarg
 
 -- The state of a unit's threat: nil (nothing to show), else { status = 0..3 or nil (hidden), percent = a number, a
 -- hidden value or nil }.
-local function Read(unit)
-	if not (On() and not ns.sceneActive) then return nil end
+-- (shared with the list of engaged monsters, ThreatList.lua: one reading, one set of colors)
+local function Reading(unit)
 	if not (InCombatLockdown() or Clean(Safe(UnitAffectingCombat, "player"))) then return nil end
 	if not Clean(Safe(UnitExists, unit)) then return nil end
 	if Clean(Safe(UnitCanAttack, "player", unit)) ~= true or Clean(Safe(UnitIsDeadOrGhost, unit)) then return nil end
@@ -61,6 +61,12 @@ local function Read(unit)
 	end
 	return { status = Clean(status), percent = percent }
 end
+ns.ThreatReading = Reading
+
+local function Read(unit)
+	if not (On() and not ns.sceneActive) then return nil end
+	return Reading(unit)
+end
 
 -- The color of the text by what it says: nil keeps the calm one. Hidden status: neutral. Counted from a plain
 -- percent only; a hidden one is never compared.
@@ -76,6 +82,7 @@ local function Kind(state)
 	if type(percent) == "number" and not IsSecret(percent) and percent >= WARN_FROM then return "warn" end
 	return nil
 end
+ns.ThreatKind = Kind
 
 -- Where it stands: inside the frame, along the top edge of the health bar (UnitFrames.lua says the spot of each look); a place
 -- chosen (Place.lua) wins. False: no frame to stand in.

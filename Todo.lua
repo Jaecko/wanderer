@@ -333,7 +333,7 @@ local function CreateWindow()
 		Refresh()
 	end)
 	window:HookScript("OnShow", function(self)
-		self:SetScale(ns.Skin.Scale())
+		self:SetScale(ns.Skin.FitScale(self))
 		Refresh()
 	end)
 	-- The corner: dragged, the window grows or shrinks, as many lines as fit; its size and place kept.

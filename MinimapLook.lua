@@ -14,6 +14,7 @@ local Safe, Clean = U.Safe, U.Clean
 
 local FADE_MASK = "Interface\\AddOns\\Wanderer\\Media\\MinimapFade"
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+local SQUARE_MASK = "Interface\\ChatFrame\\ChatFrameBackground" -- a plain white square: the map keeps its whole square, sharp
 local AGAIN = 2 -- seconds: the game places some pieces again (the eye, the mail): placed back (only if moved)
 local SEARCH_AGAIN = 10 -- seconds between two looks for the game's coordinates, while not found
 local REST, NEAR = 0.8, 1
@@ -32,11 +33,26 @@ local since, sinceAgain = 0, 0
 local searched, tries, began = 0, 0, 0 -- when the coordinates were looked for last, how many slow times (six at most), since when
 local FAST_FOR, FAST_GAP = 20, 0.1 -- seconds: the game's coordinates are looked for ten times a second at first (its text fills in late)
 local masked = false
+local square = false -- the map is drawn square (world.squareMinimap, in Wanderer's style only)
+local edge -- the thin line round the square map
 
 -- How much of the minimap's radius the eye still sees under the fading mask (alpha a little above a half at that
 -- radius, see Media/MinimapFade.tga); the round game mask shows all of it. Other addons' marks keep inside it.
 local FADE_VISIBLE = 0.84
-function U.MinimapVisible() return masked and FADE_VISIBLE or 1 end
+function U.MinimapVisible() return masked and not square and FADE_VISIBLE or 1 end
+-- The shape drawn now, as the game's own GetMinimapShape tells it ("SQUARE" or "ROUND").
+function U.MinimapShape() return square and "SQUARE" or "ROUND" end
+
+-- The shape announced to the other addons (LibDBIcon, HereBeDragons, Wanderer Maps...) by the game's usual global
+-- function; never over the one another addon already gave, taken back when the square goes.
+local function OurShape() return "SQUARE" end
+local function Announce(on)
+	if on then
+		if _G.GetMinimapShape == nil then _G.GetMinimapShape = OurShape end
+	elseif _G.GetMinimapShape == OurShape then
+		_G.GetMinimapShape = nil
+	end
+end
 
 local function On()
 	return ns.db and ns.db.enabled and ns.db.world.styledMinimap and Minimap and MinimapCluster and true or false
@@ -72,9 +88,11 @@ local function Around(frame, spec)
 	Keep(frame)
 	frame:SetScale(spec.scale)
 	-- (on the screen: the map's edge, then the piece's own units)
-	local radius = (Minimap:GetWidth() / 2) * Minimap:GetEffectiveScale() + spec.out * frame:GetEffectiveScale()
-	radius = radius / frame:GetEffectiveScale()
 	local angle = math.rad(spec.angle)
+	-- (a square map: its edge is farther at the corners, along the angle)
+	local reach = square and 1 / math.max(math.abs(math.cos(angle)), math.abs(math.sin(angle))) or 1
+	local radius = (Minimap:GetWidth() / 2) * reach * Minimap:GetEffectiveScale() + spec.out * frame:GetEffectiveScale()
+	radius = radius / frame:GetEffectiveScale()
 	local x, y = math.cos(angle) * radius, math.sin(angle) * radius
 	-- (already there: left alone)
 	local point, anchor, _, nowX, nowY = frame:GetPoint(1)
@@ -260,6 +278,16 @@ local function MakeInfo()
 	info:Hide()
 end
 
+-- The square map's thin line (a round one melts into the world: none).
+local function ShowEdge(shown)
+	if shown and not edge then
+		edge = CreateFrame("Frame", nil, Minimap)
+		edge:SetAllPoints(Minimap)
+		edge.lines = ns.Skin.Edges(edge, ns.Skin.ScreenRGB("gold", 0.5))
+	end
+	if edge then edge:SetShown(shown) end
+end
+
 -- Applying ---------------------------------------------------------------------------------------
 
 -- The map moved up: as much room above it as on its right, for a quiet balance; only up, from where the
@@ -341,10 +369,18 @@ end
 function ns.RefreshMinimapLook()
 	if not info then return end
 	if On() then
-		if not masked and Minimap.SetMaskTexture then
-			Safe(Minimap.SetMaskTexture, Minimap, FADE_MASK)
+		-- (the square: only in this style, when asked; the shape announced and the pieces around placed after it)
+		local wantSquare = ns.db.world.squareMinimap and true or false
+		if Minimap.SetMaskTexture and (not masked or wantSquare ~= square) then
+			Safe(Minimap.SetMaskTexture, Minimap, wantSquare and SQUARE_MASK or FADE_MASK)
 			masked = true
 		end
+		if masked and wantSquare ~= square then
+			square = wantSquare
+			Announce(square)
+			if ns.RefreshMinimapButton then ns.RefreshMinimapButton() end
+		end
+		ShowEdge(square)
 		info:ClearAllPoints()
 		info:SetPoint("TOP", Minimap, "BOTTOM", 0, -6)
 		info:Show()
@@ -355,11 +391,17 @@ function ns.RefreshMinimapLook()
 	else
 		driver:Hide()
 		info:Hide()
-		local wasOn = masked or next(kept) ~= nil
+		local wasOn = masked or square or next(kept) ~= nil
 		if masked and Minimap.SetMaskTexture then
 			Safe(Minimap.SetMaskTexture, Minimap, ROUND_MASK)
 			masked = false
 		end
+		if square then
+			square = false
+			Announce(false)
+			if ns.RefreshMinimapButton then ns.RefreshMinimapButton() end
+		end
+		ShowEdge(false)
 		for frame in pairs(kept) do GiveBack(frame) end
 		coords, searched = nil, 0
 		-- (the discreet minimap, when asked, hides the ring again; only after a look given back: this runs after every fight)

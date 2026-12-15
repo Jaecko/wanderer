@@ -642,7 +642,7 @@ function Skin.ShowHelp(owner, text, anchor, title)
 		elseif skin.fixedStyle then skin:SetFixedStyle(nil, nil)
 		else skin:ApplyStyle() end
 	end
-	card:SetScale(Skin.Scale())
+	card:SetScale(Skin.WindowScale())
 	local textScale = ns.db and ns.db.label and ns.db.label.textScale or 1
 	local bodyFont, titleFont = Skin.FontFor("GameTooltipText"), Skin.FontFor("GameTooltipHeaderText")
 	local lineHeight = Skin.LineHeight(bodyFont)
@@ -1906,7 +1906,7 @@ function Skin.Within(value, low, high) return math.max(low, math.min(high, value
 -- screen (a tall window on a laptop, a large scale chosen). window:SetScale(Skin.FitScale(window)) in its OnShow.
 local SCREEN_ROOM = 48
 function Skin.FitScale(window)
-	local scale = Skin.Scale()
+	local scale = Skin.WindowScale()
 	local width, height = window:GetWidth(), window:GetHeight()
 	local screenWidth, screenHeight = UIParent:GetWidth(), UIParent:GetHeight()
 	if type(height) == "number" and height > 0 and type(screenHeight) == "number" and screenHeight > SCREEN_ROOM then
@@ -1991,7 +1991,7 @@ local function AskWindow()
 		question = nil
 		if open and open.refuse then open.refuse() end
 	end)
-	ask:HookScript("OnShow", function(self) self:SetScale(Skin.Scale()) end)
+	ask:HookScript("OnShow", function(self) self:SetScale(Skin.FitScale(self)) end)
 	return ask
 end
 
@@ -2854,7 +2854,7 @@ function Skin.ActionCard(owner, spec)
 		y = y + 6 + U.Measure(card.foot, "GetStringHeight", 12)
 	end
 	card:SetSize(width, y + m)
-	card:SetScale(Skin.Scale())
+	card:SetScale(Skin.FitScale(card))
 	card:ClearAllPoints()
 	local x, cy
 	-- (opened from a controller: beside the button chosen)
@@ -3241,7 +3241,7 @@ do
 		-- Shown beside its owner (none: at the mouse; already shown: its keys taken again, in front).
 		function card:Present(owner)
 			self.owner = owner
-			self:SetScale(Skin.Scale())
+			self:SetScale(Skin.FitScale(self))
 			if owner then
 				Anchor(self, owner)
 			else

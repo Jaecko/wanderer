@@ -208,8 +208,8 @@ local L = {
 	LABEL_WORLD_ONLY_DESC = "Do not show the label when hovering unit frames (party, target...).",
 	LABEL_COMBAT = "Hide the label in combat",
 	LABEL_SCALE = "Size (label, tooltips and Wanderer's windows)",
-	LABEL_FONT = "Font (label and tooltips)",
-	LABEL_FONT_DESC = "Fonts of the game. Morpheus gives an old-parchment look.",
+	LABEL_FONT = "Font (label, tooltips and windows)",
+	LABEL_FONT_DESC = "Fonts of the game. Arial Narrow is the easiest to read. Morpheus gives an old-parchment look.",
 	FONT_DEFAULT = "Game font",
 	FONT_FRIZ = "Friz Quadrata",
 	FONT_MORPHEUS = "Morpheus",
@@ -1769,6 +1769,17 @@ local L = {
 	PVP_SIGNS = "PvP sign on nameplates",
 	PVP_SIGNS_DESC = "The crest of their side on the nameplate of every creature, guard or player of the other side flagged for PvP: fighting them flags you too. Beside the health bar, or over the head while the bar is hidden. Those of your own side carry none.",
 
+	LABEL_WINDOW_SCALE = "Size of the windows",
+	LABEL_WINDOW_SCALE_DESC = "Every window of Wanderer and of its addons larger all at once: words, lines and buttons. Never larger than your screen. Applied when a window opens.",
+	MINIMAP_SQUARE = "Square minimap",
+	MINIMAP_SQUARE_DESC = "A square minimap with a sharp edge, in Wanderer's style. Other addons are told its shape.",
+	THREAT_LIST = "List of engaged monsters",
+	THREAT_LIST_DESC = "In a fight, a small list of the enemies that have you on their threat list: their name, and either \"on you\" with your lead, or your share against whoever holds them. A tank sees first what slips away. Eight lines at most. It can be moved with the other pieces.",
+	THREAT_LIST_ON_YOU = "On you %.0f %%",
+	THREAT_LIST_SHARE = "%.0f %% of its holder",
+	PLACING_THREAT_LIST = "List of engaged monsters",
+	DOUBLES_TEXT = "%s and Wanderer partly do the same thing. If something shows twice, turn it off on one side or the other.",
+	DOUBLES_OPEN = "Open the settings",
 }
 
 

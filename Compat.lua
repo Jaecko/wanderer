@@ -132,6 +132,64 @@ function ns.PublishLaunchers()
 	return true
 end
 
+-- Addons known to do visibly the same as a part of Wanderer or of its family: told once, nothing is turned off or
+-- greyed. name: how it is called to you; folders: how the game names it; needs: the addon of the family it doubles
+-- (none: Wanderer's own).
+local DOUBLES = {
+	{ name = "ElvUI", folders = { "ElvUI" }, needs = "WandererBags" },
+	{ name = "Bagnon", folders = { "Bagnon" }, needs = "WandererBags" },
+	{ name = "Baganator", folders = { "Baganator" }, needs = "WandererBags" },
+	{ name = "AdiBags", folders = { "AdiBags" }, needs = "WandererBags" },
+	{ name = "ArkInventory", folders = { "ArkInventory" }, needs = "WandererBags" },
+	{ name = "Prat", folders = { "Prat-3.0" }, needs = "WandererChat" },
+	{ name = "Chattynator", folders = { "Chattynator" }, needs = "WandererChat" },
+	{ name = "Glass", folders = { "Glass" }, needs = "WandererChat" },
+	{ name = "WIM", folders = { "WIM" }, needs = "WandererChat" },
+	{ name = "Questie", folders = { "Questie" }, needs = "WandererQuests" },
+	{ name = "Kaliel's Tracker", folders = { "!KalielsTracker", "KalielsTracker" }, needs = "WandererQuests" },
+	{ name = "TomTom", folders = { "TomTom" }, needs = "WandererMaps" },
+	{ name = "Postal", folders = { "Postal" }, needs = "WandererMail" },
+	{ name = "Auctionator", folders = { "Auctionator" }, needs = "WandererAuction" },
+	{ name = "TradeSkillMaster", folders = { "TradeSkillMaster" }, needs = "WandererAuction" },
+	{ name = "DialogueUI", folders = { "DialogueUI" } },
+	{ name = "Immersion", folders = { "Immersion" } },
+	{ name = "SexyMap", folders = { "SexyMap" } },
+	{ name = "Dominos_Progress", folders = { "Dominos_Progress" } },
+}
+local DOUBLES_DELAY, DOUBLES_RETRY, DOUBLES_TRIES = 8, 20, 6 -- seconds after the login, then between two tries out of a fight
+
+-- The names of the addons of the list loaded now that this character was not told of yet.
+local function NewDoubles()
+	local told = ns.Mine().doublesTold
+	local names = {}
+	for _, known in ipairs(DOUBLES) do
+		local loaded = false
+		for _, folder in ipairs(known.folders) do
+			if Loaded(folder) then loaded = true break end
+		end
+		if loaded and (not known.needs or Loaded(known.needs)) and not (type(told) == "table" and told[known.name]) then
+			names[#names + 1] = known.name
+		end
+	end
+	return names
+end
+
+-- One notice for the new ones (never again for the same), a line to the settings. Out of a fight only.
+function ns.CheckDoubles(tries)
+	if not (ns.db and ns.Toast and ns.root) then return end
+	local names = NewDoubles()
+	if #names == 0 then return end
+	if InCombatLockdown() then
+		if (tries or 0) < DOUBLES_TRIES then C_Timer.After(DOUBLES_RETRY, function() ns.CheckDoubles((tries or 0) + 1) end) end
+		return
+	end
+	local mine = ns.Mine()
+	mine.doublesTold = type(mine.doublesTold) == "table" and mine.doublesTold or {}
+	for _, name in ipairs(names) do mine.doublesTold[name] = true end
+	ns.Toast(L.ADDON_TITLE, L.DOUBLES_TEXT:format(table.concat(names, ", ")), { duration = 14, wait = 300, tone = "gold",
+		lines = { { text = L.DOUBLES_OPEN, onClick = function() ns.OpenOptions() end } } })
+end
+
 function ns.InitCompat()
 	local events = CreateFrame("Frame")
 	events:RegisterEvent("PLAYER_LOGIN")
@@ -145,5 +203,6 @@ function ns.InitCompat()
 		end
 		loggedIn = true
 		if ns.PublishLaunchers() then self:UnregisterEvent("ADDON_LOADED") end
+		C_Timer.After(DOUBLES_DELAY, function() ns.CheckDoubles(0) end)
 	end)
 end

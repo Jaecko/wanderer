@@ -162,7 +162,7 @@ local function CreateWindow()
 	all:SetHeight(30)
 	all:SetPoint("RIGHT", ok, "LEFT", -8, 0)
 	window:HookScript("OnHide", Seen)
-	window:HookScript("OnShow", function(self) self:SetScale(Skin.Scale()) end)
+	window:HookScript("OnShow", function(self) self:SetScale(Skin.FitScale(self)) end)
 end
 
 -- onlyNew: only what was not seen yet (after an update); else Wanderer's news of this version.

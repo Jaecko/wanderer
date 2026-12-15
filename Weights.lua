@@ -375,7 +375,7 @@ local function CreateWindow()
 		end)
 	end)
 	window:HookScript("OnShow", function(self)
-		self:SetScale(ns.Skin.Scale())
+		self:SetScale(ns.Skin.FitScale(self))
 		Refresh()
 	end)
 end

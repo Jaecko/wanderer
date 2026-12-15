@@ -45,6 +45,10 @@ end
 local function UpdatePosition()
 	local angle = math.rad(ButtonSettings().minimapPos)
 	local radius = (Minimap:GetWidth() / 2) + 5
+	-- (a square map: its edge is farther at the corners)
+	if ns.Util.MinimapShape and ns.Util.MinimapShape() == "SQUARE" then
+		radius = radius / math.max(math.abs(math.cos(angle)), math.abs(math.sin(angle)))
+	end
 	button:ClearAllPoints()
 	button:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
 end
