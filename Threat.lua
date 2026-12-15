@@ -2,7 +2,7 @@ local _, ns = ...
 local L = ns.L
 
 -- Threat: a bar along the very top of your target's health bar, as wide as it (and one for your focus): its fill and its
--- number say your threat, "Threat  78 %", a fine mark stands at 100. Not on you: your share, against who holds it (the monster turns a little past 100 %, the game's
+-- number say your threat, "Threat  78 %"; full at 100, the number goes on. Not on you: your share, against who holds it (the monster turns a little past 100 %, the game's
 -- rule); on you: your lead over the next, 128 % and more, never cut at 100. Shown all through a fight as soon as you
 -- are on that monster's list, alone (100 %) as in a group; hidden otherwise (out of a fight, a friend, a dead one, no
 -- threat, a conversation scene). Only this bar takes a color (calm, about to take it, on you: for a tank the other
@@ -16,7 +16,7 @@ local Safe, Clean, IsSecret = U.Safe, U.Clean, U.IsSecret
 local HEIGHT = 14
 local ALONE_WIDTH = 150 -- moved away by you: no bar to be as wide as
 local WORD_FROM = 100 -- narrower (the game's art: the portrait): the number alone
-local FULL = 130 -- percent: where a monster surely turns, whoever you are; more is a full bar, the number says it
+local FULL = 100 -- percent: a full bar; more is the number's to say
 local FONT, WORD_FONT = 11, 10
 local PAD = 5
 local INK = { 0.035, 0.035, 0.045 }
@@ -191,22 +191,8 @@ local function Make(unit)
 	shade:SetPoint("BOTTOMRIGHT")
 	shade:SetHeight(HEIGHT / 2 - 1)
 	shade:SetColorTexture(0, 0, 0, 0.18)
-	-- The mark at 100: placed by a second bar, unseen, whose fill ends there (no measure of ours needed).
-	local ruler = CreateFrame("StatusBar", nil, bar)
-	ruler:SetAllPoints()
-	ruler:SetStatusBarTexture(FLAT)
-	ruler:SetStatusBarColor(0, 0, 0, 0)
-	ruler:SetMinMaxValues(0, FULL)
-	ruler:SetValue(100)
-	ruler:EnableMouse(false)
-	local mark = ruler:CreateTexture(nil, "OVERLAY")
-	mark:SetWidth(1)
-	local edge = ruler:GetStatusBarTexture() or ruler
-	mark:SetPoint("TOP", edge, "TOPRIGHT", 0, 0)
-	mark:SetPoint("BOTTOM", edge, "BOTTOMRIGHT", 0, 0)
-	mark:SetColorTexture(1, 1, 1, 0.55)
 	-- The words: what it is on the left, quiet; the number on the right.
-	local over = CreateFrame("Frame", nil, ruler)
+	local over = CreateFrame("Frame", nil, bar)
 	over:SetAllPoints()
 	local function Words(size, alpha)
 		local words = ns.Skin.CreateText(over, "GameTooltipText", 1, 1, 1)
