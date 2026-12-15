@@ -1941,6 +1941,14 @@ local function AskWindow()
 			if open.value == "" and not open.allowEmpty then return end
 		end
 		question = nil
+		-- (inClick: the action runs first, the question still shown, as the game runs its own: some calls are only taken
+		-- while the click that answers is on its stack. Then the window closes, unless that action asked again.)
+		if open and open.inClick and open.accept then
+			local ran, err = pcall(U.Try, open.accept, open.value)
+			if question == nil then ask:Hide() end
+			if not ran then U.Report(err) end
+			return
+		end
 		ask:Hide()
 		if open and open.accept then open.accept(open.value) end
 	end, "main", 110)
@@ -2062,12 +2070,15 @@ end
 
 -- A question before acting: yes does it, no lets it go. Another one asked in its place does not answer
 -- the first. Returns the question (to put away later: Skin.CancelAsk). opts: { strata (a layer over the
--- dialogs' one, for that question only), check = { label, get(), set(on) } (a box under the question) };
+-- dialogs' one, for that question only), check = { label, get(), set(on) } (a box under the question),
+-- inClick (yes runs the action first, the question still shown, then closes it: for a call the game takes only
+-- inside the click that answers) };
 -- given in refuse's place (Skin.Ask(text, yes, opts)) it is read as opts.
 function Skin.Ask(text, accept, refuse, opts)
 	if type(refuse) == "table" and opts == nil then refuse, opts = nil, refuse end
 	opts = type(opts) == "table" and opts or {}
 	local open = { text = text, accept = accept, refuse = refuse, strata = opts.strata,
+		inClick = opts.inClick == true,
 		check = type(opts.check) == "table" and opts.check or nil }
 	Open(open)
 	return open
