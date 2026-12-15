@@ -473,6 +473,7 @@ holder:SetClampedToScreen(true)
 if holder.SetIgnoreParentAlpha then holder:SetIgnoreParentAlpha(true) end
 holder:Hide()
 holder:SetScript("OnUpdate", OnUpdate)
+ns.Skin.PadPiece(holder)
 
 ns.Placeable({
 	key = "lootFeed", label = function() return L.PLACING_LOOT_FEED end, frame = holder, live = false,

@@ -762,7 +762,7 @@ end
 
 local function MakeIcon(parent)
 	local icon = CreateFrame("Frame", nil, parent)
-	icon.padSkip = true
+	icon.padSkip, icon.padTip = true, true -- (reached from Wanderer's bar to be read: Skin.PadPiece)
 	icon.art = icon:CreateTexture(nil, "ARTWORK")
 	icon.art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	icon.cooldown = CreateFrame("Cooldown", nil, icon, "CooldownFrameTemplate")
@@ -928,6 +928,7 @@ local function Build()
 	holder = CreateFrame("Frame", "WandererClassAssistHolder", UIParent)
 	holder.padSkip = true
 	holder:SetSize(1, 1)
+	ns.Skin.PadPiece(row)
 	pool = {}
 	for index = 1, POOL do pool[index] = MakeIcon(row) end
 	-- The druid's mana: one of Wanderer's bars, dressed in the look.

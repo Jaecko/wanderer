@@ -263,7 +263,8 @@ local function MakeInfo()
 		if state then lines[#lines + 1] = { state, color[1], color[2], color[3] } end
 		-- (the layer's line, gathered with the others)
 		ns.AddLayerLine({ AddLine = function(_, text) lines[#lines + 1] = { text, C.muted[1], C.muted[2], C.muted[3] } end })
-		lines[#lines + 1] = { L.MINIMAP_INFO_HINT, C.muted[1], C.muted[2], C.muted[3] }
+		-- (the clock is the mouse's: opened from here with a controller, it would block the game's own keys)
+		if not ns.Util.UsingPad() then lines[#lines + 1] = { L.MINIMAP_INFO_HINT, C.muted[1], C.muted[2], C.muted[3] } end
 		ns.Skin.ShowTip(self, lines, "ANCHOR_BOTTOM")
 	end)
 	info:SetScript("OnLeave", function(self)
@@ -275,6 +276,8 @@ local function MakeInfo()
 		local clock = _G.TimeManagerClockButton
 		if TimeManager_Toggle then Safe(TimeManager_Toggle) elseif clock and clock.Click then Safe(clock.Click, clock) end
 	end)
+	info.padClick = function() return true end
+	ns.Skin.PadPiece(info)
 	info:Hide()
 end
 

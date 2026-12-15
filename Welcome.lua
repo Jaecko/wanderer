@@ -712,6 +712,8 @@ function LookRow(page, look, previous)
 	row.text:SetText(L[look[1] .. "_DESC"])
 	row:EnableMouse(true)
 	ns.Skin.Tooltip(row, { L[look[1]], L[look[1] .. "_DESC"] })
+	-- (a controller stops on the choices, never on the line: told there too)
+	for _, button in ipairs(row.choices.buttons) do ns.Skin.Tooltip(button, { L[look[1]], L[look[1] .. "_DESC"] }) end
 	function row:Refresh()
 		self.choices:Select(look[2]())
 		-- (taken by an extension of the family: greyed, its "Done by" line in place of the description)
@@ -818,6 +820,7 @@ local function ImagePage()
 			row.title:SetText(setting.label)
 			row:EnableMouse(true)
 			ns.Skin.Tooltip(row, { setting.label, setting.desc })
+			if row.control.slider then ns.Skin.Tooltip(row.control.slider, { setting.label, setting.desc }) end
 			row.setting = setting
 			rows[#rows + 1] = row
 			previous = row
@@ -991,6 +994,7 @@ local function ExtensionRow(page, offer, previous, first)
 	text:SetText(ns.Skin.Colorize(offer.name, "gold") .. "  " .. L[offer.text .. "_SHORT"])
 	row:EnableMouse(true)
 	ns.Skin.Tooltip(row, { offer.name, L[offer.text] })
+	ns.Skin.Tooltip(get, { offer.name, L[offer.text] }) -- (a controller stops on its button)
 	return row
 end
 

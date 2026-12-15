@@ -2173,6 +2173,9 @@ function ns.InitScene()
 		if words then ns.Skin.ShowTip(self, words, "ANCHOR_BOTTOM") end
 	end)
 	foreverHover:SetScript("OnLeave", function(self) ns.Skin.HideTip(self) end)
+	-- (a controller: never where it starts, the answers come first; read there, a press does nothing, never an answer)
+	foreverHover.padHeading = true
+	foreverHover.padClick = function() return true end
 	for _, script in ipairs({ "OnMouseDown", "OnMouseUp" }) do
 		foreverHover:SetScript(script, function(_, button)
 			local pass = panel:GetScript(script)

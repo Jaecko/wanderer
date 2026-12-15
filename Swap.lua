@@ -44,6 +44,7 @@ function ns.Swap(spec)
 		local point = spec.point or { "BOTTOMRIGHT", "TOPRIGHT", 0, 4 }
 		link:SetPoint(point[1], frame, point[2], point[3], point[4])
 		link:Hide()
+		Skin.PadLone(link)
 		return link
 	end
 

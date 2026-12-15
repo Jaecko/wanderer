@@ -223,7 +223,8 @@ local BUTTONS = { Button = true, CheckButton = true, ItemButton = true, Dropdown
 
 local function Usable(frame)
 	-- (padTip: a frame that only has a tooltip, reached to read it: being chosen is its OnEnter)
-	if frame.padTip and frame.IsMouseEnabled and frame:IsMouseEnabled() then return true end
+	-- (the mouse's motion alone is enough: a piece of the screen whose clicks go through to the world)
+	if frame.padTip and ((frame.IsMouseEnabled and frame:IsMouseEnabled()) or (frame.IsMouseMotionEnabled and frame:IsMouseMotionEnabled())) then return true end
 	local kind = frame.GetObjectType and frame:GetObjectType()
 	if BUTTONS[kind] then
 		if frame.IsEnabled and frame:IsEnabled() == false then return false end
@@ -290,12 +291,45 @@ local function Uncovered(found)
 	return kept
 end
 
+-- The pieces of a window that stand elsewhere in the interface (opts.outside(): secure buttons the window cannot hold,
+-- the screen's own pieces that only explain themselves).
+local NONE = {}
+local function Outside(window)
+	local outside = windows[window] and windows[window].outside
+	return outside and outside(window) or NONE
+end
+
+-- Whether a button is one of that window's: inside it, or inside a piece of its own standing elsewhere.
+local function Belongs(button, window)
+	if Inside(button, window) then return true end
+	for _, piece in ipairs(Outside(window)) do
+		if Inside(button, piece) then return true end
+	end
+	return false
+end
+
 local function Targets(window)
 	local left, right, top, bottom = Rect(window)
 	if not left then return {} end
+	local opts = windows[window] or NONE
+	-- (opts.lone: the window is one button, its only stop)
+	if opts.lone then
+		return Usable(window) and { { frame = window, left = left, right = right, top = top, bottom = bottom, x = (left + right) / 2, y = (top + bottom) / 2 } } or {}
+	end
 	-- (a bar is all buttons: none of them is its background)
-	local area = windows[window] and windows[window].anySize and math.huge or (right - left) * (top - bottom)
-	return Uncovered(Walk(window, window, area, left, right, top, bottom, {}))
+	local area = opts.anySize and math.huge or (right - left) * (top - bottom)
+	local found = Walk(window, window, area, left, right, top, bottom, {})
+	for _, piece in ipairs(Outside(window)) do
+		if piece:IsVisible() and not piece.padIgnored then
+			local pieceLeft, pieceRight, pieceTop, pieceBottom = Rect(piece)
+			if pieceLeft and Usable(piece) then
+				found[#found + 1] = { frame = piece, left = pieceLeft, right = pieceRight, top = pieceTop, bottom = pieceBottom,
+					x = (pieceLeft + pieceRight) / 2, y = (pieceTop + pieceBottom) / 2 }
+			end
+			Walk(piece, window, math.huge, -math.huge, math.huge, math.huge, -math.huge, found)
+		end
+	end
+	return Uncovered(found)
 end
 
 -- The chosen button's frame around it, and what a mouse over it would show.
@@ -384,7 +418,7 @@ end
 local function Start(window, found)
 	local remembered = memory[window]
 	memory[window] = nil
-	if remembered and remembered:IsVisible() and not remembered.padIgnored and Inside(remembered, window) then return remembered end
+	if remembered and remembered:IsVisible() and not remembered.padIgnored and Belongs(remembered, window) then return remembered end
 	return First(found)
 end
 
@@ -638,13 +672,14 @@ function SwitchHint()
 	local target = active or open[#open]
 	local lines = {}
 	if Pad.On() and not fighting and target then
-		if #open + (GameWindow() and 1 or 0) > 1 then
+		local opts = active and windows[active]
+		local own = opts and opts.actions
+		-- (never promised where the window keeps the triggers for something of its own)
+		if #open + (GameWindow() and 1 or 0) > 1 and not (own and own.PADRTRIGGER) then
 			lines[#lines + 1] = Skin.PadKeys({ { "PADLTRIGGER PADRTRIGGER", "SWITCH" } }) or ns.L.PAD_SWITCH_HINT
 		end
 		-- (not when the window binds the left button to something of its own: that says nothing of the button chosen;
 		-- nor the chosen button's own lines while the window holds the stick for itself: opts.owns())
-		local opts = active and windows[active]
-		local own = opts and opts.actions
 		local owned = opts and type(opts.owns) == "function" and select(2, pcall(opts.owns)) == true
 		if not owned and active and not gameTurn and not (own and own.PAD3) and ((current and current.padAlt) or Answer("hasAlt")) then
 			lines[#lines + 1] = Skin.PadKeys({ { "PAD3", current and current.padAltWord or "MORE" } }) or ns.L.PAD_ALT_HINT
@@ -854,7 +889,8 @@ function Tick(_, elapsed)
 	end
 	if not active or gameTurn then return end
 	if not active:IsShown() then return Leave(active) end
-	if current and current:IsVisible() and not current.padIgnored and not (current.IsEnabled and current:IsEnabled() == false) then
+	-- (a greyed button that says why, padTip, stays chosen: it is read)
+	if current and current:IsVisible() and not current.padIgnored and (current.padTip or not (current.IsEnabled and current:IsEnabled() == false)) then
 		local left, right, top, bottom = Rect(current)
 		if left then lastX, lastY = (left + right) / 2, (top + bottom) / 2 end
 		return
@@ -900,7 +936,8 @@ function Pad.Cycle(step)
 	if #stops < 2 then return end
 	local at = 1
 	for index, stop in ipairs(stops) do
-		if stop == (gameTurn and "game" or active) then at = index end
+		-- (none of ours has it while a game's window is there: that one does, and the first press already leaves it)
+		if stop == ((gameTurn or not active) and "game" or active) then at = index end
 	end
 	local nextStop = stops[(at - 1 + step) % #stops + 1]
 	if nextStop == "game" then return GiveToGame() end
@@ -958,7 +995,8 @@ end
 
 -- A window of ours the controller can use. opts: { close(window) (the right button; else its cross, else
 -- Hide), side (beside a game window: offered, never chosen by itself), owns() (true while the window drives the
--- stick itself, a map's cursor: the chosen button's hints step back; Skin.PadRefreshHint() when it changes) }.
+-- stick itself, a map's cursor: the chosen button's hints step back; Skin.PadRefreshHint() when it changes),
+-- outside() (frames standing elsewhere whose buttons are this window's too), lone (the window is a single button) }.
 function Skin.PadWindow(window, opts)
 	if not window then return end
 	if windows[window] then
@@ -984,6 +1022,10 @@ function Skin.PadWindow(window, opts)
 	window:HookScript("OnHide", Closed)
 	if window:IsShown() then Opened(window) end
 end
+
+-- A button of ours alone on the screen beside a game's window (the link back to Wanderer's window): the triggers reach it
+-- from the game's window, the bottom button presses it, the right one leaves it. Never chosen by itself.
+function Skin.PadLone(button) Skin.PadWindow(button, { side = true, lone = true }) end
 
 -- The controller's wheel only knows the game's windows: one of ours stands in front of the game's, which opens as
 -- usual and is only made invisible (closing it from here would block the game). The game's own key closes it with
@@ -1058,13 +1100,13 @@ function Skin.PadHolds(window) return Pad.On() and active == window and not game
 
 -- One button of a window chosen, only while the controller is in that window.
 function Pad.Choose(button, window)
-	if button and active and (not window or active == window) and button:IsVisible() and Inside(button, active) then Select(button) end
+	if button and active and (not window or active == window) and button:IsVisible() and Belongs(button, active) then Select(button) end
 end
 
 -- A window's content changed in place: the given button chosen when the choice made in it is gone (a new page).
 function Pad.Refresh(window, button)
 	if not (Pad.On() and window and active == window) then return end
-	if current and current:IsVisible() and Inside(current, window) then return end
+	if current and current:IsVisible() and Belongs(current, window) then return end
 	if button then return C_Timer.After(0, function() Pad.Choose(button, window) end) end
 	Select(Start(window, Targets(window)))
 end
@@ -1346,6 +1388,14 @@ end
 -- out. The bar turned off: Wanderer's card.
 local notices = {} -- frames holding notices (Skin.PadNotice)
 
+-- The pieces of the screen that only explain themselves under a mouse (the experience bar, the line under the minimap,
+-- the class's icons, the loot just taken): reached from Wanderer's bar with the cross, to be read.
+local pieces = {}
+local function Pieces() return pieces end
+function Skin.PadPiece(frame)
+	if frame then pieces[#pieces + 1] = frame end
+end
+
 function Skin.PadNotice(frame)
 	if frame then notices[#notices + 1] = frame end
 end
@@ -1368,7 +1418,7 @@ KeyButton("WandererPadHome", function()
 	if inNotice then Leave(active) end
 	local notice = not inNotice and NoticeShown()
 	if notice and Skin.PadEnter(notice, { anySize = true }) then return end
-	if bar and bar:IsVisible() and Skin.PadEnter(bar, { anySize = true }) then return end
+	if bar and bar:IsVisible() and Skin.PadEnter(bar, { anySize = true, outside = Pieces }) then return end
 	if inNotice then return end
 	if not homeSpot then
 		homeSpot = CreateFrame("Frame", nil, UIParent)

@@ -2293,7 +2293,9 @@ function Skin.Table(parent, spec)
 			self:SetShown(entry ~= nil and index <= list.count)
 			-- (the pad's top button only where the table's right click does something of its own: spec.padRight;
 			-- never on a heading or a spacer)
-			local menu = spec.padRight and entry ~= nil and not entry.header
+			local menu = entry ~= nil and not entry.header and spec.padRight
+			if type(menu) == "function" then menu = menu(entry) end -- (spec.padRight(entry): only some of its lines)
+			menu = menu and true or false
 			self.padRight, self.padRightWord = menu or nil, menu and spec.padRightWord or nil
 			if self.action then
 				self.action:SetShown(entry ~= nil and not entry.header and actionText ~= nil)
@@ -2883,7 +2885,7 @@ do
 	-- A tile's look: chosen (what is now) in gold, else quiet; under the mouse, its edge warms; dimmed when it
 	-- cannot be used.
 	local function PaintTile(tile)
-		local on, over, off = tile.on, tile:IsMouseOver(), tile.disabled
+		local on, over, off = tile.on, U.Hovered(tile), tile.disabled
 		local gold, soft = Skin.COLORS.gold, Skin.COLORS.soft
 		if on then
 			tile.ground:SetColorTexture(gold[1], gold[2], gold[3], Skin.CHOSEN)

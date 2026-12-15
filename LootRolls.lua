@@ -186,6 +186,7 @@ local function Paint(card, roll)
 	for key, button in pairs(card.buttons) do
 		local open = key == "pass" or (key == "greed" and (info.greed or info.transmog)) or info[key]
 		button.closed = not open and Reason(info.reasons[key], info.skill) or nil
+		button.padTip = button.closed and true or nil -- (a controller stops on it to read why)
 		button.key = key == "greed" and greedKey or key
 		local chosen = roll.chosen == button.key
 		-- (a choice made: the others greyed until the roll ends, the one chosen stays lit; Choose sends no second)

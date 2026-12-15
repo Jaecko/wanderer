@@ -342,6 +342,8 @@ function ns.InitXPBar()
 		ns.Skin.ShowTip(self, Words, "ANCHOR_TOP")
 	end)
 	bar:SetScript("OnLeave", function(self) ns.Skin.HideTip(self, true) end)
+	bar.padTip = true
+	ns.Skin.PadPiece(bar)
 	bar:Hide()
 
 	soon = U.Debounce(SOON, Update)
