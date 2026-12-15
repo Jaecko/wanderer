@@ -691,6 +691,8 @@ function Util.BuyFromMerchant(index, count, id, done)
 		steps[#steps + 1] = take
 		left = left - take
 	end
+	-- (he has none left: nothing asked, whoever waits for the end told all the same)
+	if not steps[1] and done then done() end
 	for step, quantity in ipairs(steps) do
 		C_Timer.After((step - 1) * BUY_DELAY, function()
 			if Still() then Util.Safe(BuyMerchantItem, index, quantity) end
