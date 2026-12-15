@@ -1,4 +1,4 @@
-# Wanderer 1.4.179
+# Wanderer 1.4.180
 
-### New
-- The levels of Forever's other dungeons and of its two raids are known: Krol'dok Stronghold (40 to 45), the Drowned City, Alcaz Prison, Blackmaw Hold, the Shaper's Terrace, Hyjal Summit and the Barrow Deeps.
+### Changed
+- PvP sign on nameplates: no longer over the players of your own side, only over creatures, guards and players of the other.
