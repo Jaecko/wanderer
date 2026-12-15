@@ -1800,7 +1800,7 @@ for key, text in pairs({
 	XPBAR_HEIGHT_FINE = "Fein",
 	XPBAR_HEIGHT_NORMAL = "Voll",
 	THREAT_NUMBER = "Bedrohung am Zielrahmen",
-	THREAT_NUMBER_DESC = "Im Kampf zeigt ein kleiner Rahmen links neben der Lebensleiste deines Ziels (und einer für deinen Fokus) deinen Anteil an dessen Bedrohung, allein wie in der Gruppe. 100 % heißt: Das Monster ist auf dir oder wird es gleich sein. Die Zahl wird bernsteinfarben, wenn es dir gleich zufällt, und rot, wenn es auf dir ist (für einen Tank umgekehrt). Verschiebbar mit den Plätzen der Elemente.",
+	THREAT_NUMBER_DESC = "Im Kampf zeigt ein kleines Schild in der Lebensleiste deines Ziels (und deines Fokus) deine Bedrohung, allein wie in der Gruppe. Das Monster greift jemand anderen an: dein Anteil im Vergleich zu ihm, kurz über 100 wendet es sich dir zu. Es greift dich an: dein Vorsprung vor dem Nächsten, 130 heißt 30 mehr als er. Bernsteinfarben, wenn es gleich zu dir kommt, rot, wenn es auf dir ist (für einen Tank umgekehrt). Verschiebbar wie die anderen Elemente.",
 	THREAT_WORD = "Bedrohung",
 	PLACING_THREAT = "Bedrohung des Ziels",
 	PLACING_THREAT_FOCUS = "Bedrohung des Fokus",

@@ -1,21 +1,23 @@
 local _, ns = ...
 local L = ns.L
 
--- Threat: a small frame of Wanderer's on the left of your target's block (and one for your focus) that says your
--- share of its threat, "Threat 78 %": 100 % is a monster on you or about to be. Shown all through a fight as soon as
--- you are on that monster's list, alone as in a group; hidden otherwise (out of a fight, a friend, a dead one, no
--- threat, a conversation scene). Only the text takes a color (calm, about to take it, on you: for a tank the
--- other way round), through the colour vision; never the health bar.
--- The left of the block, because the rest is taken: the name and the buffs over it, the cast and the target's
--- target under it. Movable with the other pieces (Place.lua).
+-- Threat: a small plate inside your target's health bar, at its top (and one for your focus), that says your threat,
+-- "Threat 78 %". Not on you: your share, against who holds it (the monster turns a little past 100 %, the game's
+-- rule); on you: your lead over the next, 128 % and more, never cut at 100. Shown all through a fight as soon as you
+-- are on that monster's list, alone (100 %) as in a group; hidden otherwise (out of a fight, a friend, a dead one, no
+-- threat, a conversation scene). Only the text takes a color (calm, about to take it, on you: for a tank the other
+-- way round), through the colour vision; never the health bar. Movable with the other pieces (Place.lua).
 -- (Before 2026-12-15: the health bar of a monster in a fight in three colors; then the game's own number frame,
 -- hidden when you are alone. Both replaced at a player's request.)
 
 local U = ns.Util
 local Safe, Clean, IsSecret = U.Safe, U.Clean, U.IsSecret
 
-local WIDTH, HEIGHT = 124, 26 -- fixed: a hidden (secret) number cannot be measured
-local MIN_FONT = 12
+local HEIGHT, PAD, INSET = 17, 5, 3
+local FONT = 12
+local SAMPLE = 888 -- the widest number: a hidden (secret) one cannot be measured, the plate is made for this one
+local GROUND = 0.82 -- the plate, dark enough to read any of the colors on a red bar
+local LIGHTER = 0.35 -- the meaning colors, lifted toward white (made for bars, too dark for words)
 local CHECK_EVERY = 0.3
 local WARN_FROM = 70 -- percent: about to take it
 local UNITS = { "target", "focus" }
@@ -38,9 +40,21 @@ local function Read(unit)
 	if not (InCombatLockdown() or Clean(Safe(UnitAffectingCombat, "player"))) then return nil end
 	if not Clean(Safe(UnitExists, unit)) then return nil end
 	if Clean(Safe(UnitCanAttack, "player", unit)) ~= true or Clean(Safe(UnitIsDeadOrGhost, unit)) then return nil end
-	local _, status, percent = Safe(UnitDetailedThreatSituation, "player", unit)
+	local holds, status, _, percent = Safe(UnitDetailedThreatSituation, "player", unit)
 	-- (not on its list: nothing; a hidden value is there, and never compared, even to nil)
 	if not IsSecret(status) and status == nil then return nil end
+	-- (on you: your lead over the next, as the game's own number; nobody after you: 100)
+	if Clean(holds) == true then
+		local lead = Safe(UnitThreatPercentageOfLead, "player", unit)
+		local alone = not (Clean(Safe(IsInGroup)) or Clean(Safe(UnitExists, "pet")))
+		if not alone and IsSecret(lead) then
+			percent = lead
+		elseif not alone and type(lead) == "number" and not IsSecret(lead) and lead > 0 then
+			percent = lead
+		else
+			percent = 100
+		end
+	end
 	return { status = Clean(status), percent = percent }
 end
 
@@ -59,23 +73,18 @@ local function Kind(state)
 	return nil
 end
 
--- Where it stands: the left of the target's block, its middle at the block's (the game's frame or the Wanderer
--- block, UnitFrames.lua); a place chosen (Place.lua) wins. False: no frame to stand by.
+-- Where it stands: inside the frame, at the top of the health bar (UnitFrames.lua says the spot of each look); a place
+-- chosen (Place.lua) wins. False: no frame to stand in.
 local function Lay(unit, piece)
 	local frame = piece.frame
 	local _, _, _, _, chosen = ns.PlaceSpot(piece.key)
 	if chosen then return ns.PlaceApply(piece.key, frame) end
 	local shown = ns.UnitFrameAnchor(unit)
 	if not shown then return false end
-	local region, gap, down
-	if ns.UnitFramesLeftOf then region, gap, down = ns.UnitFramesLeftOf(shown) end
+	-- (a unit frames addon's: the top of its own frame)
+	local region = ns.UnitFramesThreatSpot and ns.UnitFramesThreatSpot(shown) or shown
 	frame:ClearAllPoints()
-	if region then
-		frame:SetPoint("RIGHT", region, "LEFT", -gap, down or 0)
-	else
-		-- (a unit frames addon's: against its left edge)
-		frame:SetPoint("RIGHT", shown, "LEFT", -4, 0)
-	end
+	frame:SetPoint("TOP", region, "TOP", 0, -INSET)
 	return true
 end
 
@@ -88,11 +97,16 @@ local function Show(unit, piece, state)
 	if not Lay(unit, piece) then return Hide(piece) end
 	local r, g, b
 	local kind = Kind(state)
-	if kind then r, g, b = ns.Skin.BarRGB(kind) else r, g, b = ns.Skin.RGB("text") end
+	if kind then
+		r, g, b = ns.Skin.BarRGB(kind)
+		r, g, b = r + (1 - r) * LIGHTER, g + (1 - g) * LIGHTER, b + (1 - b) * LIGHTER
+	else
+		r, g, b = 1, 1, 1
+	end
 	piece.text:SetTextColor(r, g, b)
 	-- (the number written by the game's own text method: a hidden value is shown, never read)
 	local percent = state.percent
-	if type(percent) == "number" and not IsSecret(percent) then percent = math.max(0, math.min(100, percent)) end
+	if type(percent) == "number" and not IsSecret(percent) then percent = math.max(0, percent) end
 	local ok = (IsSecret(percent) or percent ~= nil) and pcall(piece.text.SetFormattedText, piece.text, L.THREAT_WORD .. " %.0f %%", percent)
 	-- (refused: the state only, by its color)
 	if not ok then piece.text:SetText(L.THREAT_WORD) end
@@ -135,28 +149,35 @@ function ns.RefreshThreat()
 end
 
 local function Make(unit)
-	local frame, skin = ns.Skin.CreateWindow("WandererThreat" .. (unit == "focus" and "Focus" or "Target"), "MEDIUM", nil, true)
+	-- (a plain plate, not a window: it lives inside the bar)
+	local frame = CreateFrame("Frame", "WandererThreat" .. (unit == "focus" and "Focus" or "Target"), UIParent)
+	frame:SetFrameStrata("MEDIUM")
+	frame:Hide()
 	frame:EnableMouse(false)
-	frame:SetSize(WIDTH, HEIGHT)
-	local text = ns.Skin.CreateText(frame, "GameTooltipText", ns.Skin.RGB("text"))
-	local file, size, flags = Safe(text.GetFont, text)
-	size = Clean(size)
-	if file and type(size) == "number" and size < MIN_FONT then pcall(text.SetFont, text, file, MIN_FONT, flags or "") end
+	local ground = frame:CreateTexture(nil, "BACKGROUND")
+	ground:SetAllPoints()
+	ground:SetColorTexture(0.04, 0.04, 0.05, GROUND)
+	local text = ns.Skin.CreateText(frame, "GameTooltipText", 1, 1, 1)
+	local file, _, flags = Safe(text.GetFont, text)
+	if file then pcall(text.SetFont, text, file, FONT, flags or "") end
 	text:SetPoint("CENTER")
 	text:SetJustifyH("CENTER")
 	if text.SetWordWrap then text:SetWordWrap(false) end
-	skin:Layout()
-	pieces[unit] = { frame = frame, skin = skin, text = text, key = Key(unit) }
+	text:SetText(("%s %d %%"):format(L.THREAT_WORD, SAMPLE))
+	local width = math.ceil(U.Measure(text, "GetStringWidth", 90)) + PAD * 2
+	text:SetText("")
+	frame:SetSize(width, HEIGHT)
+	pieces[unit] = { frame = frame, text = text, key = Key(unit) }
 	ns.Placeable({
-		key = Key(unit), label = function() return L[LABELS[unit]] end, frame = frame, size = { WIDTH, HEIGHT }, live = false,
+		key = Key(unit), label = function() return L[LABELS[unit]] end, frame = frame, size = { width, HEIGHT }, live = false,
 		scale = function() return ns.Skin.Scale() end, enabled = On,
 		default = function()
 			-- (against the screen: where the frame stands now when there is one)
 			local shown = ns.UnitFrameAnchor(unit)
-			local region = shown and ns.UnitFramesLeftOf and ns.UnitFramesLeftOf(shown) or shown
-			local left = region and tonumber(Clean(Safe(region.GetLeft, region)))
-			local middle = region and tonumber(Clean(select(2, Safe(region.GetCenter, region))))
-			if left and middle then return { "RIGHT", "BOTTOMLEFT", left - 4, middle } end
+			local region = shown and ns.UnitFramesThreatSpot and ns.UnitFramesThreatSpot(shown) or shown
+			local top = region and tonumber(Clean(Safe(region.GetTop, region)))
+			local middle = region and tonumber(Clean((Safe(region.GetCenter, region))))
+			if top and middle then return { "TOP", "BOTTOMLEFT", middle, top - INSET } end
 			return { "LEFT", "LEFT", 20, unit == "focus" and -40 or 0 }
 		end,
 	})

@@ -1968,23 +1968,14 @@ end
 
 local arranged = setmetatable({}, { __mode = "k" }) -- a unit frame -> what it was last arranged with
 
--- Where a piece laid on the left of a game target or focus frame stands against its block (the portrait is on the
--- right: the left is free; the cast, under the block, and the buffs, over it, are not). Gives the region whose left
--- edge it faces, the gap, and the height of the block's middle against that region's (the health bar alone is
--- higher than the block when a power bar is under it). Ink lines: the points column when shown, else the health
--- block; the game's art: the health bar. nil: not a frame of the game's.
-function ns.UnitFramesLeftOf(frame)
+-- The region the threat plate stands at the top of, inside a game target or focus frame: the health block of the ink
+-- lines (tall: its words stay free under the plate); with the game's art, whose bar is too thin for both, the portrait.
+-- nil: not a frame of the game's.
+function ns.UnitFramesThreatSpot(frame)
 	if frame ~= _G.TargetFrame and frame ~= _G.FocusFrame then return nil end
 	local last = arranged[frame]
-	if Lines() and last and last.upper then
-		local px = Pixel(last.upper)
-		local points = extras[frame] and extras[frame].points
-		if points and points:IsShown() then return points, ARRANGE_GAP + px, 0 end
-		local lower = last.lower
-		return last.upper, ARRANGE_GAP + px, (lower and lower:IsShown()) and -math.floor((Height(lower) + px) / 2) or 0
-	end
-	local health = Parts({ frame = frame, key = "target", kind = "target" }).health
-	if health then return Visible(health), 4, 0 end
+	if Lines() and last and last.upper then return last.upper end
+	return ns.UnitFramePortrait and ns.UnitFramePortrait(frame) or frame.portrait or frame
 end
 local watchedPower = setmetatable({}, { __mode = "k" })
 local Arrange

@@ -1800,7 +1800,7 @@ for key, text in pairs({
 	XPBAR_HEIGHT_FINE = "Fina",
 	XPBAR_HEIGHT_NORMAL = "Completa",
 	THREAT_NUMBER = "La amenaza junto al marco del objetivo",
-	THREAT_NUMBER_DESC = "En combate, un pequeño marco a la izquierda de la barra de vida de tu objetivo (y otro para tu foco) indica tu parte de su amenaza, solo o en grupo. 100 %: el monstruo está sobre ti o a punto de estarlo. La cifra pasa a ámbar cuando va a pasar a ti y a rojo cuando está sobre ti (al revés para un tanque). Se mueve con los lugares de las piezas.",
+	THREAT_NUMBER_DESC = "En combate, una pequeña placa en la barra de vida de tu objetivo (y de tu foco) indica tu amenaza, solo o en grupo. El monstruo ataca a otro: tu parte frente a él, y se vuelve hacia ti un poco por encima de 100. Te ataca a ti: tu ventaja sobre el siguiente, 130 son 30 más que él. Ámbar cuando va a pasar a ti, rojo cuando está sobre ti (al revés para un tanque). Se mueve como las demás piezas.",
 	THREAT_WORD = "Amenaza",
 	PLACING_THREAT = "Amenaza del objetivo",
 	PLACING_THREAT_FOCUS = "Amenaza del foco",

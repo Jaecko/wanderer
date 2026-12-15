@@ -1800,7 +1800,7 @@ for key, text in pairs({
 	XPBAR_HEIGHT_FINE = "Fine",
 	XPBAR_HEIGHT_NORMAL = "Pleine",
 	THREAT_NUMBER = "La menace sur le cadre de la cible",
-	THREAT_NUMBER_DESC = "En combat, un petit cadre à gauche de la barre de vie de votre cible (et un pour votre focus) donne votre part de sa menace, seul comme en groupe. 100 % veut dire que le monstre est sur vous ou va l'être. Le chiffre passe à l'ambre quand elle va vous revenir et au rouge quand elle est sur vous (l'inverse pour un tank). Déplaçable avec les emplacements des éléments.",
+	THREAT_NUMBER_DESC = "En combat, une petite plaque dans la barre de vie de votre cible (et de votre focus) donne votre menace, seul comme en groupe. Le monstre vise un autre : votre part par rapport à lui, et il se tourne vers vous un peu au-delà de 100. Il vous vise : votre avance sur le suivant, 130 voulant dire 30 de plus que lui. Ambre quand il va se tourner vers vous, rouge quand il est sur vous (l'inverse pour un tank). Elle se déplace comme les autres éléments.",
 	THREAT_WORD = "Menace",
 	PLACING_THREAT = "Menace de la cible",
 	PLACING_THREAT_FOCUS = "Menace du focus",
