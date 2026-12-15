@@ -418,6 +418,8 @@ local function DrawPvp(texture, side)
 	return true
 end
 
+ns.DrawPvpSide = DrawPvp
+
 local function Medallion(entry, portrait, unit, look)
 	local medal = medals[entry.frame]
 	if not medal then

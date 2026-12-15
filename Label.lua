@@ -496,13 +496,14 @@ local function BuildStatus(isPlayer, rpPlayer, relation)
 		elseif Clean(Safe(UnitIsDND, UNIT)) then
 			parts[#parts + 1] = Paint(L.STATUS_DND, "warn")
 		end
-		if Clean(Safe(UnitIsPVP, UNIT)) then
-			parts[#parts + 1] = Paint(L.STATUS_PVP, "bad")
-		end
 		if rpPlayer and ns.db.rp.showStatus then
 			local inCharacter = Clean(Safe(rpPlayer.IsInCharacter, rpPlayer))
 			parts[#parts + 1] = inCharacter and Paint(L.STATUS_IC, "good") or Paint(L.STATUS_OOC, "bad")
 		end
+	end
+	-- (a creature or a guard too, unless it is of your own side: fighting it flags you)
+	if Clean(Safe(UnitIsPVP, UNIT)) and (isPlayer or not Clean(Safe(_G.UnitIsFriend, "player", UNIT))) then
+		parts[#parts + 1] = Paint(L.STATUS_PVP, "bad")
 	end
 	return parts
 end

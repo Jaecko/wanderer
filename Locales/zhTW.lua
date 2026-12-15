@@ -1804,4 +1804,6 @@ for key, text in pairs({
 	THREAT_WORD = "仇恨",
 	PLACING_THREAT = "目標仇恨",
 	PLACING_THREAT_FOCUS = "專注目標仇恨",
+	PVP_SIGNS = "名條上的 PvP 標誌",
+	PVP_SIGNS_DESC = "在每個處於 PvP 狀態的生物、衛兵或玩家的名條上顯示其陣營徽記：與他們戰鬥，或幫助處於 PvP 狀態的盟友，也會讓你進入 PvP 狀態。顯示在生命條旁，生命條隱藏時顯示在頭頂。己方陣營的衛兵和居民不顯示。",
 }) do L[key] = text end

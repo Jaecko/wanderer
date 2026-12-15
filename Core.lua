@@ -61,6 +61,7 @@ local DEFAULTS = {
 	groupMarks = true, -- in the world, the name of each member of your group, small, over their head
 	guildMarks = true, -- and of each member of your guild, in the guild's color
 	knownMarks = false, -- and of the players this character has met (Acquaintances.lua)
+	pvpSigns = true, -- on the nameplates, the sign of whoever is flagged for PvP and would flag you (PvpSigns.lua)
 	enemyNames = "near", -- "names" (as the names settings say), "always", "never", "near" (as you come near)
 	nearNames = {
 		distance = 45, -- yards from the camera beyond which the enemies' names are gone
@@ -1971,7 +1972,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		if not ns.initialized then
 			for _, init in ipairs({ "InitCompat", "InitLabel","InitOptions", "InitMinimapButton", "InitBar", "InitCinema", "InitTooltips",
 				"InitMerchant", "InitMerchantWindow", "InitLoot", "InitLootWindow", "InitLootRolls", "InitTrainer", "InitDialogues", "InitSocial", "InitScreen",
-				"InitTagging", "InitAcquaintances", "InitPlates", "InitMarkers", "InitToast", "InitSounds", "InitFishing", "InitCrafts", "InitTodo", "InitThreshold", "InitTown", "InitScene", "InitReader", "InitCamera", "InitGestures", "InitCurtain", "InitCampfire", "InitAway", "InitClean", "InitMinimapLook", "InitLayer", "InitProvisions", "InitDots", "InitDotBars", "InitHots", "InitHotBars", "InitTrackerLook", "InitIcons", "InitHands", "InitCharacters", "InitWorth", "InitThreat", "InitMeter", "InitBuffs", "InitUpgrade", "InitReagents", "InitWeights", "InitTargetInfo", "InitGameFrames", "InitGameSkins", "InitGroupLanguages", "InitBarSlots", "InitNews", "InitUnitFrames", "InitPortraits", "InitClassAssist", "InitXPBar", "InitNotices", "InitPreview", "InitSparkles", "InitLootFeed", "InitEmotes", "InitWelcome" }) do
+				"InitTagging", "InitAcquaintances", "InitPlates", "InitPvpSigns", "InitMarkers", "InitToast", "InitSounds", "InitFishing", "InitCrafts", "InitTodo", "InitThreshold", "InitTown", "InitScene", "InitReader", "InitCamera", "InitGestures", "InitCurtain", "InitCampfire", "InitAway", "InitClean", "InitMinimapLook", "InitLayer", "InitProvisions", "InitDots", "InitDotBars", "InitHots", "InitHotBars", "InitTrackerLook", "InitIcons", "InitHands", "InitCharacters", "InitWorth", "InitThreat", "InitMeter", "InitBuffs", "InitUpgrade", "InitReagents", "InitWeights", "InitTargetInfo", "InitGameFrames", "InitGameSkins", "InitGroupLanguages", "InitBarSlots", "InitNews", "InitUnitFrames", "InitPortraits", "InitClassAssist", "InitXPBar", "InitNotices", "InitPreview", "InitSparkles", "InitLootFeed", "InitEmotes", "InitWelcome" }) do
 				-- (one module failing at its start is reported, the others still start)
 				if ns[init] then ns.Util.Try(ns[init]) end
 			end

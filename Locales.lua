@@ -1818,6 +1818,8 @@ local L = {
 	THREAT_WORD = "Threat",
 	PLACING_THREAT = "Threat of the target",
 	PLACING_THREAT_FOCUS = "Threat of the focus",
+	PVP_SIGNS = "PvP sign on nameplates",
+	PVP_SIGNS_DESC = "The crest of their side on the nameplate of every creature, guard or player flagged for PvP: fighting them, or helping a flagged friend, flags you too. Beside the health bar, or over the head while the bar is hidden. The guards and folk of your own side carry none.",
 }
 
 

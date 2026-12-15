@@ -276,6 +276,7 @@ local function UpdatePlate(plate, elapsed, on)
 		if markAlpha ~= (markOn and full or 0) then still = true end
 	end
 	active[plate] = still or nil
+	ns.DrawPvpSign(plate, unit)
 	return still
 end
 

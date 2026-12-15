@@ -346,6 +346,9 @@ local function NamesPage()
 			if ns.PlatesForget then ns.PlatesForget() end
 			ns.RefreshPlates()
 		end), "nameplates")
+	Checkbox("PVP_SIGNS", L.PVP_SIGNS, L.PVP_SIGNS_DESC, true,
+		function() return ns.db.pvpSigns end,
+		function(value) ns.db.pvpSigns = value; ns.RefreshPvpSigns() end)
 	Dropdown("REVEAL_MODE", L.REVEAL_MODE, L.REVEAL_DESC, "hold",
 		{ { "hold", L.REVEAL_HOLD }, { "toggle", L.REVEAL_TOGGLE } },
 		function() return ns.db.revealMode end,

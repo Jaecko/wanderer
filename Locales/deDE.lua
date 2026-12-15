@@ -1804,4 +1804,6 @@ for key, text in pairs({
 	THREAT_WORD = "Bedrohung",
 	PLACING_THREAT = "Bedrohung des Ziels",
 	PLACING_THREAT_FOCUS = "Bedrohung des Fokus",
+	PVP_SIGNS = "PvP-Zeichen an Namensplaketten",
+	PVP_SIGNS_DESC = "Das Wappen ihrer Seite an der Namensplakette jeder Kreatur, jeder Wache und jedes Spielers im PvP: Wer sie bekämpft oder einem Verbündeten im PvP hilft, wird selbst für PvP markiert. Neben dem Lebensbalken, oder über dem Kopf, solange der Balken verborgen ist. Wachen und Bewohner deiner eigenen Seite tragen keines.",
 }) do L[key] = text end

@@ -1804,4 +1804,6 @@ for key, text in pairs({
 	THREAT_WORD = "Amenaza",
 	PLACING_THREAT = "Amenaza del objetivo",
 	PLACING_THREAT_FOCUS = "Amenaza del foco",
+	PVP_SIGNS = "Señal JcJ en las placas de nombre",
+	PVP_SIGNS_DESC = "El emblema de su bando en la placa de cada criatura, guardia o jugador en JcJ: combatirlos, o ayudar a un aliado en JcJ, te pone en JcJ también. Junto a la barra de vida, o sobre la cabeza mientras la barra esté oculta. Los guardias y habitantes de tu propio bando no la llevan.",
 }) do L[key] = text end
