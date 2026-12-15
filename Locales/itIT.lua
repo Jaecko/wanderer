@@ -1799,6 +1799,9 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "Un filo",
 	XPBAR_HEIGHT_FINE = "Sottile",
 	XPBAR_HEIGHT_NORMAL = "Piena",
-	THREAT_NUMBER = "La minaccia in cifre sul riquadro del bersaglio",
-	THREAT_NUMBER_DESC = "In combattimento, un piccolo riquadro sopra il tuo bersaglio (e il tuo focus) indica la tua parte della sua minaccia; quando la detieni, il tuo vantaggio sul successivo.",
+	THREAT_NUMBER = "La minaccia accanto al riquadro del bersaglio",
+	THREAT_NUMBER_DESC = "In combattimento, un piccolo riquadro a sinistra della barra della vita del tuo bersaglio (e uno per il tuo focus) indica la tua parte della sua minaccia, da solo o in gruppo. 100 %: il mostro è su di te o sta per esserlo. La cifra diventa ambra quando sta per passare a te e rossa quando è su di te (il contrario per un tank). Si sposta con i posti degli elementi.",
+	THREAT_WORD = "Minaccia",
+	PLACING_THREAT = "Minaccia del bersaglio",
+	PLACING_THREAT_FOCUS = "Minaccia del focus",
 }) do L[key] = text end

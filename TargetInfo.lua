@@ -3,8 +3,8 @@ local L = ns.L
 
 -- One quiet line over the game's target frame, in Wanderer's look, for what
 -- the target frame does not say: a monster on you that nobody has hit yet
--- ("Not yours yet"); nothing to say, nothing shown. (Its threat: the game's
--- own number frame over the target, Threat.lua; this line sits above it.)
+-- ("Not yours yet"); nothing to say, nothing shown. (Its threat: a small frame
+-- on the left of the target's block, Threat.lua; the two never meet.)
 --
 -- Over the frame, not under it: below, the game shows the target's buffs,
 -- debuffs and its own target. Fades in and out softly; checked a few times a
@@ -32,24 +32,25 @@ local function Pieces()
 	return pieces
 end
 
--- The target's frame shown: the game's, or the one of a unit frames addon that hides it (ElvUI, Shadowed Unit
--- Frames, PitBull); the game's portrait on the right asks the line a little to the left. nil: none shown.
-local OTHER_TARGET_FRAMES = { "ElvUF_Target", "SUFUnittarget", "PitBull4_Frames_Target" }
-local function TargetAnchor()
-	local game = _G.TargetFrame
+-- The frame of a unit shown: the game's, or the one of a unit frames addon that hides it (ElvUI, Shadowed Unit
+-- Frames, PitBull); the game's portrait on the right asks a piece centered over it a little to the left. Shared
+-- with Threat.lua. nil: none shown.
+local UNIT_FRAMES = {
+	target = { "TargetFrame", { "ElvUF_Target", "SUFUnittarget", "PitBull4_Frames_Target" } },
+	focus = { "FocusFrame", { "ElvUF_Focus", "SUFUnitfocus", "PitBull4_Frames_Focus" } },
+}
+function ns.UnitFrameAnchor(unit)
+	local known = UNIT_FRAMES[unit]
+	if not known then return nil end
+	local game = _G[known[1]]
 	-- (seen, not only shown: unit frames addons hide the game's by giving it a hidden parent)
 	if game and game:IsVisible() then return game, -24 end
-	for _, name in ipairs(OTHER_TARGET_FRAMES) do
+	for _, name in ipairs(known[2]) do
 		local other = _G[name]
 		if type(other) == "table" and other.IsVisible and other:IsVisible() then return other, 0 end
 	end
 end
-
--- The game's number of threat over its target frame, when it shows: the line goes above it.
-local function NumericThreat(target)
-	local numeric = target == _G.TargetFrame and target.threatNumericIndicator
-	if type(numeric) == "table" and numeric.IsVisible and numeric:IsVisible() then return numeric end
-end
+local function TargetAnchor() return ns.UnitFrameAnchor("target") end
 
 local function Update()
 	local target, offset = TargetAnchor()
@@ -64,12 +65,7 @@ local function Update()
 	frame:SetSize(U.Measure(text, "GetStringWidth", 120) + margin * 2, U.Measure(text, "GetStringHeight", 12) + margin * 2)
 	frame:ClearAllPoints()
 	-- Centered over the name and the bars (the portrait is on the right).
-	local numeric = NumericThreat(target)
-	if numeric then
-		frame:SetPoint("BOTTOM", numeric, "TOP", 0, 2)
-	else
-		frame:SetPoint("BOTTOM", target, "TOP", offset, -2)
-	end
+	frame:SetPoint("BOTTOM", target, "TOP", offset, -2)
 	frame:SetScale(ns.Skin.Scale())
 	skin:Layout()
 	wanted = 1
@@ -115,10 +111,4 @@ function ns.InitTargetInfo()
 		Update()
 		driver:Show()
 	end)
-	-- (the number of threat shown or hidden by the game: the line moves with it)
-	local numeric = _G.TargetFrame and _G.TargetFrame.threatNumericIndicator
-	if type(numeric) == "table" and numeric.HookScript then
-		numeric:HookScript("OnShow", ns.RefreshTargetInfo)
-		numeric:HookScript("OnHide", ns.RefreshTargetInfo)
-	end
 end

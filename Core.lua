@@ -964,8 +964,6 @@ local MANAGED_CVARS = {
 		if show == "off" then return "0" end
 		return nil
 	end,
-	-- The game's little threat number over the target (Threat.lua dresses it); off: your own value given back.
-	threatShowNumeric = function(db) return db.threat and db.threat.number and "1" or nil end,
 	-- Action camera (hidden settings of the game): pitch following the ground,
 	-- camera slightly over the shoulder. (another addon driving the camera: yours, left to it)
 	test_cameraDynamicPitch = function(db) return ActionCam(db) and "1" or nil end,
@@ -1096,6 +1094,16 @@ end
 
 ns.HoldCVar = Hold
 
+-- Settings an older Wanderer wrote and no longer touches (threatShowNumeric: 1.4.171 and 1.4.172 asked the game for its
+-- threat number): Hold(cvar, nil) gives your own value back when Wanderer wrote it and you did not change it since;
+-- yours turned on by you is left as it is. Then no trace of it is kept.
+local RETIRED_CVARS = { "threatShowNumeric" }
+local function Forget(cvar)
+	local original, written, left = Held()
+	if written[cvar] ~= nil then return end
+	original[cvar], left[cvar] = nil, nil
+end
+
 -- A gesture on a held setting: your new choice is written even over a value changed since in the game.
 function ns.RetakeCVar(cvar)
 	local _, written, left = Held()
@@ -1207,6 +1215,10 @@ function ns.Apply()
 	-- (nil wanted: yours, given back if Wanderer wrote it and you did not change it since)
 	for cvar, wanted in pairs(MANAGED_CVARS) do
 		if not Hold(cvar, wanted(db)) then failed = true end
+	end
+	-- (settings Wanderer no longer drives: the value it had written given back, once)
+	for _, cvar in ipairs(RETIRED_CVARS) do
+		if not Hold(cvar, nil) then failed = true else Forget(cvar) end
 	end
 	-- (your picture settings, Image.lua)
 	if ns.ApplyImage and not ns.ApplyImage() then

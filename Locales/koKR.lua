@@ -1799,6 +1799,9 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "실",
 	XPBAR_HEIGHT_FINE = "얇게",
 	XPBAR_HEIGHT_NORMAL = "일반",
-	THREAT_NUMBER = "대상 프레임에 위협 수치 표시",
-	THREAT_NUMBER_DESC = "전투 중 대상(과 주시 대상) 위의 작은 프레임에 그 대상에 대한 내 위협 비율이 표시되며, 내가 어그로를 잡고 있을 때는 다음 사람과의 격차가 표시됩니다.",
+	THREAT_NUMBER = "대상 프레임 옆 위협 수치",
+	THREAT_NUMBER_DESC = "전투 중 대상(과 주시 대상)의 생명력 바 왼쪽에 작은 프레임이 나타나 그 대상에 대한 내 위협 비율을 혼자일 때도 파티일 때도 보여 줍니다. 100 %는 몬스터가 나를 노리고 있거나 곧 노린다는 뜻입니다. 곧 나에게 넘어올 때는 호박색, 나에게 있을 때는 빨간색으로 바뀝니다(탱커는 반대). 요소 위치 설정으로 옮길 수 있습니다.",
+	THREAT_WORD = "위협",
+	PLACING_THREAT = "대상 위협",
+	PLACING_THREAT_FOCUS = "주시 대상 위협",
 }) do L[key] = text end

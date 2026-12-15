@@ -1799,6 +1799,9 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "Un fil",
 	XPBAR_HEIGHT_FINE = "Fine",
 	XPBAR_HEIGHT_NORMAL = "Pleine",
-	THREAT_NUMBER = "La menace en chiffres sur le cadre de la cible",
-	THREAT_NUMBER_DESC = "En combat, un petit cadre au-dessus de votre cible (et de votre focus) donne votre part de sa menace ; quand vous la tenez, votre avance sur le suivant.",
+	THREAT_NUMBER = "La menace sur le cadre de la cible",
+	THREAT_NUMBER_DESC = "En combat, un petit cadre à gauche de la barre de vie de votre cible (et un pour votre focus) donne votre part de sa menace, seul comme en groupe. 100 % veut dire que le monstre est sur vous ou va l'être. Le chiffre passe à l'ambre quand elle va vous revenir et au rouge quand elle est sur vous (l'inverse pour un tank). Déplaçable avec les emplacements des éléments.",
+	THREAT_WORD = "Menace",
+	PLACING_THREAT = "Menace de la cible",
+	PLACING_THREAT_FOCUS = "Menace du focus",
 }) do L[key] = text end

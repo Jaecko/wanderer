@@ -1799,6 +1799,9 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "Ein Faden",
 	XPBAR_HEIGHT_FINE = "Fein",
 	XPBAR_HEIGHT_NORMAL = "Voll",
-	THREAT_NUMBER = "Bedrohung als Zahl am Zielrahmen",
-	THREAT_NUMBER_DESC = "Im Kampf zeigt ein kleiner Rahmen über deinem Ziel (und deinem Fokus) deinen Anteil an dessen Bedrohung; wenn du sie hältst, deinen Vorsprung vor dem Nächsten.",
+	THREAT_NUMBER = "Bedrohung am Zielrahmen",
+	THREAT_NUMBER_DESC = "Im Kampf zeigt ein kleiner Rahmen links neben der Lebensleiste deines Ziels (und einer für deinen Fokus) deinen Anteil an dessen Bedrohung, allein wie in der Gruppe. 100 % heißt: Das Monster ist auf dir oder wird es gleich sein. Die Zahl wird bernsteinfarben, wenn es dir gleich zufällt, und rot, wenn es auf dir ist (für einen Tank umgekehrt). Verschiebbar mit den Plätzen der Elemente.",
+	THREAT_WORD = "Bedrohung",
+	PLACING_THREAT = "Bedrohung des Ziels",
+	PLACING_THREAT_FOCUS = "Bedrohung des Fokus",
 }) do L[key] = text end

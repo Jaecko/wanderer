@@ -1799,6 +1799,9 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "細線",
 	XPBAR_HEIGHT_FINE = "細條",
 	XPBAR_HEIGHT_NORMAL = "完整",
-	THREAT_NUMBER = "在目標框架上顯示仇恨數值",
-	THREAT_NUMBER_DESC = "戰鬥中，目標（和專注目標）上方的小框會顯示你在其仇恨中所佔的比例；當你擁有仇恨時，則顯示你領先下一位的幅度。",
+	THREAT_NUMBER = "目標框架旁的仇恨數值",
+	THREAT_NUMBER_DESC = "戰鬥中，目標（和專注目標）生命條左側會出現一個小框，顯示你在其仇恨中所佔的比例，單人或組隊皆然。100 % 表示怪物正攻擊你或即將攻擊你。即將轉向你時數字變為琥珀色，已在你身上時變為紅色（坦克相反）。可透過元素位置設定移動。",
+	THREAT_WORD = "仇恨",
+	PLACING_THREAT = "目標仇恨",
+	PLACING_THREAT_FOCUS = "專注目標仇恨",
 }) do L[key] = text end

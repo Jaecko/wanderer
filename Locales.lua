@@ -1813,8 +1813,11 @@ local L = {
 	XPBAR_HEIGHT_THREAD = "A thread",
 	XPBAR_HEIGHT_FINE = "Fine",
 	XPBAR_HEIGHT_NORMAL = "Plain",
-	THREAT_NUMBER = "Threat as a number on the target frame",
-	THREAT_NUMBER_DESC = "In a fight, a small frame over your target (and your focus) gives your share of its threat; when you hold it, your lead over the next.",
+	THREAT_NUMBER = "Threat on the target frame",
+	THREAT_NUMBER_DESC = "In a fight, a small frame on the left of your target's life bar (and one for your focus) says your share of its threat, alone or in a group. 100 % means the monster is on you or about to be. The number turns amber when it is about to come to you and red when it is on you (the other way round for a tank). Move it with the places of the pieces.",
+	THREAT_WORD = "Threat",
+	PLACING_THREAT = "Threat of the target",
+	PLACING_THREAT_FOCUS = "Threat of the focus",
 }
 
 

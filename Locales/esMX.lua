@@ -1799,6 +1799,9 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "Un hilo",
 	XPBAR_HEIGHT_FINE = "Fina",
 	XPBAR_HEIGHT_NORMAL = "Completa",
-	THREAT_NUMBER = "La amenaza en cifras sobre el marco del objetivo",
-	THREAT_NUMBER_DESC = "En combate, un pequeño marco sobre tu objetivo (y tu foco) indica tu parte de su amenaza; cuando la tienes, tu ventaja sobre el siguiente.",
+	THREAT_NUMBER = "La amenaza junto al marco del objetivo",
+	THREAT_NUMBER_DESC = "En combate, un pequeño marco a la izquierda de la barra de vida de tu objetivo (y otro para tu foco) indica tu parte de su amenaza, solo o en grupo. 100 %: el monstruo está sobre ti o a punto de estarlo. La cifra pasa a ámbar cuando va a pasar a ti y a rojo cuando está sobre ti (al revés para un tanque). Se mueve con los lugares de las piezas.",
+	THREAT_WORD = "Amenaza",
+	PLACING_THREAT = "Amenaza del objetivo",
+	PLACING_THREAT_FOCUS = "Amenaza del foco",
 }) do L[key] = text end

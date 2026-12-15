@@ -1799,6 +1799,9 @@ for key, text in pairs({
 	XPBAR_HEIGHT_THREAD = "Um fio",
 	XPBAR_HEIGHT_FINE = "Fina",
 	XPBAR_HEIGHT_NORMAL = "Cheia",
-	THREAT_NUMBER = "A ameaça em números no quadro do alvo",
-	THREAT_NUMBER_DESC = "Em combate, um pequeno quadro sobre o seu alvo (e o seu foco) mostra a sua parte da ameaça dele; quando você a mantém, a sua vantagem sobre o seguinte.",
+	THREAT_NUMBER = "A ameaça ao lado do quadro do alvo",
+	THREAT_NUMBER_DESC = "Em combate, um pequeno quadro à esquerda da barra de vida do seu alvo (e outro para o seu foco) mostra a sua parte da ameaça dele, sozinho ou em grupo. 100 %: o monstro está em você ou prestes a ficar. O número fica âmbar quando ela está para passar a você e vermelho quando está em você (o contrário para um tanque). Dá para mover com os lugares das peças.",
+	THREAT_WORD = "Ameaça",
+	PLACING_THREAT = "Ameaça do alvo",
+	PLACING_THREAT_FOCUS = "Ameaça do foco",
 }) do L[key] = text end
