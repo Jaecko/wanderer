@@ -13,7 +13,10 @@ local Skin = ns.Skin
 local Safe, Clean = U.Safe, U.Clean
 local function G(name) return rawget(_G, name) end
 
-local WIDTH = 440
+local WIDTH, MIN_WIDTH, MAX_WIDTH = 440, 430, 800
+local BUTTON = 78 -- a choice's width, narrower when the cards are
+-- (larger words: each card a little taller)
+local function Extra() return math.ceil(12 * (math.max(1, ns.db and ns.db.label and ns.db.label.textScale or 1) - 1)) end
 local CARD = 74
 local SHOWN = 6 -- cards at once; more said under them, and shown as the first ones end
 local ROLL = { pass = 0, need = 1, greed = 2, disenchant = 3, transmog = 4 }
@@ -96,7 +99,7 @@ local BUTTONS = {
 
 local function Card(index)
 	local card = Skin.Panel(window)
-	card:SetHeight(CARD - 6)
+	card:SetHeight(CARD - 6 + Extra())
 	card.icon = Skin.Icon(card, 40)
 	card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
 	-- (hovered: the item's own tooltip)
@@ -147,8 +150,8 @@ local function Card(index)
 			return { spec.words(), L[spec.tip] }
 		end, 22)
 		button.key = spec.key
-		button:SetWidth(78)
-		if previous then button:SetPoint("LEFT", previous, "RIGHT", 6, 0) else button:SetPoint("BOTTOMLEFT", card.icon, "BOTTOMRIGHT", 10, -14) end
+		button:SetWidth(BUTTON)
+		if previous then button:SetPoint("LEFT", previous, "RIGHT", 6, 0) else button:SetPoint("BOTTOMLEFT", card.icon, "BOTTOMRIGHT", 10, -14 - Extra()) end
 		previous = button
 		card.buttons[spec.key] = button
 	end
@@ -200,7 +203,7 @@ local function Paint(card, roll)
 		end
 	end
 	if info.transmog then card.buttons.greed:SetLabel(G("TRANSMOGRIFY") or L.ROLL_GREED) else card.buttons.greed:SetLabel(G("GREED") or L.ROLL_GREED) end
-	card.buttons.greed:SetWidth(78)
+	for _, button in pairs(card.buttons) do button:SetWidth(window.buttonWidth or BUTTON) end
 	-- (Pass beside the last choice shown: no hole where Disenchant is not offered)
 	local pass, disenchant = card.buttons.pass, card.buttons.disenchant
 	pass:ClearAllPoints()
@@ -240,7 +243,7 @@ function ns.DrawLootRolls()
 			card:SetPoint("TOPLEFT", window, "TOPLEFT", window.margin, -y)
 			card:SetPoint("RIGHT", window, "RIGHT", -window.margin, 0)
 			card:Show()
-			y = y + CARD
+			y = y + CARD + Extra()
 			shown = shown + 1
 		else
 			card:Hide()
@@ -260,12 +263,9 @@ function ns.DrawLootRolls()
 	Tick()
 end
 
-local function Create()
-	window = Skin.CreateWindow("WandererLootRolls", "MEDIUM")
-	Skin.Dress(window, { "BOTTOM", UIParent, "BOTTOM", 0, 220 }, "lootRollsPos")
-	-- (a controller: the rolls come by themselves, in the middle of a fight's end, so they never take the cross away
-	-- from your spells; the touchpad enters them, as a notice, and its right button leaves them, still waiting)
-	Skin.PadWindow(window, { leaves = true })
+local function Build(made)
+	window = made
+	if window.title.SetWordWrap then window.title:SetWordWrap(false) end
 	if Skin.PadNotice then Skin.PadNotice(window) end
 	-- (Escape leaves it, as it leaves the game's roll frames: pressed in a fight to let go of a target, it must
 	-- never push the rolls away; its cross does)
@@ -273,11 +273,7 @@ local function Create()
 	if type(special) == "table" then
 		for index = #special, 1, -1 do if special[index] == "WandererLootRolls" then table.remove(special, index) end end
 	end
-	-- (no sound of its own, as the game's roll frames)
-	window.wandererSounds = true
-	window:SetSize(WIDTH, 200)
-	local _, title, margin = Skin.Header(window, L.ROLLS_KICKER, "", { margin = 6, settings = "practical" }, "GameFontNormalLarge")
-	window.title, window.margin = title, margin
+	local margin = window.margin
 	-- (the game look: the heading in the game's bar, the button on one line level with the cog, the cards under it)
 	local game = Skin.GameWindows()
 	window.top = game and 32 or margin + 48
@@ -290,11 +286,6 @@ local function Create()
 	window.padHint = Skin.Text(window, "GameTooltipTextSmall", "muted")
 	window.padHint:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -margin, margin + 2)
 	window.bottom = margin + 6
-	window:HookScript("OnSizeChanged", function(self)
-		local skin = Skin.Get(self)
-		if skin then skin:Layout() end
-	end)
-	window:HookScript("OnShow", function() ns.DrawLootRolls() end)
 	window:SetScript("OnUpdate", function(self, elapsed)
 		self.since = (self.since or 0) + elapsed
 		if self.since < 0.25 then return end
@@ -306,7 +297,23 @@ local function Create()
 		if switching or self:IsShown() or not rolls[1] then return end
 		swap:GameOnce()
 	end)
-	Skin.Get(window):Layout()
+end
+
+-- The cards take the width (their choices narrower when it is short), the height is their number's.
+local function Layout(self, width)
+	local room = width - 2 * self.margin - 60 - 10 - 3 * 6
+	self.buttonWidth = math.max(56, math.min(BUTTON, math.floor(room / 4)))
+	self.title:SetWidth(math.max(60, width - 2 * self.margin - self.game:GetWidth() - 60))
+	ns.DrawLootRolls()
+end
+
+local function Create()
+	Skin.Window({ name = "WandererLootRolls", title = "", titleFont = "GameFontNormalLarge", kicker = L.ROLLS_KICKER, margin = 6, settings = "practical",
+		point = { "BOTTOM", UIParent, "BOTTOM", 0, 220 }, save = "lootRollsPos", key = "lootRolls", sounds = false, still = "height",
+		-- (a controller: the rolls come by themselves, in the middle of a fight's end, so they never take the cross away
+		-- from your spells; the touchpad enters them, as a notice, and its right button leaves them, still waiting)
+		pad = { leaves = true },
+		width = WIDTH, height = 200, minWidth = MIN_WIDTH, maxWidth = MAX_WIDTH, Build = Build, Layout = Layout })
 end
 
 local function Show()

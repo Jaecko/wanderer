@@ -37,13 +37,11 @@ local function SetOffset(value)
 	bar:Set(total, shown, offset)
 end
 
-local function CreateWindow()
+local function Build(self)
 	local Skin = ns.Skin
-	window = Skin.CreateWindow("WandererCopy", "DIALOG")
-	Skin.Sounds(window, "IG_CHARACTER_INFO_OPEN", "IG_CHARACTER_INFO_CLOSE")
-	window:SetSize(WIDTH, HEIGHT)
-	Skin.Dress(window)
-	local _, title, margin = Skin.Header(window, L.ADDON_TITLE, L.COPY_TITLE)
+	window = self
+	local margin = window.margin
+	local title = window.title
 	title:SetPoint("RIGHT", window, "RIGHT", -36, 0)
 	hint = Skin.Text(window, "GameTooltipTextSmall", "muted")
 	if Skin.GameWindows() then
@@ -65,26 +63,36 @@ local function CreateWindow()
 	box:SetMultiLine(true)
 	box:SetAutoFocus(false)
 	box:SetFontObject(Skin.FontFor("ChatFontNormal"))
-	box:SetWidth(WIDTH - 2 * margin - Skin.SCROLL_WIDTH - 4)
 	box:SetScript("OnEscapePressed", function() window:Hide() end)
 	-- (the text's height known once laid out: the bar drawn again)
 	box:SetScript("OnSizeChanged", function() SetOffset(offset) end)
 	scroll:SetScrollChild(box)
 	window:EnableMouseWheel(true)
 	window:SetScript("OnMouseWheel", function(_, delta) SetOffset(offset - delta * WHEEL_STEP) end)
-	-- (a controller's right stick: nothing to choose in here, the window's own wheel)
-	Skin.PadWindow(window, { wheel = function(delta)
-		SetOffset(offset - delta * WHEEL_STEP)
-		return true
-	end })
+end
+
+-- The text takes the width the window leaves it (the lines wrap again), the scroll bar follows.
+local function Layout(self, width)
+	box:SetWidth(width - 2 * self.margin - ns.Skin.SCROLL_WIDTH - 4)
+	SetOffset(offset)
+end
+
+local function CreateWindow()
+	ns.Skin.Window({ name = "WandererCopy", kind = "dialog", title = L.COPY_TITLE, key = "copy", width = WIDTH, height = HEIGHT,
+		minWidth = 380, minHeight = 240, maxWidth = 1300, maxHeight = 900,
+		sounds = { "IG_CHARACTER_INFO_OPEN", "IG_CHARACTER_INFO_CLOSE" },
+		-- (a controller's right stick: nothing to choose in here, the window's own wheel)
+		pad = { wheel = function(delta)
+			SetOffset(offset - delta * WHEEL_STEP)
+			return true
+		end },
+		Build = Build, Layout = Layout })
 end
 
 function ns.CopyChat(frame)
 	if not window then CreateWindow() end
 	box:SetText(table.concat(ChatLines(type(frame) == "table" and frame or nil), "\n"))
-	window:SetScale(ns.Skin.FitScale(window))
 	window:Show()
-	ns.Skin.Get(window):Layout()
 	SetOffset(0)
 	-- (with a controller nothing is typed: no focus taken, the hint says copying needs a keyboard)
 	hint:SetText(U.UsingPad() and L.COPY_HINT_PAD or L.COPY_HINT)

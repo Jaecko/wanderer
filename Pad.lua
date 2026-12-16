@@ -551,6 +551,35 @@ local function Nudge(direction)
 	drive.move(STEPS[direction][1] * far, STEPS[direction][2] * far, true)
 end
 
+-- A page that scrolls over buttons always in view (padHolds: the welcome window): the cross first goes through all
+-- of it, then to them. True when the page moved instead.
+local function Follow(direction, nearest)
+	if direction ~= "up" and direction ~= "down" then return false end
+	local page = current
+	while page and page ~= active and not page.padHolds do page = page.GetParent and page:GetParent() or nil end
+	if not (page and page.padHolds) then return false end
+	local frame = nearest
+	while frame and frame ~= active do
+		if frame == page then return false end
+		frame = frame.GetParent and frame:GetParent() or nil
+	end
+	local before = page.offset
+	Scroll(direction == "up" and 1 or -1)
+	if page.offset == before then return false end
+	C_Timer.After(0, function()
+		if not active then return end
+		local inside = {}
+		for _, target in ipairs(Targets(active)) do
+			local holder = target.frame
+			while holder and holder ~= page and holder ~= active do holder = holder.GetParent and holder:GetParent() or nil end
+			if holder == page then inside[#inside + 1] = target end
+		end
+		local after = Nearest(direction, inside)
+		if after then Select(after) end
+	end)
+	return true
+end
+
 function Pad.Move(direction)
 	if not active then return end
 	if drive then return Nudge(direction) end
@@ -559,7 +588,8 @@ function Pad.Move(direction)
 	local found = Targets(active)
 	if not current then return Select(Start(active, found)) end
 	local nearest = Nearest(direction, found)
-	if nearest then return Select(nearest) end
+	if nearest and not Follow(direction, nearest) then return Select(nearest) end
+	if nearest then return end
 	if (direction == "up" or direction == "down") and Scroll(direction == "up" and 1 or -1) then
 		C_Timer.After(0, function()
 			if not active then return end

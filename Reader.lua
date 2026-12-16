@@ -19,7 +19,7 @@ local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
 
 local EVENTS = { "ITEM_TEXT_BEGIN", "ITEM_TEXT_READY", "ITEM_TEXT_CLOSED", "ITEM_TEXT_TRANSLATION" }
-local WIDTH = 500
+local WIDTH, MIN_WIDTH, MAX_WIDTH = 500, 360, 900
 local MAX_VIEW, MIN_VIEW = 440, 60 -- height of the text shown at once
 local SEPARATOR = 30 -- room between two pages
 local MAX_PAGES = 60 -- a book never read further (a page that never ends)
@@ -208,7 +208,7 @@ local function PageText(index)
 	return text
 end
 
-local function Layout()
+local function Draw(width)
 	if not (window and reading) then return end
 	local Skin = ns.Skin
 	local paper = Paper()
@@ -216,9 +216,8 @@ local function Layout()
 	-- (its cross and its scroll bar in ink on the paper: seen, as its words)
 	if window.closeButton and window.closeButton.SetPaper then window.closeButton:SetPaper(paper) end
 	if bar.SetPaper then bar:SetPaper(paper) end
-	window:SetScale(Skin.FitScale(window))
 	local margin = Skin.Margin() + 8
-	local inner = WIDTH - margin * 2 - Skin.SCROLL_WIDTH
+	local inner = width - margin * 2 - Skin.SCROLL_WIDTH
 	local size = (ns.db.scene.textSize or 15)
 	local path = Skin.FontPath(ns.db.label.font)
 
@@ -226,10 +225,10 @@ local function Layout()
 	Skin.Ink(kicker, "kicker", paper)
 	kicker:SetText(U.Upper(KickerText() or ""))
 	Skin.Ink(title, "gold", paper)
-	title:SetWidth(WIDTH - margin * 2 - 24)
+	title:SetWidth(width - margin * 2 - 24)
 	title:SetText(reading.title or "")
 	Skin.Ink(noteText, "good", paper)
-	noteText:SetWidth(WIDTH - margin * 2)
+	noteText:SetWidth(width - margin * 2)
 	noteText:SetText(reading.note or "")
 	noteText:SetShown((reading.note or "") ~= "")
 	local r, g, b = Skin.InkColor("gold", paper)
@@ -292,11 +291,10 @@ local function Layout()
 	if game then
 		-- (the game look: the note in the title's place, else only the line)
 		header = (noteText:IsShown() and (NOTE_TOP + U.Measure(noteText, "GetStringHeight", 12) + 8) or RULE_TOP) + 1 + 10
-		window:SetSize(WIDTH, margin + header + view)
+		window:SetHeight(margin + header + view)
 	else
-		window:SetSize(WIDTH, margin * 2 + header + view)
+		window:SetHeight(margin * 2 + header + view)
 	end
-	Skin.Get(window):Layout()
 
 	-- Back at the page you stopped at, once it has come.
 	local kept = not reading.placed and Key() and Kept()[Key()]
@@ -315,7 +313,7 @@ local function Open()
 	reading.note = Notes()
 	offset = 0
 	scroll:SetVerticalScroll(0)
-	Layout()
+	window.Adapt()
 	window:Show()
 end
 
@@ -364,7 +362,7 @@ local function OnEvent(_, event, ...)
 	reading.material = reading.material or Clean(Safe(ItemTextGetMaterial))
 	local more = page < MAX_PAGES and Clean(Safe(ItemTextHasNextPage)) and true or false
 	reading.done = not more
-	local ok, problem = pcall(function() if window:IsShown() then Layout() else Open() end end)
+	local ok, problem = pcall(function() if window:IsShown() then window.Adapt() else Open() end end)
 	if not ok then
 		-- A page Wanderer could not lay out: the game's own window reads the book (out of a fight).
 		Close()
@@ -388,18 +386,15 @@ function ns.RefreshReader()
 		Safe(CloseItemText)
 		Close()
 	end
-	if reading and window:IsShown() then Layout() end
+	if reading and window:IsShown() then window.Adapt() end
 end
 
 -- Construction ------------------------------------------------------------------------------------------------
 
-function ns.InitReader()
-	if window then return end
+local function Build(made)
 	local Skin = ns.Skin
-	window = Skin.CreateWindow("WandererReader", "MEDIUM")
-	Skin.Sounds(window, Skin.SOUNDS.open, Skin.SOUNDS.close)
-	Skin.Dress(window, { "CENTER", UIParent, "CENTER", 0, 40 }, "readerPos")
-	kicker, title = Skin.Header(window, L.READER_KICKER)
+	window = made
+	kicker, title = made.kicker, made.title
 	if title.SetWordWrap then title:SetWordWrap(true) end
 	noteText = Skin.Text(window, "GameTooltipTextSmall", "good")
 	if Skin.GameWindows() then
@@ -423,12 +418,6 @@ function ns.InitReader()
 		SetOffset(offset - delta * WHEEL_STEP)
 		Remember()
 	end)
-	-- (a controller's right stick: nothing to choose in here, the window's own wheel)
-	Skin.PadWindow(window, { wheel = function(delta)
-		SetOffset(offset - delta * WHEEL_STEP)
-		Remember()
-		return true
-	end })
 	-- A right click closes it, as the cross and Escape do.
 	window:SetScript("OnMouseUp", function(self, button) if button == "RightButton" then self:Hide() end end)
 	-- Closed here: the game's reading ends too (walking away closes it from the game's side). Hidden only
@@ -439,6 +428,20 @@ function ns.InitReader()
 		reading = nil
 		Safe(CloseItemText)
 	end)
+end
+
+function ns.InitReader()
+	if window then return end
+	-- (its width is yours, its height is its text's, up to what is shown at once)
+	ns.Skin.Window({ name = "WandererReader", kicker = L.READER_KICKER, point = { "CENTER", UIParent, "CENTER", 0, 40 }, save = "readerPos", key = "reader",
+		width = WIDTH, height = 300, minWidth = MIN_WIDTH, maxWidth = MAX_WIDTH, still = "height",
+		-- (a controller's right stick: nothing to choose in here, the window's own wheel)
+		pad = { wheel = function(delta)
+			SetOffset(offset - delta * WHEEL_STEP)
+			Remember()
+			return true
+		end },
+		Build = Build, Layout = function(_, width) Draw(width) end })
 	local events = CreateFrame("Frame")
 	for _, event in ipairs(EVENTS) do events:RegisterEvent(event) end
 	-- (the game's reading window may be loaded on demand)

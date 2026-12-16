@@ -1,18 +1,19 @@
 local _, ns = ...
 local L = ns.L
 
--- A short notice at the top of the screen, in Wanderer's look: a title and a
--- line of text, shown a few seconds then faded. Never during a fight: it
--- waits for the end of it. A notice may take a click (its action), carry lines
--- that each take one, be checked just before it shows (its cause gone: it is
--- dropped) and have a kind: a right click offers to silence that kind, for
--- good on this character (taken back on the Every day page) or for the
--- session. The same notice again merges with the one shown or waiting ("x3"),
--- and two show at once, the second just under the first. The last ones shown
--- are kept for this session only, in Wanderer's card.
+-- The notices of the whole family, in Wanderer's look: a title and a line of text, shown a few seconds then faded,
+-- one at a time, the others waiting their turn. Never during a fight: they wait for the end of it. A right click
+-- closes the one shown (only that one: the next comes); Shift + right click offers to silence its kind, for good on
+-- this character (taken back on the Every day page) or for the session. A left click does its action, if it has one.
+-- Those of a same kind (or of a same title) are one notice: the same words again are counted ("x3"), other words are
+-- each a line of it, with its own click. An item whose cause is gone when its turn comes is dropped. The last ones
+-- shown are kept for this session only, in Wanderer's card.
 
 local SHOW_TIME = 8
+local LINE_TIME = 1.5 -- seconds more for each line gathered
+local SHOW_MOST = 16
 local FADE = 0.9
+local CLOSING = 0.15 -- closed by you: gone at once
 local LINE_GAP = 4
 local ROW_GAP = 3
 -- (its two places, the top and the corner over the bags: Place.lua, movable)
@@ -20,15 +21,12 @@ local QUEUE_MAX = 6 -- notices waiting at most (after a long fight: the oldest g
 local MAX_LINES = 5 -- lines of their own a notice may carry
 local RECENT_MAX = 10 -- notices kept for the card (this session only)
 local DONE_ALPHA = 0.55 -- a line whose action was taken
-local SLOTS = 2 -- notices shown at once
-local STACK_GAP = 6
-local SECOND_ALPHA = 0.85
 local ROW_COLOR, ROW_HOVER = ns.Skin.COLORS.text, ns.Skin.COLORS.gold
 local MAX_WIDTH = 420 -- its words at most this wide: a longer line wraps (the title is cut, whole under the mouse)
 
 local U = ns.Util
 
-local slots = {} -- the notices' frames: { frame, title, text, kicker, icon, tone, count, rows, notice, ... }
+local slot -- the notice's frame: { frame, title, text, kicker, icon, tone, count, rows, notice, ... }
 local queue = {}
 local recent = {} -- the last notices shown, the newest first
 local muted = {} -- kinds silenced for this session
@@ -49,16 +47,17 @@ local function Muted(kind)
 	return kind ~= nil and (muted[kind] or Lasting()[kind] ~= nil) or false
 end
 
+-- Whether it has something to click (the mouse over it holds it then).
 local function Clickable(notice)
 	if not notice then return false end
-	if notice.onClick or notice.kind then return true end
+	if notice.onClick then return true end
 	for _, line in ipairs(LinesOf(notice)) do
 		if line.onClick then return true end
 	end
 	return false
 end
 
-local function Layout(slot)
+local function Layout()
 	local frame, title, text, kicker, icon = slot.frame, slot.title, slot.text, slot.kicker, slot.icon
 	local margin = ns.Skin.Margin()
 	local withIcon = icon:IsShown()
@@ -77,11 +76,11 @@ local function Layout(slot)
 	title:SetWidth(math.min(titleWidth, width - countWidth))
 	-- (a title cut: whole under the mouse, the notice taking the mouse for it)
 	slot.titleCut = titleWidth > width - countWidth + 0.5
-	frame:EnableMouse(Clickable(slot.notice) or slot.titleCut)
-	-- (the whole notice's button: reached by a controller too, its top button silencing the kind)
-	slot.whole:EnableMouse(Clickable(slot.notice) or slot.titleCut)
-	slot.whole.padRight = slot.notice and slot.notice.kind ~= nil or nil
-	slot.whole.padRightWord = "SILENCE"
+	-- (nothing to do with a left click: it goes through, to the world under the notice)
+	if slot.whole.SetPassThroughButtons and not InCombatLockdown() then
+		if Clickable(slot.notice) then pcall(slot.whole.SetPassThroughButtons, slot.whole)
+		else pcall(slot.whole.SetPassThroughButtons, slot.whole, "LeftButton") end
+	end
 	text:SetWidth(width)
 	local height = U.Measure(title, "GetStringHeight", 14)
 		+ (withText and (LINE_GAP + U.Measure(text, "GetStringHeight", 12)) or 0)
@@ -132,15 +131,54 @@ local function Layout(slot)
 	ns.Skin.Get(frame):Layout()
 end
 
--- Whether it still has something to say, read just before it shows: its kind silenced, its time past, its own
--- check false (or failing): dropped, nothing stale is said.
-local function Still(notice)
+-- Whether an item still has something to say, read just before it shows: its time past, its own check false (or
+-- failing): dropped, nothing stale is said.
+local function Still(item)
+	if item.expires and GetTime() > item.expires then return false end
+	if not item.still then return true end
+	local ok, keep = pcall(item.still)
+	return ok and keep ~= false
+end
+
+local function OneLine(text) return (tostring(text or ""):gsub("%s*\n%s*", " ")) end
+
+-- What a notice says, from its items still true: one, as it was asked; several, a line each under their title (their
+-- kind's name when their titles differ), the newest last. False when nothing is left.
+local function Compose(notice)
 	-- (asked again from the card: shown, its kind silenced or not)
 	if notice.kind and Muted(notice.kind) and not notice.replayed then return false end
-	if notice.expires and GetTime() > notice.expires then return false end
-	if not notice.still then return true end
-	local ok, keep = pcall(notice.still)
-	return ok and keep ~= false
+	for index = #notice.items, 1, -1 do
+		if not Still(notice.items[index]) then table.remove(notice.items, index) end
+	end
+	local items = notice.items
+	local last = items[#items]
+	if not last then return false end
+	for _, field in ipairs({ "corner", "icon", "tone", "kicker" }) do notice[field] = last[field] end
+	notice.count, notice.duration, notice.alike = 0, SHOW_TIME, true
+	for index, item in ipairs(items) do
+		notice.count = notice.count + item.count
+		notice.duration = math.max(index > 1 and notice.duration or 0, item.duration or SHOW_TIME)
+		if item.title ~= last.title then notice.alike = false end
+	end
+	notice.from = 1
+	if not items[2] then
+		notice.title, notice.text, notice.lines, notice.onClick, notice.hint = last.title, last.text, last.lines, last.onClick, last.hint
+		return true
+	end
+	notice.title, notice.text, notice.onClick, notice.hint = notice.alike and last.title or notice.kindName, nil, nil, nil
+	-- (more than it can hold: the newest, then how many others)
+	local from = #items > MAX_LINES and #items - MAX_LINES + 2 or 1
+	notice.from, notice.lines = from, {}
+	for index = from, #items do
+		local item = items[index]
+		local text = OneLine(item.text)
+		if not notice.alike then text = item.title .. (text ~= "" and ": " .. text or "") end
+		if item.count > 1 then text = text .. "  " .. L.TOAST_COUNT:format(item.count) end
+		notice.lines[#notice.lines + 1] = { text = text, onClick = item.onClick, hint = item.hint, item = item }
+	end
+	if from > 1 then notice.lines[#notice.lines + 1] = { text = L.PLAY_MORE:format(from - 1) } end
+	notice.duration = math.min(notice.duration + LINE_TIME * (#notice.lines - 1), math.max(SHOW_MOST, notice.duration))
+	return true
 end
 
 local function Remember(notice)
@@ -155,32 +193,7 @@ local function Remember(notice)
 	while #recent > RECENT_MAX do table.remove(recent) end
 end
 
--- Its count beside the title ("x3": the same notice came again).
-local function ShowCount(slot)
-	local count = slot.notice and slot.notice.count or 1
-	slot.count:Set(count > 1 and L.TOAST_COUNT:format(count) or nil, "gold")
-end
-
--- Where a slot shows: the first in its place; the second under it (over it in the corner), or in its own place
--- when the first is in the other one.
-local function Place(slot)
-	local frame, notice = slot.frame, slot.notice
-	local key = notice.corner and "toastCorner" or "toastTop"
-	local first = slots[1]
-	frame:ClearAllPoints()
-	if slot.index > 1 and first.frame:IsShown() and first.notice and (first.notice.corner and true or false) == (notice.corner and true or false) then
-		if notice.corner then
-			frame:SetPoint("BOTTOMRIGHT", first.frame, "TOPRIGHT", 0, STACK_GAP)
-		else
-			frame:SetPoint("TOP", first.frame, "BOTTOM", 0, -STACK_GAP)
-		end
-		return
-	end
-	-- (where you placed it: Place.lua's placing mode)
-	ns.PlaceApply(key, frame)
-end
-
-local function Fill(slot, notice)
+local function Fill(notice)
 	notice.replayed = nil
 	slot.notice = notice
 	local frame = slot.frame
@@ -191,46 +204,49 @@ local function Fill(slot, notice)
 	if notice.icon then slot.icon:SetTexture(notice.icon) end
 	local c = ns.Skin.COLORS[notice.tone or "gold"] or ns.Skin.COLORS.gold
 	slot.tone:SetColorTexture(c[1], c[2], c[3], 0.7)
+	-- (a right click closes it, with a controller too; its left button there: silence the kind)
+	local Silence = notice.kind and function() slot.Silence() end or nil
 	local lines = LinesOf(notice)
 	for index, row in ipairs(slot.rows) do
 		local line = lines[index]
 		row.line = line
 		row:SetShown(line ~= nil)
-		row:SetAlpha(1)
+		row:SetAlpha(line and (line.done or line.item and line.item.done) and DONE_ALPHA or 1)
 		if line then
 			row.text:SetText(line.text)
-			row:EnableMouse(line.onClick ~= nil or notice.kind ~= nil)
-			row.padRight = notice.kind ~= nil or nil
-			row.padRightWord = "SILENCE"
+			row:EnableMouse(line.onClick ~= nil)
+			row.padAlt = Silence
 		end
 	end
-	ShowCount(slot)
+	slot.whole.padAlt = Silence
+	-- (the same one came again, or several gathered: how many, beside the title)
+	slot.count:Set(notice.count > 1 and L.TOAST_COUNT:format(notice.count) or nil, "gold")
 	frame:SetScale(ns.Skin.Scale())
-	Layout(slot)
-	Place(slot)
-	slot.shownFor, slot.targetAlpha = 0, 1
-	slot.showTime = notice.duration or SHOW_TIME
-	slot.peak = slot.index > 1 and SECOND_ALPHA or 1
+	Layout()
+	-- (where you placed it: Place.lua's placing mode)
+	frame:ClearAllPoints()
+	ns.PlaceApply(notice.corner and "toastCorner" or "toastTop", frame)
+	slot.shownFor, slot.targetAlpha, slot.fade = 0, 1, FADE
+	slot.showTime = notice.duration
+	-- Its items seen: their wait is over, each told so once (a sound, "said"; not those only counted).
+	for index, item in ipairs(notice.items) do
+		item.expires = nil
+		if not item.seen and index >= notice.from then
+			item.seen = true
+			if item.onShow then item.onShow() end
+		end
+	end
 end
 
 local function ShowNext()
-	if InCombatLockdown() then return end
-	for _, slot in ipairs(slots) do
-		-- (the second only beside a first: never alone where the first should be)
-		if not slot.frame:IsShown() and (slot.index == 1 or slots[1].frame:IsShown()) then
-			while queue[1] and not Still(queue[1]) do table.remove(queue, 1) end
-			if not queue[1] then return end
-			local notice = table.remove(queue, 1)
-			Fill(slot, notice)
-			Remember(notice)
-			if notice.onShow then notice.onShow() end
-			slot.frame:SetAlpha(0)
-			slot.frame:Show()
-			-- (the first filled again, perhaps in its other place: the second, still shown, stands where it should)
-			local second = slots[2]
-			if slot.index == 1 and second and second.notice and second.frame:IsShown() then Place(second) end
-		end
-	end
+	if InCombatLockdown() or slot.frame:IsShown() then return end
+	local notice = table.remove(queue, 1)
+	while notice and not Compose(notice) do notice = table.remove(queue, 1) end
+	if not notice then return end
+	slot.frame:SetAlpha(0)
+	Fill(notice)
+	Remember(notice)
+	slot.frame:Show()
 end
 
 -- (a card of its choices open over it: it waits)
@@ -239,22 +255,21 @@ local function Held(frame)
 	return card and card:IsShown() and card.owner == frame or false
 end
 
-local function OnUpdate(slot, elapsed)
+local function OnUpdate(elapsed)
 	local frame = slot.frame
 	-- (a notice under the mouse, or chosen by the controller, that takes a click: it waits for it)
 	if not ((Clickable(slot.notice) and U.Hovered(frame)) or Held(frame)) then slot.shownFor = slot.shownFor + elapsed end
 	if slot.shownFor >= slot.showTime then slot.targetAlpha = 0 end
-	local target = slot.targetAlpha > 0 and slot.peak or 0
-	if ns.Skin.Fade(frame, target, elapsed, FADE, FADE) <= 0 and slot.targetAlpha == 0 then
+	if ns.Skin.Fade(frame, slot.targetAlpha, elapsed, FADE, slot.fade) <= 0 and slot.targetAlpha == 0 then
 		frame:Hide()
 		slot.notice = nil
 		ShowNext()
 	end
 end
 
--- A slot's notice, let go now (it fades).
-local function Dismiss(slot)
-	slot.shownFor, slot.targetAlpha = slot.showTime, 0
+-- The notice shown, let go now: the next one comes.
+local function Dismiss()
+	slot.shownFor, slot.targetAlpha, slot.fade = slot.showTime, 0, CLOSING
 end
 
 -- A kind silenced (for good: on this character, its words kept for the list): the ones shown go, those waiting
@@ -264,27 +279,26 @@ local function Mute(kind, words, lasting)
 	for index = #queue, 1, -1 do
 		if queue[index].kind == kind then table.remove(queue, index) end
 	end
-	for _, slot in ipairs(slots) do
-		if slot.notice and slot.notice.kind == kind then Dismiss(slot) end
-	end
+	if slot.notice and slot.notice.kind == kind then Dismiss() end
 end
 
--- The mouse over what takes a click: the hand, and what a click does.
+-- The mouse over it: what a click does, how to close it, how to silence its kind.
 -- (its tooltip under the whole notice, never over its other lines)
-local function Hint(slot, hint)
+local function Hint(hint, hand)
 	if not slot.notice then return end
-	if _G.SetCursor then _G.SetCursor("INTERACT_CURSOR") end
+	if hand and _G.SetCursor then _G.SetCursor("INTERACT_CURSOR") end
 	local Skin = ns.Skin
-	-- (its whole title in gold when it was cut, what a click does, how to silence it in the muted color)
+	-- (its whole title in gold when it was cut)
 	local lines = {}
 	if slot.titleCut then lines[#lines + 1] = { slot.title:GetText() or "", Skin.RGB("gold") } end
 	if hint then lines[#lines + 1] = { hint, Skin.RGB("text") } end
-	if slot.notice.kind then
-		-- (with a controller: its top button, drawn)
-		local words = U.UsingPad and U.UsingPad() and Skin.PadKeys and Skin.PadKeys({ { "PAD4", "SILENCE" } })
-		lines[#lines + 1] = { words or L.TOAST_MUTE_HINT, Skin.RGB("muted") }
+	-- (with a controller: its buttons, drawn, are said by the controller's own line)
+	local pad = U.UsingPad and U.UsingPad()
+	if not pad then
+		lines[#lines + 1] = { L.TOAST_CLOSE_HINT, Skin.RGB("muted") }
+		if slot.notice.kind then lines[#lines + 1] = { L.TOAST_MUTE_HINT, Skin.RGB("muted") } end
 	end
-	if not Skin.ShowTip(slot.frame, lines, "ANCHOR_BOTTOM") then GameTooltip:Hide() end
+	if not lines[1] or not Skin.ShowTip(slot.frame, lines, "ANCHOR_BOTTOM") then GameTooltip:Hide() end
 end
 
 local function Unhint()
@@ -292,8 +306,8 @@ local function Unhint()
 	GameTooltip:Hide()
 end
 
--- A right click: its kind silenced, for good on this character or for this session (a small card of both).
-local function AskMute(slot)
+-- Its kind silenced, for good on this character or for this session (a small card of both).
+local function AskMute()
 	local notice = slot.notice
 	local kind = notice and notice.kind
 	if not kind then return end
@@ -308,55 +322,56 @@ local function AskMute(slot)
 	})
 end
 
--- A click: the action (out of a fight only); a right click offers to silence the kind.
-local function OnClick(slot, owner, button, line)
-	if not slot.notice or InCombatLockdown() then return end
+-- A click: the action (out of a fight only). A right click closes this notice, at any time; with Shift, its kind.
+local function OnClick(owner, button, line)
+	if not slot.notice then return end
 	if button == "RightButton" then
-		if not slot.notice.kind then return end
 		Unhint()
-		return AskMute(slot)
+		if IsShiftKeyDown() and slot.notice.kind and not InCombatLockdown() then return AskMute() end
+		return Dismiss()
 	end
+	if InCombatLockdown() then return end
 	-- (a line: the notice stays for the others, this one dimmed)
 	if line then
 		if not line.onClick then return end
+		line.done = true
+		if line.item then line.item.done = true end
 		owner:SetAlpha(DONE_ALPHA)
 		return line.onClick()
 	end
 	if not slot.notice.onClick then return end
 	local action = slot.notice.onClick
 	Unhint()
-	Dismiss(slot)
+	Dismiss()
 	action()
 end
 
--- The same notice as one shown or waiting (same kind and title; without a kind, the same words too).
-local function Same(a, b)
-	if a.title ~= b.title or a.kind ~= b.kind then return false end
-	return a.kind ~= nil or (a.text or "") == (b.text or "")
+-- An item put in a notice of its kind: the same one again counted, one of the same thing (id) renewed, another added.
+local function Gather(notice, item, latest)
+	if latest or item.lines or notice.items[1].lines then
+		-- (the newest says it all: the older ones go)
+		local same = notice.items[1]
+		if not latest and same.title == item.title then item.count = same.count + 1 end
+		notice.items = { item }
+		return
+	end
+	for index, known in ipairs(notice.items) do
+		local same = known.title == item.title and (known.text or "") == (item.text or "")
+		if same or (item.id ~= nil and known.id == item.id) then
+			if same then item.count = known.count + 1 end
+			item.onClick, item.hint = item.onClick or known.onClick, item.hint or known.hint
+			notice.items[index] = item
+			return
+		end
+	end
+	notice.items[#notice.items + 1] = item
 end
 
--- Merged into the one shown or waiting: its count up, its newest words and actions, its time again.
-local function Merge(notice)
-	for _, slot in ipairs(slots) do
-		local shown = slot.notice
-		if shown and slot.frame:IsShown() and slot.targetAlpha > 0 and Same(shown, notice) then
-			shown.count = (shown.count or 1) + 1
-			shown.text, shown.lines = notice.text, notice.lines or shown.lines
-			shown.onClick = notice.onClick or shown.onClick
-			Fill(slot, shown)
-			slot.frame:SetAlpha(slot.peak)
-			return true
-		end
-	end
-	for _, queued in ipairs(queue) do
-		if Same(queued, notice) then
-			queued.count = (queued.count or 1) + 1
-			queued.text, queued.lines = notice.text, notice.lines or queued.lines
-			queued.onClick = notice.onClick or queued.onClick
-			return true
-		end
-	end
-	return false
+-- Whether they are one notice: the same kind (with a name to gather other titles under), or the same title.
+local function Alike(notice, options, title)
+	if notice.kind ~= options.kind then return false end
+	if options.kind and (options.latest or options.kindName) then return true end
+	return notice.items[1].title == title
 end
 
 -- options: duration (seconds shown), onShow (called when it appears, e.g. a
@@ -364,10 +379,12 @@ end
 -- ("gold", "good", "bad", "warn", "blue": the color of its left edge), kicker (who speaks: "Campfire"),
 -- wait (seconds it may wait to be shown, e.g. after a fight; else dropped), onClick (a click on it does
 -- this, out of a fight; hint: the words of its tooltip), still (read just before it shows: false drops it),
--- kind (a right click silences the notices of this kind; kindName: their name in the list of silenced ones,
--- else the title), lines ({ { text, onClick, hint } }: lines under its text, each with its own click).
+-- kind (what is gathered in one notice, and silenced as one; kindName: its name, the title of those gathered whose
+-- titles differ, and its line in the list of silenced ones), id (what it speaks of: said again, its line is renewed),
+-- latest (only the newest of its kind, or of its title, is worth saying), lines ({ { text, onClick, hint } }: lines
+-- under its text, each with its own click).
 function ns.Toast(noticeTitle, noticeText, options)
-	if not slots[1] then return end
+	if not slot then return end
 	options = options or {}
 	if options.kind and Muted(options.kind) then return end
 	local lines
@@ -377,25 +394,41 @@ function ns.Toast(noticeTitle, noticeText, options)
 			lines[#lines + 1] = { text = line.text, onClick = type(line.onClick) == "function" and line.onClick or nil, hint = line.hint }
 		end
 	end
-	local notice = { title = noticeTitle, text = noticeText, duration = options.duration, onShow = options.onShow,
-		corner = options.corner, icon = options.icon, tone = options.tone, kicker = options.kicker,
+	local item = { title = noticeTitle, text = noticeText, count = 1, duration = options.duration, onShow = options.onShow,
+		corner = options.corner, icon = options.icon, tone = options.tone, kicker = options.kicker, id = options.id,
 		expires = options.wait and GetTime() + options.wait,
 		onClick = type(options.onClick) == "function" and options.onClick or nil, hint = options.hint,
-		still = type(options.still) == "function" and options.still or nil, kind = options.kind,
-		kindName = type(options.kindName) == "string" and options.kindName or nil, lines = lines }
-	if Merge(notice) then return end
-	queue[#queue + 1] = notice
+		still = type(options.still) == "function" and options.still or nil, lines = lines }
+	-- The one shown, not leaving yet: renewed in its place.
+	local shown = slot.frame:IsShown() and slot.targetAlpha > 0 and slot.notice
+	if shown and Alike(shown, options, noticeTitle) then
+		local before = shown.items
+		shown.items = { unpack(before) }
+		Gather(shown, item, options.latest)
+		if Compose(shown) then return Fill(shown) end
+		-- (nothing true any more: it stays as it was, and ends)
+		shown.items = before
+		return
+	end
+	for _, queued in ipairs(queue) do
+		if Alike(queued, options, noticeTitle) then return Gather(queued, item, options.latest) end
+	end
+	queue[#queue + 1] = { items = { item }, title = noticeTitle, kind = options.kind,
+		kindName = type(options.kindName) == "string" and options.kindName or nil }
 	while #queue > QUEUE_MAX do table.remove(queue, 1) end
 	ShowNext()
 end
 
 -- A notice of this title on screen or still waiting its turn (one dropped from the queue: no longer).
 function ns.ToastWaiting(noticeTitle)
-	for _, slot in ipairs(slots) do
-		if slot.notice and slot.notice.title == noticeTitle and slot.frame:IsShown() then return true end
+	if not slot then return false end
+	for _, item in ipairs(slot.notice and slot.frame:IsShown() and slot.notice.items or {}) do
+		if item.title == noticeTitle then return true end
 	end
 	for _, queued in ipairs(queue) do
-		if queued.title == noticeTitle and Still(queued) then return true end
+		for _, item in ipairs(queued.items) do
+			if item.title == noticeTitle and Still(item) then return true end
+		end
 	end
 	return false
 end
@@ -405,18 +438,20 @@ end
 -- The last notices shown, the newest first: { title, text, lines, onClick, at }.
 function ns.RecentNotices() return recent end
 
--- A notice of the list again: its action, else shown once more (if still true to its cause).
+-- A notice of the list again: its action, else shown once more, the first (if still true to its cause).
 function ns.ReplayNotice(notice)
 	if not notice or InCombatLockdown() then return end
 	if notice.onClick then return notice.onClick() end
+	if slot.notice == notice and slot.frame:IsShown() then return Fill(notice) end
 	for index, queued in ipairs(queue) do
 		if queued == notice then
 			table.remove(queue, index)
 			break
 		end
 	end
-	notice.expires, notice.replayed, notice.count = nil, true, nil
-	queue[#queue + 1] = notice
+	notice.replayed = true
+	for _, item in ipairs(notice.items) do item.count, item.seen = 1, nil end
+	table.insert(queue, 1, notice)
 	ShowNext()
 end
 
@@ -449,10 +484,10 @@ end
 
 -- The frames ----------------------------------------------------------------------------------------------------
 
-local function MakeSlot(index)
+function ns.InitToast()
 	local Skin = ns.Skin
-	local frame = Skin.CreateWindow(index == 1 and "WandererToast" or ("WandererToast" .. index), "DIALOG")
-	local slot = { index = index, frame = frame, rows = {}, shownFor = 0, targetAlpha = 0, showTime = SHOW_TIME, peak = 1 }
+	local frame = Skin.CreateWindow("WandererToast", "DIALOG")
+	slot = { frame = frame, rows = {}, shownFor = 0, targetAlpha = 0, showTime = SHOW_TIME, fade = FADE, Silence = AskMute }
 	ns.PlaceApply("toastTop", frame)
 	frame:EnableMouse(false)
 	slot.title = Skin.CreateText(frame, "GameTooltipHeaderText", ns.Skin.RGB("gold"))
@@ -476,10 +511,11 @@ local function MakeSlot(index)
 	slot.whole:SetAllPoints()
 	slot.whole:SetFrameLevel(frame:GetFrameLevel() + 1)
 	slot.whole:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	slot.whole:SetScript("OnClick", function(_, button) OnClick(slot, frame, button) end)
-	slot.whole:SetScript("OnEnter", function() local enter = frame:GetScript("OnEnter") if enter then enter(frame) end end)
-	slot.whole:SetScript("OnLeave", function() Unhint() end)
-	slot.whole:EnableMouse(false)
+	slot.whole:SetScript("OnClick", function(_, button) OnClick(frame, button) end)
+	slot.whole:SetScript("OnEnter", function() if slot.notice then Hint(slot.notice.hint, slot.notice.onClick ~= nil) end end)
+	slot.whole:SetScript("OnLeave", Unhint)
+	-- (with a controller: its top button closes it, its left one silences its kind)
+	slot.whole.padRight, slot.whole.padRightWord, slot.whole.padAltWord = true, "CLOSE", "SILENCE"
 	-- The lines of their own: gold under the mouse when they take a click.
 	for line = 1, MAX_LINES do
 		local row = CreateFrame("Button", nil, frame)
@@ -487,10 +523,11 @@ local function MakeSlot(index)
 		row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		row.text = Skin.CreateText(row, "GameTooltipText", ROW_COLOR[1], ROW_COLOR[2], ROW_COLOR[3])
 		row.text:SetPoint("TOPLEFT", row, "TOPLEFT", 1, -1)
-		row:SetScript("OnClick", function(self, button) OnClick(slot, self, button, self.line) end)
+		row:SetScript("OnClick", function(self, button) OnClick(self, button, self.line) end)
+		row.padRight, row.padRightWord, row.padAltWord = true, "CLOSE", "SILENCE"
 		row:SetScript("OnEnter", function(self)
 			if self.line and self.line.onClick then self.text:SetTextColor(ROW_HOVER[1], ROW_HOVER[2], ROW_HOVER[3]) end
-			Hint(slot, self.line and self.line.hint)
+			Hint(self.line and self.line.hint, self.line and self.line.onClick ~= nil)
 		end)
 		row:SetScript("OnLeave", function(self)
 			self.text:SetTextColor(ROW_COLOR[1], ROW_COLOR[2], ROW_COLOR[3])
@@ -499,25 +536,10 @@ local function MakeSlot(index)
 		row:Hide()
 		slot.rows[line] = row
 	end
-	frame:SetScript("OnMouseUp", function(self, button) OnClick(slot, self, button) end)
-	frame:SetScript("OnEnter", function(self)
-		if slot.notice and (slot.notice.onClick or slot.notice.kind) then
-			Hint(slot, slot.notice.hint)
-		elseif slot.notice and slot.titleCut then
-			-- (nothing to click: the whole title only, no hand)
-			ns.Skin.ShowTip(self, { slot.title:GetText() or "" }, "ANCHOR_BOTTOM")
-		end
-	end)
-	frame:SetScript("OnLeave", Unhint)
 	frame.noFadeIn = true
-	frame:SetScript("OnUpdate", function(_, elapsed) OnUpdate(slot, elapsed) end)
+	frame:SetScript("OnUpdate", function(_, elapsed) OnUpdate(elapsed) end)
 	-- (the controller's touchpad goes into a notice shown: Pad.lua)
 	if Skin.PadNotice then Skin.PadNotice(frame) end
-	return slot
-end
-
-function ns.InitToast()
-	for index = 1, SLOTS do slots[index] = MakeSlot(index) end
 	local events = CreateFrame("Frame")
 	events:RegisterEvent("PLAYER_REGEN_ENABLED")
 	events:SetScript("OnEvent", ShowNext)

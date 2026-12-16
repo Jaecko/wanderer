@@ -28,6 +28,8 @@ local rows = {}
 local offset = 0 -- first item shown (scrolling)
 local scrollBar
 local sizing = false -- its corner being dragged
+local setHeight -- the height the lines gave it last (a different one, shown: the corner moved it)
+local HOME_HEIGHT -- its size to go back to: the usual rows and no button (the size kept is then forgotten)
 
 -- The size you gave it (nil: as tall as its lines).
 local function Size() return ns.root and ns.Mine().todoSize end
@@ -227,10 +229,13 @@ Refresh = function()
 	local visible = Visible(margin)
 	offset = math.max(0, math.min(offset, #list - visible))
 	local shown = math.min(visible, #list)
+	-- (the lines stop short of the scroll bar when the list scrolls: never under it)
+	local scrolls = #list > visible
+	local right = margin + (scrolls and ns.Skin.SCROLL_WIDTH + 4 or 0)
 	if scrollBar then
 		scrollBar:ClearAllPoints()
 		-- (the game look: level with the first line, under the cog)
-		scrollBar:SetPoint("TOPRIGHT", window, "TOPRIGHT", -(margin - 8), ns.Skin.GameWindows() and -(Head(margin) + 8) or -(margin + 30))
+		scrollBar:SetPoint("TOPRIGHT", window, "TOPRIGHT", -margin, ns.Skin.GameWindows() and -(Head(margin) + 8) or -(margin + 30))
 		scrollBar:SetPoint("BOTTOMRIGHT", input, "TOPRIGHT", 10, 28)
 		scrollBar:Set(#list, visible, offset)
 	end
@@ -251,7 +256,7 @@ Refresh = function()
 		row.check:Refresh()
 		row:ClearAllPoints()
 		row:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8 - (index - 1) * ROW_HEIGHT)
-		row:SetPoint("RIGHT", window, "RIGHT", -margin, 0)
+		row:SetPoint("RIGHT", window, "RIGHT", -right, 0)
 		row:Show()
 	end
 	for index = shown + 1, #rows do
@@ -263,7 +268,8 @@ Refresh = function()
 	if not (size or sizing) then
 		local listHeight = math.max(1, shown) * ROW_HEIGHT
 		if #list == 0 then listHeight = math.max(listHeight, U.Measure(empty, "GetStringHeight", ROW_HEIGHT) + 6) end
-		window:SetHeight(Chrome(margin) + listHeight)
+		setHeight = Chrome(margin) + listHeight
+		window:SetHeight(setHeight)
 	end
 	ns.Skin.Get(window):Layout()
 end
@@ -289,13 +295,10 @@ local function ClearDone()
 	Refresh()
 end
 
-local function CreateWindow()
-	window = ns.Skin.CreateWindow("WandererTodo", "MEDIUM")
-	ns.Skin.Sounds(window, "IG_QUEST_LOG_OPEN", "IG_QUEST_LOG_CLOSE")
-	window:SetWidth(Size() and Size()[1] or WIDTH)
-	ns.Skin.Dress(window, { "RIGHT", UIParent, "RIGHT", -260, 80 }, "todoPos")
-	local _, margin
-	_, title, margin = ns.Skin.Header(window, L.ADDON_TITLE, nil, { margin = 6, settings = "practical" })
+local function Build(made)
+	window = made
+	local margin = made.margin
+	title = made.title
 	empty = ns.Skin.Text(window, "GameTooltipTextSmall", "muted")
 	empty:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
 	-- Inside the window, over as many lines as it needs.
@@ -317,36 +320,62 @@ local function CreateWindow()
 	-- Clear the done ones, over the line.
 	clearButton = ns.Skin.SmallButton(window, L.TODO_CLEAR_DONE, ClearDone, L.TODO_CLEAR_DONE_TIP, 18)
 	clearButton:SetPoint("BOTTOMRIGHT", input, "TOPRIGHT", 0, 4)
+	HOME_HEIGHT = Head(ns.Skin.Margin() + 6) + ns.Skin.Margin() + 6 + 8 + 10 + 24 + VISIBLE * ROW_HEIGHT
+	made.spec.height = HOME_HEIGHT
+	-- (shown: the size kept now, or its first width; the lines then give the height)
+	window:HookScript("OnShow", function(frame)
+		local kept = Size()
+		sizing = false
+		if kept then
+			frame:SetSize(ns.Skin.Within(tonumber(kept[1]) or WIDTH, MIN_WIDTH, MAX_WIDTH), ns.Skin.Within(tonumber(kept[2]) or HOME_HEIGHT, MIN_HEIGHT, MAX_HEIGHT))
+		elseif setHeight then
+			frame:SetSize(WIDTH, setHeight)
+		end
+	end)
 	window:EnableMouseWheel(true)
 	window:SetScript("OnMouseWheel", function(_, delta)
 		offset = offset - delta
 		Refresh()
 	end)
-	-- (a controller's right stick: the window's own wheel is not its to find)
-	ns.Skin.PadWindow(window, { wheel = function(delta)
-		offset = offset - delta
-		Refresh()
-		return true
-	end })
 	scrollBar = ns.Skin.ScrollBar(window, function(at)
 		offset = math.floor(at + 0.5)
 		Refresh()
 	end)
-	window:HookScript("OnShow", function(self)
-		self:SetScale(ns.Skin.FitScale(self))
-		Refresh()
-	end)
-	-- The corner: dragged, the window grows or shrinks, as many lines as fit; its size and place kept.
-	ns.Skin.Resizable(window, {
-		minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = MAX_HEIGHT,
-		onStart = function() sizing = true end,
-		onSizing = function() Refresh() end,
-		onResized = function(width, height)
-			sizing = false
-			ns.Mine().todoSize = { width, height }
+end
+
+-- Its size is yours once the corner moved it: the lines that fit follow (a corner let go: kept, see below).
+local function Layout(self, width, height)
+	if self:IsShown() then
+		-- (a size that is not the one it has: the corner or the pad moved it)
+		local kept = Size()
+		local moved
+		if kept then
+			moved = math.abs(width - kept[1]) > 1 or math.abs(height - kept[2]) > 1
+		else
+			moved = setHeight and (math.abs(width - WIDTH) > 1 or math.abs(height - setHeight) > 1)
+		end
+		if moved then sizing = true end
+	end
+	Refresh()
+end
+
+local function CreateWindow()
+	ns.Skin.Window({ name = "WandererTodo", margin = 6, settings = "practical", point = { "RIGHT", UIParent, "RIGHT", -260, 80 }, save = "todoPos",
+		key = "todo", width = WIDTH, height = 370, minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = MAX_HEIGHT,
+		sounds = { "IG_QUEST_LOG_OPEN", "IG_QUEST_LOG_CLOSE" },
+		-- (the size is kept as it was: nothing kept at its first size, the lines deciding the height again)
+		size = { get = Size, set = function(width, height) ns.Mine().todoSize = not (width == WIDTH and height == HOME_HEIGHT) and { width, height } or nil end },
+		-- (a controller's right stick: the window's own wheel is not its to find)
+		pad = { wheel = function(delta)
+			offset = offset - delta
 			Refresh()
-		end,
-	})
+			return true
+		end },
+		Build = Build, Layout = Layout,
+		Resized = function()
+			sizing = false
+			Refresh()
+		end })
 end
 
 -- Back where a line was tied: what is left to do there.
@@ -438,7 +467,7 @@ end
 function ns.ToggleTodo()
 	if not ns.root then return end
 	if not window then CreateWindow() end
-	window:SetShown(not window:IsShown())
+	window:Toggle()
 end
 
 function Wanderer_ToggleTodo() ns.ToggleTodo() end

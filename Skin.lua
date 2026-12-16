@@ -266,6 +266,9 @@ function Skin.FontPath(key)
 	return original and original[1]
 end
 
+-- The size chosen for the words of the windows (0.9 to 1.3).
+function Skin.TextScale() return ns.db and ns.db.label and tonumber(ns.db.label.textScale) or 1 end
+
 function Skin.ApplyFont()
 	local path = ChosenPath(ns.db.label.font)
 	for _, name in ipairs(Skin.FONT_OBJECTS) do
@@ -274,7 +277,8 @@ function Skin.ApplyFont()
 	end
 	-- Wanderer's own objects: the font chosen, at the game's sizes times the size chosen for the windows.
 	MakeFonts()
-	local scale = ns.db.label.textScale or 1
+	local scale = Skin.TextScale()
+	if Skin.SizeRows then Skin.SizeRows() end
 	for key, name in pairs(Skin.FONT) do
 		local object = _G[name]
 		local _, original = Original(FONT_SOURCES[key])

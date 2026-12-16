@@ -40,9 +40,11 @@ end
 -- Grid of cards ----------------------------------------------------------------------
 -- Shared by the settings window and the welcome screen: every grid stays in sync.
 
+
 local GAP = 12
 local PREVIEW_INSET = 8
 local MIN_FONT_SIZE = 7
+local MIN_CARD = 160 -- the narrowest a card goes before the grid has one column fewer
 
 local grids = {}
 local GridMixin = {}
@@ -85,21 +87,38 @@ end
 -- Cards below the anchor, in a grid as wide as the given width.
 function GridMixin:Layout(anchor, width, offsetY)
 	if not width or width <= 0 then return end
-	local columns = self.columns
+	-- (as many columns as the width holds, up to the most asked)
+	local columns = math.max(1, math.min(self.most, math.floor((width + GAP) / (MIN_CARD * ns.Skin.TextScale() + GAP))))
+	self.columns = columns
 	local cardWidth = math.floor((width - (columns - 1) * GAP) / columns)
+	-- (a name that takes two lines gives its cards a line more under their sample)
+	local tall = 0
 	for _, card in ipairs(self.cards) do
-		local column, row = (card.index - 1) % columns, math.floor((card.index - 1) / columns)
 		card:SetWidth(cardWidth)
-		card:ClearAllPoints()
-		card:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", column * (cardWidth + GAP), -offsetY - row * (self.cardHeight + GAP))
+		if (card.title:GetStringHeight() or 0) > ns.Skin.LineHeight(card.title) * 1.5 then tall = ns.Skin.LineHeight(card.title) end
+	end
+	-- (the sample as tall as its lines ask, in the theme that takes the most room)
+	local sample = self.cardHeight - 50
+	for _, card in ipairs(self.cards) do
 		FitTexts(card, cardWidth)
+		local need = card.margin * 2 + 2 * (#card.texts - 1)
+		for _, text in ipairs(card.texts) do need = need + ns.Skin.LineHeight(text) end
+		sample = math.max(sample, math.ceil(need))
+	end
+	self.cardTall = sample + 50 + tall
+	for _, card in ipairs(self.cards) do
+		card.preview:SetHeight(sample)
+		local column, row = (card.index - 1) % columns, math.floor((card.index - 1) / columns)
+		card:SetHeight(self.cardTall)
+		card:ClearAllPoints()
+		card:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", column * (cardWidth + GAP), -offsetY - row * (self.cardTall + GAP))
 		ns.Skin.Get(card.preview):Layout()
 	end
 end
 
 function GridMixin:Height()
 	local rows = math.ceil(#self.cards / self.columns)
-	return rows * self.cardHeight + (rows - 1) * GAP
+	return rows * (self.cardTall or self.cardHeight) + (rows - 1) * GAP
 end
 
 -- A small label as it would appear in the world, in the theme's look.
@@ -153,7 +172,8 @@ local function CreateCard(grid, index, theme)
 	card.title:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 10, 10)
 	card.title:SetPoint("RIGHT", card.check, "LEFT", -4, 0)
 	card.title:SetJustifyH("LEFT")
-	if card.title.SetWordWrap then card.title:SetWordWrap(false) end
+	-- (two lines when the name is long: "Classic (the game's own tooltip)")
+	card.title:SetMaxLines(2)
 	card.title:SetText(L["STYLE_" .. theme.key:upper()])
 	card:SetScript("OnClick", function()
 		-- (as any setting you change: in every profile of this character, its places' too)
@@ -177,7 +197,7 @@ end
 function ns.CreateThemeGrid(parent, options)
 	local grid = setmetatable({
 		parent = parent, cards = {},
-		columns = options.columns or 3, cardHeight = options.cardHeight or 124,
+		columns = options.columns or 3, most = options.most or options.columns or 3, cardHeight = options.cardHeight or 124,
 		quiet = options.quiet, onRefresh = options.onRefresh,
 	}, { __index = GridMixin })
 	for index, theme in ipairs(ns.THEMES) do CreateCard(grid, index, theme) end

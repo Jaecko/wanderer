@@ -16,7 +16,7 @@ local Skin = ns.Skin
 local Safe, Clean = U.Safe, U.Clean
 local function G(name) return rawget(_G, name) end
 
-local WIDTH = 340
+local WIDTH, MIN_WIDTH, MAX_WIDTH = 340, 280, 700
 local ROW = 40
 local MADE_ROWS = 10 -- shown at once; more scroll
 local AUTO_WAIT = 0.6 -- seconds: what the auto loot left behind (full bags) is shown after this
@@ -104,8 +104,7 @@ local function Draw()
 	local shown = math.max(1, math.min(#entries, MADE_ROWS))
 	if shown ~= window.shownRows then
 		window.shownRows = shown
-		window:SetHeight(window.top + shown * ROW + window.bottom)
-		list:Fit(shown * ROW)
+		window.Adapt()
 	end
 	local offset = list:Clamp(#entries)
 	local any, taking = false, false
@@ -150,15 +149,9 @@ local function Clicked(entry)
 	if entry.loot then Take(entry.loot) end
 end
 
-local function Create()
-	window = Skin.CreateWindow("WandererLootWindow", "MEDIUM")
-	Skin.Dress(window, { "TOPLEFT", UIParent, "TOPLEFT", 40, -260 }, "lootPos")
-	-- (no sound of its own: the game's loot window, kept open aside, plays the game's loot sounds)
-	window.wandererSounds = true
-	window:SetSize(WIDTH, 200)
-	local _, title, margin = Skin.Header(window, L.LOOT_KICKER, "", { margin = 6, settings = "practical" }, "GameFontNormalLarge")
-	window.title, window.margin = title, margin
-	title:SetPoint("RIGHT", window, "RIGHT", -(margin + 40), 0)
+local function Build(made)
+	window = made
+	local margin, title = made.margin, made.title
 	title:SetJustifyH("LEFT")
 	if title.SetWordWrap then title:SetWordWrap(false) end
 	window.count = Skin.Text(window, "GameTooltipTextSmall", "muted")
@@ -172,7 +165,8 @@ local function Create()
 	end
 	list = Skin.Table(window, {
 		width = WIDTH - margin * 2, rows = MADE_ROWS, rowHeight = ROW, titles = false,
-		columns = { { key = "worth", title = "", width = 92 } },
+		-- (what it is worth takes the room a wide window leaves)
+		columns = { { key = "worth", title = "", width = 92, grow = 1 } },
 		onDraw = Draw, onClick = Clicked,
 	})
 	list:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -window.top)
@@ -200,19 +194,13 @@ local function Create()
 	-- The foot: the game's window, Take all.
 	window.takeAll = Skin.Button(window, L.LOOT_TAKE_ALL, TakeAll, "main", 120)
 	window.takeAll:SetHeight(30)
-	window.takeAll:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -margin, margin + 16)
 	Skin.Tooltip(window.takeAll, L.LOOT_TAKE_ALL_TIP)
 	window.game = ns.SwapButton(window, swap)
-	window.game:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin, margin + 20)
 	window.hint = Skin.Text(window, "GameTooltipTextSmall", "muted")
 	window.hint:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin, margin - 2)
-	window.hint:SetPoint("RIGHT", window, "RIGHT", -margin, 0)
+	window.hint:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -margin, margin - 2)
 	window.hint:SetJustifyH("LEFT")
-	window.bottom = margin + 16 + 30 + 12
-	window:HookScript("OnSizeChanged", function(self)
-		local skin = Skin.Get(self)
-		if skin then skin:Layout() end
-	end)
+	window.hint:SetJustifyV("BOTTOM")
 	window:HookScript("OnShow", function(self)
 		self.shownRows = nil
 		self.title:SetText(Source())
@@ -224,7 +212,29 @@ local function Create()
 		if switching or self:IsShown() or not looting then return end
 		Safe(G("CloseLoot"))
 	end)
-	Skin.Get(window):Layout()
+end
+
+-- The width is yours, the height its rows' (up to those it shows at once): the foot rises when its hint takes two lines.
+local function Layout(self, width)
+	local margin = self.margin
+	self.title:SetWidth(width - 2 * margin - 40)
+	self.hint:SetText(U.UsingPad and U.UsingPad() and L.LOOT_HINT_PAD or L.LOOT_HINT)
+	self.hint:SetWidth(width - 2 * margin)
+	local hint = math.max(12, math.ceil(U.Measure(self.hint, "GetStringHeight", 12)))
+	self.takeAll:ClearAllPoints()
+	self.takeAll:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -margin, margin + hint + 4)
+	self.game:ClearAllPoints()
+	self.game:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", margin, margin + hint + 8)
+	local rows = self.shownRows or 1
+	list:Resize(width - margin * 2, rows * ROW)
+	self:SetHeight(self.top + rows * ROW + margin + hint + 4 + 30 + 12)
+end
+
+local function Create()
+	-- (no sound of its own: the game's loot window, kept open aside, plays the game's loot sounds)
+	Skin.Window({ name = "WandererLootWindow", title = "", titleFont = "GameFontNormalLarge", kicker = L.LOOT_KICKER, margin = 6, settings = "practical",
+		point = { "TOPLEFT", UIParent, "TOPLEFT", 40, -260 }, save = "lootPos", key = "loot", sounds = false, still = "height",
+		width = WIDTH, height = 200, minWidth = Skin.GameWindows() and 300 or MIN_WIDTH, maxWidth = MAX_WIDTH, Build = Build, Layout = Layout })
 end
 
 -- Under the mouse, when the game's own option asks for its loot window there (else where you left it).

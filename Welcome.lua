@@ -14,6 +14,7 @@ local L = ns.L
 local U = ns.Util
 
 local WIDTH, HEIGHT = 820, 690
+local MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT = 640, 480, 1300, 1100
 local CREST_SIZE = 44
 local CARD_GAP = 10
 local ROW_HEIGHT = 46
@@ -23,7 +24,7 @@ local SHOW_DELAY = 2 -- seconds after arriving, once the screen has settled
 local SHOW_DELAY_BESIDE = 7 -- with Naowh Forever, after its own first window (it comes at 5)
 local AFTER_OTHER = 1 -- seconds after another addon's first window closed
 local LIKE_HEIGHT, APART_HEIGHT = 92, 64
-local SUMMARY_LINE = 16
+local SUMMARY_LINE = math.ceil(16 * math.max(1, ns.Skin.TextScale and ns.Skin.TextScale() or 1))
 -- The way, in order: welcome, the way you play, the look, your screen, the picture, this character, the extensions (when some
 -- are missing), then what this character sets out with (always last).
 local STEPS = {} -- every page in order (made with the window)
@@ -216,6 +217,10 @@ local refreshers = {} -- one per page, run when it shows
 
 -- Pieces --------------------------------------------------------------------------------
 
+local FitWrapRows, FitCards, ScrollView, Extra
+local WHEEL = 48 -- pixels a turn of the wheel scrolls a page
+local wrapRows, wrapCards = {}, {}
+
 -- A choice card: background, golden when chosen, title and up to two lines.
 local function Card(parent, title, text, height)
 	local card = CreateFrame("Button", nil, parent)
@@ -233,14 +238,15 @@ local function Card(parent, title, text, height)
 	card.title = ns.Skin.CreateText(card, "GameTooltipText")
 	card.title:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -9)
 	card.title:SetPoint("RIGHT", card.check, "LEFT", -4, 0)
-	if card.title.SetWordWrap then card.title:SetWordWrap(false) end
+	card.title:SetJustifyH("LEFT")
 	card.title:SetText(title)
 	card.text = ns.Skin.Text(card, "GameTooltipTextSmall", "soft")
 	card.text:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -4)
 	card.text:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -10, 6)
 	card.text:SetJustifyV("TOP")
-	if card.text.SetMaxLines then card.text:SetMaxLines(2) end
 	card.text:SetText(text)
+	card.base = height
+	wrapCards[#wrapCards + 1] = card
 	-- (card.Preview(): what the choice brings, its tooltip's lines, told before it is made)
 	card:SetScript("OnEnter", function(self)
 		self.hover:Show()
@@ -264,26 +270,107 @@ local function Card(parent, title, text, height)
 	return card
 end
 
+-- The rows of a name and a line under it: the line takes a second one when the width is short of it, the row grows for it.
+local function WrapRow(row)
+	if row.title then
+		row.title:SetJustifyH("LEFT")
+		row.title:SetWordWrap(true)
+	end
+	row.text:SetMaxLines(6)
+	if row.text.SetWordWrap then row.text:SetWordWrap(true) end
+	row.text:SetJustifyV("TOP")
+	wrapRows[#wrapRows + 1] = row
+end
+function FitWrapRows()
+	for _, row in ipairs(wrapRows) do
+		local full = row.text:GetUnboundedStringWidth() or 0
+		-- (a name too long for its room takes a second line, its words move down for it)
+		local titleExtra = row.title and math.max(0, math.ceil(((row.title:GetStringHeight() or 0) - ns.Skin.LineHeight(row.title)) / 2) * 2) or 0
+		-- (a row of choices at its right: when its words would need more than two lines beside them, the choices go under)
+		if row.choices then
+			local beside = (row:GetWidth() or 0) - 30 - 12 - 6 - (row.choices:GetWidth() or 0)
+			local stack = beside > 0 and full * 1.05 / beside > 2
+			local right = stack and row or row.choices
+			row.text:ClearAllPoints()
+			row.text:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -3)
+			row.text:SetPoint("RIGHT", right, stack and "RIGHT" or "LEFT", stack and -8 or -12, 0)
+			row.title:SetPoint("RIGHT", right, stack and "RIGHT" or "LEFT", stack and -8 or -12, 0)
+			row.choices:ClearAllPoints()
+			local lines = math.min(6, math.max(1, math.ceil(full * 1.05 / math.max(60, stack and (row:GetWidth() or 0) - 38 or beside))))
+			if stack then
+				row.choices:SetPoint("TOPLEFT", row, "TOPLEFT", 30, -(7 + 17 + 3 + lines * ns.Skin.LineHeight(row.text) + 6 + Extra() + titleExtra))
+				row:SetHeight(7 + 17 + 3 + lines * ns.Skin.LineHeight(row.text) + 6 + 26 + 6 + Extra() + titleExtra)
+			else
+				row.choices:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+				row:SetHeight((row.base or ROW_HEIGHT) + Extra() + titleExtra + (lines - 1) * ns.Skin.LineHeight(row.text))
+			end
+			row.lines = lines
+			goto continue
+		end
+		local room = row.text:GetWidth() or 0
+		row.lines = room > 0 and math.min(6, math.max(1, math.ceil(full * 1.05 / room))) or 1
+		row:SetHeight(ROW_HEIGHT + (row.lines - 1) * ns.Skin.LineHeight(row.text))
+		::continue::
+	end
+end
+
+-- (the larger the words chosen, the more every row and card is given)
+function Extra() return math.ceil(13 * (math.max(1, ns.Skin.TextScale()) - 1)) end
+
+-- A choice card as tall as its words need: its name, then its description on as many lines as it takes.
+function FitCards()
+	for _, card in ipairs(wrapCards) do
+		local room = card.text:GetWidth() or 0
+		local full = card.text:GetUnboundedStringWidth() or 0
+		-- (a card with no words, or none shown: as tall as it was made)
+		if card.text:IsShown() and full > 0 then
+			local lines = room > 0 and math.max(1, math.ceil(full * 1.2 / room)) or 1
+			local need = 9 + math.max(ns.Skin.LineHeight(card.title), math.ceil(card.title:GetStringHeight() or 0)) + 4 + lines * ns.Skin.LineHeight(card.text) + (card.bottomPad or 6) + 4
+			card:SetHeight(math.max(card.base, need) + Extra())
+		end
+	end
+end
+
+local iconLines = {} -- every line of icon and text, to keep as wide as its parent
+local function FitIconLines()
+	for _, line in ipairs(iconLines) do
+		local parent = line:GetParent()
+		line:SetWidth(math.max(60, (parent and parent:GetWidth() or 0) - 28))
+		-- (the line takes as many rows as its words need; the next one stands under it)
+		line.row:SetWidth(math.max(60, (parent and parent:GetWidth() or 0)))
+		line.row:SetHeight(math.max(18, math.ceil(line:GetStringHeight() or 14)))
+	end
+end
+
 -- A line of icon and text.
 local function IconLine(parent, icon, text, anchor, offset)
+	local row = CreateFrame("Frame", nil, parent)
+	row:SetSize(1, 18)
+	row:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -offset)
 	local texture = parent:CreateTexture(nil, "ARTWORK")
 	texture:SetSize(18, 18)
-	texture:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -offset)
+	texture:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
 	texture:SetTexture(icon)
 	if texture.SetTexCoord and icon:find("Icons") then texture:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
 	local line = ns.Skin.Text(parent, "GameTooltipText", "text")
-	line:SetPoint("LEFT", texture, "RIGHT", 10, 0)
-	line:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
-	if line.SetWordWrap then line:SetWordWrap(false) end
+	line:SetPoint("TOPLEFT", row, "TOPLEFT", 28, -1)
+	line:SetJustifyH("LEFT")
+	line:SetJustifyV("TOP")
 	line:SetText(text)
-	return texture, line
+	-- (as wide as its parent, less its icon: set again as the window changes, see FitIconLines)
+	line.row = row
+	iconLines[#iconLines + 1] = line
+	line:SetWidth(math.max(60, (parent:GetWidth() or 0) - 28))
+	return row, line
 end
 
--- Each page: a title, a line saying what it is for, its content below.
+-- Each page: a title, a line saying what it is for, its content below. A page is as tall as its words make it and
+-- scrolls in the room the window gives it (window.view).
 local function Page(step, titleKey, textKey)
-	local page = CreateFrame("Frame", nil, window)
-	page:SetPoint("TOPLEFT", window.top, "TOPLEFT", 0, 0)
-	page:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -(ns.Skin.Margin() + 8), 56)
+	local page = CreateFrame("Frame", nil, window.content)
+	page:SetPoint("TOPLEFT", window.content, "TOPLEFT", 0, 0)
+	page:SetPoint("TOPRIGHT", window.content, "TOPRIGHT", 0, 0)
+	page:SetHeight(100)
 	page:Hide()
 	page.title = ns.Skin.CreateText(page, "GameTooltipHeaderText", ns.Skin.RGB("gold"))
 	page.title:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
@@ -420,11 +507,12 @@ local function RevealCard(parent, anchor)
 	title:SetPoint("TOPLEFT", icon, "TOPRIGHT", 12, 0)
 	title:SetPoint("RIGHT", button, "LEFT", -12, 0)
 	title:SetJustifyH("LEFT")
-	if title.SetWordWrap then title:SetWordWrap(false) end
 	text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
 	text:SetPoint("RIGHT", button, "LEFT", -12, 0)
 	text:SetJustifyH("LEFT")
-	if text.SetMaxLines then text:SetMaxLines(2) end
+	text:SetJustifyV("TOP")
+	card.title, card.text, card.base, card.bottomPad = title, text, REVEAL_HEIGHT, 12
+	wrapCards[#wrapCards + 1] = card
 	card.Refresh, card.button = Refresh, button
 	Refresh()
 	return card
@@ -475,6 +563,7 @@ local function IntroPage()
 	like.facts:SetJustifyH("LEFT")
 	if like.facts.SetWordWrap then like.facts:SetWordWrap(false) end
 	like.text:SetPoint("BOTTOMRIGHT", like, "BOTTOMRIGHT", -10, 24)
+	like.bottomPad = 26
 	like.Preview = function()
 		local who = LikeWho()
 		local profile = who and ns.root.profiles[ns.CharacterProfile(who.key) or ""]
@@ -655,9 +744,8 @@ local function RowSwitch(page, key, get, set, previous, descKey)
 	row.text = ns.Skin.Text(row, "GameTooltipTextSmall", "muted")
 	row.text:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -3)
 	row.text:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-	for _, text in ipairs({ row.title, row.text }) do
-		if text.SetWordWrap then text:SetWordWrap(false) end
-	end
+	if row.title.SetWordWrap then row.title:SetWordWrap(false) end
+	WrapRow(row)
 	row.title:SetText(L[key])
 	row.text:SetText(PadText(descKey or (key .. "_DESC")))
 	function row:Refresh()
@@ -712,10 +800,9 @@ function LookRow(page, look, previous)
 	row.text = ns.Skin.Text(row, "GameTooltipTextSmall", "muted")
 	row.text:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -3)
 	row.text:SetPoint("RIGHT", row.choices, "LEFT", -12, 0)
-	for _, text in ipairs({ row.title, row.text }) do
-		text:SetJustifyH("LEFT")
-		if text.SetWordWrap then text:SetWordWrap(false) end
-	end
+	for _, text in ipairs({ row.title, row.text }) do text:SetJustifyH("LEFT") end
+	if row.title.SetWordWrap then row.title:SetWordWrap(false) end
+	WrapRow(row)
 	row.title:SetText(L[look[1]])
 	row.text:SetText(L[look[1] .. "_DESC"])
 	row:EnableMouse(true)
@@ -906,7 +993,6 @@ local function CharacterPage()
 	local cards = {}
 	for index, key in ipairs(LAYOUT_KEYS) do
 		local card = Card(page, ns.LayoutName(key), L["LAYOUT_" .. key:upper() .. "_DESC"], SMALL_CARD)
-		if card.text.SetMaxLines then card.text:SetMaxLines(1) end
 		card.key = key
 		card:SetScript("OnClick", function()
 			if ns.MakeLayout(key) then ns.Skin.Play("click") end
@@ -998,8 +1084,10 @@ local function ExtensionRow(page, offer, previous, first)
 	text:SetPoint("LEFT", icon, "RIGHT", 10, 0)
 	text:SetPoint("RIGHT", get, "LEFT", -10, 0)
 	text:SetJustifyH("LEFT")
-	if text.SetWordWrap then text:SetWordWrap(false) end
 	text:SetText(ns.Skin.Colorize(offer.name, "gold") .. "  " .. L[offer.text .. "_SHORT"])
+	-- (the words on as many lines as they need; the row grows with them)
+	row.text, row.base = text, EXT_ROW
+	WrapRow(row)
 	row:EnableMouse(true)
 	ns.Skin.Tooltip(row, { offer.name, L[offer.text] })
 	ns.Skin.Tooltip(get, { offer.name, L[offer.text] }) -- (a controller stops on its button)
@@ -1150,6 +1238,26 @@ local function ReadyPage()
 	refreshers.ready = function()
 		page.text:SetText(copiedFrom and L.WELCOME_READY_COPIED:format(copiedFrom) or L.WELCOME_READY_DESC)
 		for _, line in ipairs(lines) do line.value:SetText(line.Value()) end
+		-- (a narrow page: the two columns of the summary stand one under the other)
+		local stack = (page:GetWidth() or 0) < 440 * math.max(1, ns.Skin.TextScale())
+		local leftHeight, rightHeight = 12 + 4 * SUMMARY_LINE + 18, 12 + 3 * SUMMARY_LINE + 12
+		left:ClearAllPoints()
+		right:ClearAllPoints()
+		if stack then
+			left:SetPoint("TOPLEFT", summary, "TOPLEFT", 0, 0)
+			left:SetPoint("RIGHT", summary, "RIGHT", 0, 0)
+			left:SetHeight(leftHeight)
+			right:SetPoint("TOPLEFT", left, "BOTTOMLEFT", 0, 0)
+			right:SetPoint("RIGHT", summary, "RIGHT", 0, 0)
+			right:SetHeight(rightHeight)
+			summary:SetHeight(leftHeight + rightHeight)
+		else
+			left:SetPoint("TOPLEFT", summary, "TOPLEFT", 0, 0)
+			left:SetPoint("BOTTOMRIGHT", summary, "BOTTOM", -6, 0)
+			right:SetPoint("TOPLEFT", summary, "TOP", 6, 0)
+			right:SetPoint("BOTTOMRIGHT", summary, "BOTTOMRIGHT", 0, 0)
+			summary:SetHeight(24 + 4 * SUMMARY_LINE + 3 * 6)
+		end
 		-- (the reveal's key, once chosen: named)
 		local key = RevealKey()
 		revealTip:SetText(key and L.WELCOME_TIP_REVEAL_BOUND:format(KeyWords(key)) or L.WELCOME_TIP_REVEAL)
@@ -1168,12 +1276,66 @@ end
 
 -- Navigation ----------------------------------------------------------------------------
 
--- The shown step drawn again (the game said its layouts again).
-function ns.RefreshWelcome()
-	if not (window and window:IsShown()) then return end
-	local refresh = refreshers[STEPS[current]]
-	if refresh then refresh() end
+-- The page scrolled to a height (pixels), its bar following.
+function ScrollView(offset)
+	local view = window.view
+	local room = math.max(0, view.total - (view:GetHeight() or 0))
+	view.offset = math.floor(math.max(0, math.min(room, offset or 0)) + 0.5)
+	window.content:ClearAllPoints()
+	window.content:SetPoint("TOPLEFT", view, "TOPLEFT", 0, view.offset)
+	window.bar:Set(view.total, view:GetHeight() or 0, view.offset)
 end
+
+-- The lowest thing a page shows (what stretches down to the page's own foot is passed over, its pieces counted).
+local function ContentBottom(frame, floor, lowest)
+	for _, child in ipairs({ frame:GetChildren() }) do
+		if child:IsShown() then
+			local bottom = child:GetBottom()
+			if bottom and bottom > floor + 1 then lowest = math.min(lowest, bottom) end
+			lowest = ContentBottom(child, floor, lowest)
+		end
+	end
+	for _, region in ipairs({ frame:GetRegions() }) do
+		if region:IsShown() and not (region.GetText and (region:GetText() or "") == "") then
+			local bottom = region:GetBottom()
+			if bottom and bottom > floor + 1 then lowest = math.min(lowest, bottom) end
+		end
+	end
+	return lowest
+end
+
+-- The shown step laid out for the size of the window: its words measured (rows, cards and lines take the height they
+-- need), the page as tall as that, scrolling in the room it has (the bar takes a little of the width then).
+local function Settle()
+	if not (window and window:IsShown() and window.view and pages[STEPS[current]]) then return end
+	local margin = window.margin
+	local viewHeight = math.max(60, window:GetHeight() - (margin + CREST_SIZE + 18) - 56)
+	local left = margin - 6 + RAIL_WIDTH + 18
+	local page, refresh = pages[STEPS[current]], refreshers[STEPS[current]]
+	local barRoom, total = 0, viewHeight
+	for _ = 1, 2 do
+		local width = math.max(200, window:GetWidth() - left - margin - barRoom)
+		window.view:SetSize(width, viewHeight)
+		window.content:SetWidth(width)
+		FitIconLines()
+		FitWrapRows()
+		FitCards()
+		if refresh then refresh() end
+		FitIconLines()
+		FitWrapRows()
+		FitCards()
+		page:SetHeight(4000)
+		local low = ContentBottom(page, page:GetBottom() or 0, math.huge)
+		total = low < math.huge and math.ceil((page:GetTop() or 0) - low + 12) or viewHeight
+		page:SetHeight(total)
+		if total <= viewHeight or barRoom > 0 then break end
+		barRoom = ns.Skin.SCROLL_WIDTH + 8
+	end
+	window.content:SetHeight(total)
+	window.view.total = total
+	ScrollView(window.view.offset)
+end
+function ns.RefreshWelcome() Settle() end
 
 -- The rail tells the whole way: the step shown in gold with its edge, the ones seen ticked, the ones to come
 -- numbered and soft. Each one goes straight to its step.
@@ -1202,8 +1364,8 @@ function ShowStep(step)
 	for index, key in ipairs(STEPS) do pages[key]:SetShown(index == current) end
 	seen[STEPS[current]] = true
 	PaintRail()
-	local refresh = refreshers[STEPS[current]]
-	if refresh then refresh() end
+	window.view.offset = 0
+	Settle()
 	local last = current == #STEPS
 	window.back:SetShown(current > 1)
 	window.next:SetText(last and L.WELCOME_START or L.WELCOME_NEXT)
@@ -1277,12 +1439,9 @@ local function RailRow(index, key)
 	return row
 end
 
-local function CreateWindow()
-	window = ns.Skin.CreateWindow("WandererWelcome", "DIALOG")
-	ns.Skin.Sounds(window, ns.Skin.SOUNDS.open, ns.Skin.SOUNDS.close)
-	window:SetSize(WIDTH, HEIGHT)
-	ns.Skin.Dress(window, nil, nil, Close)
-	local margin = ns.Skin.Margin() + 8
+local function Build(made)
+	window = made
+	local margin = window.margin
 
 	-- The crest and the name, on every step, with where you are on the way.
 	local crest = window:CreateTexture(nil, "ARTWORK")
@@ -1298,7 +1457,8 @@ local function CreateWindow()
 	ring:SetShown(ns.Skin.RoundMask(window, ring))
 	local name = ns.Skin.CreateText(window, "GameTooltipHeaderText", ns.Skin.RGB("gold"))
 	name:SetPoint("LEFT", crest, "RIGHT", 12, 6)
-	name:SetPoint("RIGHT", window, "RIGHT", -40, 0)
+	-- (the crest's line: its right end on that line too, never on the window's middle)
+	name:SetPoint("RIGHT", window, "TOPRIGHT", -40, -(margin + CREST_SIZE / 2 - 6))
 	if name.SetWordWrap then name:SetWordWrap(false) end
 	name:SetText(L.ADDON_TITLE)
 	window.counter = ns.Skin.Text(window, "GameTooltipTextSmall", "muted")
@@ -1318,6 +1478,19 @@ local function CreateWindow()
 	window.top = CreateFrame("Frame", nil, window)
 	window.top:SetSize(1, 1)
 	window.top:SetPoint("TOPLEFT", window.railTop, "TOPLEFT", RAIL_WIDTH + 18, 0)
+	-- The pages' room: they scroll in it (the wheel, the bar, a controller's stick); the footer stays under it.
+	window.view = CreateFrame("Frame", nil, window)
+	window.view:SetPoint("TOPLEFT", window.top, "TOPLEFT", 0, 0)
+	if window.view.SetClipsChildren then window.view:SetClipsChildren(true) end
+	window.view:EnableMouseWheel(true)
+	window.view.offset, window.view.total = 0, 0
+	window.view.padHolds = true -- (a controller: the whole page before the footer)
+	window.content = CreateFrame("Frame", nil, window.view)
+	window.content:SetPoint("TOPLEFT", window.view, "TOPLEFT", 0, 0)
+	window.bar = ns.Skin.ScrollBar(window, function(offset) ScrollView(offset) end)
+	window.bar:SetPoint("TOPLEFT", window.view, "TOPRIGHT", 4, 0)
+	window.bar:SetPoint("BOTTOMLEFT", window.view, "BOTTOMRIGHT", 4, 0)
+	window.view:SetScript("OnMouseWheel", function(view, delta) ScrollView(view.offset - delta * WHEEL) end)
 
 	BuildSteps()
 	IntroPage()
@@ -1350,8 +1523,6 @@ local function CreateWindow()
 		undo, copiedFrom, imageBefore = nil, nil, nil
 	end)
 	window:HookScript("OnShow", function(self)
-		-- On a small screen (or a large interface scale), the window shrinks to fit.
-		self:SetScale(ns.Skin.FitScale(self))
 		-- (the extensions no more suggested, or all installed since the window was made: their step goes)
 		local at = StepOf("extensions")
 		if at and not (ns.OffersWanted() and ns.MissingExtensions()[1]) then
@@ -1369,7 +1540,16 @@ local function CreateWindow()
 		wipe(seen)
 		ShowStep(1)
 	end)
-	ns.Skin.Get(window):Layout()
+end
+
+-- The shown step drawn again for the size the window has (its cards and grids take the width they are given).
+local function Layout() Settle() end
+
+local function CreateWindow()
+	-- (a dialog you may resize; its heading is its own: the crest and the name)
+	ns.Skin.Window({ name = "WandererWelcome", kind = "dialog", head = false, key = "welcome", onClose = Close,
+		width = WIDTH, height = HEIGHT, minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = MAX_HEIGHT,
+		Build = Build, Layout = Layout })
 end
 
 function ns.ShowWelcome()

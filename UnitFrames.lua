@@ -2589,6 +2589,9 @@ local function Sample(parent, height)
 	return sample
 end
 
+
+local CARD_MIN_WIDTH = 140 -- the narrowest a look's card goes before one falls to the next line
+
 -- The cards: options.withGame (the game's frames as a fourth card), options.cardHeight, options.onPick(key).
 function ns.UnitFramesCards(parent, options)
 	options = options or {}
@@ -2649,15 +2652,19 @@ function ns.UnitFramesCards(parent, options)
 	end
 	function grid:Layout(anchor, width, offsetY)
 		if not width or width <= 0 then return end
+		-- (as many cards in a line as the width holds, the others under them)
 		local count = #self.cards
-		local cardWidth = math.floor((width - (count - 1) * CARD_GAP) / count)
+		local columns = math.max(1, math.min(count, math.floor((width + CARD_GAP) / (CARD_MIN_WIDTH * ns.Skin.TextScale() + CARD_GAP))))
+		local cardWidth = math.floor((width - (columns - 1) * CARD_GAP) / columns)
+		self.rows = math.ceil(count / columns)
 		for _, card in ipairs(self.cards) do
+			local column, row = (card.index - 1) % columns, math.floor((card.index - 1) / columns)
 			card:SetWidth(cardWidth)
 			card:ClearAllPoints()
-			card:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", (card.index - 1) * (cardWidth + CARD_GAP), -(offsetY or 0))
+			card:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", column * (cardWidth + CARD_GAP), -(offsetY or 0) - row * (self.cardHeight + CARD_GAP))
 		end
 	end
-	function grid:Height() return self.cardHeight end
+	function grid:Height() return (self.rows or 1) * self.cardHeight + ((self.rows or 1) - 1) * CARD_GAP end
 	-- The chosen look in gold (the game's card: the module off).
 	function grid:Refresh()
 		local uf = UF()
@@ -2725,7 +2732,6 @@ function ns.UnitFramesGameCard(canvas)
 		local game = ns.Skin.GameWindows()
 		local line = ns.Skin.ScreenText(card, game and "GameFontHighlightSmall" or "GameTooltipTextSmall", game and "text" or "soft")
 		line:SetJustifyH("LEFT")
-		if line.SetWordWrap then line:SetWordWrap(false) end
 		card.lines[index] = line
 	end
 	card.button = ns.Skin.Button(card, L.UF_GAME_OPTIONS, function() OpenGameOptions() end, nil, 120)
@@ -2733,14 +2739,18 @@ function ns.UnitFramesGameCard(canvas)
 	card.button:SetPoint("RIGHT", card, "RIGHT", -12, 0)
 	ns.Skin.Tooltip(card, L.UF_GAME_DECIDES_DESC)
 	function card:Layout(width)
+		self:Refresh() -- (the words first: the height follows them)
 		local previous = self.kicker
+		-- (its lines wrap beside the button: the card is as tall as they are)
+		local tall = 10 + math.ceil(self.kicker:GetStringHeight() or 14)
 		for _, line in ipairs(self.lines) do
 			line:ClearAllPoints()
 			line:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -6)
 			line:SetWidth(math.max(80, width - 180))
+			tall = tall + 6 + math.ceil(line:GetStringHeight() or 14)
 			previous = line
 		end
-		return 96
+		return math.max(96, tall + 12)
 	end
 	function card:Refresh()
 		local values, icons = ns.UnitFramesGameWords()

@@ -236,7 +236,13 @@ function Skin.Colorize(text, role)
 end
 
 -- The heights of a row every window shares: a window drawn with them reads as one hand.
+local ROWS = { compact = 24, normal = 34, rich = 54 }
 Skin.ROW = { compact = 24, normal = 34, rich = 54 }
+-- (as tall as the size chosen for the words asks: Skin.ApplyFont; a window already made keeps its rows)
+function Skin.SizeRows()
+	local more = 1 + (math.max(1, Skin.TextScale()) - 1) * 0.8
+	for name, height in pairs(ROWS) do Skin.ROW[name] = math.floor(height * more + 0.5) end
+end
 
 -- The sounds, each for one kind of touch (a few of the game's, quiet): Skin.Play(kind).
 Skin.SOUNDS = {
@@ -1892,23 +1898,50 @@ function Skin.Resizable(window, opts)
 	end
 	local grip = CreateFrame("Button", nil, window)
 	grip:SetSize(16, 16)
-	grip:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -3, 3)
+	-- (opts.corner(): the corner dragged, bottom right unless said: a sheet on its window's left grows leftwards)
+	function grip:Corner(corner)
+		self.corner = corner
+		self:ClearAllPoints()
+		self:SetPoint(corner, window, corner, corner == "BOTTOMLEFT" and 3 or -3, 3)
+		for _, get in ipairs({ "GetNormalTexture", "GetHighlightTexture", "GetPushedTexture" }) do
+			local texture = self[get] and self[get](self)
+			if texture and texture.SetTexCoord then
+				if corner == "BOTTOMLEFT" then texture:SetTexCoord(1, 0, 0, 1) else texture:SetTexCoord(0, 1, 0, 1) end
+			end
+		end
+	end
+	grip:Corner(opts.corner and opts.corner() or "BOTTOMRIGHT")
 	-- (the game look: over the game's frame edges, drawn at level 500, as the cross)
 	grip:SetFrameLevel(math.max(window:GetFrameLevel() + 20, window.gameArt and 515 or 0))
 	if ns.Pad then ns.Pad.Ignore(grip) end
+	Skin.Tooltip(grip, function() return opts.home and ns.L.RESIZE_TIP_HOME or ns.L.RESIZE_TIP end, "ANCHOR_LEFT")
 	grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
 	grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
 	grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
 	local sizing = false
+	-- (two clicks on the grip: the size it had at first, opts.home { width, height })
+	local function Home()
+		if not opts.home then return end
+		window:SetSize(Skin.Within(opts.home[1], opts.minWidth, opts.maxWidth), Skin.Within(opts.home[2], opts.minHeight, opts.maxHeight))
+		sizing = true
+		grip:GetScript("OnMouseUp")(grip)
+	end
+	local pressed = -math.huge
 	grip:SetScript("OnMouseDown", function(_, button)
 		if button ~= "LeftButton" then return end
-		sizing = true
+		local now = GetTime()
+		if opts.home and now - pressed < 0.35 then
+			pressed = -math.huge
+			return Home()
+		end
+		pressed = now
+		sizing, grip.sizing = true, true
 		if opts.onStart then opts.onStart() end
-		window:StartSizing("BOTTOMRIGHT")
+		window:StartSizing(grip.corner)
 	end)
 	grip:SetScript("OnMouseUp", function()
 		if not sizing then return end
-		sizing = false
+		sizing, grip.sizing = false, false
 		window:StopMovingOrSizing()
 		if opts.onResized then opts.onResized(math.floor(window:GetWidth() + 0.5), math.floor(window:GetHeight() + 0.5)) end
 		-- Its place kept as when moved (sizing may anchor it again).
@@ -1929,9 +1962,108 @@ function Skin.Resizable(window, opts)
 			local release = grip:GetScript("OnMouseUp")
 			if release then release(grip) end
 		end,
+		home = opts.home and Home or nil,
+		-- (least width and height, greatest, first: the layout checks, layout/run.lua)
+		bounds = function()
+			local first = opts.home or { window:GetWidth(), window:GetHeight() }
+			return { opts.minWidth, opts.minHeight, opts.maxWidth, opts.maxHeight, first[1], first[2] }
+		end,
 	}
 	window.grip = grip
 	return grip
+end
+
+-- A window whose size is yours, its content following: Skin.Flexible(window, spec), called once its pieces are made.
+-- spec: { key (its size kept for this character under this name), width, height (its size at first), minWidth, minHeight,
+-- maxWidth, maxHeight (twice the first size unless said), layout(window, width, height) (puts every piece where it goes
+-- for that size: called at once, at each change and as the window is shown), still ("height": its content decides the
+-- height, only the width is dragged; "width" likewise), size { get(), set(width, height) } (a size kept elsewhere),
+-- resized(window) (its grip let go) }. Skin.Window (Window.lua) calls it for every window. Returns window.Adapt, which lays it out again (its content
+-- changed, a tab chosen). (API 31)
+function Skin.Flexible(window, spec)
+	-- (larger words chosen: a larger window to hold them, at its first size and at its least)
+	local room = 1 + math.max(0, Skin.TextScale() - 1) / 2
+	local function Roomy(size) return size and math.floor(size * room + 0.5) end
+	local home = { Roomy(spec.width), Roomy(spec.height) }
+	local least = { Roomy(spec.minWidth) or home[1], Roomy(spec.minHeight) or home[2] }
+	local most = { math.max(home[1], spec.maxWidth or home[1] * 2), math.max(home[2], spec.maxHeight or home[2] * 2) }
+	if spec.still == "width" then least[1], most[1] = home[1], home[1] end
+	-- (kept by this character; or where the window already kept it: spec.size { get(), set(width, height) })
+	local function Sizes()
+		if not ns.root then return nil end
+		local mine = ns.Mine()
+		mine.sizes = type(mine.sizes) == "table" and mine.sizes or {}
+		return mine.sizes
+	end
+	local kept = Sizes()
+	if spec.size then kept = spec.size.get() else kept = kept and kept[spec.key] end
+	kept = type(kept) == "table" and kept or {}
+	window:SetSize(Skin.Within(tonumber(kept[1]) or home[1], least[1], most[1]),
+		Skin.Within(tonumber(kept[2]) or home[2], least[2], most[2]))
+	local laying = false
+	function window.Adapt()
+		-- (a layout that sets the window's height itself comes back here: once is enough)
+		if laying then return end
+		laying = true
+		local ok, problem = pcall(spec.layout, window, window:GetWidth(), window:GetHeight())
+		laying = false
+		local skin = Skin.Get(window)
+		if skin then skin:Layout() end
+		if not ok then error(problem, 0) end
+	end
+	-- (a window held by another one, a sheet, has that one's scale already: never twice)
+	local function Scale()
+		local parent = window:GetParent()
+		window:SetScale((parent == nil or parent == UIParent) and Skin.FitScale(window) or 1)
+	end
+	Skin.Resizable(window, { minWidth = least[1], minHeight = spec.still == "height" and 1 or least[2],
+		maxWidth = most[1], maxHeight = spec.still == "height" and 4000 or most[2],
+		home = home, corner = spec.corner,
+		onResized = function(width, height)
+			local sizes = Sizes()
+			if spec.size then
+				spec.size.set(width, height)
+			elseif sizes then
+				-- (its first size again: nothing kept, it follows a later version's)
+				local first = width == home[1] and (spec.still == "height" or height == home[2])
+				sizes[spec.key] = not first and { width, height } or nil
+			end
+			Scale()
+			if spec.resized then spec.resized(window) end
+			window.Adapt()
+		end })
+	-- (while the corner is dragged: a few times a second, then once let go)
+	local laid = -math.huge
+	window:HookScript("OnSizeChanged", function()
+		if window.grip and window.grip.sizing then
+			if GetTime() - laid < 0.05 then return end
+			laid = GetTime()
+		end
+		window.Adapt()
+	end)
+	window:HookScript("OnShow", function(self)
+		Scale()
+		self.Adapt()
+	end)
+	window.Adapt()
+	return window.Adapt
+end
+
+-- Pieces side by side from the left, going to a new line when the width is full: Skin.Flow(parent, pieces, left, top,
+-- width, gap, lineGap). Hidden ones are passed over. Returns the height taken.
+function Skin.Flow(parent, pieces, left, top, width, gap, lineGap)
+	gap, lineGap = gap or 8, lineGap or 6
+	local x, y, line = 0, 0, 0
+	for _, piece in ipairs(pieces) do
+		if piece:IsShown() then
+			local wide, tall = piece:GetWidth() or 0, piece:GetHeight() or 0
+			if x > 0 and x + wide > width then x, y, line = 0, y + line + lineGap, 0 end
+			piece:ClearAllPoints()
+			piece:SetPoint("TOPLEFT", parent, "TOPLEFT", left + x, -(top + y))
+			x, line = x + wide + gap, math.max(line, tall)
+		end
+	end
+	return y + line
 end
 
 -- A size kept, within bounds (a saved one may be from other bounds).
@@ -2165,6 +2297,11 @@ end
 -- table.offset, table.rows (those shown: table.count), table:Clamp(total), table:Fit(height),
 -- table:SetSort(sort), table.empty (a text for an empty table);
 -- row:Fill(entry, chosen, values, chip, tone, actionText, actionFn).
+-- A window that changes size (API 31): table:Resize(width, height) (either nil: as it is) stretches the rows, shows as many
+-- as fit, up to spec.most (made as they are needed; spec.rows alone when not said), and gives each column its room: a
+-- column with drop = n leaves when the name would have less than spec.nameLeast (140), the greatest n first; one with
+-- grow = n takes that share of what is left once the name has spec.nameMost (320). table:EachRow(fn): fn(row, index) on
+-- every row, those made later too.
 local BAR = 10
 local THUMB_MIN = 18
 
@@ -2193,15 +2330,26 @@ function Skin.Table(parent, spec)
 	bar:SetPoint("TOPRIGHT", list, "TOPRIGHT", 0, -top)
 	bar:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", 0, 0)
 	local function DrawBar() bar:Set(list.total, list.count, list.offset) end
+	-- (larger words: larger columns)
+	local more = 1 + (math.max(1, Skin.TextScale()) - 1) * 0.8
+	for _, column in ipairs(spec.columns) do
+		column.base = column.base or column.width
+		column.width = math.floor(column.base * more + 0.5)
+	end
+	-- (a title longer than its figures: it may go over the room before its column)
+	local function TitleMore(column) return (column.justify or "RIGHT") == "RIGHT" and 12 or 0 end
 	-- The column titles (left of the rows' buttons and the bar).
-	local right = -(BAR + (spec.action and spec.action + 10 or 0))
-	local titles = {}
+	-- (a little air between the last figures and the rows' edge, or their button)
+	local edge = BAR + (spec.columns[1] and 6 or 0) + (spec.action and spec.action + 10 or 0)
+	local right = -edge
+	local titles, sortButtons = {}, {}
 	for index = #spec.columns, 1, -1 do
 		local column = spec.columns[index]
 		if top > 0 then
 			local title = Skin.Caps(list, column.title)
-			title:SetWidth(column.width)
+			title:SetWidth(column.width + TitleMore(column))
 			title:SetJustifyH(column.justify or "RIGHT")
+			if title.SetWordWrap then title:SetWordWrap(false) end -- (one line: the rows are just under it)
 			title:SetPoint("TOPRIGHT", list, "TOPRIGHT", right, 0)
 			titles[index] = title
 		end
@@ -2222,6 +2370,7 @@ function Skin.Table(parent, spec)
 				spec.onSort(sort)
 			end)
 			sorters[sort] = title
+			sortButtons[title] = button
 		end
 		Sorter(nameTitle, spec.nameSort)
 		for index, column in ipairs(spec.columns) do Sorter(titles[index], column.sort) end
@@ -2242,7 +2391,7 @@ function Skin.Table(parent, spec)
 				if title:GetJustifyH() == "LEFT" then
 					self.sortArrow:SetPoint("LEFT", title, "LEFT", U.Measure(title, "GetStringWidth", 30) + 4, 0)
 				else
-					self.sortArrow:SetPoint("RIGHT", title, "LEFT", -3, 0)
+					self.sortArrow:SetPoint("RIGHT", title, "RIGHT", -U.Measure(title, "GetStringWidth", 30) - 4, 0)
 				end
 				Skin.SetGlyph(self.sortArrow, descending == false and "up" or "down")
 				self.sortArrow:Show()
@@ -2250,7 +2399,62 @@ function Skin.Table(parent, spec)
 		end
 	end
 	local leftmost = right + 10
-	for index = 1, spec.rows do
+	local lead = iconSize > 0 and iconSize + 14 or 6 -- what stands left of the name
+	-- Each column's room for this width, then its title and its cells there.
+	local function PlaceCell(cell, column)
+		cell:ClearAllPoints()
+		cell:SetWidth(column.wide or column.width)
+		cell:SetPoint("RIGHT", cell:GetParent(), "RIGHT", column.right + BAR, 0)
+	end
+	local function Columns(width)
+		local function NameRoom()
+			local room = width - edge - lead
+			for _, column in ipairs(spec.columns) do if not column.gone then room = room - column.width - 10 end end
+			return room
+		end
+		for _, column in ipairs(spec.columns) do column.gone, column.wide = nil, nil end
+		while NameRoom() < (spec.nameLeast or 140) do
+			local last
+			for _, column in ipairs(spec.columns) do
+				if column.drop and not column.gone and (not last or column.drop > last.drop) then last = column end
+			end
+			if not last then break end
+			last.gone = true
+		end
+		local spare, shares = NameRoom() - (spec.nameMost or 320), 0
+		for _, column in ipairs(spec.columns) do if column.grow and not column.gone then shares = shares + column.grow end end
+		if spare > 0 and shares > 0 then
+			for _, column in ipairs(spec.columns) do
+				-- (never more than as much again: a figure far from its title is hard to follow)
+				if column.grow and not column.gone then
+					column.wide = column.width + math.floor(math.min(column.width, spare * column.grow / shares))
+				end
+			end
+		end
+		local at = -edge
+		for index = #spec.columns, 1, -1 do
+			local column = spec.columns[index]
+			column.right = at
+			local title = titles[index]
+			if title then
+				title:ClearAllPoints()
+				title:SetWidth((column.wide or column.width) + TitleMore(column))
+				title:SetPoint("TOPRIGHT", list, "TOPRIGHT", at, 0)
+				title:SetShown(not column.gone)
+				if sortButtons[title] then sortButtons[title]:SetShown(not column.gone) end
+			end
+			if not column.gone then at = at - (column.wide or column.width) - 10 end
+		end
+		leftmost = at + 10
+		for _, row in ipairs(list.rows) do
+			for _, column in ipairs(spec.columns) do
+				PlaceCell(row.cells[column.key], column)
+				if column.gone then row.cells[column.key]:Hide() end
+			end
+		end
+	end
+	local decorators = {}
+	local function MakeRow(index)
 		local row = CreateFrame("Button", nil, list)
 		row:SetHeight(rowHeight - 2)
 		row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -top - (index - 1) * rowHeight)
@@ -2270,9 +2474,10 @@ function Skin.Table(parent, spec)
 		row.cells = {}
 		for _, column in ipairs(spec.columns) do
 			local cell = Skin.Text(row, "GameTooltipText", "soft")
-			cell:SetWidth(column.width)
 			cell:SetJustifyH(column.justify or "RIGHT")
-			cell:SetPoint("RIGHT", row, "RIGHT", column.right + BAR, 0)
+			-- (a row made later, the window larger: its cells under the titles as they stand now)
+			PlaceCell(cell, column)
+			if column.gone then cell:Hide() end
 			if cell.SetWordWrap then cell:SetWordWrap(false) end
 			row.cells[column.key] = cell
 		end
@@ -2346,9 +2551,10 @@ function Skin.Table(parent, spec)
 			if self.chosen:IsShown() then self.hover:Hide() end
 			-- (the game's chosen picture has its own edge)
 			self.chosenEdges.Color(Skin.RGB("gold", chosen and not header and not Skin.GameWindows() and 0.3 or 0))
-			for key, cell in pairs(self.cells) do
-				cell:SetShown(not header)
-				cell:SetText(values and values[key] or "")
+			for _, column in ipairs(spec.columns) do
+				local cell = self.cells[column.key]
+				cell:SetShown(not header and not column.gone)
+				cell:SetText(values and values[column.key] or "")
 			end
 			if self.more then self.more:SetShown(not header and not (self.action and self.action:IsShown())) end
 			if header then
@@ -2365,7 +2571,7 @@ function Skin.Table(parent, spec)
 			end
 			self.chip:Set(chip, tone)
 			-- (stepped right by its indent; with a chip, the name a little higher)
-			local lift = chip and 7 or 0
+			local lift = chip and math.floor(7 * math.max(1, Skin.TextScale()) + 0.5) or 0
 			self.name:ClearAllPoints()
 			if self.icon then
 				self.name:SetPoint("LEFT", self.icon, "RIGHT", 8 + (entry.indent or 0), lift)
@@ -2375,6 +2581,13 @@ function Skin.Table(parent, spec)
 			self.name:SetPoint("RIGHT", self, "RIGHT", leftmost + BAR - 10 - (self.more and self.more:IsShown() and (self.more:GetWidth() + 6) or 0), lift)
 		end
 		list.rows[index] = row
+		for _, decorate in ipairs(decorators) do decorate(row, index) end
+		return row
+	end
+	for index = 1, spec.rows do MakeRow(index) end
+	function list:EachRow(fn)
+		decorators[#decorators + 1] = fn
+		for index, row in ipairs(self.rows) do fn(row, index) end
 	end
 	-- The offset kept within what there is to show (and the bar drawn): call it before filling the rows.
 	function list:Clamp(total)
@@ -2383,9 +2596,10 @@ function Skin.Table(parent, spec)
 		DrawBar()
 		return self.offset
 	end
-	-- As many rows as a height holds (up to those made).
+	-- As many rows as a height holds (up to those made, or to spec.most: made then).
 	function list:Fit(height)
-		local count = math.max(1, math.min(#self.rows, math.floor((height - top) / rowHeight)))
+		local count = math.max(1, math.min(math.max(#self.rows, spec.most or 0), math.floor((height - top) / rowHeight)))
+		for index = #self.rows + 1, count do MakeRow(index) end
 		if count == self.count then return end
 		self.count = count
 		self:SetHeight(top + count * rowHeight)
@@ -2398,6 +2612,21 @@ function Skin.Table(parent, spec)
 	list.empty:SetPoint("TOP", list, "TOP", 0, -50)
 	list.empty:SetWidth(spec.width - 40)
 	list.empty:Hide()
+	local laidAt = spec.width
+	function list:Resize(width, height)
+		width = width and math.floor(width + 0.5) or nil
+		local changed = width ~= nil and width ~= laidAt
+		if changed then
+			laidAt = width
+			self:SetWidth(width)
+			self.empty:SetWidth(math.max(60, width - 40))
+			Columns(width)
+		end
+		local before = self.count
+		if height then self:Fit(height) end
+		-- (Fit draws when the number of rows changes: else the rows told again for their new width)
+		if changed and self.count == before then spec.onDraw() end
+	end
 	return list
 end
 
@@ -2458,11 +2687,11 @@ function Skin.ScrollBar(parent, onOffset)
 	thumb.fill:SetAllPoints()
 	thumb.fill:SetColorTexture(COLORS.kicker[1], COLORS.kicker[2], COLORS.kicker[3], 0.5)
 	bar.thumb = thumb
-	bar.total, bar.shown, bar.offset = 0, 0, 0
+	bar.total, bar.held, bar.offset = 0, 0, 0
 	-- (a mouse's bar: a controller scrolls with its right stick, Pad.lua)
 	if ns.Pad then ns.Pad.Ignore(bar) end
 	bar:Hide()
-	local function Range() return math.max(0, bar.total - bar.shown) end
+	local function Range() return math.max(0, bar.total - bar.held) end
 	local function OffsetAt(position)
 		local free = bar:GetHeight() - thumb:GetHeight()
 		if free <= 0 or Range() <= 0 then return 0 end
@@ -2473,13 +2702,13 @@ function Skin.ScrollBar(parent, onOffset)
 		return (bar:GetTop() or 0) - y / bar:GetEffectiveScale()
 	end
 	function bar:Set(total, shown, offset)
-		self.total, self.shown, self.offset = total or 0, shown or 0, offset or 0
+		self.total, self.held, self.offset = total or 0, shown or 0, offset or 0
 		local more = Range() > 0
 		self:SetShown(more)
 		if not more then return end
 		local height = self:GetHeight() or 0
 		if height <= 0 then return end
-		local size = math.max(THUMB_MIN, math.floor(height * self.shown / self.total))
+		local size = math.max(THUMB_MIN, math.floor(height * self.held / self.total))
 		local position = math.floor((height - size) * math.min(1, self.offset / Range()) + 0.5)
 		thumb:SetHeight(size)
 		thumb:ClearAllPoints()
@@ -2512,7 +2741,7 @@ function Skin.ScrollBar(parent, onOffset)
 	end
 	bar:SetScript("OnClick", function(self)
 		local below = CursorTop() > (self:GetTop() or 0) - (thumb:GetTop() or 0) + thumb:GetHeight()
-		onOffset(math.max(0, math.min(Range(), self.offset + (below and self.shown or -self.shown))))
+		onOffset(math.max(0, math.min(Range(), self.offset + (below and self.held or -self.held))))
 	end)
 	return bar
 end

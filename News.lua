@@ -8,13 +8,13 @@ local L = ns.L
 
 local U = ns.Util
 
-local WIDTH = 440
+local WIDTH, MIN_WIDTH, MAX_WIDTH = 440, 340, 720
 local POINTS = 4 -- the key points told on the card
 local SHOW_DELAY = 3
 local ICON = "Interface\\Icons\\INV_Misc_Note_06"
 local MIN_LEAD = 12 -- (a lead shorter than this says too little: the whole line instead)
 
-local window
+local window, told -- (the sections the card tells)
 local points = {}
 
 -- An installed addon's metadata (its version, its title), nil when the game says nothing.
@@ -88,17 +88,19 @@ local function Point(index)
 	point.mark:SetSize(5, 5)
 	point.mark:SetColorTexture(ns.Skin.RGB("gold", 0.8))
 	point.text = ns.Skin.Text(window, "GameTooltipText", "text")
-	if point.text.SetMaxLines then point.text:SetMaxLines(2) end
+	if point.text.SetMaxLines then point.text:SetMaxLines(4) end -- (more when the card is narrow)
 	points[index] = point
 	return point
 end
 
 -- The card: the first section told (Wanderer's, else an extension's), its key points, the others named.
-local function Layout(sections)
+-- (its words wrap on the width it has; it is as tall as they are)
+local function Layout(self, width)
 	local Skin = ns.Skin
+	if not told then return end
 	local margin = Skin.Margin() + 8
-	local inner = WIDTH - margin * 2
-	local first = sections[1]
+	local inner = width - margin * 2
+	local first = told[1]
 	window.title:SetText(first.addon == "Wanderer" and L.NEWS_TITLE:format(first.version)
 		or L.NEWS_TITLE_OF:format(first.name, first.version))
 	local y = margin + 36 + 14
@@ -121,7 +123,7 @@ local function Layout(sections)
 	end
 	-- (the other addons with news: named, read with the rest)
 	local others = {}
-	for index = 2, #sections do others[#others + 1] = sections[index].name end
+	for index = 2, #told do others[#others + 1] = told[index].name end
 	window.also:SetShown(others[1] ~= nil)
 	if others[1] then
 		window.also:SetWidth(inner)
@@ -130,15 +132,12 @@ local function Layout(sections)
 		window.also:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -(y + 2))
 		y = y + 2 + U.Measure(window.also, "GetStringHeight", 12) + 10
 	end
-	window:SetSize(WIDTH, y + 8 + 30 + margin)
-	Skin.Get(window):Layout()
+	self:SetHeight(y + 8 + 30 + margin)
 end
 
-local function CreateWindow()
+local function Build(self)
 	local Skin = ns.Skin
-	window = Skin.CreateWindow("WandererNews", "DIALOG")
-	Skin.Sounds(window, Skin.SOUNDS.open, Skin.SOUNDS.close)
-	Skin.Dress(window, { "CENTER", UIParent, "CENTER", 0, 60 }, nil, Close)
+	window = self
 	local margin = Skin.Margin() + 8
 	local icon = window:CreateTexture(nil, "ARTWORK")
 	icon:SetSize(36, 36)
@@ -147,7 +146,7 @@ local function CreateWindow()
 	Skin.RoundMask(window, icon)
 	window.title = Skin.CreateText(window, "GameTooltipHeaderText", ns.Skin.RGB("gold"))
 	window.title:SetPoint("LEFT", icon, "RIGHT", 12, 0)
-	window.title:SetPoint("RIGHT", window, "RIGHT", -40, 0)
+	window.title:SetPoint("RIGHT", window, "TOPRIGHT", -40, -(margin + 18)) -- (the icon's line: the window's height changes)
 	if window.title.SetWordWrap then window.title:SetWordWrap(false) end
 	window.also = Skin.Text(window, "GameTooltipTextSmall", "muted")
 	if window.also.SetMaxLines then window.also:SetMaxLines(2) end
@@ -162,20 +161,27 @@ local function CreateWindow()
 	all:SetHeight(30)
 	all:SetPoint("RIGHT", ok, "LEFT", -8, 0)
 	window:HookScript("OnHide", Seen)
-	window:HookScript("OnShow", function(self) self:SetScale(Skin.FitScale(self)) end)
+end
+
+local function CreateWindow()
+	ns.Skin.Window({ name = "WandererNews", kind = "dialog", key = "news", point = { "CENTER", UIParent, "CENTER", 0, 60 }, onClose = Close,
+		width = WIDTH, height = 200, minWidth = MIN_WIDTH, maxWidth = MAX_WIDTH, still = "height",
+		-- (its own heading: the icon and the title of the version, no kicker)
+		head = false, Build = Build, Layout = Layout })
 end
 
 -- onlyNew: only what was not seen yet (after an update); else Wanderer's news of this version.
 function ns.ShowNews(onlyNew)
 	if not ns.root or InCombatLockdown() then return end
-	local sections = ns.NewsSections(onlyNew)
-	if not sections[1] then return end
+	local found = ns.NewsSections(onlyNew)
+	if not found[1] then return end
+	told = found
 	if not window then CreateWindow() end
-	Layout(sections)
 	-- (came by itself after an update: it never takes the controller away, it waits to be chosen)
 	window.quiet = onlyNew and true or nil
 	window.padWaits = window.quiet
 	window:Show()
+	window.Adapt()
 end
 
 function ns.InitNews()

@@ -20,7 +20,7 @@ local Safe, Clean = U.Safe, U.Clean
 local function G(name) return rawget(_G, name) end
 
 local WIDTH, HEIGHT = 640, 660
-local MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT = 560, 500, 1000, 1100
+local MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT = 460, 420, 1000, 1100
 local ROW = 40
 local MADE_ROWS = 30 -- rows made; as many shown as the window holds
 local HIGH_PRICE = 1500000 -- the game's own line for an expensive purchase (MERCHANT_HIGH_PRICE_COST)
@@ -441,21 +441,15 @@ local function DropSell()
 	if sell then Safe(sell) else Safe(G("PickupMerchantItem"), 0) end
 end
 
-local function Create()
-	window = Skin.CreateWindow("WandererMerchantWindow", "MEDIUM")
-	Skin.Dress(window, { "TOPLEFT", UIParent, "TOPLEFT", 24, -110 }, "merchantPos")
-	Skin.Sounds(window, "IG_CHARACTER_INFO_OPEN", "IG_CHARACTER_INFO_CLOSE")
+
+local function Build(made)
+	window = made
 	-- (opened silently at a merchant, yet by the player: the controller comes to it)
 	window.padTakes = true
-	local sizes = ns.root and ns.Mine().sizes
-	local saved = type(sizes) == "table" and sizes.merchant
-	window:SetSize(Skin.Within(type(saved) == "table" and saved[1] or WIDTH, MIN_WIDTH, MAX_WIDTH),
-		Skin.Within(type(saved) == "table" and saved[2] or HEIGHT, MIN_HEIGHT, MAX_HEIGHT))
-	local _, title, margin = Skin.Header(window, L.MERCHANT_KICKER, "", { margin = 10, settings = "practical" }, "GameFontNormalLarge")
-	window.title, window.margin = title, margin
+	local margin = window.margin
 	-- (the game look: the heading in the game's bar, its actions on one line level with the cog, the tabs under it)
 	local game = Skin.GameWindows()
-	local ruleTop = game and margin + 44 or margin + 68
+	local ruleTop = game and margin + 44 or margin + 68 + math.ceil(24 * (ns.Skin.TextScale() - 1))
 	window.game = ns.SwapButton(window, swap)
 	if game then window.game:SetPoint("TOPRIGHT", window, "TOPRIGHT", -32, -3)
 	else window.game:SetPoint("TOPRIGHT", window, "TOPRIGHT", -(margin + 54), -margin + 2) end
@@ -520,7 +514,8 @@ local function Create()
 	-- The list.
 	list = Skin.Table(window, {
 		width = WIDTH - margin * 2, rows = MADE_ROWS, rowHeight = ROW, action = 76,
-		columns = { { key = "stock", title = L.MERCHANT_COL_STOCK, width = 70 }, { key = "price", title = L.MERCHANT_COL_PRICE, width = 150 } },
+		-- (a narrow window drops what is left in stock; a wide one gives the price the room)
+		columns = { { key = "stock", title = L.MERCHANT_COL_STOCK, width = math.ceil(70 * ns.Skin.TextScale()), drop = 1 }, { key = "price", title = L.MERCHANT_COL_PRICE, width = 150, grow = 1 } },
 		onDraw = Draw, onClick = Clicked, padRight = true, padRightWord = L.BUY,
 	})
 	-- (the controller starts on the first of his goods, not on the tabs above them)
@@ -579,39 +574,14 @@ local function Create()
 	window.foot = foot
 	window.hint = Skin.Text(window, "GameTooltipTextSmall", "muted")
 	window.hint:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin, margin - 2)
-	window.hint:SetPoint("RIGHT", window, "RIGHT", -(margin + 16), 0)
+	window.hint:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -(margin + 16), margin - 2)
 	window.hint:SetJustifyH("LEFT")
+	window.hint:SetJustifyV("BOTTOM")
 	-- An item of the bags dropped on the window: sold.
 	window:SetScript("OnReceiveDrag", DropSell)
 	window:HookScript("OnMouseUp", DropSell)
-	-- The places, after a change of size or of the provisions' band.
-	function window:Layout()
-		local width = self:GetWidth()
-		list:ClearAllPoints()
-		list:SetPoint("TOPLEFT", band:IsShown() and band or search, "BOTTOMLEFT", 0, -12)
-		list:SetWidth(width - margin * 2)
-		local top = ruleTop + 10 + 24 + 12 + (band:IsShown() and 56 or 0)
-		list:Fit(self:GetHeight() - top - (margin + 16 + 26 + 10))
-		self.hint:SetText(U.UsingPad and U.UsingPad() and L.MERCHANT_HINT_PAD or L.MERCHANT_HINT)
-	end
-	Skin.Resizable(window, {
-		minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = MAX_HEIGHT,
-		onResized = function(width, height)
-			if not ns.root then return end
-			local mine = ns.Mine()
-			mine.sizes = type(mine.sizes) == "table" and mine.sizes or {}
-			mine.sizes.merchant = { width, height }
-		end,
-	})
-	window:HookScript("OnSizeChanged", function(self)
-		local skin = Skin.Get(self)
-		if skin then skin:Layout() end
-		self:Layout()
-		Draw()
-	end)
+	-- Shown: its page chosen, everything drawn.
 	window:HookScript("OnShow", function(self)
-		self:SetScale(Skin.FitScale(self))
-		self:Layout()
 		self.tabs:Select(page)
 		DrawAll()
 	end)
@@ -622,8 +592,31 @@ local function Create()
 		Skin.CancelAsk()
 		Safe(G("CloseMerchant"))
 	end)
-	window:Layout()
-	Skin.Get(window):Layout()
+	window.ruleTop = ruleTop
+end
+
+-- The places, after a change of size or of the provisions' band: the list takes the room that is left.
+local function Layout(self, width, height)
+	width, height = width or self:GetWidth(), height or self:GetHeight()
+	local margin, band = self.margin, self.band
+	-- (the hint at the foot may take a second line when the window is narrow: the foot and the list rise for it)
+	self.hint:SetText(U.UsingPad and U.UsingPad() and L.MERCHANT_HINT_PAD or L.MERCHANT_HINT)
+	self.hint:SetWidth(width - 2 * margin - 16)
+	local hint = math.max(12, math.ceil(U.Measure(self.hint, "GetStringHeight", 12)))
+	self.foot:ClearAllPoints()
+	self.foot:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", margin, margin + hint + 4)
+	self.foot:SetPoint("RIGHT", self, "RIGHT", -margin, 0)
+	list:ClearAllPoints()
+	list:SetPoint("TOPLEFT", band:IsShown() and band or self.search, "BOTTOMLEFT", 0, -12)
+	local top = self.ruleTop + 10 + 24 + 12 + (band:IsShown() and 56 or 0)
+	list:Resize(width - margin * 2, height - top - (margin + hint + 4 + 26 + 10))
+end
+
+local function Create()
+	Skin.Window({ name = "WandererMerchantWindow", title = "", titleFont = "GameFontNormalLarge", kicker = L.MERCHANT_KICKER, margin = 10, settings = "practical",
+		point = { "TOPLEFT", UIParent, "TOPLEFT", 24, -110 }, save = "merchantPos", key = "merchant", sounds = { "IG_CHARACTER_INFO_OPEN", "IG_CHARACTER_INFO_CLOSE" },
+		width = WIDTH, height = HEIGHT, minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = MAX_HEIGHT,
+		Build = Build, Layout = Layout })
 end
 
 local function Open()

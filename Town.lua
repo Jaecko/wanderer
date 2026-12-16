@@ -72,10 +72,10 @@ local function Arrive()
 	-- (a line alone with words of its own for that: a notice of its own, in them)
 	local alone = not lines[2] and lines[1].alone
 	if alone then
-		return ns.Toast(alone.title, alone.text, { kicker = place, onClick = lines[1].onClick, hint = lines[1].hint, kind = "town",
+		return ns.Toast(alone.title, alone.text, { kicker = place, onClick = lines[1].onClick, hint = lines[1].hint, kind = "town", latest = true,
 			still = Rested })
 	end
-	ns.Toast(L.TOWN_TITLE, nil, { kicker = place, lines = lines, duration = SHOW_TIME, kind = "town", still = Rested })
+	ns.Toast(L.TOWN_TITLE, nil, { kicker = place, lines = lines, duration = SHOW_TIME, kind = "town", latest = true, still = Rested })
 end
 
 -- Wanderer's own lines: the repairs (the repair reminder's, said here now; alone, in its own words), the
@@ -100,7 +100,7 @@ local function OnRest()
 	local wear = ns.Wear and ns.Wear()
 	if not wear or wear >= VERY_WORN or GetTime() - lastRepair < REPAIR_AGAIN then return end
 	lastRepair = GetTime()
-	ns.Toast(L.REPAIR_TITLE, L.REPAIR_TEXT:format(wear), { duration = 5, corner = true })
+	ns.Toast(L.REPAIR_TITLE, L.REPAIR_TEXT:format(wear), { duration = 5, corner = true, latest = true })
 end
 
 function ns.InitTown()

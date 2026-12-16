@@ -13,10 +13,12 @@ local U = ns.Util
 -- words follows Wanderer's.
 
 local WIDTH, HEIGHT = 880, 600
-local SIDEBAR = 210
 local NAV_ROW = 24
 local INDENT = 22
 local CONTROL = 190 -- the room of a row's control, at its right
+local NARROW_PAGE = 460 -- under it, a small control takes only its own room
+local MIN_WORDS = 150 -- the room a row's words keep before its control goes under them
+local DROPDOWN_MOST = 300 -- a list's choice may take more of it when the page is wide
 local WHEEL = 54 -- scrolled by a notch of the wheel
 local FLASH_TIME = 1.6
 local MAX_RESULTS = 60
@@ -26,6 +28,7 @@ local Skin
 local window, navBox, navCanvas, contentBox, search
 local views = {}
 local navButtons, navCaptions = {}, {}
+local navNeed -- the width of the longest page name
 local current -- the view shown ("results" while searching)
 local lastPage = "home" -- the last page shown
 local pageByKey = {}
@@ -372,8 +375,34 @@ end
 
 local function PlaceRow(frame, canvas, y, width, depth)
 	local indent = depth * INDENT
+	-- (a list's long choice takes more than the usual room, up to under half the page)
+	local room = CONTROL
+	local control = frame.control
+	local segmented = control and control.segmented
+	local narrow = width < NARROW_PAGE
+	local wanted
+	if control and control.Fit and frame.row and frame.row.kind == "dropdown" then
+		control:Fit()
+		wanted = control:GetWidth()
+		room = math.max(CONTROL, wanted)
+	elseif narrow and control and not segmented and (control:GetWidth() or 0) > 0 and control:GetWidth() < 100 then
+		-- (a small switch on a narrow page: the words take what it leaves)
+		room = control:GetWidth() + 10
+	end
+	-- (a control with too little room left for the words: under them, as a row of choices is)
+	local under = control and not segmented and width - indent - room - 44 < MIN_WORDS
+	if under then
+		room = 0
+		if wanted then control:SetWidth(math.min(wanted, width - indent - 30)) end
+	elseif wanted then
+		control:SetWidth(math.min(wanted, room))
+	end
+	if frame.reset then
+		frame.reset:ClearAllPoints()
+		frame.reset:SetPoint("RIGHT", frame, "RIGHT", -(10 + room + 2), 0)
+	end
 	-- (room left for the undo glyph, left of the control)
-	local textWidth = width - indent - CONTROL - 44
+	local textWidth = under and width - indent - 30 or width - indent - room - 44
 	frame:ClearAllPoints()
 	frame:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, -y)
 	frame:SetWidth(width)
@@ -393,8 +422,7 @@ local function PlaceRow(frame, canvas, y, width, depth)
 		height = height + 3 + Height(frame.needs, 12)
 	end
 	-- (a row of choices: every choice in view, under its words)
-	local segmented = frame.control and frame.control.segmented
-	if segmented then
+	if segmented or under then
 		frame.control:ClearAllPoints()
 		frame.control:SetPoint("TOPLEFT", frame, "TOPLEFT", indent + 10, -height)
 		height = height + frame.control:GetHeight() + 10
@@ -408,7 +436,7 @@ local function PlaceRow(frame, canvas, y, width, depth)
 		frame.guide:SetPoint("TOPLEFT", frame, "TOPLEFT", indent - 6, -4)
 		frame.guide:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", indent - 6, 4)
 	end
-	if frame.control and not segmented then
+	if frame.control and not segmented and not under then
 		frame.control:ClearAllPoints()
 		frame.control:SetPoint("RIGHT", frame, "RIGHT", -10, 0)
 	end
@@ -462,7 +490,7 @@ local function Control(frame, row)
 		frame.control = Skin.Dropdown(frame, function() return Choices(row) end, row.get, function(value)
 			row.set(value)
 			Changed()
-		end, nil, 120, CONTROL)
+		end, nil, 120, DROPDOWN_MOST)
 		frame.control:SetHeight(26)
 	elseif row.kind == "button" then
 		frame.control = Skin.Button(frame, type(row.text) == "string" and row.text or "", function(self)
@@ -648,12 +676,23 @@ local function PageView(page)
 	function view:Layout(width)
 		local y = LayoutHeading(self, width)
 		self.resetLink:ClearAllPoints()
-		self.resetLink:SetPoint("TOPRIGHT", self.canvas, "TOPRIGHT", -6, -2)
-		-- (a long title stops short of the reset link, on one line)
-		self.title:SetPoint("RIGHT", self.resetLink, "LEFT", -12, 0)
+		-- (a long title stops short of the reset link, on one line; too long for that, the link goes under it)
+		local under = self.resetLink:IsShown() and U.Measure(self.title, "GetStringWidth", 120) + 24 + (self.resetLink:GetWidth() or 0) > width - 6
+		if under then
+			self.resetLink:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -(y - HEADING_GAP + 2))
+			self.title:SetWidth(width - 6)
+			y = y + 22
+		elseif self.resetLink:IsShown() then
+			self.resetLink:SetPoint("TOPRIGHT", self.canvas, "TOPRIGHT", -6, -2)
+			self.title:SetPoint("RIGHT", self.resetLink, "LEFT", -12, 0)
+		else
+			self.resetLink:SetPoint("TOPRIGHT", self.canvas, "TOPRIGHT", -6, -2)
+			self.title:SetWidth(width - 6)
+		end
+		self.linkWidth = self.resetLink:IsShown() and self.resetLink:GetWidth() or 0
 		-- (a title cut there: no version chip after it, over the link)
 		if self.version then
-			local room = width - 6 - (self.resetLink:GetWidth() or 0) - 12
+			local room = under and width - 6 or width - 6 - (self.resetLink:GetWidth() or 0) - 12
 			self.chip:SetShown(U.Measure(self.title, "GetStringWidth", 120) + 10 + (self.chip:GetWidth() or 0) <= room)
 		end
 		-- (the pad can come or go while the window lives: each row's words, and the fold's count, follow it)
@@ -731,6 +770,8 @@ local function PageView(page)
 			self.resetLink:SetLabel(L.SETTINGS_PAGE_RESET:format(count))
 			self.resetLink:SetShown(count > 0)
 		end
+		-- (its words changed what the heading needs: drawn again)
+		if self.linkWidth ~= (self.resetLink:IsShown() and self.resetLink:GetWidth() or 0) and views[current] == self then Relayout() end
 	end
 	function view:FrameOf(row)
 		for _, frame in ipairs(self.frames) do
@@ -749,6 +790,7 @@ local function ThemesView()
 		self.custom = Skin.Text(self.canvas, "GameTooltipTextSmall", "muted")
 		self.custom:SetText(L.THEMES_CUSTOM)
 		self.grid = ns.CreateThemeGrid(self.canvas, {
+			most = 6,
 			onRefresh = function(key) self.custom:SetShown(key == nil) end,
 		})
 	end
@@ -1517,6 +1559,13 @@ function BuildNav()
 	for index = used + 1, #navButtons do navButtons[index]:Hide() end
 	navBox:Hold(navCanvas)
 	navBox:SetTotal(y + 8)
+	-- (the sidebar made to its names: the window laid out again if they need more room)
+	local need = 0
+	for index = 1, used do need = math.max(need, math.ceil(U.Measure(navButtons[index].text, "GetStringWidth", 0))) end
+	if need ~= navNeed then
+		navNeed = need
+		if window and window.Adapt then window.Adapt() end
+	end
 end
 
 -- The view drawn again in place (its rows' heights may change: a value, the size of the words).
@@ -1564,47 +1613,46 @@ local function OnSearch(input)
 	ShowView("results")
 end
 
--- Its size: as set, smaller on a small screen (at the size of its words).
-local function Arrange()
-	local scale = Skin.Scale()
-	local width, height = WIDTH, HEIGHT
-	local screenWidth, screenHeight = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
-	if screenWidth > 0 then width = math.floor(math.min(WIDTH, screenWidth / scale - 40)) end
-	if screenHeight > 0 then height = math.floor(math.min(HEIGHT, screenHeight / scale - 60)) end
-	window:SetSize(width, height)
+-- Everything placed for the window's size: the sidebar takes a quarter of it (least and most bounded), the page the rest.
+-- (longer words of the pages, a long language or large words: the sidebar takes the room they need, up to two fifths)
+local function SideWidth(width)
+	local side = Skin.Within(math.floor(width * 0.2386 + 0.5), 200, 260)
+	return math.min(math.floor(width * 0.4), math.max(side, (navNeed or 0) + 40 + Skin.SCROLL_WIDTH + 4))
+end
+
+local function Arrange(width, height)
 	local margin = Skin.Margin() + 8
 	local top = margin + 46
 	-- (the game look: the heading in the game's title bar, the search and the page just under its edge; the
 	-- version and the "?" on the page title's line, at its right)
 	if Skin.GameWindows() then top = 10 end
+	local side = SideWidth(width)
 	search:ClearAllPoints()
 	search:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -top)
-	search:SetWidth(SIDEBAR)
+	search:SetWidth(side)
 	navBox:ClearAllPoints()
 	navBox:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -(top + 26 + 12))
-	navBox:SetSize(SIDEBAR - Skin.SCROLL_WIDTH - 4, height - top - 38 - margin)
+	navBox:SetSize(side - Skin.SCROLL_WIDTH - 4, height - top - 38 - margin)
+	navBox:ScrollTo(navBox.offset)
 	window.rule:ClearAllPoints()
-	window.rule:SetPoint("TOPLEFT", window, "TOPLEFT", margin + SIDEBAR + 14, -top)
-	window.rule:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin + SIDEBAR + 14, margin)
-	local left = margin + SIDEBAR + 30
+	window.rule:SetPoint("TOPLEFT", window, "TOPLEFT", margin + side + 14, -top)
+	window.rule:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin + side + 14, margin)
+	local left = margin + side + 30
 	contentBox:ClearAllPoints()
 	contentBox:SetPoint("TOPLEFT", window, "TOPLEFT", left, -top)
 	contentBox:SetSize(width - left - margin - Skin.SCROLL_WIDTH - 6, height - top - margin)
-	Skin.Get(window):Layout()
+	-- (the page shown, drawn again for its new width)
+	if current and views[current] and contentBox.canvas then Relayout() end
 end
 
 local target -- the page asked for
 
-local function Create()
-	Skin = ns.Skin
-	window = Skin.CreateWindow("WandererSettings", "MEDIUM")
+local function Build(self)
+	window = self
 	-- (a page of words read at length: nearly solid, whatever the opacity chosen for the label)
 	local look = Skin.Get(window)
 	if look then look.minOpacity = SOLID end
-	Skin.Sounds(window, Skin.SOUNDS.open, Skin.SOUNDS.close)
-	Skin.Dress(window, { "CENTER", UIParent, "CENTER", 0, 20 }, "settingsPos")
-	local _, _, margin = Skin.Header(window, L.ADDON_TITLE, L.SETTINGS_TITLE)
-	Skin.Help(window, L.SETTINGS_HELP, "HEADING")
+	local margin = window.margin
 	window.version = Skin.Text(window, "GameTooltipTextSmall", "muted")
 	if Skin.GameWindows() and window.help then
 		-- (the game look: the "?" in the window's top corner, the version on its line)
@@ -1637,10 +1685,7 @@ local function Create()
 	navCanvas = CreateFrame("Frame", nil, navBox)
 	navCanvas:SetSize(1, 1)
 	contentBox = Scroller(window)
-	window:HookScript("OnShow", function(self)
-		-- (never taller than the screen: a laptop, a large scale)
-		self:SetScale(Skin.FitScale(self))
-		Arrange()
+	window:HookScript("OnShow", function()
 		BuildNav()
 		ShowView(target or lastPage)
 		target = nil
@@ -1651,6 +1696,14 @@ local function Create()
 		if (search:GetText() or "") ~= "" then search:SetText("") end
 		search:ClearFocus()
 	end)
+end
+
+local function Create()
+	Skin = ns.Skin
+	window = Skin.Window({ name = "WandererSettings", title = L.SETTINGS_TITLE, kicker = L.ADDON_TITLE, help = L.SETTINGS_HELP,
+		point = { "CENTER", UIParent, "CENTER", 0, 20 }, save = "settingsPos", key = "settings",
+		width = WIDTH, height = HEIGHT, minWidth = 640, minHeight = 440, maxWidth = 1500, maxHeight = 1000,
+		Build = Build, Layout = function(self, width, height) window = self Arrange(width, height) end })
 end
 
 -- Opens the settings (on a page: its key, else the last one shown).

@@ -137,7 +137,8 @@ local function Resize(window)
 			grip.size(firstWide, firstTall)
 			PutBack(window, points)
 			grip.finish()
-		end })
+		end,
+		reset = grip.home })
 	if not held then return false end
 	-- (grown from its top left corner, as with its grip)
 	Skin.MoveWindow(window, box[1], box[4])
@@ -243,30 +244,28 @@ end
 -- A fitting window of ours: what you wear, then each piece tried over it; the cross turns you round.
 
 local fitting
-local function Fitting()
-	if fitting then return fitting end
-	fitting = Skin.CreateWindow("WandererFitting", "HIGH")
-	fitting:SetSize(300, 430)
-	Skin.Dress(fitting, { "CENTER", UIParent, "CENTER", 260, 0 }, "fitting")
-	local _, _, margin = Skin.Header(fitting, "Wanderer", L.PAD_TRY_ON)
-	local holder = CreateFrame("Frame", nil, fitting)
-	holder:SetPoint("TOPLEFT", fitting, "TOPLEFT", margin, -(margin + 36))
-	holder:SetPoint("BOTTOMRIGHT", fitting, "BOTTOMRIGHT", -margin, margin + 34)
-	local ok, model = pcall(CreateFrame, "DressUpModel", nil, holder)
-	if not ok then model = CreateFrame("Frame", nil, holder) end
-	model:SetAllPoints()
+local function BuildFitting(self)
+	local margin = self.margin
+	local ok, model = pcall(CreateFrame, "DressUpModel", nil, self)
+	if not ok then model = CreateFrame("Frame", nil, self) end
+	model:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -self.bodyTop)
+	model:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -margin, margin + 34)
 	model:EnableMouse(true)
 	model.facing = 0
 	model.padTip, model.padFirst = true, true
-	model.padAdjust = function(self, delta)
-		self.facing = self.facing + delta * 0.25
-		if self.SetFacing then Safe(self.SetFacing, self, self.facing) end
+	model.padAdjust = function(shown, delta)
+		shown.facing = shown.facing + delta * 0.25
+		if shown.SetFacing then Safe(shown.SetFacing, shown, shown.facing) end
 	end
 	Skin.Tooltip(model, function() return U.UsingPad() and L.PAD_TRY_TURN or nil end, "ANCHOR_TOP")
-	fitting.model = model
-	fitting.again = Skin.SmallButton(fitting, L.PAD_TRY_AGAIN, function() ns.ResetFitting() end)
-	fitting.again:SetPoint("BOTTOMRIGHT", fitting, "BOTTOMRIGHT", -margin, margin)
-	fitting:Hide()
+	self.model = model
+	self.again = Skin.SmallButton(self, L.PAD_TRY_AGAIN, function() ns.ResetFitting() end)
+	self.again:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", margin, margin)
+end
+
+local function Fitting()
+	fitting = fitting or Skin.Window({ name = "WandererFitting", title = L.PAD_TRY_ON, point = { "CENTER", UIParent, "CENTER", 260, 0 }, save = "fitting",
+		key = "fitting", width = 300, height = 430, minWidth = 220, minHeight = 300, maxWidth = 700, maxHeight = 900, Build = BuildFitting })
 	return fitting
 end
 
@@ -281,9 +280,7 @@ end
 function ns.TryOn(link)
 	local window = Fitting()
 	local fresh = not window:IsShown()
-	window:SetScale(Skin.FitScale(window))
-	window:Show()
-	Skin.Get(window):Layout()
+	window:Open()
 	if fresh then ns.ResetFitting() end
 	-- (a moment for you to be drawn first)
 	C_Timer.After(fresh and 0.1 or 0, function()

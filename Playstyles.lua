@@ -548,8 +548,11 @@ end
 -- what it leaves to you, the extensions it waits for, the defaults already on. A line under it says the way
 -- belongs to this character (or that its profile is shared).
 
+
 -- (the heights at the usual size of words; larger words for Wanderer's windows make them taller: Layout)
 local CARD_MIN, CARD_GAP = 68, 8
+local CARD_WIDTH_MIN = 260 -- the narrowest a card goes before the grid has one column fewer
+local STACK_BELOW = 520 -- the panel's room under which its groups of lines stand one under another
 local ICON_SIZE = 36
 local PAD = 10
 local LINE_MIN = 14
@@ -668,6 +671,18 @@ function GridMixin:Pick(key)
 	if self.options.onPick then self.options.onPick(key) end
 end
 
+-- The most lines any way shows in the panel's two blocks (stacked: the blocks are as tall as the longest way needs).
+local function MostLines()
+	local shows, other = 1, 0
+	for _, key in ipairs(ns.PLAYSTYLE_ORDER) do
+		local lines = ns.PlaystyleLines(key)
+		shows = math.max(shows, 1 + math.min(ROWS, math.ceil(#lines.shows / 2)))
+		local count = (lines.done[1] and 1 + #lines.done or 0) + (lines.left[1] and 1 + #lines.left or 0)
+		other = math.max(other, math.min(ROWS + 1, count))
+	end
+	return shows, math.max(1, other)
+end
+
 -- The cards, then the panel and the footer under the anchor; the height they take.
 function GridMixin:Layout(anchor, width, offsetY)
 	if not width or width <= 0 then return 0 end
@@ -677,26 +692,50 @@ function GridMixin:Layout(anchor, width, offsetY)
 	local LINE = math.max(LINE_MIN, Skin.LineHeight(self.panel.right[1]))
 	local TITLE_ROW = math.max(TITLE_MIN, Skin.LineHeight(self.panel.title))
 	local first = self.cards[1]
-	local CARD_HEIGHT = math.max(CARD_MIN, 10 + Skin.LineHeight(first.title) + 3 + 2 * Skin.LineHeight(first.text) + 8)
-	local PANEL_HEIGHT = PAD + TITLE_ROW + 8 + (ROWS + 1) * LINE + 6 + LINE + 4 + EXT_ROW + PAD
+	-- (as many columns as the width holds; a card's words wrap on two lines when it is wide, three when it is not)
+	local columns = math.max(1, math.min(3, math.floor((width + CARD_GAP) / (CARD_WIDTH_MIN * ns.Skin.TextScale() + CARD_GAP))))
+	local cardWidth = math.floor((width - (columns - 1) * CARD_GAP) / columns)
+	local textLines = cardWidth - 66 >= 330 and 2 or 3
+	local CARD_HEIGHT = math.max(CARD_MIN, 10 + Skin.LineHeight(first.title) + 3 + textLines * Skin.LineHeight(first.text) + 8)
+	local inner = width - 2 * PAD
+	-- (a narrow panel: the lines of the right stand under the others, the width of the panel)
+	local stacked = inner < STACK_BELOW * ns.Skin.TextScale()
+	-- (stacked: the count under the name, the lines of the right under the others, the missing extensions' words over their button)
+	local extHeight = stacked and EXT_ROW + 4 + 2 * LINE or EXT_ROW
+	local head = stacked and LINE * (ns.Skin.TextScale() > 1.15 and 2 or 1) or 0 -- (large words: the count may take two lines)
+	local showRows, otherRows = ROWS + 1, ROWS + 1
+	if stacked then showRows, otherRows = MostLines() end
+	local PANEL_HEIGHT = PAD + TITLE_ROW + head + 8 + showRows * LINE + 6 + LINE + 4 + extHeight + PAD
+	if stacked then PANEL_HEIGHT = PANEL_HEIGHT + otherRows * LINE + 6 end
 	self.panel:SetHeight(PANEL_HEIGHT)
-	local cardWidth = math.floor((width - CARD_GAP) / 2)
+	local rows = math.ceil(#self.cards / columns)
 	for _, card in ipairs(self.cards) do
-		local column, row = (card.index - 1) % 2, math.floor((card.index - 1) / 2)
+		local column, row = (card.index - 1) % columns, math.floor((card.index - 1) / columns)
 		card:SetSize(cardWidth, CARD_HEIGHT)
 		card:ClearAllPoints()
 		card:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", column * (cardWidth + CARD_GAP), -offsetY - row * (CARD_HEIGHT + CARD_GAP))
 	end
-	local gridHeight = 3 * CARD_HEIGHT + 2 * CARD_GAP
+	local gridHeight = rows * CARD_HEIGHT + (rows - 1) * CARD_GAP
 	local panel = self.panel
 	panel:ClearAllPoints()
 	panel:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -(offsetY + gridHeight + 10))
 	panel:SetWidth(width)
-	local inner = width - 2 * PAD
-	local leftWidth = math.floor(inner * 2 / 3)
+	local leftWidth = stacked and inner or math.floor(inner * 0.58)
 	local columnWidth = math.floor((leftWidth - COLUMN_GAP) / 2)
-	local rightWidth = inner - leftWidth - COLUMN_GAP
-	local top = PAD + TITLE_ROW + 8
+	local rightWidth = stacked and inner or inner - leftWidth - COLUMN_GAP
+	local top = PAD + TITLE_ROW + head + 8
+	panel.count:ClearAllPoints()
+	panel.count:SetWordWrap(stacked)
+	panel.count:SetMaxLines(stacked and 2 or 1)
+	if stacked then
+		panel.count:SetPoint("TOPLEFT", panel.title, "BOTTOMLEFT", 0, -2)
+		panel.count:SetWidth(inner)
+	else
+		panel.count:SetPoint("BOTTOMLEFT", panel.title, "BOTTOMRIGHT", 10, 1)
+		panel.count:SetPoint("RIGHT", panel, "RIGHT", -PAD, 0)
+	end
+	local rightLeft, rightTop = PAD + leftWidth + COLUMN_GAP, top
+	if stacked then rightLeft, rightTop = PAD, top + showRows * LINE + 6 end
 	for index, slot in ipairs(panel.left) do
 		slot:ClearAllPoints()
 		if index == 1 then
@@ -710,22 +749,38 @@ function GridMixin:Layout(anchor, width, offsetY)
 	end
 	for index, slot in ipairs(panel.right) do
 		slot:ClearAllPoints()
-		slot:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD + leftWidth + COLUMN_GAP, -(top + (index - 1) * LINE))
+		slot:SetPoint("TOPLEFT", panel, "TOPLEFT", rightLeft, -(rightTop + (index - 1) * LINE))
 		slot:SetWidth(rightWidth)
 	end
 	panel.told:ClearAllPoints()
-	panel.told:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -(top + (ROWS + 1) * LINE + 6))
+	panel.told:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -(rightTop + (stacked and otherRows or ROWS + 1) * LINE + 6))
 	panel.told:SetWidth(inner)
 	panel.get:ClearAllPoints()
 	panel.get:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -PAD, PAD)
 	panel.ext:ClearAllPoints()
-	panel.ext:SetPoint("LEFT", panel, "BOTTOMLEFT", PAD, PAD + EXT_ROW / 2)
-	panel.ext:SetPoint("RIGHT", panel.get, "LEFT", -10, 0)
+	if stacked then
+		panel.ext:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", PAD, PAD + EXT_ROW + 4 + 2 * LINE)
+		panel.ext:SetWidth(inner)
+		panel.ext:SetHeight(2 * LINE)
+		panel.ext:SetWordWrap(true)
+		panel.ext:SetMaxLines(2)
+		panel.ext:SetJustifyV("TOP")
+	else
+		panel.ext:SetPoint("LEFT", panel, "BOTTOMLEFT", PAD, PAD + EXT_ROW / 2)
+		panel.ext:SetPoint("RIGHT", panel.get, "LEFT", -10, 0)
+		panel.ext:SetHeight(0)
+		panel.ext:SetWordWrap(false)
+		panel.ext:SetMaxLines(1)
+		panel.ext:SetJustifyV("MIDDLE")
+	end
 	self.footer:ClearAllPoints()
 	self.footer:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 2, -8)
 	self.footer:SetWidth(width - 4)
+	-- (its words wrap under the panel when the width is short of them)
+	self.footer:SetWordWrap(true)
 	self:Refresh()
-	return gridHeight + 10 + PANEL_HEIGHT + 8 + LINE
+	local footer = math.max(LINE, math.ceil(self.footer:GetStringHeight() or LINE))
+	return gridHeight + 10 + PANEL_HEIGHT + 8 + footer
 end
 
 -- The cards' state: the way chosen in gold, "Customised" on it once changed, the newcomer advised.

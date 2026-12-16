@@ -392,20 +392,21 @@ local function CharacterCard(row, who)
 	Skin.ActionCard(row, { title = who.name, rows = rows, atCursor = true })
 end
 
-local function Create()
+local MOST_ROWS = 40 -- the characters a tall window shows
+local LEAST_ROWS = 3
+
+local function Build(self)
 	local Skin = ns.Skin
-	window = Skin.CreateWindow("WandererCharacters", "MEDIUM")
-	Skin.Sounds(window, Skin.SOUNDS.open, Skin.SOUNDS.close)
-	Skin.Dress(window, { "CENTER", UIParent, "CENTER", 0, 40 }, "charactersPos")
-	local _, title, margin = Skin.Header(window, "Wanderer", ns.L.CHARACTERS_TITLE, { settings = "profiles" })
-	Skin.Help(window, ns.L.CHARACTERS_HELP, "HEADING")
+	window = self
+	local margin, title = self.margin, self.title
 	list = Skin.Table(window, {
-		width = WIDTH - margin * 2, rows = ROWS, icon = false, nameTitle = ns.L.CHARACTERS_COL_NAME,
+		width = WIDTH - margin * 2, rows = ROWS, most = MOST_ROWS, icon = false, nameTitle = ns.L.CHARACTERS_COL_NAME,
+		-- (a narrow window drops the last seen, then the rested share, then the level; a wide one gives the gold the room)
 		columns = {
-			{ key = "level", title = ns.L.CHARACTERS_COL_LEVEL, width = 50 },
-			{ key = "rested", title = ns.L.CHARACTERS_COL_RESTED, width = 60 },
-			{ key = "money", title = ns.L.CHARACTERS_COL_GOLD, width = 110 },
-			{ key = "seen", title = ns.L.CHARACTERS_COL_SEEN, width = 80 },
+			{ key = "level", title = ns.L.CHARACTERS_COL_LEVEL, width = 50, drop = 1 },
+			{ key = "rested", title = ns.L.CHARACTERS_COL_RESTED, width = 60, drop = 2 },
+			{ key = "money", title = ns.L.CHARACTERS_COL_GOLD, width = 110, grow = 1 },
+			{ key = "seen", title = ns.L.CHARACTERS_COL_SEEN, width = 80, drop = 3 },
 			-- (the room of the row's "⋯")
 			{ key = "more", title = "", width = Skin.ROW_MORE - 10 },
 		},
@@ -420,9 +421,9 @@ local function Create()
 		-- (its right click: the character's card, the pad's top button)
 		padRight = true,
 	})
-	for _, row in ipairs(list.rows) do
+	list:EachRow(function(row)
 		Skin.RowMore(row, function(owner) if owner.entry and owner.entry.who then CharacterCard(owner, owner.entry.who) end end)
-	end
+	end)
 	list:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
 	list.empty:SetText(ns.L.CHARACTERS_EMPTY)
 	window.total = Skin.Text(window, "GameTooltipText", "gold")
@@ -430,20 +431,35 @@ local function Create()
 	window.total:SetJustifyH("RIGHT")
 	-- (the heading's room: its kicker and title; in the game look they stand in the game's title bar, the
 	-- invisible title's foot about 20 under the window's top)
-	local head = Skin.GameWindows() and 20 or margin + 30
-	window:SetSize(WIDTH, head + 12 + list:GetHeight() + 8 + 18 + margin)
-	window:HookScript("OnShow", function(self)
-		self:SetScale(Skin.FitScale(self))
+	self.headRoom = Skin.GameWindows() and 20 or margin + 30
+	self.footRoom = 8 + math.max(18, Skin.LineHeight(window.total) + 4) + margin
+	local rowHeight = (list:GetHeight() - 18) / ROWS
+	local height = self.headRoom + 12 + list:GetHeight() + self.footRoom
+	local spec = self.spec
+	spec.height = height
+	spec.minHeight = height - (ROWS - LEAST_ROWS) * rowHeight
+	spec.maxHeight = height + (MOST_ROWS - ROWS) * rowHeight
+	window:HookScript("OnShow", function()
 		Note()
 		Draw()
 	end)
-	Skin.Get(window):Layout()
+end
+
+-- The table takes the height and the width the window has: more rows, columns coming and going.
+local function Layout(self, width, height)
+	list:Resize(width - self.margin * 2, height - self.headRoom - 12 - self.footRoom)
+end
+
+local function Create()
+	ns.Skin.Window({ name = "WandererCharacters", title = ns.L.CHARACTERS_TITLE, settings = "profiles", help = ns.L.CHARACTERS_HELP,
+		point = { "CENTER", UIParent, "CENTER", 0, 40 }, save = "charactersPos", key = "characters",
+		width = WIDTH, height = 300, minWidth = 440, maxWidth = 1200, Build = Build, Layout = Layout })
 end
 
 function ns.ToggleCharacters()
 	if not ns.root then return end
 	if not window then Create() end
-	window:SetShown(not window:IsShown())
+	window:Toggle()
 end
 
 function ns.InitCharacters()

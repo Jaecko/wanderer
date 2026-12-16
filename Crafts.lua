@@ -70,7 +70,7 @@ local function SayRise()
 			parts[#parts + 1] = reach
 			-- (the points alone are the game's to say: a notice for them only when asked)
 			if settings and (settings.skillUps or reach) then ns.Toast(L.CRAFT_SKILL_UP:format(name, to), parts[1] and table.concat(parts, "\n") or nil,
-				{ duration = reach and 4 or 2.5, corner = true }) end
+				{ duration = reach and 4 or 2.5, corner = true, kind = "craftSkill", kindName = L.CRAFTS_SKILL_UPS, id = name }) end
 		end
 	end
 	wipe(rising)
@@ -120,7 +120,7 @@ local function SayCeilings()
 				text = L.CRAFT_CEILING_TEXT
 			end
 			local name = known.name
-			ns.Toast(title, text, { icon = known.icon, corner = true, duration = 6, kind = "craftCeiling",
+			ns.Toast(title, text, { icon = known.icon, corner = true, duration = 6, kind = "craftCeiling", kindName = L.CRAFT_CEILING_KIND, id = name,
 				onShow = function()
 					local seen = Told()
 					if (tonumber(seen[id]) or 0) < most then seen[id] = most end

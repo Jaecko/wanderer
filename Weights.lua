@@ -12,7 +12,8 @@ local L = ns.L
 
 local U = ns.Util
 
-local WIDTH = 440
+local WIDTH, MIN_WIDTH, MAX_WIDTH = 440, 360, 800
+local NAME_WIDTH = 150 -- the room of a characteristic's name, before its gauge
 local ROW_HEIGHT = ns.Skin.ROW.compact
 local STEP, FINE = 0.1, 0.01 -- a point of a characteristic
 local STEP_PERCENT, FINE_PERCENT = 1, 0.1 -- a percent
@@ -85,7 +86,7 @@ local function Row(index)
 	row.minus = ns.Skin.SmallButton(row, "-", function() Change(row.stat, -1) end)
 	row.minus:SetSize(20, 18)
 	row.minus:SetPoint("RIGHT", row.value, "LEFT", 0, 0)
-	row.track:SetPoint("LEFT", row, "LEFT", 150, 0)
+	row.track:SetPoint("LEFT", row, "LEFT", NAME_WIDTH, 0)
 	row.track:SetPoint("RIGHT", row.minus, "LEFT", -8, 0)
 	row.gauge:SetPoint("LEFT", row.track, "LEFT", 0, 0)
 	row.highlight = row:CreateTexture(nil, "BACKGROUND")
@@ -287,7 +288,8 @@ Refresh = function()
 		row.value:SetText(Format(weight, percent))
 		row.value:SetTextColor(weight > 0 and 1 or QUIET[1], weight > 0 and 1 or QUIET[2], weight > 0 and 1 or QUIET[3])
 		local share = most > 0 and math.min(1, PerPoint(stat, weight) / most) or 0
-		local trackWidth = math.max(1, row.track:GetWidth() > 0 and row.track:GetWidth() or (WIDTH - margin * 2 - 150 - 90))
+		-- (the gauge's track: what the width leaves after the name and the - value + buttons)
+		local trackWidth = math.max(1, window:GetWidth() - margin * 2 - NAME_WIDTH - 8 - 84)
 		row.gauge:SetWidth(math.max(0.01, trackWidth * share))
 		row.gauge:SetShown(share > 0)
 		row:ClearAllPoints()
@@ -308,9 +310,19 @@ Refresh = function()
 	local right = -margin
 	-- (Restore only when the weights are yours)
 	links[3]:SetEnabled(scale ~= nil and not scale.imported and ns.IsScaleChanged(scale.id) and true or false)
+	-- (a narrow window: the links go under the words, as wide as they are)
+	local linksWidth = 0
+	for _, link in ipairs(links) do linksWidth = linksWidth + link:GetWidth() + 6 end
+	local under = U.Measure(footer, "GetStringWidth", 0) + 12 + linksWidth > window:GetWidth() - margin * 2
+	footer:SetWidth(window:GetWidth() - margin * 2)
+	local linksY = y - 4
+	if under then
+		linksY = y + U.Measure(footer, "GetStringHeight", 12) + 4
+		y = y + 26
+	end
 	for _, link in ipairs(links) do
 		link:ClearAllPoints()
-		link:SetPoint("TOPRIGHT", window, "TOPRIGHT", right, -(y - 4))
+		link:SetPoint("TOPRIGHT", window, "TOPRIGHT", right, -linksY)
 		right = right - link:GetWidth() - 6
 	end
 	window:SetHeight(y + 26 + margin)
@@ -318,14 +330,10 @@ Refresh = function()
 end
 ns.RefreshWeights = function() Refresh() end
 
-local function CreateWindow()
-	window = ns.Skin.CreateWindow("WandererWeights", "MEDIUM")
-	ns.Skin.Sounds(window, "IG_CHARACTER_INFO_OPEN", "IG_CHARACTER_INFO_CLOSE")
-	window:SetWidth(WIDTH)
-	ns.Skin.Dress(window, { "CENTER", UIParent, "CENTER", 0, 40 }, "weightsPos")
-	local margin
-	kicker, title, margin = ns.Skin.Header(window, L.WEIGHTS_KICKER, nil, { margin = 6, settings = "tooltips" })
-	ns.Skin.Help(window, L.WEIGHTS_HELP, "HEADING")
+local function Build(self)
+	window = self
+	local margin = self.margin
+	kicker, title = self.kicker, self.title
 	hint = ns.Skin.Text(window, "GameTooltipTextSmall", "muted")
 	if ns.Skin.GameWindows() and window.help then
 		-- (the game look: the title in the game's bar, the hint in its place, left of the "?" and the cog)
@@ -374,10 +382,14 @@ local function CreateWindow()
 			Refresh()
 		end)
 	end)
-	window:HookScript("OnShow", function(self)
-		self:SetScale(ns.Skin.FitScale(self))
-		Refresh()
-	end)
+end
+
+local function CreateWindow()
+	-- (as tall as its lines: only its width is yours; they are laid again for it)
+	ns.Skin.Window({ name = "WandererWeights", title = L.WEIGHTS_TITLE, kicker = L.WEIGHTS_KICKER, margin = 6, settings = "tooltips", help = L.WEIGHTS_HELP,
+		point = { "CENTER", UIParent, "CENTER", 0, 40 }, save = "weightsPos", key = "weights", sounds = { "IG_CHARACTER_INFO_OPEN", "IG_CHARACTER_INFO_CLOSE" },
+		width = WIDTH, height = 300, minWidth = MIN_WIDTH, maxWidth = MAX_WIDTH, still = "height",
+		Build = Build, Layout = function() Refresh() end })
 end
 
 -- A button of the game's own kind on the character sheet, inside it: at the
@@ -419,5 +431,5 @@ end
 function ns.ToggleWeights()
 	if not ns.root then return end
 	if not window then CreateWindow() end
-	window:SetShown(not window:IsShown())
+	window:Toggle()
 end
