@@ -305,12 +305,12 @@ function FitWrapRows()
 				row:SetHeight((row.base or ROW_HEIGHT) + Extra() + titleExtra + (lines - 1) * ns.Skin.LineHeight(row.text))
 			end
 			row.lines = lines
-			goto continue
+		else
+			-- (no goto: the game's Lua 5.1 does not know it, the whole file would not load)
+			local room = row.text:GetWidth() or 0
+			row.lines = room > 0 and math.min(6, math.max(1, math.ceil(full * 1.05 / room))) or 1
+			row:SetHeight(ROW_HEIGHT + (row.lines - 1) * ns.Skin.LineHeight(row.text))
 		end
-		local room = row.text:GetWidth() or 0
-		row.lines = room > 0 and math.min(6, math.max(1, math.ceil(full * 1.05 / room))) or 1
-		row:SetHeight(ROW_HEIGHT + (row.lines - 1) * ns.Skin.LineHeight(row.text))
-		::continue::
 	end
 end
 
