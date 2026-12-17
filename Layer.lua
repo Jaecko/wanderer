@@ -5,8 +5,9 @@ local L = ns.L
 -- zone for an invitation; joining a group carries you to its leader's layer, and the group is left as soon as
 -- the game has moved you. Wanderer's players are asked first (an addon message on a hidden channel); when none
 -- answers within a few seconds, the players of AutoLayer, the most used layer addon, are asked in their own
--- words ("<AZ> <ALZACDQ> inv layer ": the zone written in letters, any layer). Only an invitation from a player who
--- said he answers (Wanderer's word, or a whisper that starts with [AutoLayer] or [Wanderer]) is accepted for you.
+-- words ("<AZ> <ALZACDQ> inv layer ": the zone written in letters, any layer). When the game keeps addons from speaking
+-- (often on Forever), that line is written in the chat for the player's Enter, and both networks' hosts read it. An
+-- invitation that comes within the seconds after the request answers it and is accepted for you.
 -- Hosting (Social page, off until asked): alone, out of a fight, out of an instance, on the ground, Wanderer
 -- invites who asks in the same zone (at most 6 every 10 minutes, never the same player twice in 5 minutes) and
 -- lets the guest go after a minute. Since November 2026 the game no longer lets an addon tell one layer from
@@ -21,14 +22,14 @@ local THEIR_CHANNEL = "layer" -- AutoLayer's (the first of its channels, the one
 local WAIT_OURS = 5 -- seconds a Wanderer player has to answer before AutoLayer's are asked
 local WAIT_ALL = 25 -- seconds in all before saying that nobody answered
 local WAIT_MOVE = 40 -- seconds in the host's group for the game to move you
-local WAIT_INVITE = 4 -- seconds an invitation may wait for its sender to say he answers
 local STAY = 60 -- host: seconds a guest may stay in your group
 local INVITE_GAP, INVITE_MAX, INVITE_SPAN, SAME_AGAIN = 2, 6, 600, 300
 local HOUR = 3600
 -- (said to a stranger who may play in any language: in English, as AutoLayer says it)
 local WHISPER = "[Wanderer] Inviting you to change layer. Please leave the group once moved."
-local ANGLE, OUT = 305, 6 -- the button: degrees from the right, counterclockwise; units outside the edge
-local REST, NEAR = 0.75, 1
+local ANGLE, OUT = 315, 4 -- the button: degrees from the right, counterclockwise; units outside the edge
+local DISC = "Interface\\CharacterFrame\\TempPortraitAlphaMask" -- a white disc: the button's round backing, like the day and night's
+local REST, NEAR = 0.9, 1
 
 -- The parts of the world, as AutoLayer names them (a request from another part is not for us).
 local SEGMENTS = { [947] = "AZ", [1945] = "OL" }
@@ -39,7 +40,7 @@ local ZONE_OVERRIDES = { [2521] = 2521, [2524] = 2524, [2665] = 2521 }
 local NOT_ASKING = { "wts", "wtb", "lfm", "lfg", "ashen", "auto inv", "autoinv", "pst for", "guild", "raid", "enchant",
 	"player", "what layer", "which layer", "worldbuffs" }
 
-local hop -- the change asked now: { id, state ("ask", "joining", "joined", "now"), at, hosts = { short name -> true }, pending, host }
+local hop -- the change asked now: { id, state ("ask", "joining", "joined", "now"), at, host }
 local serial = 0
 local moves = {} -- { at, zone } of the changes made (this session)
 local lastMove -- when the game moved you last
@@ -182,10 +183,30 @@ end
 
 local function Place()
 	if not (button and Minimap and Minimap:GetWidth()) then return end
+	-- Wanderer's band under the map (MinimapLook.lua): on its line, right after the time and the coordinates, in their size.
+	local band = _G.WandererMinimapInfo
+	if band and band:IsShown() and band.line then
+		if button:GetParent() ~= band then button:SetParent(band) end
+		button:SetSize(16, 16)
+		button.glyph:SetSize(11, 11)
+		button.ring:Hide()
+		button.disc:Hide()
+		local width = (band.line:GetStringWidth() or 0)
+		button:ClearAllPoints()
+		button:SetPoint("LEFT", band.line, "CENTER", width / 2 + 3, 0)
+		return
+	end
+	if button:GetParent() ~= Minimap then button:SetParent(Minimap) end
+	button:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 8)
+	button:SetSize(24, 24)
+	button.glyph:SetSize(13, 13)
+	button.ring:Show()
+	button.disc:Show()
 	local angle = math.rad(ANGLE)
 	local square = U.MinimapShape and U.MinimapShape() == "SQUARE"
 	local reach = square and 1 / math.max(math.abs(math.cos(angle)), math.abs(math.sin(angle))) or 1
-	local radius = Minimap:GetWidth() / 2 * reach * (U.MinimapVisible and U.MinimapVisible() or 1) + OUT
+	-- (on the map's edge, as the day and night: never inside, where it would read as a mark of the map)
+	local radius = Minimap:GetWidth() / 2 * reach + OUT
 	button:ClearAllPoints()
 	button:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
 end
@@ -204,6 +225,12 @@ local function Tip(self)
 end
 
 local function Spin(self, elapsed)
+	-- (the band's words change length with the time and the place: the button follows them)
+	self.since = (self.since or 0) + elapsed
+	if self.since > 0.5 then
+		self.since = 0
+		Place()
+	end
 	if not hop or hop.state == "now" then return end
 	self.turn = ((self.turn or 0) - elapsed * 4) % (math.pi * 2)
 	self.glyph:SetRotation(self.turn)
@@ -247,7 +274,7 @@ end
 
 local function Accept(name)
 	if not hop or hop.state ~= "ask" then return end
-	hop.state, hop.host, hop.pending = "joining", name, nil
+	hop.state, hop.host = "joining", name
 	Safe(AcceptGroup)
 	-- (accepted: the game's question must not decline as it goes)
 	local popup = StaticPopup_FindVisible and Safe(StaticPopup_FindVisible, "PARTY_INVITE")
@@ -260,14 +287,6 @@ local function Accept(name)
 		end)
 	end
 	Draw()
-end
-
--- A player said he answers: his invitation (come or to come) is accepted.
-local function Answers(name)
-	name = Short(name)
-	if not (hop and hop.state == "ask" and name) then return end
-	hop.hosts[name] = true
-	if hop.pending == name then Accept(name) end
 end
 
 -- AutoLayer's players, asked in their words (the line written for the player's Enter when the game keeps an addon
@@ -288,7 +307,7 @@ end
 
 local function Start()
 	serial = serial + 1
-	hop = { id = serial, state = "ask", at = GetTime(), hosts = {} }
+	hop = { id = serial, state = "ask", at = GetTime() }
 	local id = serial
 	JoinBoth()
 	Draw()
@@ -357,7 +376,6 @@ local function Host(name, inTheirWords)
 	local now = GetTime()
 	hosting.last, hosting.asked[short] = now, now
 	hosting.times[#hosting.times + 1] = now
-	SendAddon("HOST", "WHISPER", name)
 	if inTheirWords then Safe(SendChatMessage, WHISPER, "WHISPER", nil, name) end
 	local invite = C_PartyInfo and C_PartyInfo.InviteUnit or InviteUnit
 	if invite then Safe(invite, name) end
@@ -380,7 +398,6 @@ local HANDLERS = {
 	CHAT_MSG_ADDON = function(prefix, text, _, sender)
 		if Clean(prefix) ~= PREFIX then return end
 		text = Clean(text)
-		if text == "HOST" then return Answers(sender) end
 		local segment, code = nil, nil
 		if type(text) == "string" then segment, code = text:match("^ASK:(%u*):(%u%u%u%u)$") end
 		if not code or code ~= Code(Zone()) or (segment ~= "" and segment ~= (Segment() or "")) then return end
@@ -396,22 +413,11 @@ local HANDLERS = {
 		if segment and segment ~= Segment() then return end
 		Host(ns.WholeName and ns.WholeName(sender, guid) or Clean(sender), true)
 	end,
-	CHAT_MSG_WHISPER = function(text, sender)
-		text = Clean(text)
-		if type(text) == "string" and (text:sub(1, 11) == "[AutoLayer]" or text:sub(1, 10) == "[Wanderer]") then Answers(sender) end
-	end,
 	PARTY_INVITE_REQUEST = function(name)
 		name = Short(name)
 		if not (hop and hop.state == "ask" and name) then return end
-		if hop.hosts[name] then return Accept(name) end
-		-- (its sender may say he answers a moment after inviting)
-		hop.pending = name
-		local id = hop.id
-		if C_Timer then
-			C_Timer.After(WAIT_INVITE, function()
-				if hop and hop.id == id and hop.pending == name and hop.state == "ask" then hop.pending = nil end
-			end)
-		end
+		-- (an invitation within the seconds after your request answers it: the game often keeps hosts from saying so)
+		Accept(name)
 	end,
 	GROUP_JOINED = function()
 		if hop and hop.state == "joining" then
@@ -467,7 +473,20 @@ function ns.InitLayer()
 		HANDLERS[event](...)
 	end)
 	if Minimap then
-		button = ns.Skin.GlyphButton(Minimap, "reload", 11, nil, function() ns.LayerHop() end)
+		button = ns.Skin.GlyphButton(Minimap, "reload", 13, nil, function() ns.LayerHop() end)
+		button:SetSize(24, 24)
+		-- (a round button: a fine golden ring round a dark disc)
+		local ring = button:CreateTexture(nil, "BACKGROUND")
+		ring:SetTexture(DISC)
+		ring:SetAllPoints()
+		ring:SetVertexColor(ns.Skin.ScreenRGB("gold", 0.75))
+		button.ring = ring
+		local disc = button:CreateTexture(nil, "BORDER")
+		disc:SetTexture(DISC)
+		disc:SetPoint("TOPLEFT", 2, -2)
+		disc:SetPoint("BOTTOMRIGHT", -2, 2)
+		disc:SetVertexColor(0.04, 0.04, 0.06, 0.9)
+		button.disc = disc
 		button:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 8)
 		button:SetAlpha(REST)
 		button:HookScript("OnEnter", function(self)
