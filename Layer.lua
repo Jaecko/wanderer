@@ -1,33 +1,38 @@
 local _, ns = ...
 local L = ns.L
 
--- Changing layer (option, on): a small round button on the minimap's edge. A click asks the players of the
--- zone for an invitation; joining a group carries you to its leader's layer, and the group is left as soon as
--- the game has moved you. Wanderer's players are asked first (an addon message on a hidden channel); when none
--- answers within a few seconds, the players of AutoLayer, the most used layer addon, are asked in their own
--- words ("<AZ> <ALZACDQ> inv layer ": the zone written in letters, any layer). When the game keeps addons from speaking
--- (often on Forever), that line is written in the chat for the player's Enter, and both networks' hosts read it. An
--- invitation that comes within the seconds after the request answers it and is accepted for you.
--- Hosting (Social page, off until asked): alone, out of a fight, out of an instance, on the ground, Wanderer
--- invites who asks in the same zone (at most 6 every 10 minutes, never the same player twice in 5 minutes) and
--- lets the guest go after a minute. Since November 2026 the game no longer lets an addon tell one layer from
--- another: a layer is never asked by its number, and the zone's tooltip only says when you changed last.
+-- Changing layer (option, on): a small button on the line of the time and the coordinates under the minimap (without
+-- Wanderer's band there: a round disc on the map's edge). Wanderer speaks the language of the layer networks already
+-- played on WoW Forever, so that their hosts answer you and you answer them:
+-- * Layer-Swap (the largest): on the click, a quiet /who of your zone (the game allows it only inside a click), then
+--   each player found gets an invisible request (an addon whisper, "inv layer <LS 1446 not 123456-0 r3>"), eight a
+--   second; its hosts answer ("heard ...") and invite you;
+-- * AutoLayer: when nobody answered, a click on the notice writes its line in the chat for your Enter (the game keeps
+--   addons out of public channels).
+-- Only an invitation from another layer is accepted for you (the game tells it with the invitation); one from your
+-- own layer is declined. In the host's group, the move is seen when the game moves you or when the leader no longer
+-- stands on another layer; the group is left three seconds after. A click while searching asks more players (another
+-- /who). Hosting (Social page, off until asked): alone, out of a fight and of an instance, on the ground, Wanderer
+-- answers both networks' requests of your zone and invites (at most 6 every 10 minutes, a player once in 5 minutes),
+-- and lets the guest go after a minute. Since November 2026 the game lets no addon read a layer's number: layers are
+-- told apart by a random word, renewed at each move.
 
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
 
-local PREFIX = "WandererLayer" -- Wanderer's addon messages
-local OUR_CHANNEL = "WandererLayer" -- the hidden channel where Wanderer's players ask
-local THEIR_CHANNEL = "layer" -- AutoLayer's (the first of its channels, the one every version joins)
-local WAIT_OURS = 5 -- seconds a Wanderer player has to answer before AutoLayer's are asked
-local WAIT_ALL = 25 -- seconds in all before saying that nobody answered
-local WAIT_MOVE = 40 -- seconds in the host's group for the game to move you
+local PREFIXES = { "LayerSwap", "LFSw" } -- Layer-Swap's requests and answers (and the addons that share its words)
+local THEIR_CHANNEL = "layer" -- AutoLayer's
+local BURST, BURST_GAP = 8, 1 -- requests whispered at once, seconds between two bursts
+local MOST = 49 -- players asked from one /who
+local WHO_WAIT, WHO_GAP = 5, 2.5 -- seconds waiting for a /who, between two
+local WAIT_AFTER = 15 -- seconds after the last request before saying that nobody answered
+local WAIT_MOST = 90 -- seconds of searching at most
+local JOIN_WAIT = 10 -- seconds for the group to take you after accepting
+local SETTLE, LEADER_WAIT, LEAVE_AFTER = 3, 15, 3 -- in the host's group: first look, last look, leaving after the move
 local STAY = 60 -- host: seconds a guest may stay in your group
-local INVITE_GAP, INVITE_MAX, INVITE_SPAN, SAME_AGAIN = 2, 6, 600, 300
+local INVITE_GAP, INVITE_MAX, INVITE_SPAN, SAME_AGAIN, HEARD_AGAIN = 2, 6, 600, 300, 10
 local HOUR = 3600
--- (said to a stranger who may play in any language: in English, as AutoLayer says it)
-local WHISPER = "[Wanderer] Inviting you to change layer. Please leave the group once moved."
-local ANGLE, OUT = 315, 4 -- the button: degrees from the right, counterclockwise; units outside the edge
+local ANGLE, OUT = 315, 4 -- the round button (no band): degrees from the right, counterclockwise; units outside the edge
 local DISC = "Interface\\CharacterFrame\\TempPortraitAlphaMask" -- a white disc: the button's round backing, like the day and night's
 local REST, NEAR = 0.9, 1
 
@@ -40,12 +45,14 @@ local ZONE_OVERRIDES = { [2521] = 2521, [2524] = 2524, [2665] = 2521 }
 local NOT_ASKING = { "wts", "wtb", "lfm", "lfg", "ashen", "auto inv", "autoinv", "pst for", "guild", "raid", "enchant",
 	"player", "what layer", "which layer", "worldbuffs" }
 
-local hop -- the change asked now: { id, state ("ask", "joining", "joined", "now"), at, host }
+local hop -- the change asked now: { id, state ("ask", "joining", "joined", "now"), at, asked, queue, round, host }
 local serial = 0
 local moves = {} -- { at, zone } of the changes made (this session)
 local lastMove -- when the game moved you last
-local hosting = { times = {}, asked = {}, last = -math.huge } -- the invitations given as a host
+local token, epoch = nil, 0 -- this layer's random word ("123456-3"): renewed at each move
+local hosting = { times = {}, asked = {}, heard = {}, last = -math.huge } -- the invitations given as a host
 local guest -- { name, at }: the player in your group to change layer
+local lastWho = -math.huge
 local button
 
 local function On() return ns.db and ns.db.enabled and ns.db.world.layer and true or false end
@@ -53,18 +60,32 @@ local function Hosting() return ns.db and ns.db.enabled and ns.db.social.layerHo
 local function Short(name) name = Clean(name) return type(name) == "string" and (name:match("^[^%-]+") or name) or nil end
 local function Me() return Short(Safe(UnitName, "player")) end
 
--- Where you stand, as AutoLayer writes it ---------------------------------------------------------------
+local function LayerId()
+	if not token then token = math.random(100000, 999999) end
+	return token .. "-" .. (epoch % 100)
+end
+
+-- Where you stand ------------------------------------------------------------------------------------------------
 
 -- The zone's map (a small place inside a zone: its zone), or nil.
 local function Zone()
 	local map = C_Map and Clean(Safe(C_Map.GetBestMapForUnit, "player"))
 	if not map then return nil end
 	if ZONE_OVERRIDES[map] then return ZONE_OVERRIDES[map] end
-	local info = Safe(C_Map.GetMapInfo, map)
-	if type(info) ~= "table" then return nil end
-	if info.mapType == 3 then return map end
-	if info.mapType == 5 then return Clean(info.parentMapID) end
+	for _ = 1, 8 do
+		local info = Safe(C_Map.GetMapInfo, map)
+		if type(info) ~= "table" then return nil end
+		if info.mapType == 3 then return map end
+		if info.mapType ~= 5 and info.mapType ~= 4 and info.mapType ~= 6 then return nil end
+		map = Clean(info.parentMapID)
+		if not map or map == 0 then return nil end
+	end
 	return nil
+end
+
+local function ZoneName(map)
+	local info = map and C_Map and Safe(C_Map.GetMapInfo, map)
+	return type(info) == "table" and Clean(info.name) or nil
 end
 
 -- The part of the world (Azeroth, Outland...), from the map upward.
@@ -80,7 +101,7 @@ local function Segment()
 	return nil
 end
 
--- A map's number in four letters (A is nought, the first letter weighs most): 1446 -> "ACDQ".
+-- A map's number in four letters, AutoLayer's way (A is nought, the first letter weighs most): 1446 -> "ACDQ".
 local function Code(map)
 	map = tonumber(map)
 	if not map or map < 1 or map > 26 ^ 4 - 1 then return nil end
@@ -92,7 +113,7 @@ local function Code(map)
 	return table.concat(letters)
 end
 
--- The request in AutoLayer's words, any layer: "<AZ> <ALZACDQ> inv layer ".
+-- AutoLayer's request, any layer: "<AZ> <ALZACDQ> inv layer ".
 local function TheirLine()
 	local segment, code = Segment(), Code(Zone())
 	local line = segment and ("<" .. segment .. "> ") or ""
@@ -100,7 +121,7 @@ local function TheirLine()
 	return line .. "inv layer "
 end
 
--- A request read in a channel: its part of the world (false: none said) and its zone; nil: not a request for any layer.
+-- An AutoLayer request read in a channel: its part of the world (false: none said) and its zone; nil: not one.
 local function ReadAsk(text)
 	text = Clean(text)
 	if type(text) ~= "string" or text:sub(1, 5) == "[NWB]" then return nil end
@@ -122,7 +143,21 @@ local function ReadAsk(text)
 	return segment or false, zone
 end
 
--- The hidden channels ----------------------------------------------------------------------------------------
+-- Layer-Swap's request: "inv layer <LS 1446 not 123456-0 r3 ...>" -> zone number, the layer it leaves (or nil).
+local function ReadSwap(text)
+	text = Clean(text)
+	if type(text) ~= "string" or not text:lower():find("^inv layer") then return nil end
+	local tag = text:match("<LS ([^>]*)>")
+	local zone = tag and tonumber(tag:match("^(%d+)"))
+	if not zone then return nil end
+	return zone, tag:match("not (%S+)")
+end
+
+-- Sending --------------------------------------------------------------------------------------------------------
+
+local function SendAddon(prefix, text, kind, target)
+	if C_ChatInfo and C_ChatInfo.SendAddonMessage then Safe(C_ChatInfo.SendAddonMessage, prefix, text, kind, target) end
+end
 
 local function ChannelId(name)
 	local id = Clean(Safe(GetChannelName, name))
@@ -138,31 +173,18 @@ local function Hide(name)
 	end
 end
 
-local function Join(name)
-	if ChannelId(name) then return end
-	if JoinTemporaryChannel then Safe(JoinTemporaryChannel, name) elseif JoinChannelByName then Safe(JoinChannelByName, name) end
-	if C_Timer then C_Timer.After(1, function() Hide(name) end) end
+local function JoinTheirs()
+	if ChannelId(THEIR_CHANNEL) then return end
+	if JoinTemporaryChannel then Safe(JoinTemporaryChannel, THEIR_CHANNEL) elseif JoinChannelByName then Safe(JoinChannelByName, THEIR_CHANNEL) end
+	if C_Timer then C_Timer.After(1, function() Hide(THEIR_CHANNEL) end) end
 end
 
-local function JoinBoth()
-	if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then Safe(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
-	Join(OUR_CHANNEL)
-	Join(THEIR_CHANNEL)
-end
+-- The button ------------------------------------------------------------------------------------------------------
 
-local function Restricted()
-	return C_ChatInfo and C_ChatInfo.AreOutgoingAddonChatMessagesRestricted
-		and Clean(Safe(C_ChatInfo.AreOutgoingAddonChatMessagesRestricted)) and true or false
-end
+local Place
 
-local function SendAddon(text, kind, target)
-	if C_ChatInfo and C_ChatInfo.SendAddonMessage then Safe(C_ChatInfo.SendAddonMessage, PREFIX, text, kind, target) end
-end
-
--- The button ------------------------------------------------------------------------------------------------
-
-local function Notice(text, tone)
-	if ns.Toast then ns.Toast(L.LAYER_TITLE, text, { kind = "layer", tone = tone, latest = true }) end
+local function Notice(text, tone, lines)
+	if ns.Toast then ns.Toast(L.LAYER_TITLE, text, { kind = "layer", tone = tone, latest = true, lines = lines }) end
 end
 
 local function MovesThisHour()
@@ -181,7 +203,7 @@ local function Draw()
 	if not hop then button.glyph:SetRotation(0) end
 end
 
-local function Place()
+function Place()
 	if not (button and Minimap and Minimap:GetWidth()) then return end
 	-- Wanderer's band under the map (MinimapLook.lua): on its line, right after the time and the coordinates, in their size.
 	local band = _G.WandererMinimapInfo
@@ -191,9 +213,8 @@ local function Place()
 		button.glyph:SetSize(11, 11)
 		button.ring:Hide()
 		button.disc:Hide()
-		local width = (band.line:GetStringWidth() or 0)
 		button:ClearAllPoints()
-		button:SetPoint("LEFT", band.line, "CENTER", width / 2 + 3, 0)
+		button:SetPoint("LEFT", band.line, "CENTER", (band.line:GetStringWidth() or 0) / 2 + 3, 0)
 		return
 	end
 	if button:GetParent() ~= Minimap then button:SetParent(Minimap) end
@@ -218,13 +239,17 @@ local function Tip(self)
 	if not hop then Add(L.LAYER_TIP_CLICK, "soft")
 	elseif hop.state == "now" then Add(L.LAYER_TIP_NOW, "good")
 	elseif hop.state == "joined" or hop.state == "joining" then Add(L.LAYER_TIP_JOINED:format(hop.host or "?"), "soft")
-	else Add(L.LAYER_TIP_ASKING, "soft") end
+	else
+		Add(L.LAYER_TIP_ASKING, "soft")
+		if hop.asked > 0 then Add(L.LAYER_TIP_ASKED:format(hop.asked), "muted") end
+		Add(L.LAYER_TIP_MORE, "muted")
+	end
 	local count = MovesThisHour()
 	if count > 0 then Add(L.LAYER_TIP_MOVES:format(count), "muted") end
 	ns.Skin.ShowTip(self, lines, "ANCHOR_LEFT")
 end
 
-local function Spin(self, elapsed)
+local function Tick(self, elapsed)
 	-- (the band's words change length with the time and the place: the button follows them)
 	self.since = (self.since or 0) + elapsed
 	if self.since > 0.5 then
@@ -236,7 +261,62 @@ local function Spin(self, elapsed)
 	self.glyph:SetRotation(self.turn)
 end
 
--- The change asked ------------------------------------------------------------------------------------------
+-- The /who, quietly -----------------------------------------------------------------------------------------------
+
+-- While Wanderer's /who runs, its answer goes to no window and no chat line (put back after).
+local whoQuiet
+local function WhoQuiet(on)
+	if on == (whoQuiet ~= nil) then return end
+	if on then
+		whoQuiet = {}
+		if C_FriendList and C_FriendList.SetWhoToUi then Safe(C_FriendList.SetWhoToUi, true) end
+		for _, frame in ipairs({ _G.FriendsFrame, _G.LFGWhoListFrame }) do
+			if frame and frame.IsEventRegistered and frame:IsEventRegistered("WHO_LIST_UPDATE") and not frame:IsShown() then
+				frame:UnregisterEvent("WHO_LIST_UPDATE")
+				whoQuiet[#whoQuiet + 1] = frame
+			end
+		end
+	else
+		for _, frame in ipairs(whoQuiet) do frame:RegisterEvent("WHO_LIST_UPDATE") end
+		whoQuiet = nil
+		if C_FriendList and C_FriendList.SetWhoToUi then Safe(C_FriendList.SetWhoToUi, false) end
+	end
+end
+
+-- The classes asked in a round: the first round all of them; then all but one, to see past the game's fifty names.
+local function WhoFilter(round, zone)
+	local filter = { raceIDs = {}, uiMapIDs = { zone } }
+	local classes = {}
+	if round > 0 then
+		local all = C_SpecializationInfo and C_SpecializationInfo.GetAllClassIDs and Safe(C_SpecializationInfo.GetAllClassIDs)
+		local keep = type(all) == "table" and all[(round - 1) % #all + 1]
+		for _, id in ipairs(type(all) == "table" and all or {}) do
+			if id ~= keep then classes[#classes + 1] = id end
+		end
+	end
+	filter.classIDs = classes
+	return filter
+end
+
+-- Inside the click only (the game refuses a /who otherwise).
+local function SendWho()
+	if not hop or GetTime() - lastWho < WHO_GAP then return false end
+	local zone = Zone()
+	local name = ZoneName(zone)
+	if not (zone and name and C_FriendList and C_FriendList.SendWho) then return false end
+	lastWho = GetTime()
+	hop.whoAt = lastWho
+	WhoQuiet(true)
+	local tag = type(WHO_TAG_ZONE) == "string" and WHO_TAG_ZONE or "z-"
+	local origin = Enum and Enum.SocialWhoOrigin and Enum.SocialWhoOrigin.Social
+	Safe(C_FriendList.SendWho, tag .. '"' .. name .. '"', origin, WhoFilter(hop.round, zone))
+	hop.round = hop.round + 1
+	local id = hop.id
+	if C_Timer then C_Timer.After(WHO_WAIT, function() if hop and hop.id == id then WhoQuiet(false) end end) end
+	return true
+end
+
+-- The change asked --------------------------------------------------------------------------------------------------
 
 local function Leave()
 	if not Clean(Safe(IsInGroup)) then return end
@@ -255,26 +335,90 @@ local function Offer()
 	end)
 end
 
+-- AutoLayer's players, asked in their words: the line written in the chat for the player's Enter.
+local function AskTheirs()
+	JoinTheirs()
+	local id = ChannelId(THEIR_CHANNEL)
+	if id and ChatFrame_OpenChat then
+		Safe(ChatFrame_OpenChat, "/" .. id .. " " .. TheirLine())
+		return
+	end
+	-- (the channel a moment after joining it)
+	if C_Timer then
+		C_Timer.After(1, function()
+			local later = ChannelId(THEIR_CHANNEL)
+			if later and ChatFrame_OpenChat then Safe(ChatFrame_OpenChat, "/" .. later .. " " .. TheirLine()) end
+		end)
+	end
+end
+
 local function Finish(how)
 	hop = nil
+	WhoQuiet(false)
 	Draw()
 	if how == "moved" then
 		Notice(L.LAYER_DONE, "good")
 		if C_Timer then
-			C_Timer.After(1.5, Leave)
-			C_Timer.After(4, Offer)
+			C_Timer.After(LEAVE_AFTER, Leave)
+			C_Timer.After(LEAVE_AFTER + 2, Offer)
 		end
 	elseif how == "nobody" then
-		Notice(L.LAYER_NOBODY, "warn")
-	elseif how == "same" then
-		Leave()
-		Notice(L.LAYER_SAME, "warn")
+		Notice(L.LAYER_NOBODY, "warn", { { text = L.LAYER_ASK_AUTOLAYER, onClick = AskTheirs } })
 	end
+end
+
+-- The requests, eight a second, to the players found.
+local function Whisper()
+	if not hop or hop.state ~= "ask" then return end
+	local zone = Zone()
+	local request = zone and ("inv layer <LS " .. zone .. " not " .. LayerId() .. " r3>")
+	local sent = 0
+	while request and sent < BURST and hop.queue[1] do
+		local name = table.remove(hop.queue, 1)
+		SendAddon(PREFIXES[1], request, "WHISPER", name)
+		hop.asked, sent = hop.asked + 1, sent + 1
+	end
+	hop.lastSent = GetTime()
+	local id = hop.id
+	if not C_Timer then return end
+	if hop.queue[1] then
+		C_Timer.After(BURST_GAP, function() if hop and hop.id == id then Whisper() end end)
+	else
+		C_Timer.After(WAIT_AFTER, function()
+			if hop and hop.id == id and hop.state == "ask" and GetTime() - (hop.lastSent or 0) >= WAIT_AFTER - 0.1
+				and GetTime() - (hop.whoAt or 0) >= WAIT_AFTER - 0.1 then
+				Finish("nobody")
+			end
+		end)
+	end
+end
+
+-- The /who's names: every player of the zone not asked yet (your zone first), fifty at most.
+local function WhoAnswered()
+	if not (hop and hop.state == "ask" and hop.whoAt) then return end
+	WhoQuiet(false)
+	local count = C_FriendList and C_FriendList.GetNumWhoResults and Clean(Safe(C_FriendList.GetNumWhoResults)) or 0
+	local zoneName, me, near, far = ZoneName(Zone()), Me(), {}, {}
+	for index = 1, math.min(tonumber(count) or 0, 50) do
+		local info = Safe(C_FriendList.GetWhoInfo, index)
+		local name = type(info) == "table" and Clean(info.fullName)
+		local short = Short(name)
+		if short and short ~= me and not hop.seen[short] then
+			hop.seen[short] = true
+			if Clean(info.area) == zoneName then near[#near + 1] = name else far[#far + 1] = name end
+		end
+	end
+	for _, list in ipairs({ near, far }) do
+		for _, name in ipairs(list) do
+			if #hop.queue < MOST then hop.queue[#hop.queue + 1] = name end
+		end
+	end
+	Whisper()
 end
 
 local function Accept(name)
 	if not hop or hop.state ~= "ask" then return end
-	hop.state, hop.host = "joining", name
+	hop.state, hop.host, hop.joinedAt = "joining", name, nil
 	Safe(AcceptGroup)
 	-- (accepted: the game's question must not decline as it goes)
 	local popup = StaticPopup_FindVisible and Safe(StaticPopup_FindVisible, "PARTY_INVITE")
@@ -282,52 +426,48 @@ local function Accept(name)
 	if StaticPopup_Hide then Safe(StaticPopup_Hide, "PARTY_INVITE") end
 	local id = hop.id
 	if C_Timer then
-		C_Timer.After(WAIT_MOVE, function()
-			if hop and hop.id == id and hop.state ~= "ask" then Finish("same") end
+		C_Timer.After(JOIN_WAIT, function()
+			if hop and hop.id == id and hop.state == "joining" then
+				-- (never taken: back to searching)
+				hop.state, hop.host = "ask", nil
+				Draw()
+			end
 		end)
 	end
 	Draw()
 end
 
--- AutoLayer's players, asked in their words (the line written for the player's Enter when the game keeps an addon
--- from speaking).
-local function AskTheirs()
-	if not hop or hop.state ~= "ask" then return end
-	local id, line = ChannelId(THEIR_CHANNEL), TheirLine()
-	if not id then return end
-	if Restricted() then
-		if ChatFrame_OpenChat then
-			Safe(ChatFrame_OpenChat, "/" .. id .. " " .. line)
-			Notice(L.LAYER_PRESS_ENTER)
-		end
-		return
+-- The group's leader, as a unit.
+local function LeaderUnit()
+	for index = 1, 4 do
+		local unit = "party" .. index
+		if Clean(Safe(UnitExists, unit)) and Clean(Safe(UnitIsGroupLeader, unit)) then return unit end
 	end
-	Safe(SendChatMessage, line, "CHANNEL", nil, id)
+	return nil
 end
 
-local function Start()
-	serial = serial + 1
-	hop = { id = serial, state = "ask", at = GetTime() }
-	local id = serial
-	JoinBoth()
-	Draw()
-	if not C_Timer then return end
-	-- (the channels are ours a moment after joining them)
-	C_Timer.After(1, function()
-		if not (hop and hop.id == id) then return end
-		local channel, code = ChannelId(OUR_CHANNEL), Code(Zone())
-		if channel and code and not Restricted() then
-			SendAddon("ASK:" .. (Segment() or "") .. ":" .. code, "CHANNEL", channel)
-			C_Timer.After(WAIT_OURS, function()
-				if hop and hop.id == id then AskTheirs() end
-			end)
-		else
-			AskTheirs()
-		end
-	end)
-	C_Timer.After(WAIT_ALL, function()
-		if hop and hop.id == id and hop.state == "ask" then Finish("nobody") end
-	end)
+-- Whether the leader stands on another layer (the game says it as a phase reason).
+local function LeaderElsewhere()
+	local unit = LeaderUnit()
+	local sharding = Enum and Enum.PhaseReason and Enum.PhaseReason.Sharding
+	if not (unit and sharding and UnitPhaseReason) then return nil end
+	return Clean(Safe(UnitPhaseReason, unit)) == sharding
+end
+
+-- In the host's group: moved (the game says so, or the leader is no longer elsewhere), or the search goes on.
+local function Watch(id)
+	if not (hop and hop.id == id and (hop.state == "joined" or hop.state == "now")) then return end
+	local since = GetTime() - (hop.joinedAt or GetTime())
+	local elsewhere = LeaderElsewhere()
+	if since >= SETTLE and elsewhere == false then return Finish("moved") end
+	if since >= LEADER_WAIT and hop.state ~= "now" then
+		-- (still apart: this host could not take you; the others are asked on)
+		Leave()
+		hop.state, hop.host = "ask", nil
+		Draw()
+		return Whisper()
+	end
+	if C_Timer then C_Timer.After(1, function() Watch(id) end) end
 end
 
 local function Blocked()
@@ -335,12 +475,31 @@ local function Blocked()
 		or Clean(Safe(IsInInstance)) or false
 end
 
--- A click on the button (a click: the game takes the move "now" only inside one).
+local function Start()
+	serial = serial + 1
+	hop = { id = serial, state = "ask", at = GetTime(), asked = 0, queue = {}, seen = {}, round = 0 }
+	local id = serial
+	Draw()
+	if not SendWho() then
+		-- (no /who possible: AutoLayer's players asked straight away)
+		Finish("nobody")
+		return
+	end
+	if C_Timer then
+		C_Timer.After(WAIT_MOST, function()
+			if hop and hop.id == id and hop.state == "ask" then Finish("nobody") end
+		end)
+	end
+end
+
+-- A click on the button (a click: the game takes a /who and the move "now" only inside one).
 function ns.LayerHop()
 	if not On() then return end
 	if hop then
 		if hop.state == "now" and C_PlayerInteractionManager and C_PlayerInteractionManager.ShardTransferConfirm then
 			Safe(C_PlayerInteractionManager.ShardTransferConfirm)
+		elseif hop.state == "ask" then
+			SendWho() -- (more players asked)
 		end
 		return
 	end
@@ -349,13 +508,13 @@ function ns.LayerHop()
 		ns.Skin.Ask(L.LAYER_LEAVE_GROUP, function()
 			Leave()
 			Start()
-		end)
+		end, { inClick = true })
 		return
 	end
 	Start()
 end
 
--- Hosting -----------------------------------------------------------------------------------------------------
+-- Hosting -----------------------------------------------------------------------------------------------------------
 
 local function CanHost(name)
 	if not Hosting() or hop or Blocked() or Clean(Safe(IsInGroup)) then return false end
@@ -370,13 +529,11 @@ local function CanHost(name)
 	return #recent < INVITE_MAX
 end
 
-local function Host(name, inTheirWords)
+local function Invite(name)
 	local short = Short(name)
-	if not short or short == Me() or not CanHost(short) then return end
 	local now = GetTime()
 	hosting.last, hosting.asked[short] = now, now
 	hosting.times[#hosting.times + 1] = now
-	if inTheirWords then Safe(SendChatMessage, WHISPER, "WHISPER", nil, name) end
 	local invite = C_PartyInfo and C_PartyInfo.InviteUnit or InviteUnit
 	if invite then Safe(invite, name) end
 	guest = { name = name, at = now }
@@ -392,16 +549,31 @@ local function Host(name, inTheirWords)
 	end
 end
 
--- Events ------------------------------------------------------------------------------------------------------
+-- A Layer-Swap request whispered to you: answered ("heard name|layer|zone|h": I invite; s: same layer; o: not
+-- hosting; p: busy), once in ten seconds a player.
+local function AnswerSwap(prefix, name, zone, leaving)
+	local short = Short(name)
+	if not short or short == Me() or zone ~= Zone() then return end
+	local now = GetTime()
+	local flag
+	if not Hosting() then flag = "o"
+	elseif leaving == LayerId() then flag = "s"
+	elseif CanHost(short) then flag = "h"
+	else flag = "p" end
+	if flag ~= "h" and hosting.heard[short] and now - hosting.heard[short] < HEARD_AGAIN then return end
+	hosting.heard[short] = now
+	SendAddon(prefix, "heard " .. short .. "|" .. LayerId() .. "|" .. zone .. "|" .. flag, "WHISPER", name)
+	if flag == "h" then Invite(name) end
+end
+
+-- Events ------------------------------------------------------------------------------------------------------------
 
 local HANDLERS = {
-	CHAT_MSG_ADDON = function(prefix, text, _, sender)
-		if Clean(prefix) ~= PREFIX then return end
-		text = Clean(text)
-		local segment, code = nil, nil
-		if type(text) == "string" then segment, code = text:match("^ASK:(%u*):(%u%u%u%u)$") end
-		if not code or code ~= Code(Zone()) or (segment ~= "" and segment ~= (Segment() or "")) then return end
-		Host(Clean(sender))
+	CHAT_MSG_ADDON = function(prefix, text, kind, sender)
+		prefix = Clean(prefix)
+		if prefix ~= PREFIXES[1] and prefix ~= PREFIXES[2] then return end
+		local zone, leaving = ReadSwap(text)
+		if zone and Clean(kind) == "WHISPER" then return AnswerSwap(prefix, Clean(sender), zone, leaving) end
 	end,
 	CHAT_MSG_CHANNEL = function(text, sender, _, _, _, _, _, _, channel, _, _, guid)
 		channel = Clean(channel)
@@ -411,18 +583,26 @@ local HANDLERS = {
 		local segment, code = ReadAsk(text)
 		if segment == nil or not code or code ~= Code(Zone()) then return end
 		if segment and segment ~= Segment() then return end
-		Host(ns.WholeName and ns.WholeName(sender, guid) or Clean(sender), true)
+		local name = ns.WholeName and ns.WholeName(sender, guid) or Clean(sender)
+		if name and Short(name) ~= Me() and CanHost(Short(name)) then Invite(name) end
 	end,
-	PARTY_INVITE_REQUEST = function(name)
-		name = Short(name)
-		if not (hop and hop.state == "ask" and name) then return end
-		-- (an invitation within the seconds after your request answers it: the game often keeps hosts from saying so)
-		Accept(name)
+	WHO_LIST_UPDATE = WhoAnswered,
+	PARTY_INVITE_REQUEST = function(name, _, _, _, _, crossShard)
+		if not (hop and hop.state == "ask" and Clean(name)) then return end
+		-- (from your own layer: no use, declined; from another, or the game not saying: accepted)
+		if Clean(crossShard) == false then
+			Safe(DeclineGroup)
+			if StaticPopup_Hide then Safe(StaticPopup_Hide, "PARTY_INVITE") end
+			return
+		end
+		Accept(Clean(name))
 	end,
 	GROUP_JOINED = function()
 		if hop and hop.state == "joining" then
-			hop.state = "joined"
+			hop.state, hop.joinedAt = "joined", GetTime()
 			Draw()
+			local id = hop.id
+			if C_Timer then C_Timer.After(1, function() Watch(id) end) end
 		end
 	end,
 	SHARD_TRANSFER_IMMINENT = function()
@@ -434,6 +614,8 @@ local HANDLERS = {
 	SHARD_TRANSFER = function()
 		lastMove = GetTime()
 		moves[#moves + 1] = { at = lastMove, zone = Zone() }
+		-- (a new layer: a new word for it)
+		token, epoch = nil, epoch + 1
 		if hop and hop.state ~= "ask" then Finish("moved") end
 	end,
 	GROUP_ROSTER_UPDATE = function()
@@ -448,19 +630,23 @@ function ns.AddLayerLine(tooltip)
 		ns.Skin.RGB("muted"))
 end
 
--- A setting changed: the button shown or not, the channels joined for a host.
+-- A setting changed: the button shown or not, AutoLayer's channel joined for a host.
 function ns.RefreshLayer()
 	Draw()
 	Place()
-	if Hosting() and not Clean(Safe(IsInInstance)) then JoinBoth() end
+	if Hosting() and not Clean(Safe(IsInInstance)) then JoinTheirs() end
 end
 
 -- (for the tests)
-ns.LayerCode, ns.LayerAskRead, ns.LayerTheirLine = Code, ReadAsk, TheirLine
+ns.LayerCode, ns.LayerAskRead, ns.LayerTheirLine, ns.LayerSwapRead = Code, ReadAsk, TheirLine, ReadSwap
 function ns.LayerState() return hop and hop.state or nil end
 function ns.LayerButton() return button end
+function ns.LayerId() return LayerId() end
 
 function ns.InitLayer()
+	if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
+		for _, prefix in ipairs(PREFIXES) do Safe(C_ChatInfo.RegisterAddonMessagePrefix, prefix) end
+	end
 	local frame = CreateFrame("Frame")
 	for event in pairs(HANDLERS) do pcall(frame.RegisterEvent, frame, event) end
 	pcall(frame.RegisterEvent, frame, "PLAYER_ENTERING_WORLD")
@@ -474,8 +660,7 @@ function ns.InitLayer()
 	end)
 	if Minimap then
 		button = ns.Skin.GlyphButton(Minimap, "reload", 13, nil, function() ns.LayerHop() end)
-		button:SetSize(24, 24)
-		-- (a round button: a fine golden ring round a dark disc)
+		-- (a round button when it stands on the map's edge: a fine golden ring round a dark disc)
 		local ring = button:CreateTexture(nil, "BACKGROUND")
 		ring:SetTexture(DISC)
 		ring:SetAllPoints()
@@ -487,7 +672,6 @@ function ns.InitLayer()
 		disc:SetPoint("BOTTOMRIGHT", -2, 2)
 		disc:SetVertexColor(0.04, 0.04, 0.06, 0.9)
 		button.disc = disc
-		button:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 8)
 		button:SetAlpha(REST)
 		button:HookScript("OnEnter", function(self)
 			self:SetAlpha(NEAR)
@@ -498,10 +682,10 @@ function ns.InitLayer()
 			self:Tint(self.role or "label")
 			GameTooltip:Hide()
 		end)
-		button:SetScript("OnUpdate", Spin)
+		button:SetScript("OnUpdate", Tick)
 		button.padClick = function() ns.LayerHop() return true end
 		if ns.Skin.PadPiece then ns.Skin.PadPiece(button) end
-		if Minimap.HookScript then Minimap:HookScript("OnSizeChanged", Place) end
+		if Minimap.HookScript then Minimap:HookScript("OnSizeChanged", function() Place() end) end
 		Place()
 	end
 	Draw()

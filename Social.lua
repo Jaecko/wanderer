@@ -86,7 +86,9 @@ local HANDLERS = {
 		Safe(C_PetBattles and C_PetBattles.CancelPVPDuel)
 		HidePopup("PET_BATTLE_PVP_DUEL_REQUESTED")
 	end,
-	PARTY_INVITE_REQUEST = function(db, _, _, _, _, _, _, inviterGUID)
+	PARTY_INVITE_REQUEST = function(db, _, _, _, _, _, _, seventh, eighth)
+		-- (the inviter's identity: the seventh value elsewhere, the eighth on WoW Forever, after "from another layer")
+		local inviterGUID = type(Clean(eighth)) == "string" and Clean(eighth):find("^Player%-") and eighth or seventh
 		if not db.acceptInvites or not IsKnown(inviterGUID) then return end
 		Safe(AcceptGroup)
 		-- Accepted: the popup must not decline as it goes.
