@@ -298,6 +298,8 @@ local DEFAULTS = {
 		acceptSummon = true,
 		inviteOnWord = false, -- a whisper made of one word brings its sender into your group
 		inviteWord = "",
+		layerHost = false, -- invite who asks to change layer in your zone (Layer.lua): off until asked
+		layerHostAsked = false, -- (offered once, after a change made thanks to another player)
 	},
 	bars = {
 		border = 15, -- the frame around each action button, % (100: as the game draws it, 0: gone)
@@ -321,7 +323,7 @@ local DEFAULTS = {
 		noticeLook = true, -- the mirror timers and the raid and boss announcements in Wanderer's look
 		cleanTracker = true,
 		gatherIcons = true, -- other addons' buttons: left alone until asked
-		layer = true, -- your layer: one line over the zone's name, never on the screen
+		layer = true, -- a small button on the minimap's edge to change layer (Layer.lua)
 		lootSparkle = true, -- the game's sparkle on quest items kept through the graphics presets: asked for
 		navigation = true, -- the game's navigation marker on screen (showInGameNavigation): asked for, for everyone
 		editLayout = "", -- "": the game's Edit Mode layout is left alone
