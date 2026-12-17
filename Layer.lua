@@ -56,6 +56,18 @@ local guest -- { name, at }: the player in your group to change layer
 local lastWho = -math.huge
 local button
 
+-- What the search did, step by step, kept in the saved data (WandererDB.layerTrace, the last 150 lines) to be read
+-- outside the game when a change fails.
+local function Trace(text, ...)
+	if type(WandererDB) ~= "table" then return end
+	local trace = WandererDB.layerTrace
+	if type(trace) ~= "table" then trace = {} WandererDB.layerTrace = trace end
+	local ok, line = pcall(string.format, text, ...)
+	trace[#trace + 1] = string.format("%s %.1f %s", date and date("%H:%M:%S") or "", GetTime(), ok and line or text)
+	while #trace > 150 do table.remove(trace, 1) end
+end
+ns.LayerTrace = Trace
+
 local function On() return ns.db and ns.db.enabled and ns.db.world.layer and true or false end
 local function Hosting() return ns.db and ns.db.enabled and ns.db.social.layerHost and true or false end
 local function Short(name) name = Clean(name) return type(name) == "string" and (name:match("^[^%-]+") or name) or nil end
@@ -313,7 +325,8 @@ local function SendWho()
 	WhoQuiet(true)
 	local tag = type(WHO_TAG_ZONE) == "string" and WHO_TAG_ZONE or "z-"
 	local origin = Enum and Enum.SocialWhoOrigin and Enum.SocialWhoOrigin.Social
-	Safe(C_FriendList.SendWho, tag .. '"' .. name .. '"', origin, WhoFilter(hop.round, zone))
+	local sent = pcall(C_FriendList.SendWho, tag .. '"' .. name .. '"', origin, WhoFilter(hop.round, zone))
+	Trace("who %s%q round %d zone %s: %s", tag, name, hop.round, tostring(zone), sent and "sent" or "refused")
 	hop.round = hop.round + 1
 	local id = hop.id
 	if C_Timer then
@@ -374,6 +387,7 @@ local function LeaveHost(host)
 end
 
 local function Finish(how)
+	Trace("end: %s", tostring(how or "stopped"))
 	local host = hop and hop.host
 	hop = nil
 	WhoQuiet(false)
@@ -398,9 +412,12 @@ local function Whisper()
 	local sent = 0
 	while request and sent < BURST and hop.queue[1] do
 		local name = table.remove(hop.queue, 1)
-		SendAddon(PREFIXES[1], request, "WHISPER", name)
+		local result = C_ChatInfo and C_ChatInfo.SendAddonMessage
+			and select(2, pcall(C_ChatInfo.SendAddonMessage, PREFIXES[1], request, "WHISPER", name))
+		if sent == 0 then Trace("whisper %s (%s): %s", name, request, tostring(result)) end
 		hop.asked, sent = hop.asked + 1, sent + 1
 	end
+	if sent > 0 then Trace("burst of %d, %d asked, %d waiting", sent, hop.asked, #hop.queue) end
 	hop.lastSent = GetTime()
 	local id = hop.id
 	if not C_Timer then return end
@@ -429,6 +446,7 @@ local function WhoAnswered()
 	hop.whoWaiting = nil
 	WhoQuiet(false)
 	local count = C_FriendList and C_FriendList.GetNumWhoResults and Clean(Safe(C_FriendList.GetNumWhoResults)) or 0
+	Trace("who answered: %s names", tostring(count))
 	local zoneName, me, near, far = ZoneName(Zone()), Me(), {}, {}
 	for index = 1, math.min(tonumber(count) or 0, 50) do
 		local info = Safe(C_FriendList.GetWhoInfo, index)
@@ -505,6 +523,10 @@ local function Watch(id)
 		return Finish()
 	end
 	local elsewhere = LeaderElsewhere()
+	if hop.lastElsewhere ~= elsewhere then
+		hop.lastElsewhere = elsewhere
+		Trace("leader on another layer: %s", tostring(elsewhere))
+	end
 	if since >= SETTLE and elsewhere == false then return Finish("moved") end
 	if since >= LEADER_WAIT and hop.state ~= "now" then
 		-- (still apart: this host could not take you; the others are asked on)
@@ -523,7 +545,8 @@ end
 
 local function Start()
 	serial = serial + 1
-	hop = { id = serial, state = "ask", at = GetTime(), asked = 0, queue = {}, seen = {}, round = 0 }
+	hop = { id = serial, state = "ask", at = GetTime(), asked = 0, queue = {}, seen = {}, offers = {}, round = 0 }
+	Trace("start, layer %s, zone %s", LayerId(), tostring(Zone()))
 	local id = serial
 	Draw()
 	if GetTime() - lastWho < WHO_GAP then
@@ -637,8 +660,17 @@ local HANDLERS = {
 	CHAT_MSG_ADDON = function(prefix, text, kind, sender)
 		prefix = Clean(prefix)
 		if prefix ~= PREFIXES[1] and prefix ~= PREFIXES[2] then return end
+		if Clean(kind) ~= "WHISPER" then return end
+		text, sender = Clean(text), Clean(sender)
+		-- (a host's answer to your request: h, it invites you; its invitation awaited)
+		local flag = type(text) == "string" and text:match("^heard [^|]*|[^|]*|[^|]*|(%a)$")
+		if flag then
+			Trace("answer from %s: %s", tostring(sender), flag)
+			if hop and flag == "h" and Short(sender) then hop.offers[Short(sender)] = true end
+			return
+		end
 		local zone, leaving = ReadSwap(text)
-		if zone and Clean(kind) == "WHISPER" then return AnswerSwap(prefix, Clean(sender), zone, leaving) end
+		if zone then return AnswerSwap(prefix, sender, zone, leaving) end
 	end,
 	CHAT_MSG_CHANNEL = function(text, sender, _, _, _, _, _, _, channel, _, _, guid)
 		channel = Clean(channel)
@@ -655,6 +687,8 @@ local HANDLERS = {
 	PARTY_INVITE_REQUEST = function(name, _, _, _, _, crossShard, guid7, guid8)
 		local inviter = Clean(guid8)
 		if type(inviter) ~= "string" or not inviter:find("^Player%-") then inviter = Clean(guid7) end
+		Trace("invitation from %s, other layer: %s, guid %s, searching: %s", tostring(Clean(name)), tostring(Clean(crossShard)),
+			tostring(Clean(guid8) or Clean(guid7)), tostring(hop and hop.state))
 		if not (hop and hop.state == "ask" and Clean(name)) then return end
 		-- (a friend's or a guildmate's: left to Social.lua and to the player)
 		if ns.IsKnownPlayer and ns.IsKnownPlayer(inviter) then return end
@@ -665,9 +699,14 @@ local HANDLERS = {
 			if StaticPopup_Hide then Safe(StaticPopup_Hide, "PARTY_INVITE") end
 			return
 		end
-		if crossShard == true then Accept(Clean(name)) end
+		-- (the game not saying: accepted from a host that said it would invite, or a player you asked)
+		local short = Short(Clean(name))
+		if crossShard == true or (crossShard == nil and short and (hop.offers[short] or hop.seen[short])) then
+			Accept(Clean(name))
+		end
 	end,
 	GROUP_JOINED = function()
+		Trace("group joined, searching: %s", tostring(hop and hop.state))
 		-- (the host's group taken a little late: followed all the same)
 		if hop and hop.state == "ask" and hop.late and GetTime() - (hop.lateAt or 0) < 30 then
 			hop.state, hop.host, hop.late = "joining", hop.late, nil
@@ -686,6 +725,7 @@ local HANDLERS = {
 		end
 	end,
 	SHARD_TRANSFER = function()
+		Trace("the game moved you")
 		lastMove = GetTime()
 		moves[#moves + 1] = { at = lastMove, zone = Zone() }
 		-- (a new layer: a new word for it)
