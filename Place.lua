@@ -285,7 +285,7 @@ end
 -- button, given back by the right one.
 local function CarryProxy(proxy)
 	local left, bottom = proxy.left or 0, proxy.bottom or 0
-	GameTooltip:Hide()
+	ns.Skin.HideTip(proxy)
 	ns.Pad.Drive({ window = panel,
 		move = function(dx, dy, step)
 			local width, height = Screen()
@@ -363,7 +363,7 @@ local function Proxy()
 	end
 	proxy:SetScript("OnLeave", function(self)
 		Hover(self, false)
-		GameTooltip:Hide()
+		ns.Skin.HideTip(self)
 	end)
 	return proxy
 end
@@ -463,7 +463,7 @@ end
 -- The mode, out of a fight.
 function ns.PlaceMode()
 	if InCombatLockdown() then
-		ns.Print(L.PLACING_COMBAT)
+		ns.Tell(L.PLACING_COMBAT, { wait = 1 })
 		return false
 	end
 	if not mode then Build() end
@@ -473,7 +473,7 @@ function ns.PlaceMode()
 	mode:Show()
 	if LayAll() == 0 then
 		mode:Hide()
-		ns.Print(L.PLACING_NOTHING)
+		ns.Tell(L.PLACING_NOTHING)
 		return false
 	end
 	panel.hint:SetText(ns.Util.UsingPad() and L.PLACING_HINT_PAD or L.PLACING_HINT)

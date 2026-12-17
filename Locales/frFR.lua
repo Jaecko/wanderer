@@ -831,6 +831,8 @@ for key, text in pairs({
 	LAYER_ASK_AUTOLAYER = "Demander aussi aux joueurs d'AutoLayer (Entrée pour envoyer)",
 	LAYER_TIP_ASKED = "Joueurs sollicités : %d",
 	LAYER_TIP_MORE = "Clic : solliciter plus de joueurs.",
+	LAYER_TIP_CANCEL = "Clic droit : arrêter la recherche.",
+	LAYER_STOP = "Arrêter",
 	LAYER_HOST_OFFER = "Vous avez changé de couche grâce à un autre joueur. Voulez-vous, vous aussi, accueillir ceux qui le demandent ? Seulement quand vous êtes seul, hors combat et hors donjon. Modifiable dans la page Social.",
 	SOCIAL_LAYER_HOST = "Accueillir les joueurs qui changent de couche",
 	SOCIAL_LAYER_HOST_DESC = "Quand vous êtes seul, hors combat, hors donjon et à terre, un joueur de votre zone qui demande à changer de couche (avec Layer-Swap, AutoLayer ou Wanderer) est invité, puis laissé repartir au bout d'une minute. Six au plus toutes les dix minutes.",

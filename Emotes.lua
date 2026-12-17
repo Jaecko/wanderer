@@ -137,7 +137,7 @@ local function Button(index, entry)
 			self.dragged = nil
 			return
 		end
-		GameTooltip:Hide()
+		ns.Skin.HideTip(self)
 		if ns.PlayEmote(entry.token) then ns.Skin.Play("click") end
 	end)
 	button:SetScript("OnMouseDown", function(self)
@@ -199,7 +199,7 @@ function ns.RefreshEmotes()
 			bar.showUntil = GetTime() + SHOW_FIRST
 			if not (ns.Mine and ns.Mine().emotesTold) then
 				if ns.Mine then ns.Mine().emotesTold = true end
-				ns.Print(U.UsingPad() and (ns.Skin.PadHome(L.EMOTES_WHERE_PAD) or L.EMOTES_WHERE_PAD:format(L.PAD_TOUCHPAD)) or L.EMOTES_WHERE)
+				ns.Tell(U.UsingPad() and (ns.Skin.PadHome(L.EMOTES_WHERE_PAD) or L.EMOTES_WHERE_PAD:format(L.PAD_TOUCHPAD)) or L.EMOTES_WHERE)
 			end
 		end
 	end

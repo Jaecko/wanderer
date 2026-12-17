@@ -199,7 +199,7 @@ local function Write(before)
 	local done, refused = ns.ApplyImage()
 	if done then return end
 	if InFight() then
-		if ns.DeferApply() then ns.Print(L.IMAGE_LATER) end
+		if ns.DeferApply() then ns.Tell(L.IMAGE_LATER) end
 		return
 	end
 	local wishes, names = Wishes(), {}
@@ -208,7 +208,7 @@ local function Write(before)
 		wishes[spec.cvar] = before[spec.cvar]
 		names[#names + 1] = L[spec.words]
 	end
-	if #names > 0 then ns.Print(L.IMAGE_REFUSED:format(table.concat(names, ", "))) end
+	if #names > 0 then ns.Tell(L.IMAGE_REFUSED:format(table.concat(names, ", "))) end
 end
 
 -- changes: { { spec, value or nil (yours again) } }.

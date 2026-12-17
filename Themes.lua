@@ -178,7 +178,7 @@ local function CreateCard(grid, index, theme)
 	card:SetScript("OnClick", function()
 		-- (as any setting you change: in every profile of this character, its places' too)
 		ns.ChangeEverywhere(function() ns.ApplyTheme(theme.key) end)
-		if not grid.quiet then ns.Print(L.MSG_THEME:format(L["STYLE_" .. theme.key:upper()])) end
+		if not grid.quiet then ns.Tell(L.MSG_THEME:format(L["STYLE_" .. theme.key:upper()])) end
 		RefreshGrids()
 		ns.Skin.Play("click")
 	end)

@@ -52,7 +52,7 @@ function ns.EditSounds()
 	ns.Skin.AskText(L.SOUNDS_PROMPT, ns.db.sounds.list, function(text)
 		ns.ChangeEverywhere(function() ns.db.sounds.list = text end)
 		ns.RefreshSounds()
-		ns.Print(L.MSG_SOUNDS:format(#ns.ParseSoundList(ns.db.sounds.list)))
+		ns.Tell(L.MSG_SOUNDS:format(#ns.ParseSoundList(ns.db.sounds.list)))
 	end, 0, true)
 end
 

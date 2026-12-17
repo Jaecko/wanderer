@@ -67,7 +67,7 @@ function ns.SetCombatFont(key)
 	mine.ctext = type(mine.ctext) == "table" and mine.ctext or {}
 	mine.ctext.font = key ~= "" and PathOf(key) and key or nil
 	ns.ApplyCombatFont()
-	if ns.CombatFontPending() then ns.Print(L.CTEXT_RELOG) end
+	if ns.CombatFontPending() then ns.Tell(L.CTEXT_RELOG) end
 end
 
 function ns.CombatFontChoices()

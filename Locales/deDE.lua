@@ -831,6 +831,8 @@ for key, text in pairs({
 	LAYER_ASK_AUTOLAYER = "Auch die Spieler von AutoLayer fragen (Enter sendet)",
 	LAYER_TIP_ASKED = "Gefragte Spieler: %d",
 	LAYER_TIP_MORE = "Klick: mehr Spieler fragen.",
+	LAYER_TIP_CANCEL = "Rechtsklick: Suche beenden.",
+	LAYER_STOP = "Beenden",
 	LAYER_HOST_OFFER = "Du hast die Ebene dank eines anderen Spielers gewechselt. Möchtest du auch andere aufnehmen, die darum bitten? Nur wenn du allein, außerhalb eines Kampfes und außerhalb einer Instanz bist. Änderbar auf der Seite Soziales.",
 	SOCIAL_LAYER_HOST = "Spieler aufnehmen, die die Ebene wechseln",
 	SOCIAL_LAYER_HOST_DESC = "Wenn du allein, außerhalb eines Kampfes, außerhalb einer Instanz und am Boden bist, wird ein Spieler deiner Zone, der einen Ebenenwechsel erbittet (mit Layer-Swap, AutoLayer oder Wanderer), eingeladen und nach einer Minute wieder entlassen. Höchstens sechs alle zehn Minuten.",

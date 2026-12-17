@@ -369,7 +369,7 @@ local function Build(self)
 	links[2] = ns.Skin.SmallButton(window, L.WEIGHTS_IMPORT, function()
 		ns.Skin.AskText(L.UPGRADE_IMPORT_PROMPT, "", function(text)
 			local ok, result = ns.ImportPawnScale(text)
-			ns.Print(ok and L.UPGRADE_IMPORT_DONE:format(result.name) or result)
+			ns.Tell(ok and L.UPGRADE_IMPORT_DONE:format(result.name) or result)
 			Refresh()
 		end, 0)
 	end)
@@ -404,7 +404,7 @@ local function CharacterButton()
 	local button = ns.Skin.GameButton(page, "WandererWeightsButton", L.WEIGHTS_BUTTON, function()
 		-- A problem said in the chat, never a click that does nothing.
 		local ok, problem = pcall(ns.ToggleWeights)
-		if not ok then ns.Print(tostring(problem)) end
+		if not ok then ns.Tell(tostring(problem)) end
 	end, { L.WEIGHTS_TITLE, L.WEIGHTS_OPEN_DESC })
 	sheet.wandererWeights = button
 	button:SetHeight(22)

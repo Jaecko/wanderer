@@ -55,7 +55,7 @@ local function LearnAll()
 	button:SetEnabled(false)
 	U.LearnServices((U.TrainerPlan(Learnable())), function(bought)
 		learning = false
-		if bought > 0 then ns.Print(L.MSG_TRAINER_LEARNED:format(bought)) end
+		if bought > 0 then ns.Tell(L.MSG_TRAINER_LEARNED:format(bought)) end
 		C_Timer.After(0.5, Update)
 	end, function() return open end)
 end

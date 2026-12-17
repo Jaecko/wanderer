@@ -104,7 +104,7 @@ function ns.TogglePhotoMode()
 	if InCombatLockdown() then return end
 	SetReason("photo", not reasons.photo)
 	-- (a controller: its menu button opens the game menu, which brings everything back)
-	if reasons.photo then ns.Print((U.UsingPad and U.UsingPad()) and L.MSG_PHOTO_ON_PAD or L.MSG_PHOTO_ON) end
+	if reasons.photo then ns.Tell((U.UsingPad and U.UsingPad()) and L.MSG_PHOTO_ON_PAD or L.MSG_PHOTO_ON) end
 end
 
 function Wanderer_TogglePhoto() ns.TogglePhotoMode() end

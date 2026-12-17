@@ -831,6 +831,8 @@ for key, text in pairs({
 	LAYER_ASK_AUTOLAYER = "也询问 AutoLayer 的玩家（按回车发送）",
 	LAYER_TIP_ASKED = "已询问玩家：%d",
 	LAYER_TIP_MORE = "点击：询问更多玩家。",
+	LAYER_TIP_CANCEL = "右键点击：停止寻找。",
+	LAYER_STOP = "停止",
 	LAYER_HOST_OFFER = "你借助另一名玩家切换了位面。你也愿意接纳提出请求的人吗？仅在你独自一人、不在战斗中且不在副本中时。可在“社交”页面更改。",
 	SOCIAL_LAYER_HOST = "接纳切换位面的玩家",
 	SOCIAL_LAYER_HOST_DESC = "当你独自一人、不在战斗中、不在副本中且在地面上时，本区域请求切换位面的玩家（使用 Layer-Swap、AutoLayer 或 Wanderer）会被邀请，一分钟后放行。每十分钟最多六人。",

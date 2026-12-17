@@ -169,7 +169,7 @@ local function Fill(row)
 end
 
 local function Leave(row)
-	GameTooltip:Hide()
+	ns.Skin.HideTip(row)
 	if _G.ResetCursor then _G.ResetCursor() end
 	row.hovered = nil
 end

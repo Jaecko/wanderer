@@ -95,7 +95,7 @@ end
 function ns.SetActionBarShown(index, shown)
 	if not SetActionBarToggles then return false end
 	if InCombatLockdown() then
-		ns.Print(ns.L.SETTINGS_KEY_COMBAT)
+		ns.Tell(ns.L.SETTINGS_KEY_COMBAT, { wait = 1 })
 		return false
 	end
 	toggles = Toggles()

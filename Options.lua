@@ -209,7 +209,7 @@ end
 local function ImportScale()
 	ns.Skin.AskText(L.UPGRADE_IMPORT_PROMPT, "", function(text)
 		local ok, result = ns.ImportPawnScale(text)
-		ns.Print(ok and L.UPGRADE_IMPORT_DONE:format(result.name) or result)
+		ns.Tell(ok and L.UPGRADE_IMPORT_DONE:format(result.name) or result)
 		ns.RefreshWeights()
 	end, 0)
 end
@@ -217,7 +217,7 @@ end
 local function ImportProfileAsk()
 	ns.Skin.AskText(L.PROFILE_IMPORT_PROMPT, "", function(text)
 		local ok, err = ns.ImportProfile(text, UniqueName(L.PROFILE_IMPORTED))
-		ns.Print(ok and L.IMPORT_DONE:format(ns.profileName) or err)
+		ns.Tell(ok and L.IMPORT_DONE:format(ns.profileName) or err)
 	end, 0)
 end
 
@@ -228,7 +228,7 @@ end
 
 local function DeleteAsk()
 	ns.Skin.Ask(L.PROFILE_DELETE_PROMPT:format(ns.profileName or ""), function()
-		if not ns.DeleteProfile(ns.profileName) then ns.Print(L.PROFILE_DELETE_OWN) end
+		if not ns.DeleteProfile(ns.profileName) then ns.Tell(L.PROFILE_DELETE_OWN) end
 	end)
 end
 
@@ -239,7 +239,7 @@ local function CloseSettings()
 	if ns.CloseSettingsWindow then ns.CloseSettingsWindow() end
 	if not (SettingsPanel and SettingsPanel:IsShown()) then return end
 	-- (the game's panel is protected: closed in a fight, the game blocks the action)
-	if InCombatLockdown() then return ns.Print(L.SETTINGS_KEY_COMBAT) end
+	if InCombatLockdown() then return ns.Tell(L.SETTINGS_KEY_COMBAT, { wait = 1 }) end
 	-- (with a controller, the game's panel closed from here writes the game's controller state: left open)
 	if ns.Util.UsingPad() then return end
 	if SettingsPanel.Close then pcall(SettingsPanel.Close, SettingsPanel)

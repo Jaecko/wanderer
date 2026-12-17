@@ -2632,7 +2632,7 @@ function ns.UnitFramesCards(parent, options)
 		end)
 		card:SetScript("OnLeave", function(self)
 			self.hover:Hide()
-			GameTooltip:Hide()
+			ns.Skin.HideTip(self)
 		end)
 		card:SetScript("OnClick", function()
 			ns.ChangeEverywhere(function()
@@ -2696,7 +2696,7 @@ local function OpenGameOptions()
 	-- (never with a controller: the game's panel opened by an addon blocks the game's own actions)
 	if U.UsingPad() then return end
 	-- (the game's settings cannot be opened from an addon in a fight: said, not blocked)
-	if InCombatLockdown() then return ns.Print(ns.L.SETTINGS_KEY_COMBAT) end
+	if InCombatLockdown() then return ns.Tell(ns.L.SETTINGS_KEY_COMBAT, { wait = 1 }) end
 	if ns.CloseSettings then ns.CloseSettings() end
 	local settings = _G.Settings
 	if settings and settings.OpenToCategory and settings.INTERFACE_CATEGORY_ID and pcall(settings.OpenToCategory, settings.INTERFACE_CATEGORY_ID) then return end

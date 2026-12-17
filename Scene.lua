@@ -1803,7 +1803,7 @@ local function Finish(closeConversation)
 	U.PlaySound("IG_QUEST_LIST_CLOSE")
 	ns.RefreshCinema()
 	BindKeys(false)
-	GameTooltip:Hide()
+	ns.Skin.HideTip(nil, true)
 	-- The panel fades away (OnUpdate hides it).
 	target = 0
 end
@@ -1820,7 +1820,7 @@ local function Fallback(event, args, problem)
 	end
 	if not faultSaid then
 		faultSaid = true
-		ns.Print(L.SCENE_FALLBACK)
+		ns.Tell(L.SCENE_FALLBACK)
 	end
 	if ns.debug then ns.Print(tostring(problem)) end
 	if event and not InCombatLockdown() then Relay(event, unpack(args or {}, 1, args and args.n or 0)) end
@@ -2205,7 +2205,7 @@ function ns.InitScene()
 	end)
 	replayLink:SetScript("OnLeave", function(self)
 		Paint(self.text, "label")
-		GameTooltip:Hide()
+		ns.Skin.HideTip(self)
 	end)
 	replayLink:SetScript("OnClick", function()
 		local reread = SpokenReread()

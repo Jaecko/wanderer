@@ -122,7 +122,7 @@ local BuildGround
 
 local function Open()
 	if not CanMark() then
-		if UIErrorsFrame then UIErrorsFrame:AddMessage(L.MARKERS_NOT_ALLOWED, 1, 0.1, 0.1) end
+		ns.Tell(L.MARKERS_NOT_ALLOWED, { wait = 1 })
 		return
 	end
 	unit, unitGUID = MarkedUnit()
@@ -130,7 +130,7 @@ local function Open()
 	wheel.pad, stickX, stickY = U.UsingPad(), 0, 0
 	wheel:SetScale(ns.Skin.Scale())
 	if wheel.pad then
-		if not unit and UIErrorsFrame then UIErrorsFrame:AddMessage(L.MARKERS_PAD_TARGET, 1, 0.1, 0.1) end
+		if not unit then ns.Tell(L.MARKERS_PAD_TARGET, { wait = 1 }) end
 		wheel:ClearAllPoints()
 		wheel:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
 	else
@@ -232,7 +232,7 @@ function BuildGround()
 		button:SetScript("OnEnter", function(self)
 			ns.Skin.ShowTip(self, index > 8 and L.MARKERS_GROUND_CLEAR or U.UsingPad() and L.MARKERS_GROUND_PAD or L.MARKERS_GROUND, "ANCHOR_RIGHT")
 		end)
-		button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		button:SetScript("OnLeave", function(self) ns.Skin.HideTip(self) end)
 		-- (a controller: the rings go once one is taken, the ground is aimed at then)
 		button:HookScript("PostClick", function()
 			if not U.UsingPad() then return end
@@ -253,7 +253,7 @@ function BuildGround()
 			local token = PadUnit()
 			if not token then
 				ns.Skin.Play("refuse")
-				return ns.Print(L.MARKERS_PAD_TARGET)
+				return ns.Tell(L.MARKERS_PAD_TARGET)
 			end
 			ns.Skin.Play("click")
 			Safe(SetRaidTarget, token, slot == 9 and 0 or slot)
@@ -264,7 +264,7 @@ function BuildGround()
 			local token = PadUnit()
 			ns.Skin.ShowTip(self, { name or "", token and Clean(Safe(UnitName, token)) or L.MARKERS_PAD_TARGET }, "ANCHOR_RIGHT")
 		end)
-		button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		button:SetScript("OnLeave", function(self) ns.Skin.HideTip(self) end)
 		ground.symbols[slot] = button
 	end
 	ground.shade = Disc(ground, OUTER_RADIUS * 2 + OUTER_ICON + 16, 0.55)
@@ -274,8 +274,8 @@ end
 -- Both rings, to stay, for a controller: from Wanderer's card, out of a fight.
 function ns.CanMark() return CanMark() end
 function ns.PadMarkers()
-	if InCombatLockdown() then return ns.Print(L.PLACING_COMBAT) end
-	if not CanMark() then return ns.Print(L.MARKERS_NOT_ALLOWED) end
+	if InCombatLockdown() then return ns.Tell(L.PLACING_COMBAT, { wait = 1 }) end
+	if not CanMark() then return ns.Tell(L.MARKERS_NOT_ALLOWED, { wait = 1 }) end
 	BuildGround()
 	if not ground then return end
 	for _, button in ipairs(ground.symbols) do button:Show() end

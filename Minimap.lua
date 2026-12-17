@@ -196,7 +196,7 @@ local function CreateByHand()
 	end)
 	button:SetScript("OnLeave", function(self)
 		self.ring:SetVertexColor(ns.Skin.ScreenRGB("gold", 0.55))
-		GameTooltip:Hide()
+		ns.Skin.HideTip(self)
 	end)
 end
 

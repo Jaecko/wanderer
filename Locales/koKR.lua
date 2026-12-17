@@ -831,6 +831,8 @@ for key, text in pairs({
 	LAYER_ASK_AUTOLAYER = "AutoLayer 플레이어에게도 묻기 (Enter로 전송)",
 	LAYER_TIP_ASKED = "요청한 플레이어: %d",
 	LAYER_TIP_MORE = "클릭: 더 많은 플레이어에게 요청.",
+	LAYER_TIP_CANCEL = "오른쪽 클릭: 찾기 중지.",
+	LAYER_STOP = "중지",
 	LAYER_HOST_OFFER = "다른 플레이어 덕분에 레이어를 바꿨습니다. 당신도 요청하는 사람들을 받아 주시겠습니까? 혼자이고 전투와 인스턴스 밖에 있을 때만입니다. 소셜 페이지에서 바꿀 수 있습니다.",
 	SOCIAL_LAYER_HOST = "레이어를 바꾸는 플레이어 받아 주기",
 	SOCIAL_LAYER_HOST_DESC = "혼자이고 전투 밖, 인스턴스 밖, 지상에 있을 때 (Layer-Swap, AutoLayer 또는 Wanderer로) 레이어 변경을 요청한 같은 지역의 플레이어를 초대하고 1분 뒤 내보냅니다. 10분마다 최대 여섯 명.",

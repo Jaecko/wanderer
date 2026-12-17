@@ -491,7 +491,7 @@ end
 -- Opens the card beside its owner (a second click on it: closed).
 function ns.ShowMenu(owner)
 	if not ns.db then return end
-	GameTooltip:Hide()
+	ns.Skin.HideTip(owner)
 	if not card then Create() end
 	if card:IsShown() and card.owner == owner then return card:Hide() end
 	card.owner = owner

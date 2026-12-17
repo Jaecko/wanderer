@@ -397,7 +397,7 @@ local function RepairCard(owner)
 				onClick = function() RepairWorn(slot) end }
 		end
 	end
-	if not rows[1] then return ns.Print(L.MERCHANT_REPAIR_NONE) end
+	if not rows[1] then return ns.Tell(L.MERCHANT_REPAIR_NONE) end
 	table.sort(rows, function(a, b) return a.share < b.share end)
 	Skin.ActionCard(owner, { title = L.MERCHANT_REPAIR_ONE, rows = rows, width = 280, followOwner = true })
 end
@@ -408,7 +408,7 @@ local function Repair(guild)
 	local cost = Clean(Safe(GetRepairAllCost)) or 0
 	if cost <= 0 then return end
 	Safe(G("RepairAllItems"), guild and true or false)
-	ns.Print((guild and L.MSG_REPAIRED_GUILD or L.MSG_REPAIRED):format(U.Coins(cost)))
+	ns.Tell((guild and L.MSG_REPAIRED_GUILD or L.MSG_REPAIRED):format(U.Coins(cost)))
 	C_Timer.After(0.5, ns.DrawMerchantSoon)
 end
 

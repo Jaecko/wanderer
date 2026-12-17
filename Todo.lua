@@ -204,7 +204,7 @@ local function Row(index)
 		end
 	end)
 	row:SetScript("OnLeave", function(self)
-		GameTooltip:Hide()
+		ns.Skin.HideTip(self)
 		self.highlight:Hide()
 		if not (U.IsMouseOver(self.remove)) then self.remove:Hide() end
 	end)
@@ -279,7 +279,7 @@ local function Add()
 	if text == "" then return end
 	local items = Items()
 	-- (full: said, the line stays in the box)
-	if #items >= MAX_ITEMS then return ns.Print(L.TODO_FULL:format(MAX_ITEMS)) end
+	if #items >= MAX_ITEMS then return ns.Tell(L.TODO_FULL:format(MAX_ITEMS)) end
 	input:SetText("")
 	items[#items + 1] = { text = text, t = time() }
 	-- The new line in view.

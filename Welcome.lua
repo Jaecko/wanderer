@@ -254,7 +254,7 @@ local function Card(parent, title, text, height)
 	end)
 	card:SetScript("OnLeave", function(self)
 		self.hover:Hide()
-		if self.Preview then GameTooltip:Hide() end
+		if self.Preview then ns.Skin.HideTip(self) end
 	end)
 	function card:SetChosen(chosen)
 		if chosen then
@@ -450,7 +450,7 @@ function ns.SetRevealKey(key)
 	if ns.Skin.IsPadKey(key) then
 		local free, shared = ns.PadKeyFree(key)
 		if free ~= true or shared then
-			ns.Print(L.KEYS_PAD_KEPT)
+			ns.Tell(L.KEYS_PAD_KEPT)
 			return false
 		end
 	end
@@ -766,7 +766,7 @@ local function RowSwitch(page, key, get, set, previous, descKey)
 	end)
 	row:SetScript("OnLeave", function(self)
 		self.hover:Hide()
-		GameTooltip:Hide()
+		ns.Skin.HideTip(self)
 	end)
 	return row
 end
@@ -1555,7 +1555,7 @@ end
 function ns.ShowWelcome()
 	if not ns.root then return end
 	if InCombatLockdown() then
-		ns.Print(L.WELCOME_AFTER_FIGHT)
+		ns.Tell(L.WELCOME_AFTER_FIGHT)
 		ns.Util.AfterFight("welcome", ns.ShowWelcome)
 		return
 	end

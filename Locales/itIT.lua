@@ -831,6 +831,8 @@ for key, text in pairs({
 	LAYER_ASK_AUTOLAYER = "Chiedi anche ai giocatori di AutoLayer (Invio per inviare)",
 	LAYER_TIP_ASKED = "Giocatori interpellati: %d",
 	LAYER_TIP_MORE = "Clic: interpella altri giocatori.",
+	LAYER_TIP_CANCEL = "Clic destro: interrompi la ricerca.",
+	LAYER_STOP = "Interrompi",
 	LAYER_HOST_OFFER = "Hai cambiato layer grazie a un altro giocatore. Vuoi accogliere anche tu chi lo chiede? Solo quando sei solo, fuori combattimento e fuori dalle istanze. Modificabile nella pagina Sociale.",
 	SOCIAL_LAYER_HOST = "Accogli i giocatori che cambiano layer",
 	SOCIAL_LAYER_HOST_DESC = "Quando sei solo, fuori combattimento, fuori dalle istanze e a terra, un giocatore della tua zona che chiede di cambiare layer (con Layer-Swap, AutoLayer o Wanderer) viene invitato, poi lasciato andare dopo un minuto. Al massimo sei ogni dieci minuti.",

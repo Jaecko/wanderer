@@ -108,7 +108,7 @@ local function SearchNow()
 	local category, activities = Selection()
 	if not category or LFGBrowseFrame.searching then return end
 	local wait = math.ceil(GAP - (GetTime() - lastSearch))
-	if wait > 0 then return ns.Print(L.GROUPLANG_WAIT:format(wait)) end
+	if wait > 0 then return ns.Tell(L.GROUPLANG_WAIT:format(wait)) end
 	SaveFilter()
 	again = true
 	pcall(C_LFGList.Search, category, 0, 0, Wanted(), false, nil, activities)

@@ -29,6 +29,7 @@ local function IsKnown(guid)
 	if C_BattleNet and Safe(C_BattleNet.GetAccountInfoByGUID, guid) then return true end
 	return Clean(Safe(IsGuildMember, guid)) and true or false
 end
+ns.IsKnownPlayer = IsKnown -- (Layer.lua: a friend's invitation left to you)
 
 local function Fighting()
 	return InCombatLockdown() or (IsEncounterInProgress and Clean(Safe(IsEncounterInProgress))) and true or false
@@ -79,7 +80,7 @@ local HANDLERS = {
 		if not db.declineDuels or IsFriendName(name) then return end
 		Safe(CancelDuel)
 		HidePopup("DUEL_REQUESTED")
-		ns.Print(L.MSG_DUEL_DECLINED:format(Clean(name) or "?"))
+		ns.Tell(L.MSG_DUEL_DECLINED:format(Clean(name) or "?"))
 	end,
 	PET_BATTLE_PVP_DUEL_REQUESTED = function(db, name)
 		if not db.declineDuels or IsFriendName(name) then return end

@@ -50,7 +50,7 @@ function ns.CameraNotice()
 			if not ns.db then return end
 			-- (as any setting you change: in every profile of this character, its places' too)
 			ns.ChangeEverywhere(function() ns.db.scene.camera, ns.db.travel.camera = false, false end)
-			ns.Print(L.CAMERA_NOTICE_DONE)
+			ns.Tell(L.CAMERA_NOTICE_DONE)
 		end } } })
 end
 

@@ -86,7 +86,7 @@ local function Stop()
 	frame:SetScript("OnUpdate", nil)
 	if startMoney then
 		local gain = math.max((Clean(Safe(GetMoney)) or startMoney) - startMoney, earned)
-		if gain > 0 then ns.Print((soldCount == 1 and L.MSG_JUNK_SOLD_ONE or L.MSG_JUNK_SOLD):format(soldCount, Coins(gain))) end
+		if gain > 0 then ns.Tell((soldCount == 1 and L.MSG_JUNK_SOLD_ONE or L.MSG_JUNK_SOLD):format(soldCount, Coins(gain))) end
 	end
 	startMoney, earned, soldCount = nil, 0, 0
 	-- (Fill up waited for the sale to be counted)
@@ -126,11 +126,11 @@ end
 
 local function RepairWithGold(cost)
 	if (Clean(Safe(GetMoney)) or 0) < cost then
-		ns.Print(L.MSG_REPAIR_NO_MONEY:format(Coins(cost)))
+		ns.Tell(L.MSG_REPAIR_NO_MONEY:format(Coins(cost)))
 		return
 	end
 	Safe(RepairAllItems, false)
-	ns.Print(L.MSG_REPAIRED:format(Coins(cost)))
+	ns.Tell(L.MSG_REPAIRED:format(Coins(cost)))
 end
 
 -- The guild's repair asked for (cost): judged once, when the server answers (your durability told
@@ -141,7 +141,7 @@ local function JudgeGuildRepair()
 	guildAsked = nil
 	if not (cost and open) then return end
 	local left = RepairCost()
-	if not left then return ns.Print(L.MSG_REPAIRED_GUILD:format(Coins(cost))) end
+	if not left then return ns.Tell(L.MSG_REPAIRED_GUILD:format(Coins(cost))) end
 	RepairWithGold(left)
 end
 
@@ -191,7 +191,7 @@ local function Start()
 	local junk, waiting = FindJunk(true)
 	-- What waits for your click (made junk by an addon, uncommon or better): never sold here, and said only
 	-- when it changed since the last time (not at every merchant).
-	if waiting > 0 and waiting ~= saidWaiting then ns.Print(L.MSG_JUNK_WAITING:format(waiting)) end
+	if waiting > 0 and waiting ~= saidWaiting then ns.Tell(L.MSG_JUNK_WAITING:format(waiting)) end
 	saidWaiting = waiting
 	if not junk[1] then return end
 	-- (added to what an extension may have just queued, never in its place)

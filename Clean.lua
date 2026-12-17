@@ -544,7 +544,7 @@ function ns.MakeLayout(key)
 	local manager, edit = EditModePresetLayoutManager, C_EditMode
 	if not (build and manager and edit and edit.GetLayouts and edit.SaveLayouts and Enum and Enum.EditModeSystem) then return false end
 	if InCombatLockdown() then
-		ns.Print(L.MSG_LAYOUT_COMBAT)
+		ns.Tell(L.MSG_LAYOUT_COMBAT, { wait = 1 })
 		return false
 	end
 	local before = ActiveName()
@@ -573,7 +573,7 @@ function ns.MakeLayout(key)
 	else
 		local max = Constants and Constants.EditModeConsts and Constants.EditModeConsts.EditModeMaxLayoutsPerType or 5
 		if count >= max then
-			ns.Print(L.MSG_LAYOUT_FULL)
+			ns.Tell(L.MSG_LAYOUT_FULL)
 			return false
 		end
 		index = (highest or #presets) + 1
@@ -593,7 +593,7 @@ function ns.MakeLayout(key)
 		WriteHeld("raidFramesDisplayClassColor", "1")
 	end
 	ns.RefreshOptions()
-	ns.Print(L.MSG_LAYOUT_READY:format(name))
+	ns.Tell(L.MSG_LAYOUT_READY:format(name))
 	return true, index, all
 end
 

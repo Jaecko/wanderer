@@ -699,6 +699,12 @@ function ns.Print(msg)
 	end
 end
 
+-- A line for the player, as a Wanderer notice (never a line in the chat: that is for commands and diagnostics).
+-- options: those of ns.Toast; { wait = 1 } for a refusal that is worthless once the fight is over.
+function ns.Tell(msg, options)
+	if ns.Toast then ns.Toast(L.ADDON_TITLE, msg, options) end
+end
+
 -- Console variables ---------------------------------------------------------
 
 local function CVarExists(name)
@@ -1396,7 +1402,7 @@ function ns.MakePlaceProfiles(quiet)
 	ns.UpdatePlaceProfile()
 	if ns.initialized then ns.RefreshAll() end
 	ns.RefreshOptions()
-	ns.Print(L.MSG_PLACE_PROFILES_MADE)
+	ns.Tell(L.MSG_PLACE_PROFILES_MADE)
 end
 
 -- The profiles by place let go for this character (the profiles themselves stay): its own profile everywhere.
@@ -1785,7 +1791,7 @@ function ns.ResetProfile()
 	ns.SetProfile(name, name ~= ns.root.profileKeys[ns.CharacterKey()])
 	ns.RefreshOptions()
 	ns.RefreshThemeGrids()
-	ns.Print(L.MSG_RESET_PROFILE:format(name))
+	ns.Tell(L.MSG_RESET_PROFILE:format(name))
 end
 
 function ns.ListProfiles()
@@ -1996,7 +2002,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		ns.UpdatePlaceProfile()
 		if ns.movedToOwn then
 			ns.movedToOwn = nil
-			C_Timer.After(6, function() ns.Print(L.MSG_OWN_PROFILE:format(ns.root.ownProfile[ns.CharacterKey()] or "?")) end)
+			C_Timer.After(6, function() ns.Tell(L.MSG_OWN_PROFILE:format(ns.root.ownProfile[ns.CharacterKey()] or "?")) end)
 		end
 	elseif event == "PLAYER_LOGOUT" then
 		-- Leave the game exactly as it was without Wanderer, in case it gets disabled.
@@ -2047,10 +2053,10 @@ SlashCmdList.WANDERER = function(msg)
 		ns.OpenOptions()
 	elseif msg == "on" then
 		ns.SetEnabled(true)
-		ns.Print(L.MSG_ENABLED)
+		ns.Tell(L.MSG_ENABLED)
 	elseif msg == "off" then
 		ns.SetEnabled(false)
-		ns.Print(L.MSG_DISABLED)
+		ns.Tell(L.MSG_DISABLED)
 	elseif msg == "reset" then
 		ns.AskResetProfile()
 	elseif msg == "reveal" or msg == "reveler" or msg == "révéler" then
@@ -2063,11 +2069,11 @@ SlashCmdList.WANDERER = function(msg)
 			if name == style then
 				ns.ChangeEverywhere(function() ns.db.label.style = style end)
 				ns.RefreshAll()
-				ns.Print(L.MSG_STYLE:format(L["STYLE_" .. style:upper()]))
+				ns.Tell(L.MSG_STYLE:format(L["STYLE_" .. style:upper()]))
 				return
 			end
 		end
-		ns.Print(L.MSG_STYLE_HELP:format(table.concat(names, ", ")))
+		ns.Tell(L.MSG_STYLE_HELP:format(table.concat(names, ", ")))
 	elseif msg == "bienvenue" or msg == "welcome" then
 		ns.ShowWelcome()
 	elseif msg == "place" or msg == "placer" then
@@ -2097,7 +2103,7 @@ SlashCmdList.WANDERER = function(msg)
 			ns.RefreshPlates()
 			ns.RefreshOptions()
 		end
-		ns.Print(L.ENEMY_NAMES_SAID:format(L.ENEMY_NAMES, L["ENEMY_NAMES_" .. ns.db.enemyNames:upper()], tostring(ns.profileName)))
+		ns.Tell(L.ENEMY_NAMES_SAID:format(L.ENEMY_NAMES, L["ENEMY_NAMES_" .. ns.db.enemyNames:upper()], tostring(ns.profileName)))
 	elseif msg == "poids" or msg == "weights" or msg == "pesos" or msg == "pesi" or msg == "gewichte" then
 		ns.ToggleWeights()
 	elseif msg == "characters" or msg == "personnages" then
@@ -2143,12 +2149,13 @@ SlashCmdList.WANDERER = function(msg)
 		local preset = PRESET_ALIASES[msg]
 		ns.ChangeEverywhere(function() ns.db.enabled = true end)
 		ns.SetPreset(preset)
-		ns.Print(L.MSG_PRESET:format(L["PRESET_" .. preset:upper()]))
+		ns.Tell(L.MSG_PRESET:format(L["PRESET_" .. preset:upper()]))
 	else
-		ns.Print(L.SLASH_HELP)
+		local lines = { L.SLASH_HELP }
 		for _, extension in ipairs(ns.EXTENSIONS) do
-			if extension.slash then ns.Print(extension.title .. ": " .. table.concat(SlashWords(extension.slash), ", ")) end
+			if extension.slash then lines[#lines + 1] = extension.title .. ": " .. table.concat(SlashWords(extension.slash), ", ") end
 		end
+		ns.Tell(table.concat(lines, "\n"), { duration = 20 })
 	end
 end
 

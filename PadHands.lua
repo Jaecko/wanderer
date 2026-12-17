@@ -358,7 +358,7 @@ end
 local function Put(cell)
 	local spell = bars.spell
 	if not (spell and cell.slot) then return end
-	if InCombatLockdown() then return ns.Print(L.PLACING_COMBAT) end
+	if InCombatLockdown() then return ns.Tell(L.PLACING_COMBAT, { wait = 1 }) end
 	local pick = _G.C_Spell and _G.C_Spell.PickupSpell or _G.PickupSpell
 	if not pick then return end
 	Safe(_G.ClearCursor)
@@ -369,7 +369,7 @@ local function Put(cell)
 	-- (what stood there is in hand now: let go, as the game's own screen does)
 	Safe(_G.ClearCursor)
 	Skin.Play("confirm")
-	ns.Print(L.PAD_BAR_DONE:format(spell.name))
+	ns.Tell(L.PAD_BAR_DONE:format(spell.name))
 	bars:Hide()
 end
 
@@ -423,7 +423,7 @@ end
 -- The bars shown for a spell ({ id, name }): a button chosen, the spell is on it. False when the game has no such bars.
 function Skin.PadPlaceSpell(id, name)
 	if InCombatLockdown() then
-		ns.Print(L.PLACING_COMBAT)
+		ns.Tell(L.PLACING_COMBAT, { wait = 1 })
 		return false
 	end
 	if not (id and ns.PadBarsKnown()) then return false end

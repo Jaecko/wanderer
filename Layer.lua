@@ -30,6 +30,7 @@ local WAIT_MOST = 90 -- seconds of searching at most
 local JOIN_WAIT = 10 -- seconds for the group to take you after accepting
 local SETTLE, LEADER_WAIT, LEAVE_AFTER = 3, 15, 3 -- in the host's group: first look, last look, leaving after the move
 local STAY = 60 -- host: seconds a guest may stay in your group
+local NOW_WAIT = 60 -- seconds the game's offer to move waits for your click
 local INVITE_GAP, INVITE_MAX, INVITE_SPAN, SAME_AGAIN, HEARD_AGAIN = 2, 6, 600, 300, 10
 local HOUR = 3600
 local ANGLE, OUT = 315, 4 -- the round button (no band): degrees from the right, counterclockwise; units outside the edge
@@ -244,6 +245,7 @@ local function Tip(self)
 		if hop.asked > 0 then Add(L.LAYER_TIP_ASKED:format(hop.asked), "muted") end
 		Add(L.LAYER_TIP_MORE, "muted")
 	end
+	if hop then Add(L.LAYER_TIP_CANCEL, "muted") end
 	local count = MovesThisHour()
 	if count > 0 then Add(L.LAYER_TIP_MOVES:format(count), "muted") end
 	-- (when you changed last: here, and on the band's own tooltip, MinimapLook.lua)
@@ -307,18 +309,27 @@ local function SendWho()
 	local name = ZoneName(zone)
 	if not (zone and name and C_FriendList and C_FriendList.SendWho) then return false end
 	lastWho = GetTime()
-	hop.whoAt = lastWho
+	hop.whoAt, hop.whoWaiting = lastWho, true
 	WhoQuiet(true)
 	local tag = type(WHO_TAG_ZONE) == "string" and WHO_TAG_ZONE or "z-"
 	local origin = Enum and Enum.SocialWhoOrigin and Enum.SocialWhoOrigin.Social
 	Safe(C_FriendList.SendWho, tag .. '"' .. name .. '"', origin, WhoFilter(hop.round, zone))
 	hop.round = hop.round + 1
 	local id = hop.id
-	if C_Timer then C_Timer.After(WHO_WAIT, function() if hop and hop.id == id then WhoQuiet(false) end end) end
+	if C_Timer then
+		C_Timer.After(WHO_WAIT, function()
+			if hop and hop.id == id then
+				hop.whoWaiting = nil
+				WhoQuiet(false)
+			end
+		end)
+	end
 	return true
 end
 
 -- The change asked --------------------------------------------------------------------------------------------------
+
+local LeaderUnit
 
 local function Leave()
 	if not Clean(Safe(IsInGroup)) then return end
@@ -354,14 +365,23 @@ local function AskTheirs()
 	end
 end
 
+-- The host's group only, left (never another group joined since: a friend's, a dungeon's).
+local function LeaveHost(host)
+	local unit = LeaderUnit()
+	if not (host and unit) or Short(Clean(Safe(UnitName, unit))) ~= Short(host) then return end
+	if (tonumber(Clean(Safe(GetNumGroupMembers))) or 0) > 2 then return end
+	Leave()
+end
+
 local function Finish(how)
+	local host = hop and hop.host
 	hop = nil
 	WhoQuiet(false)
 	Draw()
 	if how == "moved" then
 		Notice(L.LAYER_DONE, "good")
 		if C_Timer then
-			C_Timer.After(LEAVE_AFTER, Leave)
+			C_Timer.After(LEAVE_AFTER, function() LeaveHost(host) end)
 			C_Timer.After(LEAVE_AFTER + 2, Offer)
 		end
 	elseif how == "nobody" then
@@ -371,7 +391,8 @@ end
 
 -- The requests, eight a second, to the players found.
 local function Whisper()
-	if not hop or hop.state ~= "ask" then return end
+	-- (one chain of bursts at a time: never more than eight a second)
+	if not hop or hop.state ~= "ask" or hop.pumping then return end
 	local zone = Zone()
 	local request = zone and ("inv layer <LS " .. zone .. " not " .. LayerId() .. " r3>")
 	local sent = 0
@@ -384,7 +405,13 @@ local function Whisper()
 	local id = hop.id
 	if not C_Timer then return end
 	if hop.queue[1] then
-		C_Timer.After(BURST_GAP, function() if hop and hop.id == id then Whisper() end end)
+		hop.pumping = true
+		C_Timer.After(BURST_GAP, function()
+			if hop and hop.id == id then
+				hop.pumping = nil
+				Whisper()
+			end
+		end)
 	else
 		C_Timer.After(WAIT_AFTER, function()
 			if hop and hop.id == id and hop.state == "ask" and GetTime() - (hop.lastSent or 0) >= WAIT_AFTER - 0.1
@@ -397,7 +424,9 @@ end
 
 -- The /who's names: every player of the zone not asked yet (your zone first), fifty at most.
 local function WhoAnswered()
-	if not (hop and hop.state == "ask" and hop.whoAt) then return end
+	-- (our own /who only: another one, the player's or another addon's, is none of ours)
+	if not (hop and hop.state == "ask" and hop.whoWaiting) then return end
+	hop.whoWaiting = nil
 	WhoQuiet(false)
 	local count = C_FriendList and C_FriendList.GetNumWhoResults and Clean(Safe(C_FriendList.GetNumWhoResults)) or 0
 	local zoneName, me, near, far = ZoneName(Zone()), Me(), {}, {}
@@ -431,7 +460,7 @@ local function Accept(name)
 		C_Timer.After(JOIN_WAIT, function()
 			if hop and hop.id == id and hop.state == "joining" then
 				-- (never taken: back to searching)
-				hop.state, hop.host = "ask", nil
+				hop.state, hop.late, hop.lateAt, hop.host = "ask", hop.host, GetTime(), nil
 				Draw()
 			end
 		end)
@@ -440,7 +469,7 @@ local function Accept(name)
 end
 
 -- The group's leader, as a unit.
-local function LeaderUnit()
+function LeaderUnit()
 	for index = 1, 4 do
 		local unit = "party" .. index
 		if Clean(Safe(UnitExists, unit)) and Clean(Safe(UnitIsGroupLeader, unit)) then return unit end
@@ -453,13 +482,28 @@ local function LeaderElsewhere()
 	local unit = LeaderUnit()
 	local sharding = Enum and Enum.PhaseReason and Enum.PhaseReason.Sharding
 	if not (unit and sharding and UnitPhaseReason) then return nil end
-	return Clean(Safe(UnitPhaseReason, unit)) == sharding
+	-- (no phase reason: the same layer; kept secret, or the leader gone: not known, never taken for a move)
+	local raw = Safe(UnitPhaseReason, unit)
+	if raw ~= nil and Clean(raw) == nil then return nil end
+	if UnitIsConnected and not Clean(Safe(UnitIsConnected, unit)) then return nil end
+	return raw == sharding
 end
 
 -- In the host's group: moved (the game says so, or the leader is no longer elsewhere), or the search goes on.
 local function Watch(id)
 	if not (hop and hop.id == id and (hop.state == "joined" or hop.state == "now")) then return end
 	local since = GetTime() - (hop.joinedAt or GetTime())
+	if since >= SETTLE and not Clean(Safe(IsInGroup)) then
+		-- (the host's group gone before any move: the others are asked on)
+		hop.state, hop.host = "ask", nil
+		Draw()
+		return Whisper()
+	end
+	if hop.state == "now" and GetTime() - (hop.nowAt or GetTime()) >= NOW_WAIT then
+		-- (the move offered and never taken)
+		Leave()
+		return Finish()
+	end
 	local elsewhere = LeaderElsewhere()
 	if since >= SETTLE and elsewhere == false then return Finish("moved") end
 	if since >= LEADER_WAIT and hop.state ~= "now" then
@@ -482,6 +526,12 @@ local function Start()
 	hop = { id = serial, state = "ask", at = GetTime(), asked = 0, queue = {}, seen = {}, round = 0 }
 	local id = serial
 	Draw()
+	if GetTime() - lastWho < WHO_GAP then
+		-- (a /who a moment ago: the game takes the next one a little later)
+		hop = nil
+		Draw()
+		return Notice(L.LAYER_NOT_NOW, "warn")
+	end
 	if not SendWho() then
 		-- (no /who possible: AutoLayer's players asked straight away)
 		Finish("nobody")
@@ -495,9 +545,15 @@ local function Start()
 end
 
 -- A click on the button (a click: the game takes a /who and the move "now" only inside one).
-function ns.LayerHop()
+function ns.LayerHop(mouse)
 	if not On() then return end
+	if mouse == "RightButton" then
+		-- (the search stopped; a group already joined is the player's to leave)
+		if hop then Finish() end
+		return
+	end
 	if hop then
+		if hop.state == "ask" and Blocked() then return Notice(L.LAYER_NOT_NOW, "warn") end
 		if hop.state == "now" and C_PlayerInteractionManager and C_PlayerInteractionManager.ShardTransferConfirm then
 			Safe(C_PlayerInteractionManager.ShardTransferConfirm)
 		elseif hop.state == "ask" then
@@ -521,6 +577,13 @@ end
 local function CanHost(name)
 	if not Hosting() or hop or Blocked() or Clean(Safe(IsInGroup)) then return false end
 	local now = GetTime()
+	-- (one guest at a time: the one invited before still on the way or in your group)
+	if guest and now - guest.at < STAY then return false end
+	for _, list in ipairs({ hosting.asked, hosting.heard }) do
+		for who, at in pairs(list) do
+			if now - at > SAME_AGAIN then list[who] = nil end
+		end
+	end
 	if now - hosting.last < INVITE_GAP then return false end
 	if hosting.asked[name] and now - hosting.asked[name] < SAME_AGAIN then return false end
 	local recent = {}
@@ -589,17 +652,26 @@ local HANDLERS = {
 		if name and Short(name) ~= Me() and CanHost(Short(name)) then Invite(name) end
 	end,
 	WHO_LIST_UPDATE = WhoAnswered,
-	PARTY_INVITE_REQUEST = function(name, _, _, _, _, crossShard)
+	PARTY_INVITE_REQUEST = function(name, _, _, _, _, crossShard, guid7, guid8)
+		local inviter = Clean(guid8)
+		if type(inviter) ~= "string" or not inviter:find("^Player%-") then inviter = Clean(guid7) end
 		if not (hop and hop.state == "ask" and Clean(name)) then return end
-		-- (from your own layer: no use, declined; from another, or the game not saying: accepted)
-		if Clean(crossShard) == false then
+		-- (a friend's or a guildmate's: left to Social.lua and to the player)
+		if ns.IsKnownPlayer and ns.IsKnownPlayer(inviter) then return end
+		crossShard = Clean(crossShard)
+		-- (from your own layer: no use, declined; from another: accepted; the game not saying: the player's choice)
+		if crossShard == false then
 			Safe(DeclineGroup)
 			if StaticPopup_Hide then Safe(StaticPopup_Hide, "PARTY_INVITE") end
 			return
 		end
-		Accept(Clean(name))
+		if crossShard == true then Accept(Clean(name)) end
 	end,
 	GROUP_JOINED = function()
+		-- (the host's group taken a little late: followed all the same)
+		if hop and hop.state == "ask" and hop.late and GetTime() - (hop.lateAt or 0) < 30 then
+			hop.state, hop.host, hop.late = "joining", hop.late, nil
+		end
 		if hop and hop.state == "joining" then
 			hop.state, hop.joinedAt = "joined", GetTime()
 			Draw()
@@ -609,7 +681,7 @@ local HANDLERS = {
 	end,
 	SHARD_TRANSFER_IMMINENT = function()
 		if hop and hop.state == "joined" then
-			hop.state = "now"
+			hop.state, hop.nowAt = "now", GetTime()
 			Draw()
 		end
 	end,
@@ -661,7 +733,7 @@ function ns.InitLayer()
 		HANDLERS[event](...)
 	end)
 	if Minimap then
-		button = ns.Skin.GlyphButton(Minimap, "reload", 13, nil, function() ns.LayerHop() end)
+		button = ns.Skin.GlyphButton(Minimap, "reload", 13, nil, function(_, mouse) ns.LayerHop(mouse) end, L.LAYER_STOP)
 		-- (a round button when it stands on the map's edge: a fine golden ring round a dark disc)
 		local ring = button:CreateTexture(nil, "BACKGROUND")
 		ring:SetTexture(DISC)
