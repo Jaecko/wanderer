@@ -246,6 +246,8 @@ local function Tip(self)
 	end
 	local count = MovesThisHour()
 	if count > 0 then Add(L.LAYER_TIP_MOVES:format(count), "muted") end
+	-- (when you changed last: here, and on the band's own tooltip, MinimapLook.lua)
+	if lastMove then Add(L.LAYER_CHANGED_AGO:format(math.max(1, math.floor((GetTime() - lastMove) / 60 + 0.5))), "muted") end
 	ns.Skin.ShowTip(self, lines, "ANCHOR_LEFT")
 end
 
@@ -623,7 +625,7 @@ local HANDLERS = {
 	end,
 }
 
--- The zone's tooltip: when you changed layer last (the game no longer lets anyone read its number).
+-- The band's tooltip under the minimap (MinimapLook.lua, its lines gathered): when you changed layer last (the game no longer lets anyone read its number).
 function ns.AddLayerLine(tooltip)
 	if not (On() and lastMove and tooltip) then return end
 	tooltip:AddLine(L.LAYER_CHANGED_AGO:format(math.max(1, math.floor((GetTime() - lastMove) / 60 + 0.5))),
@@ -680,7 +682,7 @@ function ns.InitLayer()
 		button:HookScript("OnLeave", function(self)
 			self:SetAlpha(REST)
 			self:Tint(self.role or "label")
-			GameTooltip:Hide()
+			ns.Skin.HideTip(self)
 		end)
 		button:SetScript("OnUpdate", Tick)
 		button.padClick = function() ns.LayerHop() return true end
@@ -689,13 +691,4 @@ function ns.InitLayer()
 		Place()
 	end
 	Draw()
-	-- The game's own zone name by the minimap (Wanderer's band says it itself, MinimapLook.lua).
-	local zone = (MinimapCluster and MinimapCluster.ZoneTextButton) or _G.MinimapZoneTextButton
-	if type(zone) == "table" and zone.HookScript then
-		zone:HookScript("OnEnter", function(self)
-			if not (lastMove and On() and GameTooltip:IsOwned(self)) then return end
-			ns.AddLayerLine(GameTooltip)
-			GameTooltip:Show()
-		end)
-	end
 end
