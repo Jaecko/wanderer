@@ -379,11 +379,18 @@ local function AskTheirs()
 end
 
 -- The host's group only, left (never another group joined since: a friend's, a dungeon's).
+-- (the host found among the group, however big it grew and whoever leads it: other players changing layer join it too)
 local function LeaveHost(host)
-	local unit = LeaderUnit()
-	if not (host and unit) or Short(Clean(Safe(UnitName, unit))) ~= Short(host) then return end
-	if (tonumber(Clean(Safe(GetNumGroupMembers))) or 0) > 2 then return end
-	Leave()
+	if not Clean(Safe(IsInGroup)) then return Trace("group already left") end
+	local raid = Clean(Safe(IsInRaid))
+	for index = 1, raid and 40 or 4 do
+		local name = Clean(Safe(UnitName, (raid and "raid" or "party") .. index))
+		if host and name and Short(name) == Short(host) then
+			Trace("leaving %s's group", host)
+			return Leave()
+		end
+	end
+	Trace("%s not in your group any more: the group is yours, kept", tostring(host))
 end
 
 local function Finish(how)
