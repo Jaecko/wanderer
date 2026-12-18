@@ -34,12 +34,12 @@ local CUT_SPEED = 1 -- shares of the game's pitch speed for a cut that must be a
 -- Made for the old world seen from the sky: the landscape looked at, the rider small in it, slow turns; nothing close,
 -- nothing from above.
 local SHOTS = {
-	{ name = "vista", yaw = 95, pitch = 1, zoom = 18, yawDrift = 0.6, mirror = true }, -- the land beside, near the horizon
-	{ name = "far", yaw = 20, pitch = 5, zoom = 39, zoomDrift = 0.15, mirror = true }, -- the rider small in the sky
-	{ name = "orbit", yaw = 35, pitch = 6, zoom = 15, yawDrift = 3.5, mirror = true }, -- a slow turn around the rider
-	{ name = "follow", yaw = 0, pitch = 5, zoom = 17, yawDrift = 0.5, mirror = true }, -- behind, from afar
-	{ name = "horizon", yaw = 150, pitch = 2, zoom = 20, yawDrift = 0.8, mirror = true }, -- three quarters ahead, the land going by
-	{ name = "reveal", yaw = 50, pitch = 3, zoom = 12, zoomDrift = 0.8, mirror = true }, -- stepping back, the land showing
+	{ name = "vista", yaw = 95, pitch = 0, zoom = 18, yawDrift = 0.6, mirror = true }, -- the land beside, near the horizon
+	{ name = "far", yaw = 20, pitch = 0, zoom = 39, zoomDrift = 0.15, mirror = true }, -- the rider small in the sky
+	{ name = "orbit", yaw = 35, pitch = 0, zoom = 15, yawDrift = 3.5, mirror = true }, -- a slow turn around the rider
+	{ name = "follow", yaw = 0, pitch = 0, zoom = 17, yawDrift = 0.5, mirror = true }, -- behind, from afar
+	{ name = "horizon", yaw = 150, pitch = 0, zoom = 20, yawDrift = 0.8, mirror = true }, -- three quarters ahead, the land going by
+	{ name = "reveal", yaw = 50, pitch = 0, zoom = 12, zoomDrift = 0.8, mirror = true }, -- stepping back, the land showing
 }
 
 local yawAxis, pitchAxis
@@ -52,6 +52,11 @@ local shotEnds, shotNumber = 0, 0
 local base, dest -- the distance of the travel mode, and where Wanderer sent the camera
 local zoomRate, zoomOwed = 0, 0 -- the shot's drift of distance, and what is not yet sent
 local zoomTarget -- while gliding: the distance the glide goes to (the rate stops there)
+-- The yaw turned in small exact cuts, every frame (the game's turning moves are timed, their stop always a little late:
+-- counted, they drift, and the landing would not find the camera where it was). yawLeft: degrees of a glide still to
+-- turn (nil while drifting); yawRate: degrees a second, signed.
+local yawLeft, yawRate = nil, 0
+local yawDriver
 
 local function Trace(text, ...)
 	if type(WandererDB) ~= "table" then return end
@@ -128,6 +133,27 @@ local function StopMoves()
 	yawAxis.Stop()
 	pitchAxis.Stop()
 	zoomRate, zoomOwed, zoomTarget = 0, 0, nil
+	yawLeft, yawRate = nil, 0
+	if yawDriver then yawDriver:Hide() end
+end
+
+local function YawStep(_, elapsed)
+	if not (flight and running) or yawRate == 0 then return yawDriver:Hide() end
+	local step = yawRate * elapsed
+	if yawLeft then
+		if math.abs(step) >= math.abs(yawLeft) then step = yawLeft end
+		yawLeft = yawLeft - step
+	end
+	if math.abs(step) > 0 then Mine(function() yawAxis.Cut(step > 0 and 1 or -1, math.abs(step)) end) end
+	if yawLeft and math.abs(yawLeft) < 0.01 then yawLeft, yawRate = nil, 0 end
+end
+local function YawTurn(rate, degrees)
+	if not yawDriver then
+		yawDriver = CreateFrame("Frame")
+		yawDriver:SetScript("OnUpdate", YawStep)
+	end
+	yawRate, yawLeft = rate, degrees
+	yawDriver:SetShown(rate ~= 0)
 end
 
 -- Both axes and the distance glide to a shot, together, slowly; the seconds it takes.
@@ -135,10 +161,8 @@ local function Glide(yaw, pitch, zoom)
 	local turn = Shortest(yaw - yawAxis.Total())
 	local tilt = pitch - pitchAxis.Total()
 	local seconds = math.max(GLIDE_MIN, math.min(GLIDE_MAX, math.max(math.abs(turn), math.abs(tilt)) / GLIDE))
+	if math.abs(turn) >= 0.5 then YawTurn(turn / seconds, turn) end
 	Mine(function()
-		if math.abs(turn) >= 0.5 then
-			yawAxis.Move(turn > 0 and 1 or -1, math.abs(turn) / seconds / yawAxis.Rate(1), math.abs(turn))
-		end
 		if math.abs(tilt) >= 0.5 then
 			pitchAxis.Move(tilt > 0 and 1 or -1, math.abs(tilt) / seconds / pitchAxis.Rate(1), math.abs(tilt))
 		end
@@ -183,11 +207,8 @@ local function NextShot()
 	C_Timer.After(wait + 0.05, function()
 		if mine ~= token or not running then return end
 		zoomTarget, zoomRate = nil, shot.zoomDrift or 0
+		YawTurn(side * (shot.yawDrift or 0))
 		Mine(function()
-			if shot.yawDrift then
-				local rate = yawAxis.Rate(1)
-				yawAxis.Move(side * (shot.yawDrift < 0 and -1 or 1), math.abs(shot.yawDrift) / rate)
-			end
 			if shot.pitchDrift then
 				pitchAxis.Move(shot.pitchDrift < 0 and -1 or 1, math.abs(shot.pitchDrift) / pitchAxis.Rate(1))
 			end
