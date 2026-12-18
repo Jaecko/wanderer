@@ -1,13 +1,11 @@
-# Wanderer 1.4.206
-
-### New
-- Change layer: a small button on the line of the clock under the minimap. Wanderer speaks the layer networks already played on Forever (Layer-Swap, AutoLayer): one click asks the players of your zone, only an invitation from another layer is accepted, and the group is left once you have changed.
-- Welcome the players who change layer (an option, off): alone, out of combat and on the ground, Wanderer answers their requests and lets them go after a minute.
-- A cinematic view in flight (an option, off): the camera follows your flight in calm shots, as in a race replay, and gives everything back at the landing or as soon as you touch the camera.
-- Loot rolls history: every item rolled in dungeons and raids, who chose need, greed or pass, the rolls and the winner, kept beyond the session. For an item: each player's piece in that slot and the item level gap. From the History button of the rolls window or /wanderer butin.
+# Wanderer 1.4.215
 
 ### Changed
-- No window of Wanderer or its extensions is locked during a fight any more: every window opens in combat as long as the game allows it. The game's buttons laid over our windows stay outside them.
-- One engine: windows, switching between a game's window and ours, keys, the 3D character, inspecting a player, addon messages, coloured names. Made once in Wanderer and used by every extension: a fix reaches them all.
-- The junk sold and the repairs are told by a notice, no longer in the chat.
-- Every tooltip, notice and question of the extensions goes through Wanderer.
+- The cinematic view in flight, remade: every flight starts with your usual camera, and a small camera button (only shown in flight) starts the view for that flight; a second click stops it. An option, on, hides the button.
+- Views made for the old world seen from the sky: the land beside you near the horizon, your rider small in the sky (the camera goes as far as the game allows during the view), a slow turn around you, from far behind, stepping back to reveal the land. Never from the front, from above or close; the sides change, always round the back, and a new zone gets an arrival shot.
+- Smooth from start to end: the camera glides from one view to the next, and with Wanderer Maps it glides back to its place about fifteen seconds before the landing.
+- In flight, the interface comes back when the mouse rests on one of its parts, no longer when it just passes over it; the camera button never brings it back.
+
+### Fixed
+- After a flight in the cinematic view, the camera could stay turned or stuck where the last view left it.
+- A simple click on the world no longer stops the cinematic view.

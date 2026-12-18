@@ -1786,6 +1786,7 @@ function ns.SetProfile(name, byPlace)
 	Sanitize(DEFAULTS, profile)
 	if type(profile.threat) == "table" then profile.threat.colors = nil end -- 2026-12-15: the health colors gave way to the number
 	profile.cinema.combatBars = nil -- 0.18: replaced by combatOnly (every faded element)
+	if type(profile.travel) == "table" then profile.travel.cinema = nil end -- 2026-12-18: the view asked by its button for each flight (cinemaButton)
 	profile.scene.speak = nil -- 0.37: the voice, tried and dropped
 	root.rareKills = nil
 	-- 0.38: the travel journal, the session summary and the rares' victories are gone.

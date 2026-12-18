@@ -137,7 +137,6 @@ local function StartTravel()
 	if not Clean(Safe(UnitOnTaxi, "player")) then return end
 	SetReason("travel", true)
 	ShowCard()
-	local stepped -- the distance asked of the camera, for the cinematic view to start from
 	if ns.db.travel.camera and CameraZoomOut and not ns.Kept("travelZoom") then
 		-- (a dialogue's camera still coming back: the distance it keeps for you, not the one on the way)
 		local scene = ns.Kept("sceneCamera")
@@ -145,26 +144,23 @@ local function StartTravel()
 		if zoom then
 			ns.Keep("travelZoom", zoom)
 			Safe(CameraZoomOut, TRAVEL_ZOOM)
-			stepped = zoom + TRAVEL_ZOOM
 			ns.CameraNotice()
 		end
 	end
-	-- (the cinematic view: shots cutting through the flight, TravelCam.lua; its own setting)
-	if ns.TravelCamStart then ns.TravelCamStart(stepped) end
+	-- (the cinematic view: its button shown for this flight, the usual camera meanwhile, TravelCam.lua)
+	if ns.TravelCamStart then ns.TravelCamStart() end
 end
 
 local function EndTravel(reason)
 	local kept = ns.Kept("travelZoom")
 	if not reasons.travel and not kept then return end
-	-- (the cinematic view first: yaw and pitch undone, the distance back to the one the travel mode sent)
+	-- (the cinematic view first: its turns undone, the distance back to the one it started from)
 	local sent = ns.TravelCamStop and ns.TravelCamStop(reason or "landing")
 	SetReason("travel", false)
 	if not Clean(Safe(UnitOnTaxi, "player")) then destination = nil end
 	card:Hide()
 	-- Still flying (a loading screen): the camera stays back.
 	if kept and not Clean(Safe(UnitOnTaxi, "player")) then
-		-- (the cinematic view put the camera behind the character: it gives your distance back itself)
-		if type(sent) == "table" then return ns.Keep("travelZoom", nil) end
 		local before, now = kept, sent or Clean(Safe(GetCameraZoom))
 		if now and now > before and CameraZoomIn then Safe(CameraZoomIn, now - before) end
 		if now and now < before and CameraZoomOut then Safe(CameraZoomOut, before - now) end
