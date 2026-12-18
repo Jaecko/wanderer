@@ -1,5 +1,9 @@
 local _, ns = ...
 
+-- RULE: no secure button is ever a child of one of our windows, nor anchored to it. The game locks such a window in a
+-- fight (no opening, closing or moving it), when it lets you open its own: every window of ours opens in a fight as out of
+-- one. Secure buttons over a window go through its carrier (SecureOver, SecureInside); keys through SecureButton on UIParent.
+--
 -- The game's own buttons inside our windows (API 32), one way for the whole family. What only the game may do from a
 -- real click (open one of its windows without our taint, run /gpromote or /ginvite, cast a spell) is done by a secure
 -- button of the game's kind, never by our code.
@@ -40,7 +44,9 @@ end
 -- Laid over our button in the screen's own measures, or hidden (our button gone, greyed, or nothing to do).
 local function Lay(button)
 	local under = button.under
-	if not (under:IsVisible() and not (under.IsEnabled and under:IsEnabled() == false) and Apply(button, button.what)) then
+	-- (what it does kept current even while hidden: right as soon as our button shows)
+	local acts = Apply(button, button.what)
+	if not (acts and under:IsVisible() and not (under.IsEnabled and under:IsEnabled() == false)) then
 		button:Hide()
 		return
 	end
@@ -93,6 +99,8 @@ function Skin.SecureCarrier(window, opts)
 	end)
 	window:HookScript("OnShow", function() carrier:Sync() end)
 	window:HookScript("OnHide", function() carrier:Sync() end)
+	-- (made while the window is already open: shown with it at once)
+	carrier:Sync()
 	-- (the controller: its buttons are the window's too)
 	if Skin.PadWindow then
 		Skin.PadWindow(window, { outside = function()
@@ -104,11 +112,12 @@ function Skin.SecureCarrier(window, opts)
 	return carrier
 end
 
-function Skin.SecureOver(window, under, name, what, after)
+function Skin.SecureOver(window, under, name, what, after, opts)
 	if InCombatLockdown() then
-		U.AfterFight(name, function() Skin.SecureOver(window, under, name, what, after) end)
+		U.AfterFight(name, function() Skin.SecureOver(window, under, name, what, after, opts) end)
 		return nil
 	end
+	opts = opts or {}
 	local carrier = Skin.SecureCarrier(window)
 	local ok, button = pcall(CreateFrame, "Button", name, carrier, "SecureActionButtonTemplate")
 	if not ok or not button then return nil end
@@ -126,9 +135,11 @@ function Skin.SecureOver(window, under, name, what, after)
 	-- (registered for both halves of a press: ours for the one the game acts on, never twice)
 	button:SetScript("PostClick", function(_, _, down)
 		if down ~= nil and (down and true or false) ~= UseKeyDown() then return end
-		Skin.Play("click")
+		if opts.sound ~= false then Skin.Play("click") end
 		if after then after() end
 	end)
+	-- (what it does now, read again: laid again at once out of a fight)
+	function button:Refresh() if carrier:IsShown() then Lay(self) end end
 	if carrier:IsShown() then Lay(button) end
 	return button
 end
@@ -162,22 +173,20 @@ function Skin.SecureButton(name, parent, what, after, opts)
 	return button
 end
 
--- A secure button laid inside our window over one of our buttons (API 34): Skin.SecureInside(under, name, what, after, opts)
--- (opts as Skin.SecureButton's: sound = false for a silent one).
--- A child of the same parent (it moves and shows with it), for a window that must keep it in a fight (the character
--- sheet's cross, its pages' tabs): set before a fight only, its attributes kept as they were during it. Its hover is
--- our button's; a controller presses it by name.
 local insides = 0
+-- A secure button over one of our buttons inside a window (API 34): Skin.SecureInside(under, name, what, after, opts)
+-- (opts.sound = false for a silent one). Never a child of the window (a protected child locks it in a fight: no opening,
+-- closing or moving it, when the game itself allows its own windows): the window's carrier lays it over our button
+-- (Skin.SecureOver). In a fight our own button answers alone; out of one the game's click is the secure one.
+local function WindowOf(frame)
+	local top = frame
+	while top.GetParent and top:GetParent() and top:GetParent() ~= UIParent do top = top:GetParent() end
+	return top
+end
 function Skin.SecureInside(under, name, what, after, opts)
 	insides = insides + 1
-	local button = Skin.SecureButton(name or ("WandererSecureInside" .. insides), under:GetParent() or under, what, after, opts)
-	if not button then return nil end
-	button.padPrimary = "LeftButton"
-	button:SetAllPoints(under)
-	button:SetFrameLevel((under:GetFrameLevel() or 1) + 4)
-	for _, script in ipairs({ "OnEnter", "OnLeave" }) do
-		button:HookScript(script, function() local run = under:GetScript(script) if run then run(under) end end)
-	end
-	button.under = under
+	local button = Skin.SecureOver(WindowOf(under), under, name or ("WandererSecureInside" .. insides), what,
+		after and function() after() end or nil, opts)
+	if button then button.padPrimary = "LeftButton" end
 	return button
 end
