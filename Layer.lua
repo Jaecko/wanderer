@@ -51,6 +51,10 @@ local serial = 0
 local moves = {} -- { at, zone } of the changes made (this session)
 local lastMove -- when the game moved you last
 local token, epoch = nil, 0 -- this layer's random word ("123456-3"): renewed at each move
+-- The players found on your own layer (their invitation said so), and their layers' words: never asked again, and
+-- named in each request so that their hosts pass you by, until the game moves you.
+local here = { names = {}, ids = {}, said = {}, hidden = {} } -- said: name -> the layer's word its answer gave
+local NOTS = 6 -- the most layers named in a request (a whisper holds 255 letters)
 local hosting = { times = {}, asked = {}, heard = {}, last = -math.huge } -- the invitations given as a host
 local guest -- { name, at }: the player in your group to change layer
 local lastWho = -math.huge
@@ -163,7 +167,9 @@ local function ReadSwap(text)
 	local tag = text:match("<LS ([^>]*)>")
 	local zone = tag and tonumber(tag:match("^(%d+)"))
 	if not zone then return nil end
-	return zone, tag:match("not (%S+)")
+	local nots = {}
+	for id in tag:gmatch("not%s+(%S+)") do nots[#nots + 1] = id end
+	return zone, nots
 end
 
 -- Sending --------------------------------------------------------------------------------------------------------
@@ -424,7 +430,11 @@ local function Whisper()
 	-- (one chain of bursts at a time: never more than eight a second)
 	if not hop or hop.state ~= "ask" or hop.pumping then return end
 	local zone = Zone()
-	local request = zone and ("inv layer <LS " .. zone .. " not " .. LayerId() .. " r3>")
+	local nots = { "not " .. LayerId() }
+	for id in pairs(here.ids) do
+		if #nots < NOTS and id ~= LayerId() then nots[#nots + 1] = "not " .. id end
+	end
+	local request = zone and ("inv layer <LS " .. zone .. " " .. table.concat(nots, " ") .. " r3>")
 	local sent = 0
 	while request and sent < BURST and hop.queue[1] do
 		local name = table.remove(hop.queue, 1)
@@ -468,7 +478,11 @@ local function WhoAnswered()
 		local info = Safe(C_FriendList.GetWhoInfo, index)
 		local name = type(info) == "table" and Clean(info.fullName)
 		local short = Short(name)
-		if short and short ~= me and not hop.seen[short] then
+		if short and short ~= me and not hop.seen[short] and here.names[short] then
+			-- (on your own layer, as its invitation said: not asked again)
+			hop.seen[short] = true
+			hop.skipped = (hop.skipped or 0) + 1
+		elseif short and short ~= me and not hop.seen[short] then
 			hop.seen[short] = true
 			if Clean(info.area) == zoneName then near[#near + 1] = name else far[#far + 1] = name end
 		end
@@ -478,6 +492,7 @@ local function WhoAnswered()
 			if #hop.queue < MOST then hop.queue[#hop.queue + 1] = name end
 		end
 	end
+	if (hop.skipped or 0) > 0 then Trace("%d players known on your layer, not asked", hop.skipped) end
 	Whisper()
 end
 
@@ -655,13 +670,18 @@ end
 
 -- A Layer-Swap request whispered to you: answered ("heard name|layer|zone|h": I invite; s: same layer; o: not
 -- hosting; p: busy), once in ten seconds a player.
+local function Named(list, id)
+	for _, one in ipairs(type(list) == "table" and list or {}) do if one == id then return true end end
+	return false
+end
+
 local function AnswerSwap(prefix, name, zone, leaving)
 	local short = Short(name)
 	if not short or short == Me() or zone ~= Zone() then return end
 	local now = GetTime()
 	local flag
 	if not Hosting() then flag = "o"
-	elseif leaving == LayerId() then flag = "s"
+	elseif Named(leaving, LayerId()) then flag = "s"
 	elseif CanHost(short) then flag = "h"
 	else flag = "p" end
 	if flag ~= "h" and hosting.heard[short] and now - hosting.heard[short] < HEARD_AGAIN then return end
@@ -679,10 +699,17 @@ local HANDLERS = {
 		if Clean(kind) ~= "WHISPER" then return end
 		text, sender = Clean(text), Clean(sender)
 		-- (a host's answer to your request: h, it invites you; its invitation awaited)
-		local flag = type(text) == "string" and text:match("^heard [^|]*|[^|]*|[^|]*|(%a)$")
+		local layer, flag
+		if type(text) == "string" then layer, flag = text:match("^heard [^|]*|([^|]*)|[^|]*|(%a)$") end
 		if flag then
-			Trace("answer from %s: %s", tostring(sender), flag)
-			if hop and flag == "h" and Short(sender) then hop.offers[Short(sender)] = true end
+			local short = Short(sender)
+			Trace("answer from %s: %s, layer %s", tostring(sender), flag, tostring(layer))
+			if short and layer and layer ~= "" then
+				here.said[short] = layer
+				-- (its invitation came first: its layer known as yours now)
+				if here.names[short] then here.ids[layer] = true end
+			end
+			if hop and flag == "h" and short and not (layer and here.ids[layer]) then hop.offers[short] = true end
 			return
 		end
 		local zone, leaving = ReadSwap(text)
@@ -712,6 +739,12 @@ local HANDLERS = {
 		-- (from your own layer: no use, declined; from another: accepted; the game not saying: the player's choice)
 		if crossShard == false then
 			hop.same = (hop.same or 0) + 1
+			local same = Short(Clean(name))
+			if same then
+				here.hidden[same] = GetTime()
+				here.names[same] = true
+				if here.said[same] then here.ids[here.said[same]] = true end
+			end
 			Safe(DeclineGroup)
 			if StaticPopup_Hide then Safe(StaticPopup_Hide, "PARTY_INVITE") end
 			return
@@ -748,6 +781,7 @@ local HANDLERS = {
 		moves[#moves + 1] = { at = lastMove, zone = Zone() }
 		-- (a new layer: a new word for it)
 		token, epoch = nil, epoch + 1
+		here = { names = {}, ids = {}, said = {}, hidden = {} }
 		if hop and hop.state ~= "ask" then Finish("moved") end
 	end,
 	GROUP_ROSTER_UPDATE = function()
@@ -775,7 +809,22 @@ function ns.LayerState() return hop and hop.state or nil end
 function ns.LayerButton() return button end
 function ns.LayerId() return LayerId() end
 
+-- The game's chat line of an invitation Wanderer declined for you (from your own layer): not shown, the notice at the
+-- end counts them.
+local function HideDeclined(_, _, text)
+	text = Clean(text)
+	if type(text) ~= "string" then return false end
+	for name, at in pairs(here.hidden) do
+		if GetTime() - at < 15 and (text:find("[" .. name .. "]", 1, true) or text:find("[" .. name .. "-", 1, true)) then
+			return true
+		end
+	end
+	return false
+end
+
 function ns.InitLayer()
+	local filter = ChatFrame_AddMessageEventFilter or (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter)
+	if filter then pcall(filter, "CHAT_MSG_SYSTEM", HideDeclined) end
 	if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
 		for _, prefix in ipairs(PREFIXES) do Safe(C_ChatInfo.RegisterAddonMessagePrefix, prefix) end
 	end
