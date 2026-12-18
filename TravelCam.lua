@@ -56,6 +56,11 @@ local zoomTarget -- while gliding: the distance the glide goes to (the rate stop
 -- counted, they drift, and the landing would not find the camera where it was). yawLeft: degrees of a glide still to
 -- turn (nil while drifting); yawRate: degrees a second, signed.
 local yawLeft, yawRate = nil, 0
+-- The camera as it was when the view started, kept by the game itself (one of its saved views: angle, tilt and
+-- distance from the character, exact), and given back at the end by a glide of the game's own: no counting, no drift,
+-- and the player's own turns during the view undone with it.
+local VIEW = 5
+local viewKept = false
 local yawDriver
 
 local function Trace(text, ...)
@@ -223,6 +228,16 @@ local function Finish(reason, handed)
 	flight, running = false, false
 	token = token + 1
 	Axes()
+	if viewKept and SetView then
+		StopMoves()
+		viewKept = false
+		Mine(SetView, VIEW)
+		Trace("end (%s): back to the view kept at the start, distance %s", reason, base and string.format("%.1f", base) or "?")
+		yawAxis.Reset()
+		pitchAxis.Reset()
+		dest = nil
+		return base
+	end
 	local yaw, pitch = Undo()
 	local zoom = dest
 	if handed then
@@ -284,6 +299,7 @@ local function Begin(distance)
 	-- (the travel mode's step back stops at the game's farthest: counted from there, never past it)
 	if base then base = math.min(base, Farthest()) end
 	dest = base
+	viewKept = SaveView and Mine(SaveView, VIEW) or false
 	Trace("start: distance %s, first shot in %d seconds", base and string.format("%.1f", base) or "?", FIRST_SHOT)
 	shotEnds = GetTime() + FIRST_SHOT
 	local mine = token
@@ -386,8 +402,30 @@ function ns.InitTravelCam()
 	Safe(MoveViewUpStop)
 	Safe(MoveViewDownStop)
 	-- The player's hand: the wheel, a dragged click, the keys of the view. Wanderer's own calls are let through.
+	-- A click on the world alone is no hand on the camera (the game calls the same function for any click, a target, a
+	-- look around): only a click held and dragged, the game then looking with the mouse, is.
 	if hooksecurefunc then
-		for _, name in ipairs({ "CameraZoomIn", "CameraZoomOut", "CameraOrSelectOrMoveStart", "TurnOrActionStart",
+		local held = 0
+		local function Watch(name)
+			held = held + 1
+			local mine, checks = held, 0
+			local function Look()
+				if mine ~= held or not (flight and running) then return end
+				if Clean(Safe(IsMouselooking)) then return Taken(name) end
+				checks = checks + 1
+				if checks < 50 then C_Timer.After(0.1, Look) end
+			end
+			Look()
+		end
+		for _, name in ipairs({ "CameraOrSelectOrMoveStart", "TurnOrActionStart" }) do
+			if type(_G[name]) == "function" then
+				hooksecurefunc(name, function() if flight and running and not ours then Watch(name) end end)
+			end
+		end
+		for _, name in ipairs({ "CameraOrSelectOrMoveStop", "TurnOrActionStop" }) do
+			if type(_G[name]) == "function" then hooksecurefunc(name, function() held = held + 1 end) end
+		end
+		for _, name in ipairs({ "CameraZoomIn", "CameraZoomOut",
 			"MoveViewLeftStart", "MoveViewRightStart", "MoveViewUpStart", "MoveViewDownStart", "MoveViewInStart",
 			"MoveViewOutStart", "ResetView", "SetView", "NextView", "PrevView" }) do
 			if type(_G[name]) == "function" then
