@@ -384,6 +384,8 @@ for key, text in pairs({
 	TRAVEL_ENABLE_DESC = "In volo, l'interfaccia sfuma poco dopo il decollo e appare la tua destinazione. Torna finché il mouse è su una delle sue parti, o finché una finestra è aperta.",
 	TRAVEL_CAMERA = "Allontanare la telecamera durante i voli",
 	TRAVEL_CAMERA_DESC = "La telecamera si allontana un po' per il panorama e torna alla tua distanza all'atterraggio.",
+	TRAVEL_CINEMA = "Vista cinematografica durante i voli",
+	TRAVEL_CINEMA_DESC = "La telecamera passa da un'inquadratura all'altra durante il volo, come il replay di un gioco di corse: da dietro, di lato, di fronte, dall'alto. Se giri o zoomi la telecamera da solo, se inizia un combattimento o all'atterraggio, si ferma.",
 	PHOTO = "Modalità foto",
 	PHOTO_BUTTON = "Avvia",
 	PHOTO_DESC = "Nasconde tutta l'interfaccia tranne l'etichetta di ciò che indichi. Esc, lo stesso tasto (Comandi, Wanderer) o /wanderer photo la riportano.",

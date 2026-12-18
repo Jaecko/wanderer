@@ -202,6 +202,7 @@ local DEFAULTS = {
 	travel = {
 		enabled = true,
 		camera = true,
+		cinema = false, -- shots cutting through the flight (TravelCam.lua): asked for
 	},
 	away = {
 		enabled = true, -- an ambiance while away: asked for
@@ -2009,7 +2010,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		if not ns.initialized then
 			for _, init in ipairs({ "InitCompat", "InitLabel","InitOptions", "InitMinimapButton", "InitBar", "InitCinema", "InitTooltips",
 				"InitMerchant", "InitMerchantWindow", "InitLoot", "InitLootWindow", "InitLootRolls", "InitTrainer", "InitDialogues", "InitSocial", "InitScreen",
-				"InitTagging", "InitAcquaintances", "InitPlates", "InitPvpSigns", "InitMarkers", "InitToast", "InitSounds", "InitFishing", "InitCrafts", "InitTodo", "InitThreshold", "InitTown", "InitScene", "InitReader", "InitCamera", "InitGestures", "InitCurtain", "InitCampfire", "InitAway", "InitClean", "InitMinimapLook", "InitLayer", "InitProvisions", "InitDots", "InitDotBars", "InitHots", "InitHotBars", "InitTrackerLook", "InitIcons", "InitHands", "InitCharacters", "InitWorth", "InitThreat", "InitThreatList", "InitMeter", "InitBuffs", "InitUpgrade", "InitReagents", "InitWeights", "InitTargetInfo", "InitGameFrames", "InitGameSkins", "InitGroupLanguages", "InitBarSlots", "InitNews", "InitUnitFrames", "InitPortraits", "InitClassAssist", "InitXPBar", "InitNotices", "InitPreview", "InitSparkles", "InitLootFeed", "InitEmotes", "InitWelcome" }) do
+				"InitTagging", "InitAcquaintances", "InitPlates", "InitPvpSigns", "InitMarkers", "InitToast", "InitSounds", "InitFishing", "InitCrafts", "InitTodo", "InitThreshold", "InitTown", "InitScene", "InitReader", "InitCamera", "InitGestures", "InitCurtain", "InitTravelCam", "InitCampfire", "InitAway", "InitClean", "InitMinimapLook", "InitLayer", "InitProvisions", "InitDots", "InitDotBars", "InitHots", "InitHotBars", "InitTrackerLook", "InitIcons", "InitHands", "InitCharacters", "InitWorth", "InitThreat", "InitThreatList", "InitMeter", "InitBuffs", "InitUpgrade", "InitReagents", "InitWeights", "InitTargetInfo", "InitGameFrames", "InitGameSkins", "InitGroupLanguages", "InitBarSlots", "InitNews", "InitUnitFrames", "InitPortraits", "InitClassAssist", "InitXPBar", "InitNotices", "InitPreview", "InitSparkles", "InitLootFeed", "InitEmotes", "InitWelcome" }) do
 				-- (one module failing at its start is reported, the others still start)
 				if ns[init] then ns.Util.Try(ns[init]) end
 			end

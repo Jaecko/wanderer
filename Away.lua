@@ -57,8 +57,7 @@ local paused = false -- away, but you are here: the ambiance waits
 local lastSign = 0 -- the last time you gave a sign
 local zoomBefore -- your distance when the ambiance began
 local zoomSent, sentUntil -- where the ambiance sent the camera, and until when it may still be moving
-local yaw = 0 -- degrees the ambiance turned the camera (right is positive), moves ended
-local spin -- the turn going on: direction, degrees a second, start, end
+local yawAxis -- the camera's turns by the ambiance, counted (right is positive), made at the first use
 local followBefore -- your setting, while Wanderer holds the camera still
 local moves = 0
 local cardAlpha, sinceCheck = 0, 0
@@ -106,46 +105,16 @@ end
 
 -- Camera ---------------------------------------------------------------------------------
 
-local function CameraSpeed(cvar, default)
-	return tonumber(Clean(Safe(GetCVar, cvar)) or "") or default
+local function Yaw()
+	if not yawAxis then yawAxis = ns.CameraAxis("yaw") end
+	return yawAxis
 end
 
--- The turn going on, in degrees so far (never past its planned end).
-local function Turned()
-	if not spin then return 0 end
-	local elapsed = math.min(GetTime(), spin.ends or math.huge) - spin.start
-	return spin.dir * spin.rate * math.max(0, elapsed)
-end
-
-local function StopSpin()
-	if not spin then return end
-	yaw = yaw + Turned()
-	Safe(spin.dir > 0 and MoveViewRightStop or MoveViewLeftStop)
-	spin = nil
-end
+local function StopSpin() Yaw().Stop() end
 
 -- The camera turns around your character (dir 1: right, -1: left), for some
 -- degrees or until stopped. Without the game's turning moves: one exact cut.
-local function Spin(dir, speed, degrees)
-	StopSpin()
-	local start = dir > 0 and MoveViewRightStart or MoveViewLeftStart
-	local stop = dir > 0 and MoveViewRightStop or MoveViewLeftStop
-	if not (start and stop) then
-		if degrees and FlipCameraYaw then
-			Safe(FlipCameraYaw, dir * degrees)
-			yaw = yaw + dir * degrees
-		end
-		return
-	end
-	local rate = CameraSpeed("cameraYawMoveSpeed", 180) * speed
-	Safe(start, speed)
-	local now = GetTime()
-	spin = { dir = dir, rate = rate, start = now, ends = degrees and now + degrees / rate or nil }
-	if degrees then
-		local this = spin
-		C_Timer.After(degrees / rate, function() if spin == this then StopSpin() end end)
-	end
-end
+local function Spin(dir, speed, degrees) Yaw().Move(dir, speed, degrees) end
 
 -- The game's camera following you while you walk: held still while the
 -- ambiance owns the camera (every turn is counted), given back after.
@@ -177,7 +146,7 @@ local function CameraAway()
 	cameraHeld = true
 	-- Counted from the camera you have now: it is the one to come back to.
 	StopSpin()
-	yaw = 0
+	Yaw().Reset()
 	zoomBefore = Clean(Safe(GetCameraZoom))
 	HoldFollow(true)
 	settleAt, settledZoom = GetTime() + ZOOM_SETTLES, nil
@@ -203,13 +172,13 @@ local function CameraBack()
 	cameraHeld = false
 	StopSpin()
 	settleAt, settledZoom = nil, nil
-	local turned = yaw % 360
+	local turned = Yaw().Total() % 360
 	if turned > 180 then turned = turned - 360 end
 	local done = moves
 	local wait = 0
 	if math.abs(turned) > 0.5 then
 		Spin(turned > 0 and -1 or 1, BACK_SPEED, math.abs(turned))
-		wait = math.abs(turned) / (CameraSpeed("cameraYawMoveSpeed", 180) * BACK_SPEED)
+		wait = math.abs(turned) / Yaw().Rate(BACK_SPEED)
 	end
 	if zoomBefore and GetCameraZoom then
 		-- Where it is, or where it was sent while it may still be moving there.
@@ -220,7 +189,7 @@ local function CameraBack()
 	C_Timer.After(wait + 0.2, function()
 		if done ~= moves then return end
 		StopSpin()
-		yaw = 0
+		Yaw().Reset()
 		HoldFollow(false)
 	end)
 end

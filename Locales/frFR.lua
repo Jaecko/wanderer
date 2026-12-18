@@ -384,6 +384,8 @@ for key, text in pairs({
 	TRAVEL_ENABLE_DESC = "En vol, l'interface s'efface peu après le décollage et votre destination s'affiche. Elle revient lorsque la souris passe sur l'une de ses parties, ou tant qu'une fenêtre est ouverte.",
 	TRAVEL_CAMERA = "Reculer la caméra pendant les vols",
 	TRAVEL_CAMERA_DESC = "La caméra recule un peu pour la vue, et revient à votre distance à l'atterrissage.",
+	TRAVEL_CINEMA = "Vue cinématique pendant les vols",
+	TRAVEL_CINEMA_DESC = "La caméra enchaîne des plans différents pendant le vol, comme le replay d'un jeu de voitures : derrière, sur le côté, de face, du ciel. Si vous touchez à la caméra, si un combat commence ou à l'atterrissage, elle s'arrête.",
 	PHOTO = "Mode photo",
 	PHOTO_BUTTON = "Lancer",
 	PHOTO_DESC = "Masque toute l'interface sauf l'étiquette de ce que vous survolez. Échap, la même touche (Raccourcis, Wanderer) ou /wanderer photo la ramènent.",

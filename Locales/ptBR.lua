@@ -384,6 +384,8 @@ for key, text in pairs({
 	TRAVEL_ENABLE_DESC = "Em voo, a interface esmaece logo após a decolagem e seu destino aparece. Ela volta enquanto o mouse está sobre uma de suas partes, ou enquanto uma janela estiver aberta.",
 	TRAVEL_CAMERA = "Afastar a câmera durante os voos",
 	TRAVEL_CAMERA_DESC = "A câmera se afasta um pouco para a vista e volta à sua distância no pouso.",
+	TRAVEL_CINEMA = "Vista cinematográfica durante os voos",
+	TRAVEL_CINEMA_DESC = "A câmera alterna entre planos diferentes durante o voo, como o replay de um jogo de corrida: por trás, de lado, de frente, do alto. Se você girar ou aproximar a câmera, se começar um combate ou ao pousar, ela para.",
 	PHOTO = "Modo foto",
 	PHOTO_BUTTON = "Iniciar",
 	PHOTO_DESC = "Esconde toda a interface exceto a etiqueta do que você aponta. Esc, a mesma tecla (Teclas de atalho, Wanderer) ou /wanderer photo a trazem de volta.",

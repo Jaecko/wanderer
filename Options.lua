@@ -827,6 +827,8 @@ local function ImmersionPage()
 	travel.descPad = L.TRAVEL_ENABLE_DESC_PAD
 	Under(TableCheckbox("travel", "camera", L.TRAVEL_CAMERA, L.TRAVEL_CAMERA_DESC), travel,
 		IsOn("travel", "enabled"))
+	Under(TableCheckbox("travel", "cinema", L.TRAVEL_CINEMA, L.TRAVEL_CINEMA_DESC, function() ns.RefreshTravelCam() end), travel,
+		IsOn("travel", "enabled"))
 	local away = TableCheckbox("away", "enabled", L.AWAY_ENABLE, L.AWAY_ENABLE_DESC, ns.RefreshAway)
 	Under(Dropdown("AWAY_STYLE", L.AWAY_STYLE, L.AWAY_STYLE_DESC, "hearth",
 		function()

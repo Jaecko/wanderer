@@ -384,6 +384,8 @@ for key, text in pairs({
 	TRAVEL_ENABLE_DESC = "Auf einem Flug blasst die Oberfläche kurz nach dem Start ab und dein Ziel wird gezeigt. Sie kommt zurück, solange die Maus über einem ihrer Teile steht oder ein Fenster offen ist.",
 	TRAVEL_CAMERA = "Kamera während Flügen zurückziehen",
 	TRAVEL_CAMERA_DESC = "Die Kamera fährt für die Aussicht etwas zurück und kehrt bei der Landung zu deinem Abstand zurück.",
+	TRAVEL_CINEMA = "Kinoansicht während Flügen",
+	TRAVEL_CINEMA_DESC = "Die Kamera wechselt während des Flugs zwischen verschiedenen Einstellungen, wie die Wiederholung in einem Rennspiel: von hinten, von der Seite, von vorn, von oben. Wenn du die Kamera selbst drehst oder zoomst, kämpfst oder landest, endet sie.",
 	PHOTO = "Fotomodus",
 	PHOTO_BUTTON = "Starten",
 	PHOTO_DESC = "Blendet die gesamte Oberfläche aus, außer dem Schildchen dessen, worüber du fährst. Escape, dieselbe Taste (Tastaturbelegung, Wanderer) oder /wanderer photo holen sie zurück.",

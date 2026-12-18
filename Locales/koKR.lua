@@ -384,6 +384,8 @@ for key, text in pairs({
 	TRAVEL_ENABLE_DESC = "비행 중에는 이륙 직후 인터페이스가 흐려지고 목적지가 표시됩니다. 마우스가 그 일부 위에 있거나 창이 열려 있는 동안 돌아옵니다.",
 	TRAVEL_CAMERA = "비행 중 카메라 멀리 두기",
 	TRAVEL_CAMERA_DESC = "경치를 위해 카메라가 조금 멀어지고, 착륙하면 원래 거리로 돌아옵니다.",
+	TRAVEL_CINEMA = "비행 중 시네마틱 시점",
+	TRAVEL_CINEMA_DESC = "비행하는 동안 카메라가 레이싱 게임의 리플레이처럼 뒤, 옆, 앞, 위에서 여러 장면으로 바뀝니다. 직접 카메라를 돌리거나 확대하거나, 전투가 시작되거나, 착륙하면 멈춥니다.",
 	PHOTO = "사진 모드",
 	PHOTO_BUTTON = "시작",
 	PHOTO_DESC = "마우스를 올린 대상의 라벨을 제외한 모든 인터페이스를 숨깁니다. Esc, 같은 키(단축키 설정, Wanderer) 또는 /wanderer photo 로 되돌립니다.",

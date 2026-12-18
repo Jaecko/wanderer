@@ -384,6 +384,8 @@ for key, text in pairs({
 	TRAVEL_ENABLE_DESC = "飛行時，起飛後不久介面淡出並顯示目的地。滑鼠停在介面某部分上或有視窗開啟時介面會恢復。",
 	TRAVEL_CAMERA = "飛行時拉遠鏡頭",
 	TRAVEL_CAMERA_DESC = "鏡頭稍微拉遠以欣賞風景，降落後恢復你的距離。",
+	TRAVEL_CINEMA = "飛行時的電影鏡頭",
+	TRAVEL_CINEMA_DESC = "飛行期間鏡頭會像賽車遊戲的重播一樣切換不同機位：從後方、側面、正面、高空。你自己轉動或縮放鏡頭、進入戰鬥或降落時會停止。",
 	PHOTO = "拍照模式",
 	PHOTO_BUTTON = "開始",
 	PHOTO_DESC = "隱藏全部介面，只保留滑鼠指向對象的標籤。按 Esc、同一按鍵（按鍵設定，Wanderer）或輸入 /wanderer photo 恢復。",

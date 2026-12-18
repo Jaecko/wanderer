@@ -103,6 +103,7 @@ QuestTags.lua
 Scene.lua
 Reader.lua
 Camera.lua
+TravelCam.lua
 Themes.lua
 Extensions.lua
 Playstyles.lua

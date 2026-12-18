@@ -54,6 +54,82 @@ function ns.CameraNotice()
 		end } } })
 end
 
+-- One axis of the camera's turning moves (yaw: right/left, pitch: up/down), counted: the game gives no reading of
+-- them, so the degrees really turned are followed (rate times time, a planned end never passed) to be undone later.
+-- Shared by the away ambiance and the cinematic flight. Right and up are positive.
+local AXES = {
+	yaw = { plus = "MoveViewRightStart", minus = "MoveViewLeftStart", plusStop = "MoveViewRightStop",
+		minusStop = "MoveViewLeftStop", cvar = "cameraYawMoveSpeed", default = 180, flip = "FlipCameraYaw" },
+	pitch = { plus = "MoveViewUpStart", minus = "MoveViewDownStart", plusStop = "MoveViewUpStop",
+		minusStop = "MoveViewDownStop", cvar = "cameraPitchMoveSpeed", default = 90 },
+}
+
+function ns.CameraAxis(kind)
+	local def = AXES[kind]
+	local axis = {}
+	local applied = 0 -- degrees turned, moves ended
+	local run -- the move going on: direction, degrees a second, start, end
+
+	local function Turned()
+		if not run then return 0 end
+		local elapsed = math.min(GetTime(), run.ends or math.huge) - run.start
+		return run.dir * run.rate * math.max(0, elapsed)
+	end
+
+	-- Degrees a second at a speed (a share of the game's own).
+	function axis.Rate(speed)
+		return (tonumber(Clean(Safe(GetCVar, def.cvar)) or "") or def.default) * speed
+	end
+
+	function axis.Stop()
+		if not run then return end
+		applied = applied + Turned()
+		Safe(_G[run.dir > 0 and def.plusStop or def.minusStop])
+		run = nil
+	end
+
+	-- A move (dir 1 or -1) for some degrees, or until stopped. Without the game's moves: one exact cut where the game
+	-- has one (the yaw).
+	function axis.Move(dir, speed, degrees)
+		axis.Stop()
+		local start = _G[dir > 0 and def.plus or def.minus]
+		local stop = _G[dir > 0 and def.plusStop or def.minusStop]
+		if not (start and stop) then
+			local flip = def.flip and _G[def.flip]
+			if degrees and flip then
+				Safe(flip, dir * degrees)
+				applied = applied + dir * degrees
+			end
+			return
+		end
+		local rate = axis.Rate(speed)
+		Safe(start, speed)
+		local now = GetTime()
+		run = { dir = dir, rate = rate, start = now, ends = degrees and now + degrees / rate or nil }
+		if degrees then
+			local this = run
+			C_Timer.After(degrees / rate, function() if run == this then axis.Stop() end end)
+		end
+	end
+
+	-- A cut: the angle at once where the game can (the yaw), else a fast move. Returns the seconds it takes.
+	function axis.Cut(dir, degrees)
+		local flip = def.flip and _G[def.flip]
+		if flip then
+			axis.Stop()
+			Safe(flip, dir * degrees)
+			applied = applied + dir * degrees
+			return 0
+		end
+		axis.Move(dir, 4, degrees)
+		return degrees / axis.Rate(4)
+	end
+
+	function axis.Total() return applied + Turned() end
+	function axis.Reset() applied = 0 end
+	return axis
+end
+
 local DISTANCE = 3.5 -- yards, over the shoulder; closer than this, the camera is left where it is
 local SPEED = "6" -- slower zoom than the game's, for a soft movement
 local SETTINGS = { -- set while the camera is borrowed only
