@@ -58,6 +58,7 @@ local NOTS = 6 -- the most layers named in a request (a whisper holds 255 letter
 local hosting = { times = {}, asked = {}, heard = {}, last = -math.huge } -- the invitations given as a host
 local guest -- { name, at }: the player in your group to change layer
 local lastWho = -math.huge
+local joins = 0 -- groups joined since the game started (the one taken for a change is the one left after it)
 local button
 
 -- What the search did, step by step, kept in the saved data (WandererDB.layerTrace, the last 150 lines) to be read
@@ -394,8 +395,13 @@ end
 
 -- The host's group only, left (never another group joined since: a friend's, a dungeon's).
 -- (the host found among the group, however big it grew and whoever leads it: other players changing layer join it too)
-local function LeaveHost(host)
+local function LeaveHost(host, joined)
 	if not Clean(Safe(IsInGroup)) then return Trace("group already left") end
+	-- (still the group joined for the change, no other since, and not yours to lead: left)
+	if joined and joined == joins and not Clean(Safe(UnitIsGroupLeader, "player")) then
+		Trace("leaving the group joined for the change (%s's)", tostring(host))
+		return Leave()
+	end
 	local raid = Clean(Safe(IsInRaid))
 	for index = 1, raid and 40 or 4 do
 		local name = Clean(Safe(UnitName, (raid and "raid" or "party") .. index))
@@ -409,14 +415,14 @@ end
 
 local function Finish(how)
 	Trace("end: %s", tostring(how or "stopped"))
-	local host, same = hop and hop.host, hop and hop.same or 0
+	local host, same, joined = hop and hop.host, hop and hop.same or 0, hop and hop.joined
 	hop = nil
 	WhoQuiet(false)
 	Draw()
 	if how == "moved" then
 		Notice(L.LAYER_DONE, "good")
 		if C_Timer then
-			C_Timer.After(LEAVE_AFTER, function() LeaveHost(host) end)
+			C_Timer.After(LEAVE_AFTER, function() LeaveHost(host, joined) end)
 			C_Timer.After(LEAVE_AFTER + 2, Offer)
 		end
 	elseif how == "nobody" then
@@ -757,19 +763,21 @@ local HANDLERS = {
 	end,
 	GROUP_LEFT = function() Trace("the game: group left") end,
 	GROUP_JOINED = function()
+		joins = joins + 1
 		Trace("group joined, searching: %s", tostring(hop and hop.state))
 		-- (the host's group taken a little late: followed all the same)
 		if hop and hop.state == "ask" and hop.late and GetTime() - (hop.lateAt or 0) < 30 then
 			hop.state, hop.host, hop.late = "joining", hop.late, nil
 		end
 		if hop and hop.state == "joining" then
-			hop.state, hop.joinedAt = "joined", GetTime()
+			hop.state, hop.joinedAt, hop.joined = "joined", GetTime(), joins
 			Draw()
 			local id = hop.id
 			if C_Timer then C_Timer.After(1, function() Watch(id) end) end
 		end
 	end,
 	SHARD_TRANSFER_IMMINENT = function()
+		Trace("the game: a move to another layer is coming, searching: %s", tostring(hop and hop.state))
 		if hop and hop.state == "joined" then
 			hop.state, hop.nowAt = "now", GetTime()
 			Draw()
