@@ -345,9 +345,17 @@ end
 local LeaderUnit
 
 local function Leave()
-	if not Clean(Safe(IsInGroup)) then return end
+	if not Clean(Safe(IsInGroup)) then return Trace("leave: not in a group") end
 	local leave = C_PartyInfo and C_PartyInfo.LeaveParty or LeaveParty
-	if leave then Safe(leave) end
+	if not leave then return Trace("leave: the game offers no way out") end
+	local ok, problem = pcall(leave)
+	Trace("leave asked: %s", ok and "taken" or ("refused, " .. tostring(problem)))
+	-- (checked a second later: the game says whether you are out)
+	if C_Timer then
+		C_Timer.After(1, function()
+			Trace("a second after leaving: %s", Clean(Safe(IsInGroup)) and "STILL IN THE GROUP" or "out of the group")
+		end)
+	end
 end
 
 -- After a change made thanks to another player: hosting offered once (off until asked).
@@ -712,6 +720,7 @@ local HANDLERS = {
 			Accept(Clean(name))
 		end
 	end,
+	GROUP_LEFT = function() Trace("the game: group left") end,
 	GROUP_JOINED = function()
 		Trace("group joined, searching: %s", tostring(hop and hop.state))
 		-- (the host's group taken a little late: followed all the same)
