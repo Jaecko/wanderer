@@ -275,6 +275,7 @@ local function Draw()
 				{ stock = "", price = U.Coins(entry.price) }, nil, nil, L.MERCHANT_BUYBACK_DO, function() Safe(G("BuybackItem"), entry.index) end)
 			if row.icon then row.icon.texture:SetVertexColor(1, 1, 1) end
 			ns.MarkUpgrade(row.icon, nil)
+			ns.Skin.FreshMark(row.icon, nil)
 		else
 			local o = entry
 			local name = o.lot > 1 and (o.name .. Skin.Colorize("  x" .. o.lot, "soft")) or o.name
@@ -290,6 +291,7 @@ local function Draw()
 				else row.icon.texture:SetVertexColor(1, 1, 1) end
 			end
 			ns.MarkUpgrade(row.icon, o.link)
+			ns.Skin.FreshMark(row.icon, o.link)
 		end
 	end
 	list.empty:SetShown(not entries[1])

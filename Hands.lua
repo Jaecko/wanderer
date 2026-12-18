@@ -36,6 +36,9 @@ end
 -- The word written in the dialog's box, once the game has set it up.
 local function FillDestroyWord(which)
 	if not (Wanted("easyDestroy") and DELETE_ITEM_CONFIRM_STRING and StaticPopup_FindVisible) then return end
+	-- (an item still of use, the guard on (Room.lua): the word left for you to type)
+	local kind, id, link = Safe(GetCursorInfo)
+	if Clean(kind) == "item" and ns.GuardOn and ns.GuardOn() and ns.StillUseful and ns.StillUseful({ id = Clean(id), link = Clean(link) }) then return end
 	local dialog = Safe(StaticPopup_FindVisible, which)
 	local box = type(dialog) == "table" and U.EditBoxOf(dialog)
 	if not (box and box.SetText) then return end

@@ -537,6 +537,21 @@ function ns.BarsFade()
 	return nil
 end
 
+-- The number of icons you chose in Edit Mode for each action bar of a layout made again: kept, not put back to 12.
+local function KeepIcons(layout, saved)
+	local setting = Enum.EditModeActionBarSetting and Enum.EditModeActionBarSetting.NumIcons
+	if not (saved and setting ~= nil and type(saved.systems) == "table") then return end
+	for _, old in ipairs(saved.systems) do
+		if old.system == Enum.EditModeSystem.ActionBar and type(old.settings) == "table" then
+			for _, item in ipairs(old.settings) do
+				if item.setting == setting and tonumber(item.value) then
+					SetSetting(SystemEntry(layout, old.system, old.systemIndex), setting, item.value)
+				end
+			end
+		end
+	end
+end
+
 -- Makes (or makes again) one of Wanderer's layouts and uses it with this
 -- profile. Returns true when done.
 function ns.MakeLayout(key)
@@ -554,6 +569,9 @@ function ns.MakeLayout(key)
 	local name = ns.LayoutName(key)
 	local layout = presets[1] -- the game's "Modern" preset
 	build(layout)
+	for _, saved in ipairs(info.layouts or {}) do
+		if saved.layoutName == name then KeepIcons(layout, saved) end
+	end
 	layout.layoutName = name
 	layout.layoutType = Enum.EditModeLayoutType.Account
 	-- The full list, as the game keeps it: its presets first, then the saved ones.

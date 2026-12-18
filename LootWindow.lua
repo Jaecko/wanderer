@@ -122,6 +122,7 @@ local function Draw()
 				if entry.locked then row.icon.texture:SetVertexColor(0.9, 0.2, 0.2) else row.icon.texture:SetVertexColor(1, 1, 1) end
 			end
 			ns.MarkUpgrade(row.icon, entry.kind == "item" and entry.link or nil)
+			ns.Skin.FreshMark(row.icon, entry.kind == "item" and entry.link or nil)
 		end
 	end
 	for _, entry in ipairs(entries) do
