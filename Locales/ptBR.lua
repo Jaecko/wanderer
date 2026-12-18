@@ -826,6 +826,7 @@ for key, text in pairs({
 	LAYER_DONE = "Você está em outra camada.",
 	LAYER_NOBODY = "Ninguém pode te receber agora. Tente de novo daqui a pouco.",
 	LAYER_SAME = "A mudança não aconteceu. Tente de novo daqui a pouco.",
+	LAYER_ALL_SAME = "Todos que se ofereceram estão na sua camada: talvez aqui só exista uma. Tente outra zona ou um pouco mais tarde.",
 	LAYER_NOT_NOW = "Agora não: em combate, voando, morto ou numa instância.",
 	LAYER_LEAVE_GROUP = "Para mudar de camada é preciso sair do grupo. Sair?",
 	LAYER_ASK_AUTOLAYER = "Perguntar também aos jogadores do AutoLayer (Enter para enviar)",

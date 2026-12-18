@@ -826,6 +826,7 @@ for key, text in pairs({
 	LAYER_DONE = "你已在另一個位面。",
 	LAYER_NOBODY = "暫時沒有人能接納你。請稍後再試。",
 	LAYER_SAME = "切換沒有發生。請稍後再試。",
+	LAYER_ALL_SAME = "提出邀請的人都和你在同一位面：這裡可能只有一個位面。請換個區域或稍後再試。",
 	LAYER_NOT_NOW = "現在不行：戰鬥中、飛行中、死亡或在副本中。",
 	LAYER_LEAVE_GROUP = "要切換位面，必須離開你的隊伍。要離開嗎？",
 	LAYER_ASK_AUTOLAYER = "也詢問 AutoLayer 的玩家（按 Enter 送出）",

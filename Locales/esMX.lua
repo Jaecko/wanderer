@@ -826,6 +826,7 @@ for key, text in pairs({
 	LAYER_DONE = "Estás en otra capa.",
 	LAYER_NOBODY = "Nadie puede acogerte ahora mismo. Inténtalo de nuevo en un momento.",
 	LAYER_SAME = "El cambio no se produjo. Inténtalo de nuevo en un momento.",
+	LAYER_ALL_SAME = "Todos los que se ofrecieron están en tu capa: quizá aquí solo haya una. Prueba en otra zona o un poco más tarde.",
 	LAYER_NOT_NOW = "Ahora no: en combate, en vuelo, muerto o en una instancia.",
 	LAYER_LEAVE_GROUP = "Para cambiar de capa tienes que dejar tu grupo. ¿Dejarlo?",
 	LAYER_ASK_AUTOLAYER = "Preguntar también a los jugadores de AutoLayer (Intro para enviar)",

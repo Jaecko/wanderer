@@ -826,6 +826,7 @@ for key, text in pairs({
 	LAYER_DONE = "Vous êtes sur une autre couche.",
 	LAYER_NOBODY = "Personne pour vous accueillir pour l'instant. Réessayez dans un moment.",
 	LAYER_SAME = "Le changement n'a pas eu lieu. Réessayez dans un moment.",
+	LAYER_ALL_SAME = "Tous ceux qui ont proposé sont sur votre couche : ici, il n'y en a peut-être qu'une. Essayez dans une autre zone ou un peu plus tard.",
 	LAYER_NOT_NOW = "Pas maintenant : en combat, en vol, mort ou en donjon.",
 	LAYER_LEAVE_GROUP = "Pour changer de couche, il faut quitter votre groupe. Le quitter ?",
 	LAYER_ASK_AUTOLAYER = "Demander aussi aux joueurs d'AutoLayer (Entrée pour envoyer)",

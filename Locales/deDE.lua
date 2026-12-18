@@ -826,6 +826,7 @@ for key, text in pairs({
 	LAYER_DONE = "Du bist auf einer anderen Ebene.",
 	LAYER_NOBODY = "Gerade nimmt dich niemand auf. Versuch es gleich noch einmal.",
 	LAYER_SAME = "Der Wechsel hat nicht geklappt. Versuch es gleich noch einmal.",
+	LAYER_ALL_SAME = "Alle, die angeboten haben, sind auf deiner Ebene: hier gibt es vielleicht nur eine. Versuche es in einer anderen Zone oder etwas später.",
 	LAYER_NOT_NOW = "Nicht jetzt: im Kampf, im Flug, tot oder in einer Instanz.",
 	LAYER_LEAVE_GROUP = "Um die Ebene zu wechseln, musst du deine Gruppe verlassen. Verlassen?",
 	LAYER_ASK_AUTOLAYER = "Auch die Spieler von AutoLayer fragen (Enter sendet)",

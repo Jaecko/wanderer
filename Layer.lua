@@ -403,7 +403,7 @@ end
 
 local function Finish(how)
 	Trace("end: %s", tostring(how or "stopped"))
-	local host = hop and hop.host
+	local host, same = hop and hop.host, hop and hop.same or 0
 	hop = nil
 	WhoQuiet(false)
 	Draw()
@@ -414,7 +414,8 @@ local function Finish(how)
 			C_Timer.After(LEAVE_AFTER + 2, Offer)
 		end
 	elseif how == "nobody" then
-		Notice(L.LAYER_NOBODY, "warn", { { text = L.LAYER_ASK_AUTOLAYER, onClick = AskTheirs } })
+		-- (hosts found, all on your own layer: maybe the only one here)
+		Notice(same > 0 and L.LAYER_ALL_SAME or L.LAYER_NOBODY, "warn", { { text = L.LAYER_ASK_AUTOLAYER, onClick = AskTheirs } })
 	end
 end
 
@@ -710,6 +711,7 @@ local HANDLERS = {
 		crossShard = Clean(crossShard)
 		-- (from your own layer: no use, declined; from another: accepted; the game not saying: the player's choice)
 		if crossShard == false then
+			hop.same = (hop.same or 0) + 1
 			Safe(DeclineGroup)
 			if StaticPopup_Hide then Safe(StaticPopup_Hide, "PARTY_INVITE") end
 			return

@@ -826,6 +826,7 @@ for key, text in pairs({
 	LAYER_DONE = "다른 레이어에 있습니다.",
 	LAYER_NOBODY = "지금은 받아 줄 사람이 없습니다. 잠시 후 다시 시도하세요.",
 	LAYER_SAME = "변경되지 않았습니다. 잠시 후 다시 시도하세요.",
+	LAYER_ALL_SAME = "초대를 제안한 모두가 같은 레이어에 있습니다: 여기는 레이어가 하나뿐일 수 있습니다. 다른 지역에서 또는 잠시 후에 시도하세요.",
 	LAYER_NOT_NOW = "지금은 안 됩니다: 전투 중, 비행 중, 사망 상태 또는 인스턴스 안.",
 	LAYER_LEAVE_GROUP = "레이어를 바꾸려면 파티를 떠나야 합니다. 떠날까요?",
 	LAYER_ASK_AUTOLAYER = "AutoLayer 플레이어에게도 묻기 (Enter로 전송)",
