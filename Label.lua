@@ -588,8 +588,8 @@ local function BuildMoreLines(a)
 	if itemLevel then second[#second + 1] = Inspect.ItemLevelText(itemLevel) end
 	local guild, rank = Safe(GetGuildInfo, UNIT)
 	if Clean(guild) and Clean(rank) then second[#second + 1] = Paint(L.DETAILS_RANK, "label") .. "  " .. rank end
-	-- (with Wanderer Guild: "Alt of Kaelis" for a character of your guild linked to its main)
-	local guildAddon = rawget(_G, "WandererGuild")
+	-- (with Wanderer Guilds: "Alt of Kaelis" for a character of your guild linked to its main)
+	local guildAddon = rawget(_G, "WandererGuilds")
 	local main = guildAddon and guildAddon.MainLine and Clean(Safe(UnitName, UNIT))
 	main = main and guildAddon.MainLine(main)
 	if main then second[#second + 1] = Paint(main, "label") end
