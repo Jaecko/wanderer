@@ -448,7 +448,7 @@ _G.Wanderer = setmetatable({
 	-- 24 = Provisions() and ForgetProvision(id) (what this character buys again and again, learned by itself).
 	-- 25 = Util.MapShown, Util.WhenMapClosed, Util.ClearPin (the game's state is written once its maps are closed).
 	-- 26 = Skin.ShowGameTip (an item's, a spell's or a slot's tooltip through the kit, extra lines after it).
-	API = 33, -- (33 = Skin.Model3D: a character in 3D, the unit or rebuilt from race, sex and items; 32 = Skin.SecureCarrier, Skin.SecureOver: the game's own buttons inside our windows; 31 = Skin.Flexible, Skin.Flow, the tables' Resize, EachRow, most, drop, grow; 30 = Skin.PadLinkRows, Skin.PadPlaceSpell, W.TryOn, W.PadSay, W.PlaceMode with a controller; 29 = Skin.Ask opts.inClick: the action runs inside the click, the question still shown; 28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
+	API = 34, -- (34 = one piece of each for the family: Skin.Swap, Skin.SwapButton, Skin.TakeGameKeys, Skin.GameWindowButton, W.InspectGear, W.Durability, W.ExtensionKit, Skin.SecureButton, Skin.SecureInside, Skin.SecureRefresh, U.UseKeyDown, U.SlotName, U.WornLinks, U.UnitOf, U.InGroup, U.ClassRGB, U.ClassName, U.GuildRoster, U.AskGuildRoster, U.SpellName, U.SpellIcon, U.FindAddresses, U.Clock, U.Sub, U.AddonChannel; WhenLoaded runs at once for an addon already loaded; 33 = Skin.Model3D: a character in 3D, the unit or rebuilt from race, sex and items; 32 = Skin.SecureCarrier, Skin.SecureOver: the game's own buttons inside our windows; 31 = Skin.Flexible, Skin.Flow, the tables' Resize, EachRow, most, drop, grow; 30 = Skin.PadLinkRows, Skin.PadPlaceSpell, W.TryOn, W.PadSay, W.PlaceMode with a controller; 29 = Skin.Ask opts.inClick: the action runs inside the click, the question still shown; 28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
 	UnitNote = function(fn) ns.UnitNote(fn) end,
 	-- A place's levels and fishing (ZoneData.lua): by its area id, or by its map (onMap); no id: the whole list.
 	ZoneLevels = function(id, onMap) return ns.ZoneLevels and ns.ZoneLevels(id, onMap) end,
@@ -523,6 +523,23 @@ _G.Wanderer = setmetatable({
 	-- THE judgment every display shares: state ("better", "same", "worse", "new", "useful", "unknown" while the game
 	-- has not told the item's stats: say nothing then) and percent (signed); nil when it is not gear you wear.
 	UpgradeVerdict = function(link) return ns.UpgradeVerdict(link) end,
+	-- What a player wears (unit): { slot -> link } now when known, else asked once (the family's one inspection queue)
+	-- and given to done(gear) when the game answers.
+	InspectGear = function(unit, done) return ns.Inspect.Gear(unit, done) end,
+	-- The lowest durability of what you wear (a percentage), nil when nothing wears out.
+	Durability = function() return ns.Wear and ns.Wear() or nil end,
+	-- An extension's common start (API 34): { Settings(), On() (its own switch), SayOff() (said as every addon of the
+	-- family says it) } for its settings key and its words (L.ADDON, the core's EXT_TURNED_OFF).
+	ExtensionKit = function(key, words)
+		local kit = {}
+		function kit.Settings() return ns.db and ns.db.enabled and ns.db[key] or nil end
+		function kit.On()
+			local settings = kit.Settings()
+			return settings and settings.enabled and true or false
+		end
+		function kit.SayOff() ns.Print(ns.L.EXT_TURNED_OFF:format(words and words.ADDON or key)) end
+		return kit
+	end,
 	-- What an item is worth on its own for your branch (a number, 0: not gear you wear): ties between equal gains.
 	UpgradeScore = function(link) return ns.UpgradeScore(link) or 0 end,
 	-- What you play (chosen by you, kept for each character): the choices of your class { id, label }, the one
@@ -589,6 +606,11 @@ _G.Wanderer = setmetatable({
 	end,
 	-- An addon's start, once its own files are loaded (its saved variables with them).
 	WhenLoaded = function(addon, fn)
+		-- (an addon whose loading is already over, one of the game's loaded early: at once. The game's first answer is
+		-- "loaded or loading", true while the addon's own files are still being read: only its second, "finished", counts)
+		local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or rawget(_G, "IsAddOnLoaded")
+		local _, finished = ns.Util.Safe(loaded, addon)
+		if loaded and ns.Util.Clean(finished) == true then return fn() end
 		local frame = CreateFrame("Frame")
 		frame:RegisterEvent("ADDON_LOADED")
 		frame:SetScript("OnEvent", function(self, _, name)

@@ -26,10 +26,7 @@ Skin.SECURE_DRIVER, Skin.SECURE_SNIPPET = DRIVER, SNIPPET -- (tests)
 
 local carriers = {} -- window -> carrier
 
-local function UseKeyDown()
-	local value = U.Safe(GetCVar, "ActionButtonUseKeyDown")
-	return value == true or value == 1 or value == "1"
-end
+local UseKeyDown = U.UseKeyDown
 
 -- What a button does now, as its attributes.
 local function Apply(button, what)
@@ -133,5 +130,54 @@ function Skin.SecureOver(window, under, name, what, after)
 		if after then after() end
 	end)
 	if carrier:IsShown() then Lay(button) end
+	return button
+end
+
+-- A secure button of the game's kind with what it does now (API 34): Skin.SecureButton(name, parent, what, after, opts).
+-- what(): { "click", aGameButton } | { "macro", text } | nil; its attributes set out of a fight (button:Refresh(), and
+-- again after a fight; Skin.SecureRefresh() for all), after(button, mouse, down) once the game acted (the half of the
+-- press the game acts on only). opts.sound (false: silent).
+local buttons = {}
+local function SetWhat(button)
+	if InCombatLockdown() then return U.AfterFight("secureRefresh", Skin.SecureRefresh) end
+	Apply(button, button.what)
+end
+function Skin.SecureRefresh()
+	for button in pairs(buttons) do SetWhat(button) end
+end
+function Skin.SecureButton(name, parent, what, after, opts)
+	opts = opts or {}
+	local ok, button = pcall(CreateFrame, "Button", name, parent, "SecureActionButtonTemplate")
+	if not ok or not button then return nil end
+	button:RegisterForClicks("AnyUp", "AnyDown")
+	button.what = what
+	buttons[button] = true
+	function button:Refresh() SetWhat(self) end
+	button:SetScript("PostClick", function(self, mouse, down)
+		if down ~= nil and (down and true or false) ~= UseKeyDown() then return end
+		if opts.sound ~= false then Skin.Play("click") end
+		if after then after(self, mouse, down) end
+	end)
+	SetWhat(button)
+	return button
+end
+
+-- A secure button laid inside our window over one of our buttons (API 34): Skin.SecureInside(under, name, what, after, opts)
+-- (opts as Skin.SecureButton's: sound = false for a silent one).
+-- A child of the same parent (it moves and shows with it), for a window that must keep it in a fight (the character
+-- sheet's cross, its pages' tabs): set before a fight only, its attributes kept as they were during it. Its hover is
+-- our button's; a controller presses it by name.
+local insides = 0
+function Skin.SecureInside(under, name, what, after, opts)
+	insides = insides + 1
+	local button = Skin.SecureButton(name or ("WandererSecureInside" .. insides), under:GetParent() or under, what, after, opts)
+	if not button then return nil end
+	button.padPrimary = "LeftButton"
+	button:SetAllPoints(under)
+	button:SetFrameLevel((under:GetFrameLevel() or 1) + 4)
+	for _, script in ipairs({ "OnEnter", "OnLeave" }) do
+		button:HookScript(script, function() local run = under:GetScript(script) if run then run(under) end end)
+	end
+	button.under = under
 	return button
 end

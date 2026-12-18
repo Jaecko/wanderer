@@ -19,7 +19,7 @@ local GEAR_SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 }
 -- Inspection of other players ------------------------------------------------
 
 local inspected = {} -- GUID -> { time, spec, talents, itemLevel }
-local pendingGUID, lastInspect = nil, 0
+local pendingGUID, pendingUnit, lastInspect = nil, nil, 0
 
 local function SpecName(specID)
 	specID = Clean(specID)
@@ -204,7 +204,7 @@ local function Inspection(unit)
 	if entry and GetTime() - entry.time < INSPECT_KEEP then return entry end
 	if not CanAsk(unit) or not InReach(unit) or GetTime() - lastInspect < INSPECT_DELAY then return entry end
 	lastInspect = GetTime()
-	pendingGUID = guid
+	pendingGUID, pendingUnit = guid, unit
 	-- (those who never answered, long ago: let go, a crowded city would keep them all)
 	for known, at in pairs(asked) do
 		if lastInspect - at >= INSPECT_RETRY then asked[known] = nil end
@@ -228,6 +228,7 @@ local function ReadInspection(guid, unit, tries)
 	entry.time = GetTime()
 	entry.spec = SpecName(Safe(GetInspectSpecialization, unit))
 	entry.talents = ReadTraits(true, unit)
+	entry.gear = ns.Util.WornLinks(unit)
 	local level, missing = ReadItemLevel(unit)
 	entry.itemLevel = level or entry.itemLevel
 	if missing and tries < 3 then
@@ -312,17 +313,41 @@ local function ItemLevelText(itemLevel)
 	return ns.Skin.Colorize(L.DETAILS_ITEM_LEVEL, "label") .. "  " .. ns.Skin.Colorize(tostring(itemLevel), "text")
 end
 
+-- What a player of your group or in sight wears, from the one inspection queue of the family (one asked at a
+-- time, never in a fight, kept a while): { slot -> link } now when known, else asked and given to done(gear) when the
+-- game answers (nothing when it cannot be asked: out of reach, in a fight).
+local waiters = {} -- guid -> { done }
+local function Gear(unit, done)
+	if Clean(Safe(UnitIsUnit, unit, "player")) then return ns.Util.WornLinks("player") end
+	local guid = Clean(Safe(UnitGUID, unit))
+	if not guid then return nil end
+	local entry = inspected[guid]
+	if entry and entry.gear and GetTime() - entry.time < INSPECT_KEEP then return entry.gear end
+	if done then
+		waiters[guid] = waiters[guid] or {}
+		table.insert(waiters[guid], done)
+	end
+	Inspection(unit)
+	return entry and entry.gear or nil
+end
+
 -- INSPECT_READY: the answer for this unit, if it was the one asked.
 local function OnReady(guid, unit)
 	if not pendingGUID or not Clean(guid) or guid ~= pendingGUID then return false end
-	pendingGUID = nil
+	-- (the unit asked for first: the event comes with no unit, the one passed may be another)
+	local first = pendingUnit
+	pendingGUID, pendingUnit = nil, nil
 	asked[guid] = nil
-	if Clean(Safe(UnitGUID, unit)) ~= guid then return false end
+	if first and Clean(Safe(UnitGUID, first)) == guid then unit = first end
+	if not unit or Clean(Safe(UnitGUID, unit)) ~= guid then return false end
 	ReadInspection(guid, unit, 0)
+	local done = waiters[guid]
+	waiters[guid] = nil
+	for _, fn in ipairs(done or {}) do pcall(fn, inspected[guid] and inspected[guid].gear) end
 	return true
 end
 
 ns.Inspect = {
 	Spec = GetSpec, Known = Known, InReach = InReach, Own = function() return ReadTraits(false, "player") end,
-	TalentLine = TalentLine, ItemLevelText = ItemLevelText, OnReady = OnReady, cache = inspected,
+	TalentLine = TalentLine, ItemLevelText = ItemLevelText, OnReady = OnReady, cache = inspected, Gear = Gear,
 }

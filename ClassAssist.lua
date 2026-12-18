@@ -108,17 +108,6 @@ end
 
 -- Spells ---------------------------------------------------------------------------------------------------
 
-local function SpellName(id)
-	if not id then return nil end
-	local get = C_Spell and C_Spell.GetSpellName
-	if get then return Clean(Safe(get, id)) end
-	return Clean((Safe(_G.GetSpellInfo, id)))
-end
-local function SpellIcon(id)
-	if not id then return nil end
-	local get = (C_Spell and C_Spell.GetSpellTexture) or _G.GetSpellTexture
-	return Clean(Safe(get, id))
-end
 local function KnownSpell(id)
 	-- (the three checks named, no list made per call: read for every rank every second)
 	local spellBook = C_SpellBook and C_SpellBook.IsSpellKnown
@@ -141,7 +130,7 @@ local function ByName()
 	local made, any = {}, false
 	for family, ids in pairs(FAMILIES) do
 		for _, id in ipairs(ids) do
-			local name = SpellName(id)
+			local name = U.SpellName(id)
 			if type(name) == "string" and made[name] == nil then
 				made[name] = family
 				any = true
@@ -501,12 +490,12 @@ local function AuraItem(list, fight, found, family, opts)
 		local ending = left ~= nil and soon ~= nil and left < soon
 		if fight and not opts.fight then return end
 		if not fight and not (opts.ending and ending) then return end
-		Add(list, { key = family, icon = info.icon or icons[family] or SpellIcon(info.spell or known or ids[1]),
-			state = ending and "ending" or "ok", title = info.name or SpellName(info.spell or known or ids[1]),
+		Add(list, { key = family, icon = info.icon or icons[family] or U.SpellIcon(info.spell or known or ids[1]),
+			state = ending and "ending" or "ok", title = info.name or U.SpellName(info.spell or known or ids[1]),
 			count = opts.count and info.count, charges = opts.count, instance = info.instance, unit = "player", expires = info.expires,
 			duration = info.duration, soon = soon })
 	elseif not fight and opts.missing and known then
-		Add(list, { key = family, icon = SpellIcon(known), state = "missing", title = SpellName(known), byAura = true })
+		Add(list, { key = family, icon = U.SpellIcon(known), state = "missing", title = U.SpellName(known), byAura = true })
 	end
 end
 
@@ -599,7 +588,7 @@ end
 CLASSES.WARRIOR = function(list, fight, found)
 	if fight then
 		local icon, spell = Stance()
-		if icon then Add(list, { key = "stance", icon = icon, state = "ok", title = SpellName(spell) }) end
+		if icon then Add(list, { key = "stance", icon = icon, state = "ok", title = U.SpellName(spell) }) end
 	end
 	AuraItem(list, fight, found, "battleShout", { fight = true })
 	EnchantItem(list, fight, 1, {})
@@ -640,8 +629,8 @@ CLASSES.WARLOCK = function(list, fight, found)
 		local left = Left(placed.expires)
 		local ending = left ~= nil and left < SoonFor(placed.duration)
 		if fight or ending then
-			Add(list, { key = "soulstone", icon = placed.icon or SpellIcon(FAMILIES.soulstone[1]), state = ending and "ending" or "ok",
-				title = placed.name or SpellName(FAMILIES.soulstone[1]), words = placed.who, instance = placed.instance, unit = placed.unit,
+			Add(list, { key = "soulstone", icon = placed.icon or U.SpellIcon(FAMILIES.soulstone[1]), state = ending and "ending" or "ok",
+				title = placed.name or U.SpellName(FAMILIES.soulstone[1]), words = placed.who, instance = placed.instance, unit = placed.unit,
 				expires = placed.expires, duration = placed.duration, soon = BUFF_SOON })
 		end
 	end
@@ -1454,7 +1443,7 @@ local function Sample(lines, label)
 		local known = Known(ids)
 		if known then
 			local byId = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID and Safe(C_UnitAuras.GetPlayerAuraBySpellID, known)
-			Line(("known %s: rank=%s name=%s byId=%s"):format(family, Word(known), Word(SpellName(known)), IsSecret(byId) and "<secret>" or type(byId)))
+			Line(("known %s: rank=%s name=%s byId=%s"):format(family, Word(known), Word(U.SpellName(known)), IsSecret(byId) and "<secret>" or type(byId)))
 		end
 	end
 	-- Totems, weapons, items, ammo, the pet.
@@ -1552,7 +1541,7 @@ function ns.InitClassAssist()
 				if family then
 					pending[family] = GetTime()
 					if knownIDs then ClaimFresh(family) else ReadIDs() end
-					icons[family] = icons[family] or SpellIcon(spell)
+					icons[family] = icons[family] or U.SpellIcon(spell)
 				end
 				if CostsMana(spell) then spentAt = GetTime() end
 			end

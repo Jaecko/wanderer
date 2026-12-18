@@ -118,9 +118,20 @@ local function InspectNext()
 	local name = table.remove(waiting, 1)
 	if not name then return end
 	local unit = UnitOf(name)
-	if not (unit and Clean(Safe(CanInspect, unit)) and rawget(_G, "NotifyInspect")) then return InspectNext() end
+	if not (unit and Clean(Safe(CanInspect, unit)) and ns.Inspect and ns.Inspect.Gear) then return InspectNext() end
 	inspecting = { name = name, unit = unit }
-	Safe(_G.NotifyInspect, unit)
+	-- (through the one inspection queue of Wanderer: never two asks over each other)
+	local now = ns.Inspect.Gear(unit, function(gear)
+		if not (inspecting and inspecting.name == name) then return end
+		seen[name] = gear
+		inspecting = nil
+		if Rolls.Refresh then Rolls.Refresh() end
+		C_Timer.After(INSPECT_EVERY, InspectNext)
+	end)
+	if now then
+		seen[name], inspecting = now, nil
+		return C_Timer.After(INSPECT_EVERY, InspectNext)
+	end
 	C_Timer.After(INSPECT_EVERY * 3, function() if inspecting and inspecting.name == name then inspecting = nil InspectNext() end end)
 end
 local function AskPieces(drop)
@@ -132,15 +143,6 @@ local function AskPieces(drop)
 		end
 	end
 	InspectNext()
-end
-local function Inspected()
-	if not inspecting then return end
-	local pieces = {}
-	for slot = 1, 18 do pieces[slot] = Clean(Safe(GetInventoryItemLink, inspecting.unit, slot)) end
-	seen[inspecting.name] = pieces
-	inspecting = nil
-	if Rolls.Refresh then Rolls.Refresh() end
-	C_Timer.After(INSPECT_EVERY, InspectNext)
 end
 
 -- Drawing ------------------------------------------------------------------------------------------------------------------
@@ -302,7 +304,7 @@ end
 -- Heard from the start (the window never opened, the history is kept all the same).
 function Rolls.Init()
 	local events = CreateFrame("Frame")
-	for _, event in ipairs({ "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER", "INSPECT_READY", "PLAYER_REGEN_ENABLED" }) do
+	for _, event in ipairs({ "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER", "PLAYER_REGEN_ENABLED" }) do
 		pcall(events.RegisterEvent, events, event)
 	end
 	local readSoon = U.Debounce(0.5, function()
@@ -310,7 +312,6 @@ function Rolls.Init()
 		Rolls.Refresh()
 	end)
 	events:SetScript("OnEvent", function(_, event)
-		if event == "INSPECT_READY" then return Inspected() end
 		if event == "PLAYER_REGEN_ENABLED" then return InspectNext() end
 		readSoon()
 	end)

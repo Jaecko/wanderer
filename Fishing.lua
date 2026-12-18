@@ -186,7 +186,7 @@ local function OnMouseDown(mouseButton)
 		local coming = not HasFishingPole()
 		local owner = Button()
 		if owner then
-			owner:SetAttribute("castsOnDown", Clean(Safe(GetCVarBool, "ActionButtonUseKeyDown")) and true or false)
+			owner:SetAttribute("castsOnDown", U.UseKeyDown())
 			Safe(SetOverrideBindingClick, owner, true, "BUTTON2", BUTTON_NAME)
 			lastCast = now
 			if coming or poleAsked > 0 then

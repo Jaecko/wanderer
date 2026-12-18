@@ -246,18 +246,11 @@ end
 local fitting
 local function BuildFitting(self)
 	local margin = self.margin
-	local ok, model = pcall(CreateFrame, "DressUpModel", nil, self)
-	if not ok then model = CreateFrame("Frame", nil, self) end
+	-- (the kit's character in 3D, one able to wear what is tried on)
+	local model = Skin.Model3D(self, { dress = true, facing = 0, tipPad = L.PAD_TRY_TURN })
 	model:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -self.bodyTop)
 	model:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -margin, margin + 34)
-	model:EnableMouse(true)
-	model.facing = 0
-	model.padTip, model.padFirst = true, true
-	model.padAdjust = function(shown, delta)
-		shown.facing = shown.facing + delta * 0.25
-		if shown.SetFacing then Safe(shown.SetFacing, shown, shown.facing) end
-	end
-	Skin.Tooltip(model, function() return U.UsingPad() and L.PAD_TRY_TURN or nil end, "ANCHOR_TOP")
+	model.padFirst = true
 	self.model = model
 	self.again = Skin.SmallButton(self, L.PAD_TRY_AGAIN, function() ns.ResetFitting() end)
 	self.again:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", margin, margin)
@@ -272,9 +265,8 @@ end
 function ns.ResetFitting()
 	local model = fitting and fitting.model
 	if not (model and model.SetUnit) then return end
-	Safe(model.SetUnit, model, "player")
+	model:ShowUnit("player")
 	if model.Dress then Safe(model.Dress, model) end
-	if model.SetFacing then Safe(model.SetFacing, model, model.facing) end
 end
 
 function ns.TryOn(link)

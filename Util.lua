@@ -920,7 +920,7 @@ function Util.EachBagItem(fn)
 	for _, bag in ipairs(Util.BagIDs()) do
 		for slot = 1, Util.Clean(Util.Safe(container.GetContainerNumSlots, bag)) or 0 do
 			local info = Util.Safe(container.GetContainerItemInfo, bag, slot)
-			if type(info) == "table" and Util.Clean(info.itemID) then fn(bag, slot, info) end
+			if type(info) == "table" and (Util.Clean(info.itemID) or Util.Clean(info.hyperlink)) then fn(bag, slot, info) end
 		end
 	end
 end
@@ -1643,4 +1643,269 @@ function Util.Menu(owner, build, followOwner)
 		end
 	end
 	return true
+end
+
+-- Pieces shared by the family (API 34): one of each, never a copy in an addon --------------------------------------
+
+-- The half of a key press the game acts on (its setting ActionButtonUseKeyDown): true for the press, false the release.
+function Util.UseKeyDown()
+	local value = Util.Safe(GetCVar, "ActionButtonUseKeyDown")
+	return value == true or value == 1 or value == "1"
+end
+
+-- The places of a character's gear, named as the game names them (0 ammo to 19 tabard).
+Util.SLOT_WORDS = { [0] = "AMMOSLOT", [1] = "HEADSLOT", [2] = "NECKSLOT", [3] = "SHOULDERSLOT", [4] = "SHIRTSLOT", [5] = "CHESTSLOT",
+	[6] = "WAISTSLOT", [7] = "LEGSSLOT", [8] = "FEETSLOT", [9] = "WRISTSLOT", [10] = "HANDSSLOT", [11] = "FINGER0SLOT", [12] = "FINGER1SLOT",
+	[13] = "TRINKET0SLOT", [14] = "TRINKET1SLOT", [15] = "BACKSLOT", [16] = "MAINHANDSLOT", [17] = "SECONDARYHANDSLOT", [18] = "RANGEDSLOT",
+	[19] = "TABARDSLOT" }
+-- (only: nil when the game has no word for it, else its number)
+function Util.SlotName(slot, only)
+	local word = Util.SLOT_WORDS[slot] and _G[Util.SLOT_WORDS[slot]]
+	if type(word) == "string" and word ~= "" then return word end
+	return not only and tostring(slot) or nil
+end
+
+-- What a unit wears: { slot -> link } (yourself at once; another player only once the game inspected them).
+function Util.WornLinks(unit)
+	local out = {}
+	for slot = 1, 19 do out[slot] = Util.Clean(Util.Safe(GetInventoryItemLink, unit or "player", slot)) end
+	return out
+end
+
+-- The unit the game sees for a player, by name ("Name" or "Name-Realm") or guid: yourself, your target, focus, mouse,
+-- your group, a nameplate (opts.group: your group alone). nil when the game does not see them.
+local seenAt, seenGuids -- (guid -> unit, read once a frame: a long list asks for many)
+local function UnitOfGuid(guid)
+	local now = GetTime()
+	if seenAt ~= now then
+		seenAt, seenGuids = now, {}
+		local function Note(unit, visible)
+			local found = Util.Clean(Util.Safe(UnitIsPlayer, unit)) and Util.Clean(Util.Safe(UnitGUID, unit))
+			if found and not seenGuids[found] and (not visible or Util.Clean(Util.Safe(UnitIsVisible, unit))) then seenGuids[found] = unit end
+		end
+		Note("player")
+		local raid = Util.Clean(Util.Safe(IsInRaid))
+		local count = tonumber(Util.Clean(Util.Safe(GetNumGroupMembers))) or 0
+		for index = 1, raid and count or 4 do Note((raid and "raid" or "party") .. index) end
+		for _, unit in ipairs({ "target", "focus", "mouseover" }) do Note(unit, true) end
+		for index = 1, 40 do Note("nameplate" .. index) end
+	end
+	local unit = seenGuids[guid]
+	if unit and Util.Clean(Util.Safe(UnitGUID, unit)) == guid then return unit end
+	-- (the target, focus and mouse change within a frame: those three asked again, never the whole list)
+	for _, live in ipairs({ "target", "focus", "mouseover" }) do
+		if Util.Clean(Util.Safe(UnitGUID, live)) == guid and Util.Clean(Util.Safe(UnitIsPlayer, live))
+			and Util.Clean(Util.Safe(UnitIsVisible, live)) then return live end
+	end
+	return nil
+end
+
+function Util.UnitOf(who, opts)
+	if type(who) ~= "string" or who == "" then return nil end
+	opts = opts or {}
+	if who:find("^Player%-") and not opts.group then return UnitOfGuid(who) end
+	local short = who:match("^([^%-]+)") or who
+	local isGuid = who:find("^Player%-") ~= nil
+	local function Same(unit)
+		if not Util.Clean(Util.Safe(UnitIsPlayer, unit)) then return false end
+		if isGuid then return Util.Clean(Util.Safe(UnitGUID, unit)) == who end
+		local name, realm = Util.Safe(UnitName, unit)
+		name, realm = Util.Clean(name), Util.Clean(realm)
+		return name ~= nil and (name == who or name == short or (realm and realm ~= "" and (name .. "-" .. realm) == who))
+	end
+	if Same("player") then return "player" end
+	local raid = Util.Clean(Util.Safe(IsInRaid))
+	local count = tonumber(Util.Clean(Util.Safe(GetNumGroupMembers))) or 0
+	for index = 1, raid and count or 4 do
+		local unit = (raid and "raid" or "party") .. index
+		if Same(unit) then return unit end
+	end
+	if opts.group then return nil end
+	for _, unit in ipairs({ "target", "focus", "mouseover" }) do
+		if Same(unit) and Util.Clean(Util.Safe(UnitIsVisible, unit)) then return unit end
+	end
+	for index = 1, 40 do
+		local unit = "nameplate" .. index
+		if Same(unit) then return unit end
+	end
+	return nil
+end
+
+-- A player in your group (by name or guid): the game's own answer for a name (a raid gives an index), else the units.
+function Util.InGroup(who)
+	if type(who) == "string" and not who:find("^Player%-") then
+		if Util.Clean(Util.Safe(rawget(_G, "UnitInParty"), who)) or Util.Clean(Util.Safe(rawget(_G, "UnitInRaid"), who)) then return true end
+	end
+	return Util.UnitOf(who, { group = true }) ~= nil
+end
+
+-- A player's class from their guid (the game's word, "MAGE"), or nil.
+function Util.ClassOfGuid(guid)
+	if type(guid) ~= "string" then return nil end
+	local _, class = Util.Safe(rawget(_G, "GetPlayerInfoByGUID"), guid)
+	class = Util.Clean(class)
+	return type(class) == "string" and class or nil
+end
+
+-- A class's colour (r, g, b), else the role given (fallback, "text" unless said) from the kit's colours.
+function Util.ClassRGB(class, fallback)
+	local r, g, b = Util.ClassColor(class)
+	if r then return r, g, b end
+	local colors = ns.Skin and ns.Skin.COLORS and ns.Skin.COLORS[fallback or "text"] or { 1, 1, 1 }
+	return colors[1], colors[2], colors[3]
+end
+
+-- A name in its class's colour ("Name-Realm": the name alone, unless whole: a player of another realm said with it),
+-- as every window of the family writes it.
+function Util.ClassName(name, class, whole)
+	name = type(name) == "string" and (whole and name or (name:match("^([^%-]+)") or name)) or "?"
+	local r, g, b = Util.ClassColor(class)
+	if not r then return name end
+	return ("|cff%02x%02x%02x%s|r"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5), name)
+end
+
+-- Your guild as the game tells it: one table per member { index, full, name, guid, rank, rankIndex, level, className,
+-- class, zone, note, officerNote, online, mobile, status, hours (since last seen: 0 online, nil unknown) }, and whether
+-- the read is complete (no secret value on the way).
+function Util.GuildRoster()
+	local out, complete = {}, true
+	if not Util.Clean(Util.Safe(IsInGuild)) then return out, false end
+	local function Text(value) value = Util.Clean(value) return type(value) == "string" and value or "" end
+	local total = tonumber(Util.Clean(Util.Safe(GetNumGuildMembers))) or 0
+	for index = 1, total do
+		local full, rank, rankAt, level, className, zone, note, officerNote, online, status, class, _, _, mobile, _, _, guid =
+			Util.Safe(GetGuildRosterInfo, index)
+		full = Util.Clean(full)
+		if type(full) == "string" and full ~= "" then
+			local here = Util.Clean(online) and true or false
+			local member = { index = index, full = full, name = full:match("^([^%-]+)") or full, guid = Util.Clean(guid), rank = Text(rank),
+				rankIndex = tonumber(Util.Clean(rankAt)), level = tonumber(Util.Clean(level)), className = Text(className), class = Util.Clean(class),
+				zone = Text(zone), note = Text(note), officerNote = Text(officerNote), online = here, mobile = Util.Clean(mobile) and true or false,
+				status = tonumber(Util.Clean(status)) or 0 }
+			if not (member.rankIndex and member.level and member.class) then complete = false end
+			member.rankIndex, member.level = member.rankIndex or 99, member.level or 0
+			if here then member.hours = 0
+			else
+				local years, months, days, hours = Util.Safe(GetGuildRosterLastOnline, index)
+				years, months, days, hours = tonumber(Util.Clean(years)), tonumber(Util.Clean(months)), tonumber(Util.Clean(days)), tonumber(Util.Clean(hours))
+				if years or months or days or hours then member.hours = (((years or 0) * 365 + (months or 0) * 30 + (days or 0)) * 24) + (hours or 0) end
+			end
+			out[#out + 1] = member
+		else
+			complete = false
+		end
+	end
+	return out, complete and total > 0
+end
+
+-- The roster asked again of the server (the game answers with GUILD_ROSTER_UPDATE).
+function Util.AskGuildRoster()
+	if C_GuildInfo and C_GuildInfo.GuildRoster then pcall(C_GuildInfo.GuildRoster) elseif rawget(_G, "GuildRoster") then pcall(_G.GuildRoster) end
+end
+
+-- A spell's name and icon (the newer calls, else the old one).
+function Util.SpellName(id)
+	if not id then return nil end
+	local name = C_Spell and C_Spell.GetSpellName and Util.Clean(Util.Safe(C_Spell.GetSpellName, id))
+	return name or Util.Clean((Util.Safe(rawget(_G, "GetSpellInfo"), id)))
+end
+function Util.SpellIcon(id)
+	if not id then return nil end
+	if C_Spell and C_Spell.GetSpellTexture then return Util.Clean(Util.Safe(C_Spell.GetSpellTexture, id)) end
+	return Util.Clean((select(3, Util.Safe(rawget(_G, "GetSpellInfo"), id))))
+end
+
+-- The web addresses of a text (https://..., www...., discord.gg/...), in order.
+local ADDRESS_PATTERNS = { "https?://[%w%-%._~:/%?#%[%]@!%$&'%(%)%*%+,;=%%]+", "www%.[%w%-%.]+[%w%-%._~:/%?#%%=&]*", "discord%.gg/[%w%-]+",
+	"discord%.com/invite/[%w%-]+" }
+function Util.FindAddresses(text)
+	local found = {}
+	if type(text) ~= "string" then return found end
+	for _, pattern in ipairs(ADDRESS_PATTERNS) do
+		for at, address in text:gmatch("()(" .. pattern .. ")") do
+			address = address:gsub("[%.,;:!%?%)'\"]+$", "")
+			local taken = false
+			for _, known in ipairs(found) do if known.at <= at and at < known.at + #known.address then taken = true end end
+			if not taken then found[#found + 1] = { at = at, address = address } end
+		end
+	end
+	table.sort(found, function(a, b) return a.at < b.at end)
+	local out = {}
+	for _, item in ipairs(found) do out[#out + 1] = item.address end
+	return out
+end
+
+-- Seconds as a clock: "1:02:03", "2:03".
+function Util.Clock(seconds)
+	seconds = math.max(0, math.floor(tonumber(seconds) or 0))
+	local hours, minutes, rest = math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60
+	if hours > 0 then return ("%d:%02d:%02d"):format(hours, minutes, rest) end
+	return ("%d:%02d"):format(minutes, rest)
+end
+
+-- A table kept inside another (made when missing or not a table): Util.Sub(db, "notes").
+function Util.Sub(parent, key)
+	if type(parent[key]) ~= "table" then parent[key] = {} end
+	return parent[key]
+end
+
+-- Addon messages on one prefix (nothing in any chat): channel:Send(text, "GUILD" | "WHISPER" | "PARTY" | "RAID", target)
+-- cuts long texts in pieces, sends them slowly (a few at once, then one every opts.every seconds; opts.pause(): waits,
+-- in a fight or an instance unless said), and channel:On(fn(sender, text, chatType)) hears whole texts put together
+-- again. A sender is the game's own word for who sent it (nobody can send in another's name).
+function Util.AddonChannel(prefix, opts)
+	opts = opts or {}
+	local CHUNK, EVERY, BURST = opts.chunk or 230, opts.every or 1.2, opts.burst or 3
+	local queue, listeners, pieces = {}, {}, {}
+	local sent, waited = 0, 0
+	local channel = { queue = queue }
+	if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then Util.Safe(C_ChatInfo.RegisterAddonMessagePrefix, prefix) end
+	local function Paused()
+		if opts.pause then return opts.pause() end
+		if InCombatLockdown() then return true end
+		return Util.Clean(Util.Safe(IsInInstance)) and true or false
+	end
+	function channel:Send(text, chatType, target)
+		if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) or type(text) ~= "string" then return end
+		local id = tostring(math.random(100, 999))
+		local count = math.max(1, math.ceil(#text / CHUNK))
+		for index = 1, count do
+			queue[#queue + 1] = { id .. "|" .. index .. "/" .. count .. "|" .. text:sub((index - 1) * CHUNK + 1, index * CHUNK), chatType, target }
+		end
+	end
+	function channel:On(fn) listeners[#listeners + 1] = fn end
+	local frame = CreateFrame("Frame")
+	frame:SetScript("OnUpdate", function(_, elapsed)
+		waited = waited + elapsed
+		if not queue[1] or Paused() then return end
+		if sent >= BURST and waited < EVERY then return end
+		if waited >= EVERY then sent = 0 end
+		waited, sent = 0, sent + 1
+		local item = table.remove(queue, 1)
+		Util.Safe(C_ChatInfo.SendAddonMessage, prefix, item[1], item[2], item[3])
+	end)
+	pcall(frame.RegisterEvent, frame, "CHAT_MSG_ADDON")
+	frame:SetScript("OnEvent", function(_, _, got, text, chatType, sender)
+		got, text, chatType, sender = Util.Clean(got), Util.Clean(text), Util.Clean(chatType), Util.Clean(sender)
+		if got ~= prefix or type(text) ~= "string" or type(sender) ~= "string" then return end
+		local id, index, count, body = text:match("^(%d+)|(%d+)/(%d+)|(.*)$")
+		index, count = tonumber(index), tonumber(count)
+		if not (id and index and count) or #id > 8 or count > 60 or index < 1 or index > count then return end
+		-- (what one sender left unfinished: let go after a minute, and never more than a few messages waiting)
+		local now, mine = GetTime(), pieces[sender] or {}
+		pieces[sender] = mine
+		local waiting = 0
+		for key, old in pairs(mine) do
+			if now - old.at > 60 then mine[key] = nil else waiting = waiting + 1 end
+		end
+		if not mine[id] and waiting >= 8 then return end
+		local parts = mine[id] or { got = 0, at = now }
+		mine[id] = parts
+		if not parts[index] then parts[index], parts.got = body, parts.got + 1 end
+		if parts.got < count then return end
+		pieces[sender][id] = nil
+		local whole = table.concat(parts, "", 1, count)
+		for _, fn in ipairs(listeners) do pcall(fn, sender, whole, chatType) end
+	end)
+	return channel
 end

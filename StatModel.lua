@@ -70,14 +70,6 @@ local TALENT_NAMES = {
 	["Predatory Strikes"] = "predatory", ["Frappes prédatrices"] = "predatory",
 }
 
-local function SpellName(spell)
-	if not spell then return nil end
-	if C_Spell and C_Spell.GetSpellName then
-		local name = Clean(Safe(C_Spell.GetSpellName, spell))
-		if name then return name end
-	end
-	return Clean((Safe(_G.GetSpellInfo, spell)))
-end
 
 -- Your talents as the model reads them: key -> ranks, the names counted ({ name, ranks, most }), the
 -- points in each branch.
@@ -88,7 +80,7 @@ local function ReadTalents()
 		local bought = tonumber(node.ranks) or 0
 		if node.branch and points[node.branch] then points[node.branch] = points[node.branch] + bought end
 		if bought > 0 and node.spell then
-			local name = SpellName(node.spell)
+			local name = U.SpellName(node.spell)
 			local key = TALENTS[node.spell] or (name and TALENT_NAMES[name])
 			if key then
 				ranks[key] = (ranks[key] or 0) + bought

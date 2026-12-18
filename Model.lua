@@ -3,7 +3,7 @@ local _, ns = ...
 -- A character in 3D inside our windows (API 33), one piece for the whole family: Skin.Model3D(parent, opts).
 -- Dragged: turned; the wheel: a little closer or further (never a close-up); a controller: the cross's left and right
 -- turn it, the right stick brings it closer. A soft warm light from the front, the armor modelled.
--- opts: { facing (at first), zoomLeast, zoomMost, zoomStep, rotate (true: SetRotation, a creature's; else SetFacing),
+-- opts: { facing (at first), turnStep (a controller's press), zoomLeast, zoomMost, zoomStep, rotate (true: SetRotation, a creature's; else SetFacing),
 --   tip, tipPad (its words under the mouse, with a controller), onDrop() (something dropped on it: true when taken),
 --   dress (true: a model that can wear what it is given, for another player rebuilt) }.
 -- model:ShowUnit(unit): a character the game sees (yourself, your target, your group). model:ShowDressed(race, sex,
@@ -12,7 +12,6 @@ local _, ns = ...
 
 local Skin, U = ns.Skin, ns.Util
 
-local TURN_STEP = 0.25
 
 local function Light(model)
 	if not model.SetLight then return end
@@ -82,12 +81,12 @@ function Skin.Model3D(parent, opts)
 		if self.SetCamDistanceScale then pcall(self.SetCamDistanceScale, self, self.zoom) end
 	end)
 	model.padAdjust = function(self, delta)
-		self.facing = self.facing + delta * TURN_STEP
+		self.facing = self.facing + delta * (opts.turnStep or 0.25)
 		Turn(self)
 	end
 	model.padWheel = true
 	model.padTip = true
-	if opts.tip then
+	if opts.tip or opts.tipPad then
 		Skin.Tooltip(model, function()
 			if not (U.UsingPad and U.UsingPad()) then return opts.tip end
 			return Skin.PadKeys and Skin.PadKeys({ { "PADDLEFT PADDRIGHT", "TURN" }, { "PADRSTICKAXIS", "ZOOM" } }) or opts.tipPad or opts.tip

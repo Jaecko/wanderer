@@ -11,14 +11,15 @@ local U = ns.Util
 local Skin = ns.Skin
 
 -- spec: { frame() (the game's window, nil while it does not exist), wanted() (Wanderer's window chosen),
--- choose(on) (that choice kept), link (the words of the link above the game's window), linkTip,
+-- choose(on) (that choice kept; none: nothing remembered), link (the words of the link above the game's window), linkTip,
+-- linkWanted() (the link offered at all: true unless said),
 -- point { point, relativePoint, x, y } (where that link stands against the game's window), onWanderer(),
 -- onGame() (each side shown), method (how the game's window is kept aside: "tuck" under a hidden parent before it
 -- opens, "event" never opened, else off-screen; a name or a function(frame); see U.GameWindowAway), close() (what
 -- closes the game's side when it is hidden while tucked), events (those of the game's window to leave while it is
 -- not used, with method "event"), reopen(frame) (what opens it again once they are given back) }.
 -- Returns a swap: swap:Start() (a visit begins), swap:End(), swap:Wanderer() (Wanderer's window is the one used
--- now), swap:UseGame(remember), swap:UseWanderer(remember), swap:GameOnce() (the game's for this visit only),
+-- now), swap:UseGame(remember), swap:UseWanderer(remember, ...) (what follows remember goes to onWanderer), swap:GameOnce() (the game's for this visit only),
 -- swap:Place() (the game's window put where it belongs again), swap:Tucked() (the game's window kept under its hidden
 -- parent, so it never opened for the eyes).
 function ns.Swap(spec)
@@ -80,6 +81,7 @@ function ns.Swap(spec)
 		-- (the link back whenever the game's window is the one on the screen during a visit)
 		local frame = spec.frame()
 		local shown = self.visiting and ns.db and ns.db.enabled and not Away() and frame and frame:IsShown()
+			and (not spec.linkWanted or spec.linkWanted())
 		if shown or link then
 			local made = Link()
 			if made then made:SetShown(shown and true or false) end
@@ -109,23 +111,24 @@ function ns.Swap(spec)
 	end
 
 	function swap:UseGame(remember)
-		if remember then spec.choose(false) end
+		if remember and spec.choose then spec.choose(false) end
 		self:GameOnce()
 	end
 
-	function swap:UseWanderer(remember)
-		if remember then spec.choose(true) end
+	function swap:UseWanderer(remember, ...)
+		if remember and spec.choose then spec.choose(true) end
 		self.game = false
 		self:Place()
-		if self.visiting and spec.onWanderer then spec.onWanderer() end
+		if self.visiting and spec.onWanderer then spec.onWanderer(...) end
 	end
 
 	return swap
 end
 
--- The button of a Wanderer window that brings the game's own window back (kept for the next visits).
-function ns.SwapButton(window, swap, tip)
-	local button = Skin.SmallButton(window, Skin.GlyphText("move", "label") .. " " .. L.GAME_WINDOW, function() swap:UseGame(true) end,
+-- The button of a Wanderer window that brings the game's own window back (kept for the next visits; remember false: for
+-- this visit only).
+function ns.SwapButton(window, swap, tip, remember)
+	local button = Skin.SmallButton(window, Skin.GlyphText("move", "label") .. " " .. L.GAME_WINDOW, function() swap:UseGame(remember ~= false) end,
 		tip or L.SWAP_GAME_DESC)
 	return button
 end

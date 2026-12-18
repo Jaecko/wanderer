@@ -138,7 +138,7 @@ local Fill
 local function Choose(change)
 	change(Choice())
 	SaveFilter()
-	button:SetLabel(Label())
+	if button then button:SetLabel(Label()) end
 	Fill()
 end
 
@@ -181,17 +181,19 @@ end
 
 -- The window shown (or a choice made elsewhere): the filter saved, the button saying it. Nothing shown when the
 -- game offers no choice of language.
+local inGame -- (the kit's button in a game window)
+local function Usable() return ns.db and ns.db.enabled and #Available() > 1 or false end
 local function Update()
-	local usable = ns.db and ns.db.enabled and #Available() > 1
 	SaveFilter()
-	if usable and not button then
-		button = ns.Skin.SmallButton(LFGBrowseFrame, Label(), Toggle, L.GROUPLANG_TIP, 20)
-		button:SetPoint("TOPRIGHT", LFGBrowseFrame, "TOPRIGHT", -14, -76)
-		button:SetFrameLevel(LFGBrowseFrame:GetFrameLevel() + 20)
+	if not inGame and Usable() then
+		inGame = ns.Skin.GameWindowButton({ frame = function() return rawget(_G, "LFGBrowseFrame") end, text = Label, tip = L.GROUPLANG_TIP,
+			onClick = Toggle, point = { "TOPRIGHT", "TOPRIGHT", -14, -76 }, shown = Usable })
+		button = inGame.Button()
 	end
-	if not button then return end
-	button:SetShown(usable and true or false)
-	if usable then button:SetLabel(Label()) end
+	if inGame then
+		inGame.Refresh()
+		button = inGame.Button()
+	end
 end
 
 -- The game's group finder is loaded when first opened.
