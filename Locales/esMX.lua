@@ -385,7 +385,7 @@ for key, text in pairs({
 	TRAVEL_CAMERA = "Alejar la cámara durante los vuelos",
 	TRAVEL_CAMERA_DESC = "La cámara se aleja un poco para la vista y vuelve a tu distancia al aterrizar.",
 	TRAVEL_CINEMA = "Vista cinematográfica durante los vuelos",
-	TRAVEL_CINEMA_DESC = "La cámara va cambiando de plano durante el vuelo, como la repetición de un juego de carreras: por detrás, de lado, de frente, desde arriba. Si giras o acercas la cámara tú mismo, si entras en combate o aterrizas, termina.",
+	TRAVEL_CINEMA_DESC = "La cámara va cambiando de plano durante el vuelo, como la repetición de un juego de coches: por detrás, de lado, de frente, desde arriba. Si giras o acercas la cámara tú mismo, si combates o aterrizas, termina.",
 	PHOTO = "Modo foto",
 	PHOTO_BUTTON = "Iniciar",
 	PHOTO_DESC = "Oculta toda la interfaz salvo la etiqueta de lo que señalas. Esc, la misma tecla (Asignar teclas, Wanderer) o /wanderer photo la devuelven.",

@@ -24,7 +24,7 @@ local FIRST_SHOT = 4 -- seconds after take-off: the travel mode's camera has ste
 local SHOT_MIN, SHOT_MAX = 7, 12 -- seconds a shot lasts
 local TICK = 0.5 -- seconds between two looks
 local ZOOM_MIN, ZOOM_MAX = 2, 30 -- yards: the distances asked stay in
-local CUT_SPEED = 4 -- shares of the game's pitch speed for a cut that must be a move
+local CUT_SPEED = 1 -- shares of the game's pitch speed for a cut that must be a move (a late stop costs few degrees)
 
 -- A shot: where the camera goes from behind the mount (degrees: yaw right positive, pitch up positive; zoom in
 -- yards), then how it drifts (degrees or yards a second). mirror: the side is drawn each time.

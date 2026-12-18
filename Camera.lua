@@ -55,7 +55,7 @@ function ns.CameraNotice()
 end
 
 -- One axis of the camera's turning moves (yaw: right/left, pitch: up/down), counted: the game gives no reading of
--- them, so the degrees really turned are followed (rate times time, a planned end never passed) to be undone later.
+-- them, so the degrees really turned are followed (rate times the time until the stop) to be undone later.
 -- Shared by the away ambiance and the cinematic flight. Right and up are positive.
 local AXES = {
 	yaw = { plus = "MoveViewRightStart", minus = "MoveViewLeftStart", plusStop = "MoveViewRightStop",
@@ -72,8 +72,8 @@ function ns.CameraAxis(kind)
 
 	local function Turned()
 		if not run then return 0 end
-		local elapsed = math.min(GetTime(), run.ends or math.huge) - run.start
-		return run.dir * run.rate * math.max(0, elapsed)
+		-- (until the stop really comes: a stop timer late, the game went on turning)
+		return run.dir * run.rate * math.max(0, GetTime() - run.start)
 	end
 
 	-- Degrees a second at a speed (a share of the game's own).
@@ -121,8 +121,8 @@ function ns.CameraAxis(kind)
 			applied = applied + dir * degrees
 			return 0
 		end
-		axis.Move(dir, 4, degrees)
-		return degrees / axis.Rate(4)
+		axis.Move(dir, 1, degrees)
+		return degrees / axis.Rate(1)
 	end
 
 	function axis.Total() return applied + Turned() end

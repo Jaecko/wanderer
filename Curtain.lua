@@ -151,11 +151,11 @@ local function StartTravel()
 	if ns.TravelCamStart then ns.TravelCamStart(stepped) end
 end
 
-local function EndTravel()
+local function EndTravel(reason)
 	local kept = ns.Kept("travelZoom")
 	if not reasons.travel and not kept then return end
 	-- (the cinematic view first: yaw and pitch undone, the distance back to the one the travel mode sent)
-	local sent = ns.TravelCamStop and ns.TravelCamStop("landing")
+	local sent = ns.TravelCamStop and ns.TravelCamStop(reason or "landing")
 	SetReason("travel", false)
 	if not Clean(Safe(UnitOnTaxi, "player")) then destination = nil end
 	card:Hide()
@@ -170,7 +170,7 @@ end
 
 -- (Wanderer or its travel mode switched off in flight: the interface back at once, the camera at the landing)
 function ns.RefreshCurtain()
-	if reasons.travel and not (ns.db and ns.db.enabled and ns.db.travel.enabled) then EndTravel() end
+	if reasons.travel and not (ns.db and ns.db.enabled and ns.db.travel.enabled) then EndTravel("mode off") end
 	-- (Wanderer switched off: no photo left hiding the interface)
 	if reasons.photo and not (ns.db and ns.db.enabled) then SetReason("photo", false) end
 end
@@ -293,11 +293,11 @@ function ns.InitCurtain()
 		elseif event == "PLAYER_CONTROL_GAINED" then
 			EndTravel()
 		elseif event == "PLAYER_REGEN_DISABLED" then
-			EndTravel()
+			EndTravel("fight")
 			Clear()
 		else
 			-- A loading screen: nothing stays hidden by mistake.
-			EndTravel()
+			EndTravel("loading screen")
 			Clear()
 			if Clean(Safe(UnitOnTaxi, "player")) then C_Timer.After(TRAVEL_DELAY, StartTravel) end
 		end
