@@ -4,8 +4,9 @@ local _, ns = ...
 -- along the flight, to take in the old world (never a cut, nothing close, nothing from above). Six views, drawn without
 -- the same one twice in a row, each held 10 to 14 seconds after a glide of 4 to 9:
 --   vista (the land beside, near the horizon), far (the rider small in the sky, at the game's farthest), orbit (a slow
---   turn around the rider), follow (behind, from afar), horizon (three quarters ahead, the land going by), reveal
---   (stepping back slowly).
+--   turn around the rider), follow (behind, from afar), reveal (stepping back slowly). Never a view from the front:
+--   it shows where you come from, not the land ahead. The sides change most of the time, the glide from one to the
+--   other always round the back. A new zone entered: an arrival, far behind, the zone opening ahead.
 --
 -- Only the camera's own moves are used: the yaw and pitch by the game's turning moves (counted, Camera.lua's
 -- ns.CameraAxis, the game gives no reading of them), the distance by CameraZoomIn/Out (they add up on the
@@ -24,7 +25,8 @@ local Safe, Clean = U.Safe, U.Clean
 local FIRST_SHOT = 4 -- seconds after take-off: the travel mode's camera has stepped back by then
 local SHOT_MIN, SHOT_MAX = 10, 14 -- seconds a shot lasts, once the camera has glided to it
 local GLIDE = 8 -- degrees a second at most while the camera glides from one shot to the next (never a cut)
-local GLIDE_MIN, GLIDE_MAX = 4, 9 -- seconds a glide takes
+local GLIDE_MIN, GLIDE_MAX = 4, 14 -- seconds a glide takes (a change of side, round the back, the longest)
+local SWITCH = 0.7 -- the chance a view is taken on the other side
 local TICK = 0.25 -- seconds between two looks (the distance moves in small steps)
 local ZOOM_MIN, ZOOM_MAX = 2, 39 -- yards: the distances asked stay in (the game keeps its own farthest)
 local CUT_SPEED = 1 -- shares of the game's pitch speed for a cut that must be a move (a late stop costs few degrees)
@@ -38,7 +40,6 @@ local SHOTS = {
 	{ name = "far", yaw = 20, pitch = 0, zoom = 39, zoomDrift = 0.15, mirror = true }, -- the rider small in the sky
 	{ name = "orbit", yaw = 35, pitch = 0, zoom = 15, yawDrift = 3.5, mirror = true }, -- a slow turn around the rider
 	{ name = "follow", yaw = 0, pitch = 0, zoom = 17, yawDrift = 0.5, mirror = true }, -- behind, from afar
-	{ name = "horizon", yaw = 150, pitch = 0, zoom = 20, yawDrift = 0.8, mirror = true }, -- three quarters ahead, the land going by
 	{ name = "reveal", yaw = 50, pitch = 0, zoom = 12, zoomDrift = 0.8, mirror = true }, -- stepping back, the land showing
 }
 
@@ -56,27 +57,36 @@ local zoomTarget -- while gliding: the distance the glide goes to (the rate stop
 -- counted, they drift, and the landing would not find the camera where it was). yawLeft: degrees of a glide still to
 -- turn (nil while drifting); yawRate: degrees a second, signed.
 local yawLeft, yawRate = nil, 0
--- The end: the camera put right behind the character, a fixed place (one of the game's views set back to its own
--- default, then glided to by the game itself: no counting, no drift, whatever the camera did meanwhile, the player's
--- turns included), then at the player's distance once the glide is over.
-local VIEW = 5
-local BLEND = 1.5 -- seconds the game's glide takes, before the distance
--- The farthest the camera may go, raised for the view only (the far shot: the rider small in the sky), the player's
--- own value given back once the camera came back near (kept through a /reload or a crash, put back at the next login).
-local REACH_CVAR, REACH_FAR, REACH_BACK = "cameraDistanceMaxZoomFactor", 2.6, 3
+-- Home before the landing: the flight's seconds left (Wanderer Maps follows the flight) bring the camera back to where
+-- it stood when the view began, gliding, before the landing; the landing then finds it home.
+local HOME_BEFORE, HOME_GUESSED = 15, 25 -- seconds before the landing, the time learned or guessed
+local homing = false
+-- Two of the game's camera settings borrowed for the view only, the player's own given back once the camera came home
+-- (kept through a /reload or a crash, put back at the next login): the farthest the camera may go raised (the far
+-- shot: the rider small in the sky), and the game's own turning of the camera behind a moving character stopped (it
+-- would turn the camera on its own, unseen by Wanderer: the camera would not come home where it left).
+local BORROWED = { cameraDistanceMaxZoomFactor = "2.6", cameraSmoothStyle = "0" }
+local REACH_BACK = 3
 local function Reach(on)
+	local kept = ns.Kept("cinemaReach")
+	if type(kept) == "string" then kept = { cameraDistanceMaxZoomFactor = kept } end
 	if on then
-		local now = tonumber(Clean(Safe(GetCVar, REACH_CVAR)))
-		if now and now < REACH_FAR and ns.Kept("cinemaReach") == nil then
-			ns.Keep("cinemaReach", tostring(now))
-			Safe(SetCVar, REACH_CVAR, tostring(REACH_FAR))
+		if kept ~= nil then return end
+		kept = {}
+		for name, value in pairs(BORROWED) do
+			local now = Clean(Safe(GetCVar, name))
+			local raise = name ~= "cameraDistanceMaxZoomFactor" or (tonumber(now) and tonumber(now) < tonumber(value))
+			if now ~= nil and tostring(now) ~= value and raise then
+				kept[name] = tostring(now)
+				Safe(SetCVar, name, value)
+			end
 		end
+		ns.Keep("cinemaReach", kept)
 		return
 	end
-	local old = ns.Kept("cinemaReach")
-	if old == nil then return end
+	if kept == nil then return end
 	ns.Keep("cinemaReach", nil)
-	Safe(SetCVar, REACH_CVAR, old)
+	for name, value in pairs(kept) do Safe(SetCVar, name, value) end
 end
 local yawDriver
 
@@ -180,7 +190,8 @@ end
 
 -- Both axes and the distance glide to a shot, together, slowly; the seconds it takes.
 local function Glide(yaw, pitch, zoom)
-	local turn = Shortest(yaw - yawAxis.Total())
+	-- (straight from where the camera is, never the short way round the front: every view stands behind or beside)
+	local turn = yaw - yawAxis.Total()
 	local tilt = pitch - pitchAxis.Total()
 	local seconds = math.max(GLIDE_MIN, math.min(GLIDE_MAX, math.max(math.abs(turn), math.abs(tilt)) / GLIDE))
 	if math.abs(turn) >= 0.5 then YawTurn(turn / seconds, turn) end
@@ -203,19 +214,27 @@ local function Undo()
 end
 
 -- A shot: cut to it, then let it drift.
-local function NextShot()
-	local pool = {}
-	for _, shot in ipairs(SHOTS) do
-		if shot.name ~= last then pool[#pool + 1] = shot end
+local ARRIVAL = { name = "arrival", yaw = 0, pitch = 0, zoom = 39, zoomDrift = 0.1 } -- far behind, the new zone ahead
+local lastSide = 1
+local shotStarted = 0
+
+local function NextShot(forced)
+	local shot = forced
+	if not shot then
+		local pool = {}
+		for _, one in ipairs(SHOTS) do
+			if one.name ~= last then pool[#pool + 1] = one end
+		end
+		shot = pool[math.random(#pool)]
 	end
-	local shot = pool[math.random(#pool)]
 	last = shot.name
 	shotNumber = shotNumber + 1
-	-- (the side nearer where the camera is: the shortest glide)
+	shotStarted = GetTime()
+	-- (the other side most of the time: views that vary)
 	local side = 1
 	if shot.mirror then
-		local now = yawAxis.Total()
-		side = math.abs(Shortest(-shot.yaw - now)) < math.abs(Shortest(shot.yaw - now)) and -1 or 1
+		side = math.random() < SWITCH and -lastSide or lastSide
+		lastSide = side
 	end
 	local length = SHOT_MIN + math.random() * (SHOT_MAX - SHOT_MIN)
 	local yaw, pitch, zoom = shot.yaw * side, shot.pitch, shot.zoom
@@ -224,10 +243,10 @@ local function NextShot()
 	shotEnds = GetTime() + wait + length
 	Trace("shot %d %s: yaw %.0f pitch %.0f zoom %.1f, drift yaw %.1f pitch %.1f zoom %.1f per second, %.1f seconds",
 		shotNumber, shot.name, yaw, pitch, zoom, (shot.yawDrift or 0) * side, shot.pitchDrift or 0, zoomRate, length)
-	-- The drift starts once the glide is over.
-	local mine = token
+	-- The drift starts once the glide is over (unless another view came meanwhile: a new zone).
+	local mine, this = token, shotNumber
 	C_Timer.After(wait + 0.05, function()
-		if mine ~= token or not running then return end
+		if mine ~= token or this ~= shotNumber or not running then return end
 		zoomTarget, zoomRate = nil, shot.zoomDrift or 0
 		YawTurn(side * (shot.yawDrift or 0))
 		Mine(function()
@@ -251,28 +270,6 @@ local function Finish(reason, handed)
 		C_Timer.After(REACH_BACK, function() if mine == token and not flight then Reach(false) end end)
 	end
 	Axes()
-	if SetView and ResetView then
-		StopMoves()
-		Mine(ResetView, VIEW)
-		Mine(SetView, VIEW)
-		-- (the distance: at the landing, the one you had before the flight; else the one of the flight)
-		local target = reason == "landing" and (ns.Kept("travelZoom") or base) or base
-		if reason ~= "reload" and target then
-			C_Timer.After(BLEND, function()
-				if flight then return end
-				local now = Clean(Safe(GetCameraZoom))
-				if not now then return end
-				if now > target + 0.1 then Mine(CameraZoomIn, now - target)
-				elseif now < target - 0.1 then Mine(CameraZoomOut, target - now) end
-			end)
-		end
-		Trace("end (%s): the camera behind the character, distance %s", reason, target and string.format("%.1f", target) or "the view's")
-		yawAxis.Reset()
-		pitchAxis.Reset()
-		dest = nil
-		-- (the travel mode leaves the distance to this)
-		return { behind = true }
-	end
 	local yaw, pitch = Undo()
 	local zoom = dest
 	if handed then
@@ -296,6 +293,18 @@ local function Taken(what)
 	Trace("stopped: the camera is yours (%s)", tostring(what))
 end
 
+-- The camera home: gliding back to where it stood when the view began, its distance too; no more views this flight.
+function ns.TravelCamHome(why)
+	if not (flight and running) or homing then return end
+	homing = true
+	StopMoves()
+	local turn = -yawAxis.Total()
+	local seconds = math.max(GLIDE_MIN, math.min(GLIDE_MAX, math.abs(turn) / GLIDE))
+	if math.abs(turn) >= 0.05 then YawTurn(turn / seconds, turn) end
+	if dest and base then zoomTarget, zoomRate = base, (base - dest) / seconds end
+	Trace("home (%s): yaw %.0f back over %.1f seconds, distance %s", tostring(why), turn, seconds, base and string.format("%.1f", base) or "?")
+end
+
 local function Tick(mine)
 	if mine ~= token or not flight or not running then return end
 	local reason
@@ -314,7 +323,16 @@ local function Tick(mine)
 			zoomOwed = 0
 		end
 	end
-	if GetTime() >= shotEnds then NextShot() end
+	if not homing then
+		local maps = rawget(_G, "WandererMaps")
+		local left, guessed
+		if type(maps) == "table" and maps.FlightLeft then left, guessed = maps.FlightLeft() end
+		if type(left) == "number" and left <= (guessed and HOME_GUESSED or HOME_BEFORE) then
+			ns.TravelCamHome(string.format("%.0f seconds left", left))
+		elseif GetTime() >= shotEnds then
+			NextShot()
+		end
+	end
 	C_Timer.After(TICK, function() Tick(mine) end)
 end
 
@@ -329,6 +347,7 @@ local function Begin(distance, delay)
 	yawAxis.Reset()
 	pitchAxis.Reset()
 	flight, running, last = true, true, nil
+	homing = false
 	shotNumber = 0
 	token = token + 1
 	Reach(true)
@@ -340,6 +359,13 @@ local function Begin(distance, delay)
 		type(rawget(_G, "FlipCameraYaw")) == "function" and "exact" or "timed")
 	shotEnds = GetTime() + delay
 	local mine = token
+	-- (the landing seen by the view itself, even when the travel mode did not see the flight start: a /reload in it)
+	local function Landed()
+		if mine ~= token or not flight then return end
+		if not Clean(Safe(UnitOnTaxi, "player")) then return Finish("landing", not running) end
+		C_Timer.After(0.5, Landed)
+	end
+	C_Timer.After(0.5, Landed)
 	C_Timer.After(delay, function()
 		if mine ~= token or not running then return end
 		if not On() or InCombatLockdown() or ns.sceneActive then return Finish("not calm") end
@@ -477,6 +503,14 @@ function ns.InitTravelCam()
 	for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "PLAYER_LOGOUT" }) do
 		events:RegisterEvent(event)
 	end
+	-- (a new zone entered while the view goes on: the arrival)
+	local zones = CreateFrame("Frame")
+	zones:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+	zones:SetScript("OnEvent", function()
+		if not (flight and running) or last == "arrival" or GetTime() - shotStarted < 3 then return end
+		Trace("a new zone: %s", tostring(Clean(Safe(GetZoneText)) or "?"))
+		NextShot(ARRIVAL)
+	end)
 	events:SetScript("OnEvent", function(_, event)
 		if not flight then return end
 		Finish(event == "PLAYER_REGEN_DISABLED" and "fight" or event == "PLAYER_LOGOUT" and "reload"

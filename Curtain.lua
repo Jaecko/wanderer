@@ -27,6 +27,7 @@ local PEEK_TIME = 2 -- seconds the interface stays after the mouse left it
 local TRAVEL_ZOOM = 8 -- yards the camera steps back
 local CARD_TIME = 12 -- seconds the destination is shown fully
 local CARD_REST = 0.35 -- its opacity after, all the way to the landing
+local DWELL = 0.6 -- seconds the mouse must rest on a part of the interface in a flight before it comes back (passing over: nothing)
 local CHECK_EVERY = 0.1 -- seconds between looks at the mouse and the reasons (the fade itself moves every frame)
 
 local reasons = {} -- reason -> true
@@ -39,6 +40,7 @@ local driver
 local chatKept = {} -- chat frame -> true while it ignores the fading
 local minimapHidden = false
 local sinceCheck = 0
+local overSince -- since when the mouse rests on a part of the interface
 
 -- The minimap's content (your arrow, the quest areas, the points) is drawn
 -- by the game and ignores opacity: once everything has faded, the minimap
@@ -218,7 +220,11 @@ local function OnUpdate(self, elapsed)
 		-- (or while you type: the chat's line is never written blind)
 		-- (the minimap stepped out once faded: its place under the mouse brings everything back, as the other parts)
 		-- (the camera button of the cinematic view is not the interface: the mouse on it leaves the curtain drawn)
-		if reasons.travel and not reasons.photo and ((not U.IsOverWorld() and not (ns.TravelCamButtonHovered and ns.TravelCamButtonHovered())) or Typing() or OverHiddenMinimap() or WindowInUse()) then
+		-- (in a flight, the mouse only passing over a part of the interface is not a look at it: it must rest there)
+		local overPart = not U.IsOverWorld() and not (ns.TravelCamButtonHovered and ns.TravelCamButtonHovered())
+		if not overPart then overSince = nil elseif not overSince then overSince = GetTime() end
+		local resting = overPart and GetTime() - overSince >= DWELL
+		if reasons.travel and not reasons.photo and (resting or Typing() or OverHiddenMinimap() or WindowInUse()) then
 			peekUntil = GetTime() + PEEK_TIME
 		end
 		target = Wanted()
