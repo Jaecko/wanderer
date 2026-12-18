@@ -56,11 +56,28 @@ local zoomTarget -- while gliding: the distance the glide goes to (the rate stop
 -- counted, they drift, and the landing would not find the camera where it was). yawLeft: degrees of a glide still to
 -- turn (nil while drifting); yawRate: degrees a second, signed.
 local yawLeft, yawRate = nil, 0
--- The camera as it was when the view started, kept by the game itself (one of its saved views: angle, tilt and
--- distance from the character, exact), and given back at the end by a glide of the game's own: no counting, no drift,
--- and the player's own turns during the view undone with it.
+-- The end: the camera put right behind the character, a fixed place (one of the game's views set back to its own
+-- default, then glided to by the game itself: no counting, no drift, whatever the camera did meanwhile, the player's
+-- turns included), then at the player's distance once the glide is over.
 local VIEW = 5
-local viewKept = false
+local BLEND = 1.5 -- seconds the game's glide takes, before the distance
+-- The farthest the camera may go, raised for the view only (the far shot: the rider small in the sky), the player's
+-- own value given back once the camera came back near (kept through a /reload or a crash, put back at the next login).
+local REACH_CVAR, REACH_FAR, REACH_BACK = "cameraDistanceMaxZoomFactor", 2.6, 3
+local function Reach(on)
+	if on then
+		local now = tonumber(Clean(Safe(GetCVar, REACH_CVAR)))
+		if now and now < REACH_FAR and ns.Kept("cinemaReach") == nil then
+			ns.Keep("cinemaReach", tostring(now))
+			Safe(SetCVar, REACH_CVAR, tostring(REACH_FAR))
+		end
+		return
+	end
+	local old = ns.Kept("cinemaReach")
+	if old == nil then return end
+	ns.Keep("cinemaReach", nil)
+	Safe(SetCVar, REACH_CVAR, old)
+end
 local yawDriver
 
 local function Trace(text, ...)
@@ -227,16 +244,34 @@ local function Finish(reason, handed)
 	if not flight then return end
 	flight, running = false, false
 	token = token + 1
+	-- (the farthest given back once the camera came back near: at once on a logout)
+	if reason == "reload" then Reach(false)
+	else
+		local mine = token
+		C_Timer.After(REACH_BACK, function() if mine == token and not flight then Reach(false) end end)
+	end
 	Axes()
-	if viewKept and SetView then
+	if SetView and ResetView then
 		StopMoves()
-		viewKept = false
+		Mine(ResetView, VIEW)
 		Mine(SetView, VIEW)
-		Trace("end (%s): back to the view kept at the start, distance %s", reason, base and string.format("%.1f", base) or "?")
+		-- (the distance: at the landing, the one you had before the flight; else the one of the flight)
+		local target = reason == "landing" and (ns.Kept("travelZoom") or base) or base
+		if reason ~= "reload" and target then
+			C_Timer.After(BLEND, function()
+				if flight then return end
+				local now = Clean(Safe(GetCameraZoom))
+				if not now then return end
+				if now > target + 0.1 then Mine(CameraZoomIn, now - target)
+				elseif now < target - 0.1 then Mine(CameraZoomOut, target - now) end
+			end)
+		end
+		Trace("end (%s): the camera behind the character, distance %s", reason, target and string.format("%.1f", target) or "the view's")
 		yawAxis.Reset()
 		pitchAxis.Reset()
 		dest = nil
-		return base
+		-- (the travel mode leaves the distance to this)
+		return { behind = true }
 	end
 	local yaw, pitch = Undo()
 	local zoom = dest
@@ -284,7 +319,8 @@ local function Tick(mine)
 end
 
 -- Called by the travel mode once the flight is on (base: the distance it asked, nil if it did not step back).
-local function Begin(distance)
+local function Begin(distance, delay)
+	delay = delay or FIRST_SHOT
 	if flight or not On() or not (Clean(Safe(UnitOnTaxi, "player"))) then return end
 	if InCombatLockdown() or ns.sceneActive then return end
 	if not (ns.CameraAxis and CameraZoomIn and CameraZoomOut) then return Trace("no camera moves: nothing started") end
@@ -295,15 +331,16 @@ local function Begin(distance)
 	flight, running, last = true, true, nil
 	shotNumber = 0
 	token = token + 1
+	Reach(true)
 	base = distance or Clean(Safe(GetCameraZoom))
 	-- (the travel mode's step back stops at the game's farthest: counted from there, never past it)
 	if base then base = math.min(base, Farthest()) end
 	dest = base
-	viewKept = SaveView and Mine(SaveView, VIEW) or false
-	Trace("start: distance %s, first shot in %d seconds", base and string.format("%.1f", base) or "?", FIRST_SHOT)
-	shotEnds = GetTime() + FIRST_SHOT
+	Trace("start: distance %s, first shot in %.1f seconds (turn %s)", base and string.format("%.1f", base) or "?", delay,
+		type(rawget(_G, "FlipCameraYaw")) == "function" and "exact" or "timed")
+	shotEnds = GetTime() + delay
 	local mine = token
-	C_Timer.After(FIRST_SHOT, function()
+	C_Timer.After(delay, function()
 		if mine ~= token or not running then return end
 		if not On() or InCombatLockdown() or ns.sceneActive then return Finish("not calm") end
 		NextShot()
@@ -323,7 +360,8 @@ function ns.TravelCamToggle(on)
 	if on == nil then on = not wanted end
 	wanted = on and true or false
 	Trace("button: %s", wanted and "on" or "off")
-	if wanted then Begin() elseif flight then Finish("button off") end
+	-- (asked by its button: the camera settled long ago, the first view at once)
+	if wanted then Begin(nil, 0.1) elseif flight then Finish("button off") end
 	if ShowButton then ShowButton() end
 end
 
@@ -398,6 +436,8 @@ end
 
 function ns.InitTravelCam()
 	MakeButton()
+	-- (a view cut short by a crash: the player's farthest back)
+	Reach(false)
 	-- A move started before a /reload: stopped (the pitch; Away stops the yaw).
 	Safe(MoveViewUpStop)
 	Safe(MoveViewDownStop)

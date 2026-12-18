@@ -161,6 +161,8 @@ local function EndTravel(reason)
 	card:Hide()
 	-- Still flying (a loading screen): the camera stays back.
 	if kept and not Clean(Safe(UnitOnTaxi, "player")) then
+		-- (the cinematic view put the camera behind the character: it gives your distance back itself)
+		if type(sent) == "table" then return ns.Keep("travelZoom", nil) end
 		local before, now = kept, sent or Clean(Safe(GetCameraZoom))
 		if now and now > before and CameraZoomIn then Safe(CameraZoomIn, now - before) end
 		if now and now < before and CameraZoomOut then Safe(CameraZoomOut, before - now) end
