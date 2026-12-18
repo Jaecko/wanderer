@@ -215,7 +215,8 @@ local function OnUpdate(self, elapsed)
 		sinceCheck = 0
 		-- (or while you type: the chat's line is never written blind)
 		-- (the minimap stepped out once faded: its place under the mouse brings everything back, as the other parts)
-		if reasons.travel and not reasons.photo and (not U.IsOverWorld() or Typing() or OverHiddenMinimap() or WindowInUse()) then
+		-- (the camera button of the cinematic view is not the interface: the mouse on it leaves the curtain drawn)
+		if reasons.travel and not reasons.photo and ((not U.IsOverWorld() and not (ns.TravelCamButtonHovered and ns.TravelCamButtonHovered())) or Typing() or OverHiddenMinimap() or WindowInUse()) then
 			peekUntil = GetTime() + PEEK_TIME
 		end
 		target = Wanted()

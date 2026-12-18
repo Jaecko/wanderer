@@ -63,8 +63,10 @@ local function Trace(text, ...)
 end
 ns.CinemaTrace = Trace
 
+-- (asked by its button for this flight only: every take-off starts with the usual camera)
+local wanted = false
 local function On()
-	return ns.db and ns.db.enabled and ns.db.travel.enabled and ns.db.travel.cinema and true or false
+	return wanted and ns.db and ns.db.enabled and ns.db.travel.enabled and true or false
 end
 
 -- Wanderer's own move: the hooks watching the player's hand let it pass.
@@ -246,7 +248,7 @@ local function Tick(mine)
 end
 
 -- Called by the travel mode once the flight is on (base: the distance it asked, nil if it did not step back).
-function ns.TravelCamStart(distance)
+local function Begin(distance)
 	if flight or not On() or not (Clean(Safe(UnitOnTaxi, "player"))) then return end
 	if InCombatLockdown() or ns.sceneActive then return end
 	if not (ns.CameraAxis and CameraZoomIn and CameraZoomOut) then return Trace("no camera moves: nothing started") end
@@ -272,25 +274,48 @@ function ns.TravelCamStart(distance)
 	end)
 end
 
+local ShowButton
+-- Called by the travel mode once the flight is on: the usual camera, the button shown to ask for the view.
+function ns.TravelCamStart()
+	wanted = false
+	if ShowButton then ShowButton() end
+end
+
+-- The view asked or put away by its button, for this flight (true: on, false: off, nil: the other one).
+function ns.TravelCamToggle(on)
+	if on == nil then on = not wanted end
+	wanted = on and true or false
+	Trace("button: %s", wanted and "on" or "off")
+	if wanted then Begin() elseif flight then Finish("button off") end
+	if ShowButton then ShowButton() end
+end
+
 -- The flight ends (or something calls for the camera): everything put back; where the camera was sent is returned.
 function ns.TravelCamStop(reason)
+	wanted = false
+	if ShowButton then ShowButton() end
 	return Finish(reason or "stopped", not running and flight)
 end
 
 -- The button: a small camera alone on the screen during a flight (the interface faded, it stays), dim when the view
--- is off, gold when on; a click turns the view on or off at once, for this flight too. Placeable like the travel card.
+-- is off, gold when on; a click starts the view or stops it, for this flight. Placeable like the travel card. Its own
+-- setting (travel.cinemaButton, on) hides it.
 local holder, button
 local function ButtonWanted()
-	return ns.db and ns.db.enabled and ns.db.travel.enabled and not InCombatLockdown()
+	return ns.db and ns.db.enabled and ns.db.travel.enabled and ns.db.travel.cinemaButton ~= false and not InCombatLockdown()
 		and Clean(Safe(UnitOnTaxi, "player")) and true or false
 end
-local function ShowButton()
+function ShowButton()
 	if not button then return end
 	local on = On()
 	button.role = on and "gold" or "label"
 	button:Tint(button.role)
 	holder:SetAlpha(on and 0.85 or 0.5)
 	holder:SetShown(ButtonWanted())
+end
+-- (the mouse on the button: the travel mode keeps the interface away, Curtain.lua)
+function ns.TravelCamButtonHovered()
+	return holder ~= nil and holder:IsShown() and U.IsMouseOver(holder) and true or false
 end
 local function ButtonLines()
 	local L = ns.L
@@ -309,12 +334,7 @@ local function MakeButton()
 		enabled = function() return ns.db and ns.db.enabled and ns.db.travel.enabled and true or false end })
 	if not ns.PlaceApply("travelCinema", holder) then holder:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -40, 40) end
 	button = ns.Skin.GlyphButton(holder, "camera", 18, ButtonLines, function(self)
-		local travel = ns.db and ns.db.travel
-		if not travel then return end
-		travel.cinema = not travel.cinema
-		Trace("button: %s", travel.cinema and "on" or "off")
-		if travel.cinema then ns.TravelCamStart() elseif flight then Finish("setting off") end
-		ShowButton()
+		ns.TravelCamToggle()
 		if self:IsMouseOver() then ns.Skin.ShowTip(self, ButtonLines()) end
 	end)
 	button:SetAllPoints(holder)
@@ -333,10 +353,9 @@ local function MakeButton()
 	end)
 end
 
--- (the setting changed: off, everything back at once; on in flight, it starts now, not at the next take-off)
+-- (a setting changed: the button shown or not; the travel mode off ends the view)
 function ns.RefreshTravelCam()
-	if flight and not On() then Finish("setting off")
-	elseif not flight and On() then ns.TravelCamStart() end
+	if flight and not On() then Finish("setting off") end
 	ShowButton()
 end
 

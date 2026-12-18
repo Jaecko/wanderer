@@ -202,7 +202,7 @@ local DEFAULTS = {
 	travel = {
 		enabled = true,
 		camera = true,
-		cinema = false, -- shots cutting through the flight (TravelCam.lua): asked for
+		cinemaButton = true, -- the camera button during a flight: the cinematic view asked for that flight (TravelCam.lua)
 	},
 	away = {
 		enabled = true, -- an ambiance while away: asked for
