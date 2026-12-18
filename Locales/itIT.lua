@@ -826,7 +826,7 @@ for key, text in pairs({
 	LAYER_DONE = "Sei su un altro layer.",
 	LAYER_NOBODY = "Nessuno può accoglierti al momento. Riprova tra poco.",
 	LAYER_SAME = "Il cambio non è avvenuto. Riprova tra poco.",
-	LAYER_ALL_SAME = "Tutti quelli che si sono offerti sono nel tuo layer: qui forse ce n'è uno solo. Prova in un'altra zona o un po' più tardi.",
+	LAYER_ALL_SAME = "%d inviti ricevuti, tutti dal tuo stesso layer (inutili: rifiutati). Qui forse c'è un solo layer: prova in un'altra zona o un po' più tardi.",
 	LAYER_NOT_NOW = "Non ora: in combattimento, in volo, morto o in un'istanza.",
 	LAYER_LEAVE_GROUP = "Per cambiare layer devi lasciare il tuo gruppo. Lasciarlo?",
 	LAYER_ASK_AUTOLAYER = "Chiedi anche ai giocatori di AutoLayer (Invio per inviare)",

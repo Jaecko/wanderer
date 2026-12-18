@@ -415,7 +415,7 @@ local function Finish(how)
 		end
 	elseif how == "nobody" then
 		-- (hosts found, all on your own layer: maybe the only one here)
-		Notice(same > 0 and L.LAYER_ALL_SAME or L.LAYER_NOBODY, "warn", { { text = L.LAYER_ASK_AUTOLAYER, onClick = AskTheirs } })
+		Notice(same > 0 and L.LAYER_ALL_SAME:format(same) or L.LAYER_NOBODY, "warn", { { text = L.LAYER_ASK_AUTOLAYER, onClick = AskTheirs } })
 	end
 end
 
