@@ -448,7 +448,7 @@ _G.Wanderer = setmetatable({
 	-- 24 = Provisions() and ForgetProvision(id) (what this character buys again and again, learned by itself).
 	-- 25 = Util.MapShown, Util.WhenMapClosed, Util.ClearPin (the game's state is written once its maps are closed).
 	-- 26 = Skin.ShowGameTip (an item's, a spell's or a slot's tooltip through the kit, extra lines after it).
-	API = 32, -- (32 = Skin.SecureCarrier, Skin.SecureOver: the game's own buttons inside our windows; 31 = Skin.Flexible, Skin.Flow, the tables' Resize, EachRow, most, drop, grow; 30 = Skin.PadLinkRows, Skin.PadPlaceSpell, W.TryOn, W.PadSay, W.PlaceMode with a controller; 29 = Skin.Ask opts.inClick: the action runs inside the click, the question still shown; 28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
+	API = 33, -- (33 = Skin.Model3D: a character in 3D, the unit or rebuilt from race, sex and items; 32 = Skin.SecureCarrier, Skin.SecureOver: the game's own buttons inside our windows; 31 = Skin.Flexible, Skin.Flow, the tables' Resize, EachRow, most, drop, grow; 30 = Skin.PadLinkRows, Skin.PadPlaceSpell, W.TryOn, W.PadSay, W.PlaceMode with a controller; 29 = Skin.Ask opts.inClick: the action runs inside the click, the question still shown; 28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
 	UnitNote = function(fn) ns.UnitNote(fn) end,
 	-- A place's levels and fishing (ZoneData.lua): by its area id, or by its map (onMap); no id: the whole list.
 	ZoneLevels = function(id, onMap) return ns.ZoneLevels and ns.ZoneLevels(id, onMap) end,
@@ -1481,7 +1481,7 @@ end
 -- The tables kept by character (Characters.lua lets a forgotten one go from all of them). The chat's four
 -- stay until each character's part has gone to Wanderer Chat.
 ns.BY_CHARACTER = { "profileKeys", "placeProfiles", "welcomedBy", "characters", "chatHistory", "chatLog", "chatFontBefore",
-	"messages", "reagentsKnown", "todo", "playChoice", "provisions", "ownProfile", "mine", "cvarsLeft", "craftCeilings" }
+	"messages", "reagentsKnown", "todo", "playChoice", "provisions", "ownProfile", "mine", "cvarsLeft", "craftCeilings", "lootHistory" }
 
 -- This character's name, as its own profile is called.
 function ns.CharacterName()
@@ -1931,6 +1931,8 @@ BINDING_NAME_WANDERER_REVEAL = L.BINDING_REVEAL
 BINDING_NAME_WANDERER_PHOTO = L.BINDING_PHOTO
 BINDING_NAME_WANDERER_MARKERS = L.BINDING_MARKERS
 BINDING_NAME_WANDERER_TODO = L.BINDING_TODO
+BINDING_NAME_WANDERER_LOOTHISTORY = L.LOOT_HISTORY_TITLE
+function Wanderer_ToggleLootHistory() if ns.LootHistory then ns.LootHistory.Toggle() end end
 _G["BINDING_NAME_CLICK WandererCampfire:LeftButton"] = L.BINDING_CAMPFIRE
 _G["BINDING_NAME_CLICK WandererFishingButton:LeftButton"] = L.BINDING_FISHING
 
@@ -2106,6 +2108,8 @@ SlashCmdList.WANDERER = function(msg)
 		ns.Tell(L.ENEMY_NAMES_SAID:format(L.ENEMY_NAMES, L["ENEMY_NAMES_" .. ns.db.enemyNames:upper()], tostring(ns.profileName)))
 	elseif msg == "poids" or msg == "weights" or msg == "pesos" or msg == "pesi" or msg == "gewichte" then
 		ns.ToggleWeights()
+	elseif msg == "loot" or msg == "butin" or msg == "botin" or msg == "beute" then
+		ns.LootHistory.Toggle()
 	elseif msg == "characters" or msg == "personnages" then
 		ns.ToggleCharacters()
 	elseif msg == "objet" or msg == "item" then

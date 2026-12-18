@@ -280,6 +280,9 @@ local function Build(made)
 	window.game = ns.SwapButton(window, swap)
 	if game then window.game:SetPoint("TOPRIGHT", window, "TOPRIGHT", -32, -3)
 	else window.game:SetPoint("TOPRIGHT", window, "TOPRIGHT", -(margin + 50), -margin + 2) end
+	-- The history of every roll: who chose what, and the piece each one wears there.
+	window.history = Skin.SmallButton(window, L.LOOT_HISTORY_BUTTON, function() ns.LootHistory.Open() end, L.LOOT_HISTORY_TIP)
+	window.history:SetPoint("RIGHT", window.game, "LEFT", -6, 0)
 	window.more = Skin.Text(window, "GameTooltipTextSmall", "muted")
 	window.more:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin, margin + 2)
 	-- (with a controller, how to come to them)
@@ -303,7 +306,7 @@ end
 local function Layout(self, width)
 	local room = width - 2 * self.margin - 60 - 10 - 3 * 6
 	self.buttonWidth = math.max(56, math.min(BUTTON, math.floor(room / 4)))
-	self.title:SetWidth(math.max(60, width - 2 * self.margin - self.game:GetWidth() - 60))
+	self.title:SetWidth(math.max(60, width - 2 * self.margin - self.game:GetWidth() - (self.history and self.history:GetWidth() + 6 or 0) - 60))
 	ns.DrawLootRolls()
 end
 
