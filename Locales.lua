@@ -354,7 +354,7 @@ local L = {
 	DEBUG_API = "API:",
 
 	-- Slash
-	SLASH_HELP = "Commands: /wanderer (options), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <name>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer photo, /wanderer place, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news.",
+	SLASH_HELP = "Commands: /wanderer (options), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <name>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer photo, /wanderer place, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news.",
 	MSG_ENABLED = "enabled.",
 	MSG_DISABLED = "disabled, your name settings have been restored.",
 	MSG_PRESET = "preset: %s",
@@ -1291,7 +1291,6 @@ local L = {
 	PLAY_LINE_QUESTS_REMIND = "Dungeon quests you could still take",
 	PLAY_LINE_QUESTS_FOLD = "Stories heard from their giver first",
 	PLAY_LINE_QUESTS_GIVERS = "Quests to take on the world map",
-	PLAY_LINE_TRAINING_REMIND = "What waits at your trainer, at each level",
 	PLAY_LINE_MAPS_SERVICES = "Inns, banks, mailboxes and trainers on the maps",
 	PLAY_LINE_MAPS_FLIGHTS = "Flight masters still to find",
 	PLAY_LINE_MAPS_ARROW = "An arrow to where you go",
@@ -1874,6 +1873,22 @@ local L = {
 	LOOT_HISTORY_TITLE = "Rolls history",
 	LOOT_HISTORY_BUTTON = "History",
 	LOOT_HISTORY_TIP = "Every item rolled for in your dungeons and raids: who chose what, and the piece each one wears there.",
+	LEVEL_CARD_KICKER = "New level",
+	LEVEL_CARD_PREVIEW = "Preview",
+	LEVEL_CARD_LEVEL = "Level",
+	LEVEL_CARD_LEVELS = "%d levels at once",
+	LEVEL_CARD_GROWTH = "What you gain",
+	LEVEL_CARD_HEALTH = "Health",
+	LEVEL_CARD_TALENTS = "Talent points",
+	LEVEL_CARD_NOTHING = "Nothing new this time.",
+	LEVEL_CARD_MINUTES = "%d min",
+	LEVEL_CARD_HOURS = "%d h %02d min",
+	LEVEL_CARD_TIME = "Level %d took you %s of play.",
+	LEVEL_CARD_TIME_SEVERAL = "These levels took you %s of play.",
+	LEVEL_CARD_OPTION = "A card at each new level",
+	LEVEL_CARD_OPTION_DESC = "At each new level, once out of a fight, a card tells what it brought: your characteristics from their old value to the new one, health, mana and talent points, what waits at your trainer with Wanderer Training, and the time the past level took. It goes by itself after a while unless the mouse rests on it; a right click or Escape closes it, /wanderer level shows the last one again.",
+	LEVEL_CARD_SHOW = "Preview",
+	LEVEL_CARD_SHOW_DESC = "Shows the card now, with example numbers.",
 }
 
 

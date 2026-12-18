@@ -32,7 +32,7 @@ local BASE_LIST = {
 	{ "loot.fast", true }, { "threat.number", true }, { "meter.show", "own" },
 	{ "dots.enabled", false }, { "hots.enabled", false }, { "social.acceptResurrect", false }, { "social.acceptSummon", false },
 	-- (the extensions')
-	{ "quests.mapGivers", true }, { "quests.remind", false }, { "quests.foldStory", false }, { "training.remind", false },
+	{ "quests.mapGivers", true }, { "quests.remind", false }, { "quests.foldStory", false },
 	{ "maps.services", false }, { "maps.flightNotice", false }, { "maps.arrowQuiet", false },
 	{ "outfits.poleOnCast", false }, { "outfits.weaponsOnMount", false },
 	{ "chat.messagesWindow", false }, { "chat.quietChannels", true }, { "chat.lookingFor", false },
@@ -73,7 +73,7 @@ ns.PLAYSTYLES = {
 	newcomer = Way("newcomer", "balanced", "clear", "INV_Torch_Lit", {
 		["world.lootSparkle"] = true, ["sparkles.nodes"] = true,
 		["sparkles.questObjects"] = true, ["hands.standUp"] = true,
-		["quests.remind"] = true, ["training.remind"] = true, ["maps.services"] = true, ["maps.flightNotice"] = true,
+		["quests.remind"] = true, ["maps.services"] = true, ["maps.flightNotice"] = true,
 		["chat.quietChannels"] = true, ["chat.lookingFor"] = true,
 	}, { "tooltips.sellPrice", "tooltips.reagents", "tooltips.upgrade", "merchant.sellJunk", "merchant.repair",
 		"merchant.repairReminder", "loot.feed", "world.townCard", "world.threshold", "buffs.remind", "crafts.gatherReach",
@@ -107,7 +107,7 @@ ns.PLAYSTYLES = {
 		["scene.enabled"] = false, ["scene.camera"] = false, ["world.filterErrors"] = true, ["world.lootSparkle"] = true,
 		["sparkles.nodes"] = true, ["sparkles.questObjects"] = true, ["quest.autoAccept"] = true, ["quest.autoTurnIn"] = true, ["quest.skipGossip"] = true,
 		["hands.standUp"] = true,
-		["quests.remind"] = true, ["training.remind"] = true, ["maps.services"] = true, ["maps.flightNotice"] = true,
+		["quests.remind"] = true, ["maps.services"] = true, ["maps.flightNotice"] = true,
 		["chat.quietChannels"] = true, ["chat.lookingFor"] = true,
 	}, { "merchant.sellJunk", "merchant.repair", "merchant.provisions", "tooltips.upgrade", "loot.feed", "world.townCard",
 		"training.trainer" }),
@@ -115,7 +115,7 @@ ns.PLAYSTYLES = {
 	dungeons = Way("dungeons", "balanced", "keep", "INV_Shield_06", {
 		["scene.camera"] = false, ["world.filterErrors"] = true, ["hands.standUp"] = true, ["meter.show"] = "on",
 		["dots.enabled"] = true, ["hots.enabled"] = true, ["social.acceptResurrect"] = true, ["social.acceptSummon"] = true,
-		["quests.remind"] = true, ["training.remind"] = true, ["chat.quietChannels"] = true, ["chat.lookingFor"] = true,
+		["quests.remind"] = true, ["chat.quietChannels"] = true, ["chat.lookingFor"] = true,
 	}, { "world.threshold", "buffs.remind", "label.threatAlert" }),
 	-- Herbs and veins spotted, reagents explained, the right price at a glance, fishing in one gesture.
 	artisan = Way("artisan", "balanced", "keep", "Trade_BlackSmithing", {
@@ -133,7 +133,6 @@ local LINES = {
 	{ "places", "make", "PLAY_LINE_PLACES_MAKE", "shows" },
 	{ "enemyNames", "near", "PLAY_LINE_ENEMIES_NEAR", "shows" },
 	{ "quests.remind", true, "PLAY_LINE_QUESTS_REMIND", "shows" },
-	{ "training.remind", true, "PLAY_LINE_TRAINING_REMIND", "shows" },
 	{ "maps.services", true, "PLAY_LINE_MAPS_SERVICES", "shows" },
 	{ "maps.flightNotice", true, "PLAY_LINE_MAPS_FLIGHTS", "shows" },
 	{ "meter.show", "on", "PLAY_LINE_METER", "shows" },

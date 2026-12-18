@@ -573,6 +573,12 @@ local function InterfacePage()
 			ns.db.world.xpBarHeight = value
 			ns.RefreshXPBar()
 		end), xpBar, IsOn("world", "xpBar"))
+	-- (the card of a new level, and a look at it without waiting for one)
+	local levelCard = TableCheckbox("world", "levelCard", L.LEVEL_CARD_OPTION, L.LEVEL_CARD_OPTION_DESC, ns.RefreshLevelCard)
+	Under(Button(L.LEVEL_CARD_OPTION, L.LEVEL_CARD_SHOW, L.LEVEL_CARD_SHOW_DESC, function()
+		CloseSettings()
+		ns.ShowLevelCard(true)
+	end), levelCard, IsOn("world", "levelCard"))
 	TableCheckbox("world", "noticeLook", L.NOTICE_LOOK, L.NOTICE_LOOK_DESC, ns.RefreshNotices)
 
 	-- One choice for the fade (never, when calm, out of a fight), written in its two settings (cinema.enabled,

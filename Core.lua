@@ -321,6 +321,7 @@ local DEFAULTS = {
 		bar = true,
 		xpBar = true, -- the experience bar in Wanderer's look (the game's one made invisible while it is there)
 		xpBarHeight = "fine", -- its thickness: "thread", "fine" or "normal" (XPBar.lua)
+		levelCard = true, -- at each new level, a card tells what it brought (LevelCard.lua)
 		noticeLook = true, -- the mirror timers and the raid and boss announcements in Wanderer's look
 		cleanTracker = true,
 		gatherIcons = true, -- other addons' buttons: left alone until asked
@@ -449,7 +450,7 @@ _G.Wanderer = setmetatable({
 	-- 24 = Provisions() and ForgetProvision(id) (what this character buys again and again, learned by itself).
 	-- 25 = Util.MapShown, Util.WhenMapClosed, Util.ClearPin (the game's state is written once its maps are closed).
 	-- 26 = Skin.ShowGameTip (an item's, a spell's or a slot's tooltip through the kit, extra lines after it).
-	API = 34, -- (34 = one piece of each for the family: Skin.Swap, Skin.SwapButton, Skin.TakeGameKeys, Skin.GameWindowButton, W.InspectGear, W.Durability, W.ExtensionKit, Skin.SecureButton, Skin.SecureInside, Skin.SecureRefresh, U.UseKeyDown, U.SlotName, U.WornLinks, U.UnitOf, U.InGroup, U.ClassRGB, U.ClassName, U.GuildRoster, U.AskGuildRoster, U.SpellName, U.SpellIcon, U.FindAddresses, U.Clock, U.Sub, U.AddonChannel; WhenLoaded runs at once for an addon already loaded; 33 = Skin.Model3D: a character in 3D, the unit or rebuilt from race, sex and items; 32 = Skin.SecureCarrier, Skin.SecureOver: the game's own buttons inside our windows; 31 = Skin.Flexible, Skin.Flow, the tables' Resize, EachRow, most, drop, grow; 30 = Skin.PadLinkRows, Skin.PadPlaceSpell, W.TryOn, W.PadSay, W.PlaceMode with a controller; 29 = Skin.Ask opts.inClick: the action runs inside the click, the question still shown; 28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
+	API = 35, -- (35 = the level card's parts: LevelCardPart, LevelCardOn; 34 = one piece of each for the family: Skin.Swap, Skin.SwapButton, Skin.TakeGameKeys, Skin.GameWindowButton, W.InspectGear, W.Durability, W.ExtensionKit, Skin.SecureButton, Skin.SecureInside, Skin.SecureRefresh, U.UseKeyDown, U.SlotName, U.WornLinks, U.UnitOf, U.InGroup, U.ClassRGB, U.ClassName, U.GuildRoster, U.AskGuildRoster, U.SpellName, U.SpellIcon, U.FindAddresses, U.Clock, U.Sub, U.AddonChannel; WhenLoaded runs at once for an addon already loaded; 33 = Skin.Model3D: a character in 3D, the unit or rebuilt from race, sex and items; 32 = Skin.SecureCarrier, Skin.SecureOver: the game's own buttons inside our windows; 31 = Skin.Flexible, Skin.Flow, the tables' Resize, EachRow, most, drop, grow; 30 = Skin.PadLinkRows, Skin.PadPlaceSpell, W.TryOn, W.PadSay, W.PlaceMode with a controller; 29 = Skin.Ask opts.inClick: the action runs inside the click, the question still shown; 28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
 	UnitNote = function(fn) ns.UnitNote(fn) end,
 	-- A place's levels and fishing (ZoneData.lua): by its area id, or by its map (onMap); no id: the whole list.
 	ZoneLevels = function(id, onMap) return ns.ZoneLevels and ns.ZoneLevels(id, onMap) end,
@@ -590,6 +591,11 @@ _G.Wanderer = setmetatable({
 	-- fn() -> { text, onClick, hint } or nil: a line of the card shown on arriving in a town or an inn (Town.lua);
 	-- key ("trainer", "shopping", "mail"...): one line of that kind, a new provider taking its place.
 	TownLine = function(fn, key) ns.TownLine(fn, key) end,
+	-- fn(level, from) -> { title, text, icons = { { icon, spell | link | item, tip } }, buttons = { { text, onClick } } }
+	-- or nil: a part of the card of a new level (LevelCard.lua), under what grew; key: one part of that kind. (API 35)
+	LevelCardPart = function(fn, key) ns.LevelCardPart(fn, key) end,
+	-- The card of a new level shown (its option on): the notices that would say the same step aside. (API 35)
+	LevelCardOn = function() return ns.LevelCardOn and ns.LevelCardOn() or false end,
 	-- fn(character key) -> { text, r, g, b, chip } or nil: a line of that character in the characters' window (its
 	-- hover; chip: a few words on its row when it is urgent); key ("mail"...): one line of that kind.
 	CharacterLine = function(fn, key) ns.CharacterLine(fn, key) end,
@@ -2011,7 +2017,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		if not ns.initialized then
 			for _, init in ipairs({ "InitCompat", "InitLabel","InitOptions", "InitMinimapButton", "InitBar", "InitCinema", "InitTooltips",
 				"InitMerchant", "InitMerchantWindow", "InitLoot", "InitLootWindow", "InitLootRolls", "InitTrainer", "InitDialogues", "InitSocial", "InitScreen",
-				"InitTagging", "InitAcquaintances", "InitPlates", "InitPvpSigns", "InitMarkers", "InitToast", "InitSounds", "InitFishing", "InitCrafts", "InitTodo", "InitThreshold", "InitTown", "InitScene", "InitReader", "InitCamera", "InitGestures", "InitCurtain", "InitTravelCam", "InitCampfire", "InitAway", "InitClean", "InitMinimapLook", "InitLayer", "InitProvisions", "InitDots", "InitDotBars", "InitHots", "InitHotBars", "InitTrackerLook", "InitIcons", "InitHands", "InitCharacters", "InitWorth", "InitThreat", "InitThreatList", "InitMeter", "InitBuffs", "InitUpgrade", "InitReagents", "InitWeights", "InitTargetInfo", "InitGameFrames", "InitGameSkins", "InitGroupLanguages", "InitBarSlots", "InitNews", "InitUnitFrames", "InitPortraits", "InitClassAssist", "InitXPBar", "InitNotices", "InitPreview", "InitSparkles", "InitLootFeed", "InitEmotes", "InitWelcome" }) do
+				"InitTagging", "InitAcquaintances", "InitPlates", "InitPvpSigns", "InitMarkers", "InitToast", "InitSounds", "InitFishing", "InitCrafts", "InitTodo", "InitThreshold", "InitTown", "InitScene", "InitReader", "InitCamera", "InitGestures", "InitCurtain", "InitTravelCam", "InitCampfire", "InitAway", "InitClean", "InitMinimapLook", "InitLayer", "InitProvisions", "InitDots", "InitDotBars", "InitHots", "InitHotBars", "InitTrackerLook", "InitIcons", "InitHands", "InitCharacters", "InitWorth", "InitThreat", "InitThreatList", "InitMeter", "InitBuffs", "InitUpgrade", "InitReagents", "InitWeights", "InitTargetInfo", "InitGameFrames", "InitGameSkins", "InitGroupLanguages", "InitBarSlots", "InitNews", "InitUnitFrames", "InitPortraits", "InitClassAssist", "InitXPBar", "InitLevelCard", "InitNotices", "InitPreview", "InitSparkles", "InitLootFeed", "InitEmotes", "InitWelcome" }) do
 				-- (one module failing at its start is reported, the others still start)
 				if ns[init] then ns.Util.Try(ns[init]) end
 			end
@@ -2102,6 +2108,8 @@ SlashCmdList.WANDERER = function(msg)
 		ns.Tell(L.MSG_STYLE_HELP:format(table.concat(names, ", ")))
 	elseif msg == "bienvenue" or msg == "welcome" then
 		ns.ShowWelcome()
+	elseif msg == "niveau" or msg == "level" then
+		ns.ShowLevelCard()
 	elseif msg == "place" or msg == "placer" then
 		ns.PlaceMode()
 	elseif msg == "copy" or msg == "copier" then
