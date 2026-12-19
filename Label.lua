@@ -1577,8 +1577,26 @@ local function TooltipWanted(tooltip)
 	return hide and true or false
 end
 
+-- A tooltip Wanderer made clear, about to be seen again (a fight over): still wanted only while the mouse is on what
+-- it describes. Its owner left meanwhile (a bag's item, a button), the game had it fading out and never closed it: closed
+-- now, never back on screen alone.
+local function Stale(tooltip)
+	if not hiddenTooltips[tooltip] then return false end
+	local owner = tooltip.GetOwner and Safe(tooltip.GetOwner, tooltip)
+	if not owner or owner == UIParent or owner == WorldFrame then return false end
+	local chosen = ns.Pad.Current()
+	if chosen and owner == chosen then return false end
+	if not (owner.IsVisible and Clean(Safe(owner.IsVisible, owner))) then return true end
+	return owner.IsMouseOver and Clean(Safe(owner.IsMouseOver, owner)) == false or false
+end
+
 local function UpdateTooltipVisibility(tooltip)
 	local hide = TooltipWanted(tooltip)
+	if not hide and Stale(tooltip) then
+		decided[tooltip] = nil
+		tooltip:Hide()
+		return
+	end
 	decided[tooltip] = hide
 	SetTooltipHidden(tooltip, hide)
 end

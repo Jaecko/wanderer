@@ -29,6 +29,8 @@ local D -- (ItemData.lua's tables)
 
 local function Tooltips() local db = ns.db return db and db.enabled and db.tooltips or nil end
 local function VerdictOn() local t = Tooltips() return t ~= nil and t.verdict ~= false end
+-- The verdict drawn in the tooltips: the lines saying the same facts step aside (every fact said once).
+function ns.VerdictShown() return VerdictOn() end
 function ns.FreshOn() local t = Tooltips() return t ~= nil and t.fresh ~= false end
 
 -- An item new to WoW Forever (not in the Classic Era client): false when the option is off.
@@ -87,6 +89,8 @@ end
 
 local function Keep(text, weight) return { keep = true, text = text, weight = weight } end
 local function Spare(text, weight) return { keep = false, text = text, weight = weight } end
+-- (a fact the game or another of Wanderer's lines already writes in the tooltip: it counts, it is never said twice)
+local function Quiet(reason) reason.quiet = true return reason end
 
 -- The game's own words in the tooltip ("Already known"...).
 local function Says(data, words)
@@ -198,17 +202,17 @@ local function Classes(item)
 	if not mask or Has(mask, MyClass()) then return nil end
 	local others = OthersOf(mask)
 	if others[1] then return Keep(L.VERDICT_FOR_OTHER:format(table.concat(others, ", ")), 45) end
-	return Spare(L.VERDICT_NOT_YOUR_CLASS, 40)
+	return Quiet(Spare(L.VERDICT_NOT_YOUR_CLASS, 40)) -- (the game: its classes in red)
 end
 
 local function Wear(item)
 	if not (ns.CanWear and item.link) then return nil end
-	if ns.CanWear(item.link) == false then return Spare(L.VERDICT_CANNOT_WEAR, 25) end
+	if ns.CanWear(item.link) == false then return Quiet(Spare(L.VERDICT_CANNOT_WEAR, 25)) end -- (the game: its kind in red)
 	return nil
 end
 
 local function Recipe(item)
-	if Says(item.data, _G.ITEM_SPELL_KNOWN) then return Spare(L.VERDICT_RECIPE_KNOWN, 40) end
+	if Says(item.data, _G.ITEM_SPELL_KNOWN) then return Quiet(Spare(L.VERDICT_RECIPE_KNOWN, 40)) end -- (the game: "Already known")
 	return nil
 end
 
@@ -289,20 +293,20 @@ local function AddLines(tooltip, id, data)
 	local link = tooltip.GetItem and select(2, Safe(tooltip.GetItem, tooltip))
 	local useful, reasons = ns.ItemUseful({ id = id, link = Clean(link), data = data })
 	if useful == nil then return added end
-	local first = reasons[1]
+	-- (only what the tooltip does not say already: the game's own words, another line of Wanderer's; the verdict's
+	-- side only, Shift adding the other side's)
+	local all = IsShiftKeyDown and IsShiftKeyDown()
+	local said = {}
+	for _, reason in ipairs(reasons) do
+		if not reason.quiet and (reason.keep == useful or all) then said[#said + 1] = reason end
+	end
+	local first = said[1]
+	if not first or first.keep ~= useful then return added end
 	local rgb = useful and KEEP_RGB or SPARE_RGB
 	tooltip:AddLine((useful and L.VERDICT_KEEP or L.VERDICT_SPARE):format(first.text), rgb[1], rgb[2], rgb[3], true)
-	-- (the others under it, the same side only; Shift: every one)
-	local all = IsShiftKeyDown and IsShiftKeyDown()
-	local shown = 0
-	for index = 2, #reasons do
-		local reason = reasons[index]
-		if all or (reason.keep == first.keep and shown < MORE) then
-			tooltip:AddLine("  " .. reason.text, 0.75, 0.72, 0.64, true)
-			shown = shown + 1
-		end
-	end
-	if not all and #reasons - 1 > shown then tooltip:AddLine("  " .. L.VERDICT_MORE, 0.55, 0.52, 0.46) end
+	local most = all and #said or math.min(#said, MORE + 1)
+	for index = 2, most do tooltip:AddLine("  " .. said[index].text, 0.75, 0.72, 0.64, true) end
+	if not all and #said > most then tooltip:AddLine("  " .. L.VERDICT_MORE, 0.55, 0.52, 0.46) end
 	return true
 end
 

@@ -127,9 +127,11 @@ end
 -- "Used in: Alchemy, Tailoring (4)", or nil for what no profession uses.
 function ns.ReagentLine(item)
 	local parts = {}
+	-- (the verdict shown: your professions and your other characters' are said there, only the others here)
+	local verdict = ns.VerdictShown and ns.VerdictShown()
 	for _, use in ipairs(ns.ReagentUses(item)) do
-		parts[#parts + 1] = use.count > 0 and ns.Skin.Colorize(("%s (%d)"):format(use.name, use.count), "gold")
-			or (use.mine and ns.Skin.Colorize(use.name, "gold") or use.name)
+		if not (verdict and (use.mine or use.alt)) then parts[#parts + 1] = use.count > 0 and ns.Skin.Colorize(("%s (%d)"):format(use.name, use.count), "gold")
+			or (use.mine and ns.Skin.Colorize(use.name, "gold") or use.name) end
 	end
 	if not parts[1] then return nil end
 	return L.REAGENT_USED_IN:format(table.concat(parts, ", "))

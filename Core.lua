@@ -611,6 +611,8 @@ _G.Wanderer = setmetatable({
 	ItemWorthKeeping = function(item) return ns.ItemWorthKeeping(item) end,
 	-- An item new to WoW Forever, the option on (a blue outline where an item is drawn). (API 35)
 	ItemFresh = function(id) return ns.ItemFresh(id) end,
+	-- The verdict drawn in item tooltips: a line saying one of its facts (a quest, an outfit, a recipe) steps aside. (API 35)
+	ItemVerdictShown = function() return ns.VerdictShown and ns.VerdictShown() or false end,
 	-- fn(character key) -> { text, r, g, b, chip } or nil: a line of that character in the characters' window (its
 	-- hover; chip: a few words on its row when it is urgent); key ("mail"...): one line of that kind.
 	CharacterLine = function(fn, key) ns.CharacterLine(fn, key) end,
