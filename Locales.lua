@@ -1990,6 +1990,23 @@ local L = {
 	PREVIEW_TEST_NOTICE_DESC = "Shows a notice in the middle of the screen, as the game shows a raid warning, with the look chosen above.",
 	PREVIEW_TEST_LOOT = "Loot, to see it",
 	PREVIEW_TEST_LOOT_DESC = "Shows a few lines picked up as an example, at their place on the screen, with the quality and the money chosen.",
+	WELCOME_HERO = "%s, level %d",
+	WELCOME_CAPTION_AHEAD = "What awaits you",
+	WELCOME_CAPTION_START = "How would you like to begin?",
+	WELCOME_SHORT_ICONS = "One drawer beside the minimap.",
+	WELCOME_SHORT_TRAVEL = "The interface steps aside while you fly.",
+	WELCOME_SHORT_SCENE = "People speak to you face to face.",
+	WELCOME_ZONE_BAR = "Bar",
+	WELCOME_ZONE_PORTRAITS = "Portraits",
+	WELCOME_ZONE_ICONS = "Icons",
+	WELCOME_ZONE_MINIMAP = "Map",
+	WELCOME_ZONE_TRACKER = "Quests",
+	WELCOME_ZONE_WINDOW = "Window",
+	WELCOME_ZONE_SCENE = "Scene",
+	WELCOME_ZONE_CHAT = "Chat",
+	WELCOME_ZONE_BARS = "Action bars",
+	PLACING_LEVEL_CARD = "Level card",
+	PLACING_ROOM = "Bags full card",
 }
 
 

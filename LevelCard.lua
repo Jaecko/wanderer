@@ -527,6 +527,12 @@ function ns.RefreshLevelCard()
 end
 
 function ns.InitLevelCard()
+	-- (placed with the other pieces of the screen too, Place.lua: the same place as when it is dragged)
+	if ns.Placeable then
+		ns.Placeable({ key = "levelCard", spot = "levelCard", label = function() return L.PLACING_LEVEL_CARD end,
+			frame = function() return window end, size = { 420, 300 }, default = { "TOP", "TOP", 0, -150 },
+			enabled = Settings })
+	end
 	local events = CreateFrame("Frame")
 	ns.levelCardEvents = events -- (tests: its events told to it alone)
 	for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "TIME_PLAYED_MSG", "PLAYER_EQUIPMENT_CHANGED" }) do

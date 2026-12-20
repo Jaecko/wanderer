@@ -24,7 +24,6 @@ local SHOW_DELAY = 2 -- seconds after arriving, once the screen has settled
 local SHOW_DELAY_BESIDE = 7 -- with Naowh Forever, after its own first window (it comes at 5)
 local AFTER_OTHER = 1 -- seconds after another addon's first window closed
 local LIKE_HEIGHT, APART_HEIGHT = 92, 64
-local SUMMARY_LINE = math.ceil(16 * math.max(1, ns.Skin.TextScale and ns.Skin.TextScale() or 1))
 -- The way, in order: welcome, the way you play, the look, your screen, the picture, this character, the extensions (when some
 -- are missing), then what this character sets out with (always last).
 local STEPS = {} -- every page in order (made with the window)
@@ -40,9 +39,11 @@ local LAYOUT_KEYS = { "stacked", "clean", "blizzard" }
 local SMALL_CARD = 56
 local REVEAL = "WANDERER_REVEAL" -- the key that shows every name while held
 local REVEAL_HEIGHT = 66
+local PROGRESS_WIDTH = 150 -- the bar of how far along the way, under the counter
+local HERO_SIZE = 56 -- your portrait, on the first step
 local REVEAL_ICON = "Interface\\Icons\\INV_Misc_Spyglass_02"
 local HIGHLIGHTS = {
-	{ "Interface\\CURSOR\\Point", "WELCOME_HIGHLIGHT_NAMES" },
+	{ "Interface\\Icons\\Ability_Tracking", "WELCOME_HIGHLIGHT_NAMES" },
 	{ "Interface\\Icons\\INV_Misc_Note_06", "WELCOME_HIGHLIGHT_SCENES" },
 	{ "Interface\\Icons\\INV_Misc_Spyglass_03", "WELCOME_HIGHLIGHT_ITEMS" },
 }
@@ -364,6 +365,86 @@ local function IconLine(parent, icon, text, anchor, offset)
 	return row, line
 end
 
+-- Tiles ----------------------------------------------------------------------------------------------------------
+-- A row made a tile: a soft card, its icon at the left of its name; laid on a grid of two columns (one when the
+-- page is narrow) by PlaceTiles, each line of tiles as tall as its tallest.
+
+local TILE_ICON, TILE_GAP, TILE_PAD = 24, 8, 10
+local TILE_COLUMNS_FROM = 430 -- a page this wide (times the size of the words) holds two columns
+
+local function TileLook(tile, icon)
+	tile.tile = true
+	tile.ground = tile:CreateTexture(nil, "BACKGROUND", nil, -2)
+	tile.ground:SetAllPoints()
+	tile.ground:SetColorTexture(1, 1, 1, 0.035)
+	tile.edges = ns.Skin.Edges(tile, 1, 1, 1, 0.08)
+	tile.icon = tile:CreateTexture(nil, "ARTWORK")
+	tile.icon:SetSize(TILE_ICON, TILE_ICON)
+	tile.icon:SetPoint("TOPLEFT", tile, "TOPLEFT", TILE_PAD, -TILE_PAD)
+	tile.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+	tile.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+end
+
+-- A tile's height for its width: its name beside its icon, then its words or its choices.
+local function TileHeight(tile, width)
+	local head = TILE_ICON
+	-- (the name stands centred on the icon: what of it goes under the icon counts)
+	if tile.title then
+		local tall = math.max(ns.Skin.LineHeight(tile.title), math.ceil(tile.title:GetStringHeight() or 0))
+		head = math.max(head, math.ceil(TILE_ICON / 2 + tall / 2))
+	end
+	if tile.value then
+		-- (a summary's tile: its two lines beside the icon, as wide as the tile leaves them)
+		for _, text in ipairs({ tile.label, tile.value }) do text:SetWidth(math.max(40, width - TILE_PAD - TILE_ICON - 10 - 24)) end
+		head = math.max(head, math.ceil((tile.label:GetStringHeight() or 0) + 1 + (tile.value:GetStringHeight() or 0)) - 2)
+	end
+	local below = 0
+	if tile.choices then
+		tile.choices:ClearAllPoints()
+		tile.choices:SetPoint("TOPLEFT", tile, "TOPLEFT", TILE_PAD, -(TILE_PAD + head + 8))
+		below = 8 + (tile.choices:GetHeight() or 26)
+	elseif tile.text and tile.text:IsShown() and (tile.text:GetText() or "") ~= "" then
+		tile.text:SetWidth(width - TILE_PAD * 2)
+		tile.text:ClearAllPoints()
+		tile.text:SetPoint("TOPLEFT", tile, "TOPLEFT", TILE_PAD, -(TILE_PAD + head + 6))
+		below = 6 + math.ceil(tile.text:GetStringHeight() or 0)
+	end
+	return TILE_PAD + head + below + TILE_PAD + Extra()
+end
+
+-- The tiles shown, on a grid under holder's top-left, as wide as holder: holder made as tall as them all. A tile
+-- whose choices need more than a column takes the whole line. most: the columns at most (2 by default); least: the
+-- width a column needs (half of TILE_COLUMNS_FROM by default), times the size of the words.
+local function PlaceTiles(holder, tiles, most, least)
+	local width = holder:GetWidth() or 0
+	local columns = math.max(1, math.min(most or 2, math.floor(width / ((least or TILE_COLUMNS_FROM / 2) * math.max(1, ns.Skin.TextScale())))))
+	local column = math.floor((width - (columns - 1) * TILE_GAP) / columns)
+	local y, line, at = 0, {}, 0
+	local function Close()
+		local tall = 0
+		for _, entry in ipairs(line) do tall = math.max(tall, entry.height) end
+		for _, entry in ipairs(line) do entry.tile:SetHeight(tall) end
+		if line[1] then y = y + tall + TILE_GAP end
+		line, at = {}, 0
+	end
+	for _, tile in ipairs(tiles) do
+		if tile:IsShown() then
+			local wide = columns > 1 and tile.choices and (tile.choices:GetWidth() or 0) + TILE_PAD * 2 > column
+			local span = wide and columns or 1
+			if at + span > columns then Close() end
+			local w = span == columns and width or column
+			tile:ClearAllPoints()
+			tile:SetPoint("TOPLEFT", holder, "TOPLEFT", at * (column + TILE_GAP), -y)
+			tile:SetWidth(w)
+			line[#line + 1] = { tile = tile, height = TileHeight(tile, w) }
+			at = at + span
+			if at >= columns then Close() end
+		end
+	end
+	Close()
+	holder:SetHeight(math.max(1, y - TILE_GAP))
+end
+
 -- Each page: a title, a line saying what it is for, its content below. A page is as tall as its words make it and
 -- scrolls in the room the window gives it (window.view).
 local function Page(step, titleKey, textKey)
@@ -525,18 +606,56 @@ local function IntroPage()
 	page.text:SetFontObject(ns.Skin.FontFor("GameTooltipText"))
 	page.text:SetTextColor(unpack(ns.Skin.COLORS.text))
 	page.text:SetText(L.WELCOME_INTRO)
-	-- The first character: what Wanderer is about.
+	-- The first character: who you are (your portrait, your class and level), then what Wanderer is about, a card each.
 	local first = CreateFrame("Frame", nil, page)
 	first:SetPoint("TOPLEFT", page.rule, "BOTTOMLEFT", 0, 0)
 	first:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
-	local previous = page.rule
-	for index, line in ipairs(HIGHLIGHTS) do
-		previous = IconLine(first, line[1], L[line[2]], previous, index == 1 and 18 or 12)
+	local hero = CreateFrame("Frame", nil, first)
+	hero:SetPoint("TOPLEFT", first, "TOPLEFT", 0, -16)
+	hero:SetPoint("RIGHT", first, "RIGHT", 0, 0)
+	hero:SetHeight(HERO_SIZE)
+	hero.ring = hero:CreateTexture(nil, "BORDER")
+	hero.ring:SetSize(HERO_SIZE, HERO_SIZE)
+	hero.ring:SetPoint("LEFT", hero, "LEFT", 0, 0)
+	hero.ring:SetTexture("Interface\\Buttons\\WHITE8X8")
+	hero.ring:SetVertexColor(ns.Skin.RGB("gold", 0.6))
+	hero.portrait = hero:CreateTexture(nil, "ARTWORK")
+	hero.portrait:SetSize(HERO_SIZE - 4, HERO_SIZE - 4)
+	hero.portrait:SetPoint("CENTER", hero.ring, "CENTER", 0, 0)
+	ns.Skin.RoundMask(hero, hero.portrait)
+	hero.ring:SetShown(ns.Skin.RoundMask(hero, hero.ring))
+	hero.name = ns.Skin.CreateText(hero, "GameTooltipHeaderText", ns.Skin.RGB("gold"))
+	hero.name:SetPoint("BOTTOMLEFT", hero.ring, "RIGHT", 14, 2)
+	hero.name:SetPoint("RIGHT", hero, "RIGHT", 0, 0)
+	hero.who = ns.Skin.Text(hero, "GameTooltipText", "soft")
+	hero.who:SetPoint("TOPLEFT", hero.ring, "RIGHT", 14, -2)
+	hero.who:SetPoint("RIGHT", hero, "RIGHT", 0, 0)
+	for _, text in ipairs({ hero.name, hero.who }) do
+		text:SetJustifyH("LEFT")
+		if text.SetWordWrap then text:SetWordWrap(false) end
 	end
-	local reveal = RevealCard(first, previous)
+	local ahead = ns.Skin.Caps(first, L.WELCOME_CAPTION_AHEAD, "kicker")
+	ahead:SetPoint("TOPLEFT", hero, "BOTTOMLEFT", 0, -18)
+	local features = CreateFrame("Frame", nil, first)
+	features:SetPoint("TOPLEFT", ahead, "BOTTOMLEFT", 0, -8)
+	features:SetPoint("RIGHT", first, "RIGHT", 0, 0)
+	local featureTiles = {}
+	for _, line in ipairs(HIGHLIGHTS) do
+		local tile = CreateFrame("Frame", nil, first)
+		TileLook(tile, line[1])
+		tile.text = ns.Skin.Text(tile, "GameTooltipText", "text")
+		tile.text:SetPoint("TOPLEFT", tile.icon, "BOTTOMLEFT", 0, -8)
+		tile.text:SetJustifyH("LEFT")
+		if tile.text.SetWordWrap then tile.text:SetWordWrap(true) end
+		tile.text:SetText(L[line[2]])
+		featureTiles[#featureTiles + 1] = tile
+	end
+	local reveal = RevealCard(first, features)
 	-- Then the choice: be guided through the steps, or keep what Wanderer advises and see it at the end.
+	local start = ns.Skin.Caps(first, L.WELCOME_CAPTION_START, "kicker")
+	start:SetPoint("TOPLEFT", reveal, "BOTTOMLEFT", 0, -18)
 	local guide = Card(first, L.WELCOME_GUIDE, L.WELCOME_GUIDE_DESC, APART_HEIGHT)
-	guide:SetPoint("TOPLEFT", reveal, "BOTTOMLEFT", 0, -16)
+	guide:SetPoint("TOPLEFT", start, "BOTTOMLEFT", 0, -8)
 	guide:SetPoint("RIGHT", first, "CENTER", -CARD_GAP / 2, 0)
 	guide:SetScript("OnClick", function()
 		ns.Skin.Play("click")
@@ -621,6 +740,13 @@ local function IntroPage()
 		if not who then
 			guide:SetChosen(false)
 			quick:SetChosen(false)
+			-- (you: your portrait, your name, your class and level)
+			if SetPortraitTexture then pcall(SetPortraitTexture, hero.portrait, "player") end
+			hero.name:SetText(U.Safe(UnitName, "player") or "")
+			local class = U.Safe(UnitClass, "player")
+			local level = U.Safe(UnitLevel, "player")
+			hero.who:SetText(class and level and L.WELCOME_HERO:format(class, level) or "")
+			PlaceTiles(features, featureTiles, 3, 160)
 			return reveal.Refresh()
 		end
 		like.title:SetText(L.WELCOME_LIKE:format(who.name))
@@ -723,12 +849,15 @@ local function PadText(key)
 	return pad or L[key]
 end
 
--- A switch: a quiet row, checked when on; get() and set(on).
-local function RowSwitch(page, key, get, set, previous, descKey)
+-- A switch: a quiet row, checked when on; get() and set(on). icon: made a tile with this icon (placed by PlaceTiles,
+-- its short words under its name, the whole in its tooltip).
+local function RowSwitch(page, key, get, set, previous, descKey, icon)
 	local row = CreateFrame("Button", nil, page)
 	row:SetHeight(ROW_HEIGHT)
-	row:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, previous == page.rule and -10 or -4)
-	row:SetPoint("RIGHT", page, "RIGHT", 0, 0)
+	if not icon then
+		row:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, previous == page.rule and -10 or -4)
+		row:SetPoint("RIGHT", page, "RIGHT", 0, 0)
+	end
 	row.hover = row:CreateTexture(nil, "BACKGROUND")
 	row.hover:SetAllPoints()
 	ns.Skin.HoverTint(row.hover)
@@ -745,7 +874,22 @@ local function RowSwitch(page, key, get, set, previous, descKey)
 	row.text:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -3)
 	row.text:SetPoint("RIGHT", row, "RIGHT", -8, 0)
 	if row.title.SetWordWrap then row.title:SetWordWrap(false) end
-	WrapRow(row)
+	if icon then
+		-- (a tile: the icon, the name, the box at the right; the short words under them)
+		TileLook(row, icon)
+		row.check:ClearAllPoints()
+		row.check:SetPoint("TOPRIGHT", row, "TOPRIGHT", -TILE_PAD, -TILE_PAD)
+		row.title:ClearAllPoints()
+		row.title:SetPoint("LEFT", row.icon, "RIGHT", 10, 0)
+		row.title:SetPoint("RIGHT", row.check, "LEFT", -8, 0)
+		row.title:SetJustifyH("LEFT")
+		row.text:ClearAllPoints()
+		row.text:SetPoint("TOPLEFT", row.icon, "BOTTOMLEFT", 0, -6)
+		row.text:SetJustifyH("LEFT")
+		if row.text.SetWordWrap then row.text:SetWordWrap(true) end
+	else
+		WrapRow(row)
+	end
 	row.title:SetText(L[key])
 	row.text:SetText(PadText(descKey or (key .. "_DESC")))
 	function row:Refresh()
@@ -754,6 +898,9 @@ local function RowSwitch(page, key, get, set, previous, descKey)
 		self.check:Refresh()
 		local c = ns.Skin.COLORS[on and "text" or "soft"]
 		self.title:SetTextColor(c[1], c[2], c[3])
+		-- (a tile on: its edge in gold)
+		if self.edges then self.edges.Color(ns.Skin.RGB("gold", on and 0.35 or 0.08)) end
+		if self.icon then self.icon:SetDesaturated(not on) end
 	end
 	row:SetScript("OnClick", function(self)
 		set(not get())
@@ -772,21 +919,23 @@ local function RowSwitch(page, key, get, set, previous, descKey)
 end
 
 -- A switch bound to a setting of the profile ("world.cleanMinimap").
-local function SwitchRow(page, path, key, previous, descKey)
+local function SwitchRow(page, path, key, previous, descKey, icon)
 	local section, field = U.SplitPath(path)
 	return RowSwitch(page, key, function() return ns.db[section][field] end, function(on)
 		ns.ChangeEverywhere(function() ns.db[section][field] = on end)
 		ns.RefreshAll()
-	end, previous, descKey)
+	end, previous, descKey, icon)
 end
 
 -- A look chosen among three (the game's, discreet, Wanderer's style): its name and line at the left, the choices
--- at the right, the one now in gold.
-function LookRow(page, look, previous)
+-- at the right, the one now in gold. icon: made a tile (its choices under its name, its words in its tooltip).
+function LookRow(page, look, previous, icon)
 	local row = CreateFrame("Frame", nil, page)
 	row:SetHeight(ROW_HEIGHT)
-	row:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -4)
-	row:SetPoint("RIGHT", page, "RIGHT", 0, 0)
+	if not icon then
+		row:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -4)
+		row:SetPoint("RIGHT", page, "RIGHT", 0, 0)
+	end
 	local list = {}
 	for _, key in ipairs(look.keys or ns.LOOK_CHOICES) do list[#list + 1] = { key, LookWords(look, key) } end
 	row.choices = ns.Skin.Choices(row, list, function(value)
@@ -802,7 +951,19 @@ function LookRow(page, look, previous)
 	row.text:SetPoint("RIGHT", row.choices, "LEFT", -12, 0)
 	for _, text in ipairs({ row.title, row.text }) do text:SetJustifyH("LEFT") end
 	if row.title.SetWordWrap then row.title:SetWordWrap(false) end
-	WrapRow(row)
+	if icon then
+		-- (a tile: the icon and the name, the choices under them; the words in the tooltip only)
+		TileLook(row, icon)
+		row.title:ClearAllPoints()
+		row.title:SetPoint("LEFT", row.icon, "RIGHT", 10, 0)
+		-- (its right end on the icon's line too: never on the tile's middle)
+		row.title:SetPoint("RIGHT", row, "TOPRIGHT", -TILE_PAD, -(TILE_PAD + TILE_ICON / 2))
+		row.text:Hide()
+		row.choices:ClearAllPoints()
+		row.choices:SetPoint("TOPLEFT", row.icon, "BOTTOMLEFT", 0, -8)
+	else
+		WrapRow(row)
+	end
 	row.title:SetText(L[look[1]])
 	row.text:SetText(L[look[1] .. "_DESC"])
 	row:EnableMouse(true)
@@ -822,6 +983,85 @@ end
 
 -- Your screen: lighter (its switches, then the fade's choice of three), then its look (the bar, the movable
 -- windows, the minimap's and the quest tracker's looks), each group under its name.
+-- A small picture of the screen over the tiles: where each piece stands, the ones the tile under the mouse
+-- changes lit in gold. { key, left, top, width, height (shares of the picture), round }.
+local SCREEN_ZONES = {
+	{ "bar", 0.01, 0.04, 0.22, 0.08 }, { "portraits", 0.01, 0.16, 0.2, 0.2 }, { "icons", 0.77, 0.04, 0.1, 0.13 },
+	{ "minimap", 0.885, 0.04, 0.105, 0.32, true }, { "tracker", 0.84, 0.41, 0.15, 0.32 }, { "window", 0.36, 0.06, 0.28, 0.4 },
+	{ "scene", 0.3, 0.52, 0.4, 0.27 }, { "chat", 0.01, 0.6, 0.26, 0.36 }, { "bars", 0.33, 0.84, 0.34, 0.13 },
+}
+local SCREEN_HEIGHT = 118
+-- What each tile's setting changes on the screen.
+local SCREEN_LIT = {
+	GATHER_ICONS = { "icons" }, TRAVEL_ENABLE = { "bar", "portraits", "bars", "chat", "minimap", "tracker" },
+	SCENE_ENABLE = { "scene" }, CINEMA_MODE = { "portraits", "bars" }, BAR_SHOW = { "bar" }, MOVE_FRAMES = { "window" },
+	MINIMAP_LOOK = { "minimap" }, TRACKER_LOOK = { "tracker" },
+}
+-- The tiles' icons and short words (the whole in their tooltips).
+local SCREEN_ICONS = {
+	GATHER_ICONS = "INV_Misc_Bag_10", TRAVEL_ENABLE = "Ability_Mount_Gryphon_01", SCENE_ENABLE = "INV_Misc_Note_06",
+	CINEMA_MODE = "Spell_Nature_Sleep", BAR_SHOW = "INV_Banner_02", MOVE_FRAMES = "INV_Crate_01",
+	MINIMAP_LOOK = "INV_Misc_Map_01", TRACKER_LOOK = "INV_Misc_Book_09",
+}
+local SCREEN_SHORT = { GATHER_ICONS = "WELCOME_SHORT_ICONS", TRAVEL_ENABLE = "WELCOME_SHORT_TRAVEL", SCENE_ENABLE = "WELCOME_SHORT_SCENE" }
+
+local function ScreenPicture(page)
+	local picture = CreateFrame("Frame", nil, page)
+	picture:SetHeight(SCREEN_HEIGHT)
+	local ground = picture:CreateTexture(nil, "BACKGROUND")
+	ground:SetAllPoints()
+	ground:SetColorTexture(0, 0, 0, 0.35)
+	ns.Skin.Edges(picture, 1, 1, 1, 0.08)
+	picture.zones = {}
+	for _, spec in ipairs(SCREEN_ZONES) do
+		local zone = CreateFrame("Frame", nil, picture)
+		zone.ground = zone:CreateTexture(nil, "ARTWORK")
+		zone.ground:SetAllPoints()
+		zone.edges = ns.Skin.Edges(zone, 1, 1, 1, 0.1)
+		if spec[6] then
+			zone.ground:SetTexture("Interface\\Buttons\\WHITE8X8")
+			ns.Skin.RoundMask(zone, zone.ground)
+			for _, edge in ipairs(zone.edges) do edge:Hide() end
+		end
+		zone.label = ns.Skin.Text(zone, "GameFontHighlightSmall", "muted")
+		zone.label:SetPoint(spec[6] and "CENTER" or "TOPLEFT", zone, spec[6] and "CENTER" or "TOPLEFT", spec[6] and 0 or 4, spec[6] and 0 or -3)
+		if zone.label.SetWordWrap then zone.label:SetWordWrap(false) end
+		zone.label:SetText(L["WELCOME_ZONE_" .. spec[1]:upper()])
+		zone.spec = spec
+		picture.zones[spec[1]] = zone
+	end
+	-- Each zone at its share of the picture's size.
+	function picture:Arrange()
+		local w, h = self:GetWidth() or 0, self:GetHeight() or 0
+		for _, zone in pairs(self.zones) do
+			local spec = zone.spec
+			zone:ClearAllPoints()
+			zone:SetPoint("TOPLEFT", self, "TOPLEFT", math.floor(spec[2] * w), -math.floor(spec[3] * h))
+			zone:SetSize(math.floor(spec[4] * w), math.floor(spec[5] * h))
+			zone.label:SetWidth(math.max(10, zone:GetWidth() - 6))
+			-- (a name too long for its zone: none, the zone alone)
+			zone.label:SetShown(U.Measure(zone.label, "GetUnboundedStringWidth", 40) <= zone:GetWidth() - 6)
+		end
+	end
+	-- The zones a tile changes lit (nil: none).
+	function picture:Light(key)
+		local lit = {}
+		for _, name in ipairs(key and SCREEN_LIT[key] or {}) do lit[name] = true end
+		for name, zone in pairs(self.zones) do
+			local on = lit[name]
+			local c = ns.Skin.COLORS[on and "gold" or "text"]
+			-- (the round one: its white picture tinted, so its mask keeps it round)
+			if zone.spec[6] then zone.ground:SetVertexColor(c[1], c[2], c[3], on and 0.22 or 0.06)
+			else zone.ground:SetColorTexture(c[1], c[2], c[3], on and 0.16 or 0.04) end
+			zone.edges.Color(c[1], c[2], c[3], on and 0.8 or 0.1)
+			local words = ns.Skin.COLORS[on and "gold" or "muted"]
+			zone.label:SetTextColor(words[1], words[2], words[3])
+		end
+	end
+	picture:Light(nil)
+	return picture
+end
+
 local function ScreenPage()
 	local page = Page("screen", "WELCOME_STEP_SCREEN", "WELCOME_SCREEN_DESC")
 	local function Caption(text, anchor, gap)
@@ -832,25 +1072,56 @@ local function ScreenPage()
 		if caption.SetWordWrap then caption:SetWordWrap(false) end
 		return caption
 	end
-	local rows = {}
-	local previous = Caption(L.WELCOME_STEP_INTERFACE, page.rule, 10)
+	local picture = ScreenPicture(page)
+	picture:SetPoint("TOPLEFT", page.rule, "BOTTOMLEFT", 0, -12)
+	picture:SetPoint("RIGHT", page, "RIGHT", 0, 0)
+	-- (a tile under the mouse, or one of its choices: its place lit on the picture)
+	local function Watch(tile, key)
+		local function Enter() picture:Light(key) end
+		local function Leave() picture:Light(nil) end
+		tile:HookScript("OnEnter", Enter)
+		tile:HookScript("OnLeave", Leave)
+		for _, button in ipairs(tile.choices and tile.choices.buttons or {}) do
+			button:HookScript("OnEnter", Enter)
+			button:HookScript("OnLeave", Leave)
+		end
+	end
+	local function Icon(key) return "Interface\\Icons\\" .. (SCREEN_ICONS[key] or "INV_Misc_QuestionMark") end
+	local rows, lighter, look = {}, {}, {}
+	local function Group(caption, list)
+		local holder = CreateFrame("Frame", nil, page)
+		holder:SetPoint("TOPLEFT", caption, "BOTTOMLEFT", 0, -8)
+		holder:SetPoint("RIGHT", page, "RIGHT", 0, 0)
+		holder.tiles = list
+		return holder
+	end
+	local first = Caption(L.WELCOME_STEP_INTERFACE, picture, 14)
 	for _, entry in ipairs(INTERFACE) do
-		previous = SwitchRow(page, entry[1], entry[2], previous)
-		rows[#rows + 1] = previous
+		local tile = SwitchRow(page, entry[1], entry[2], nil, SCREEN_SHORT[entry[2]], Icon(entry[2]))
+		Watch(tile, entry[2])
+		lighter[#lighter + 1], rows[#rows + 1] = tile, tile
 	end
-	previous = LookRow(page, FADE, previous)
-	rows[#rows + 1] = previous
-	previous = Caption(L.WELCOME_STEP_APPEARANCE, previous, 12)
+	local fade = LookRow(page, FADE, nil, Icon(FADE[1]))
+	Watch(fade, FADE[1])
+	lighter[#lighter + 1], rows[#rows + 1] = fade, fade
+	local lighterHolder = Group(first, lighter)
+	local second = Caption(L.WELCOME_STEP_APPEARANCE, lighterHolder, 14)
 	for _, entry in ipairs(APPEARANCE) do
-		previous = SwitchRow(page, entry[1], entry[2], previous, entry[3])
-		rows[#rows + 1] = previous
+		local tile = SwitchRow(page, entry[1], entry[2], nil, entry[3], Icon(entry[2]))
+		Watch(tile, entry[2])
+		look[#look + 1], rows[#rows + 1] = tile, tile
 	end
-	for _, look in ipairs(LOOKS) do
-		previous = LookRow(page, look, previous)
-		rows[#rows + 1] = previous
+	for _, entry in ipairs(LOOKS) do
+		local tile = LookRow(page, entry, nil, Icon(entry[1]))
+		Watch(tile, entry[1])
+		look[#look + 1], rows[#rows + 1] = tile, tile
 	end
+	local lookHolder = Group(second, look)
 	refreshers.screen = function()
 		for _, row in ipairs(rows) do row:Refresh() end
+		picture:Arrange()
+		PlaceTiles(lighterHolder, lighter)
+		PlaceTiles(lookHolder, look)
 	end
 end
 
@@ -1132,34 +1403,34 @@ local function Setting(path) return ValueIn(ns.db, path) end
 -- options, and while a copy is fresh, a way to take it back.
 local function ReadyPage()
 	local page = Page("ready", "WELCOME_STEP_READY", "WELCOME_READY_DESC")
-	local summary = ns.Skin.Panel(page)
+	-- What this character sets out with: a tile each (its icon, what it is in small, its value), a click goes back to
+	-- the step that sets it.
+	local summary = CreateFrame("Frame", nil, page)
 	summary:SetPoint("TOPLEFT", page.rule, "BOTTOMLEFT", 0, -12)
 	summary:SetPoint("RIGHT", page, "RIGHT", 0, 0)
-	summary:SetHeight(24 + 4 * SUMMARY_LINE + 3 * 6)
-	local left = CreateFrame("Frame", nil, summary)
-	left:SetPoint("TOPLEFT", summary, "TOPLEFT", 0, 0)
-	left:SetPoint("BOTTOMRIGHT", summary, "BOTTOM", -6, 0)
-	local right = CreateFrame("Frame", nil, summary)
-	right:SetPoint("TOPLEFT", summary, "TOP", 6, 0)
-	right:SetPoint("BOTTOMRIGHT", summary, "BOTTOMRIGHT", 0, 0)
+	summary:SetHeight(1)
 	local lines = {}
-	local function Column(column, list)
-		local previous
+	local function Column(_, list)
 		for _, entry in ipairs(list) do
-			local line = ns.Skin.SummaryLine(column, previous, L[entry[1]])
-			line.value:SetJustifyH("RIGHT")
-			line.label:SetPoint("RIGHT", line.value, "LEFT", -8, 0)
-			line.label:SetJustifyH("LEFT")
+			local line = CreateFrame("Frame", nil, page)
+			TileLook(line, "Interface\\Icons\\" .. (entry[4] or "INV_Misc_QuestionMark"))
+			line.label = ns.Skin.Text(line, "GameTooltipTextSmall", "muted")
+			line.label:SetPoint("TOPLEFT", line, "TOPLEFT", TILE_PAD + TILE_ICON + 10, -TILE_PAD + 2)
+			line.label:SetText(L[entry[1]])
+			line.value = ns.Skin.Text(line, "GameTooltipText", "text")
+			line.value:SetPoint("TOPLEFT", line.label, "BOTTOMLEFT", 0, -1)
 			for _, text in ipairs({ line.label, line.value }) do
+				text:SetJustifyH("LEFT")
 				if text.SetWordWrap then text:SetWordWrap(false) end
 			end
+			line.chevron = ns.Skin.Glyph(line, "chevron", 10)
+			line.chevron:SetPoint("RIGHT", line, "RIGHT", -10, 0)
 			line.Value = entry[2]
-			-- (a click on the line: back to the step that sets it)
+			-- (a click on the tile: back to the step that sets it)
 			local go = CreateFrame("Button", nil, line)
 			go:SetAllPoints()
 			go.hover = go:CreateTexture(nil, "HIGHLIGHT")
-			go.hover:SetPoint("TOPLEFT", -4, 2)
-			go.hover:SetPoint("BOTTOMRIGHT", 4, -2)
+			go.hover:SetAllPoints()
 			ns.Skin.HoverTint(go.hover)
 			go:SetScript("OnClick", function()
 				local step = StepOf(entry[3])
@@ -1168,21 +1439,22 @@ local function ReadyPage()
 					ShowStep(step)
 				end
 			end)
+			go:HookScript("OnEnter", function() line.edges.Color(ns.Skin.RGB("gold", 0.5)) end)
+			go:HookScript("OnLeave", function() line.edges.Color(1, 1, 1, 0.08) end)
 			ns.Skin.Tooltip(go, { L[entry[1]], L.WELCOME_SUM_EDIT })
 			lines[#lines + 1] = line
-			previous = line
 		end
 	end
-	Column(left, {
+	Column(nil, {
 		{ "WELCOME_SUM_LOOK", function()
 			local theme = ns.CurrentTheme()
 			return theme and L["STYLE_" .. theme:upper()] or L.WELCOME_SUM_CUSTOM
-		end, "look" },
+		end, "look", "INV_Misc_Gem_Pearl_04" },
 		{ "WELCOME_SUM_WAY", function()
 			if copiedFrom then return L.WELCOME_LIKE:format(copiedFrom) end
 			local way = ns.CurrentPlaystyle()
 			return way == "" and L.WELCOME_SUM_NONE or ns.PlaystyleWords(way)
-		end, "play" },
+		end, "play", "Ability_Rogue_Sprint" },
 		{ "WELCOME_SUM_LIGHTER", function()
 			local on = 0
 			for _, entry in ipairs(INTERFACE) do
@@ -1190,18 +1462,18 @@ local function ReadyPage()
 			end
 			if ns.FadeMode() ~= "none" then on = on + 1 end
 			return L.WELCOME_SUM_COUNT:format(on, #INTERFACE + 1)
-		end, "screen" },
+		end, "screen", "INV_Misc_Bag_10" },
 		{ "WELCOME_NAV_IMAGE", function()
 			local taken = ImageTaken()
 			if not taken then return L.WELCOME_IMAGE_KEEP end
 			local key = ns.IMAGE_PRESETS[tonumber(taken)]
 			return key and L[key] or L.WELCOME_SUM_CUSTOM
-		end, "image" },
+		end, "image", "Spell_Holy_SurgeOfLight" },
 	})
-	Column(right, {
-		{ "BAR_SHOW", function() return OnOff(Setting("world.bar")) end, "screen" },
-		{ "MOVE_FRAMES", function() return OnOff(Setting("world.moveFrames")) end, "screen" },
-		{ "WELCOME_PLACES", function() return OnOff(next(ns.PlaceProfiles()) ~= nil) end, "character" },
+	Column(nil, {
+		{ "BAR_SHOW", function() return OnOff(Setting("world.bar")) end, "screen", "INV_Banner_02" },
+		{ "MOVE_FRAMES", function() return OnOff(Setting("world.moveFrames")) end, "screen", "INV_Crate_01" },
+		{ "WELCOME_PLACES", function() return OnOff(next(ns.PlaceProfiles()) ~= nil) end, "character", "INV_Misc_Map02" },
 	})
 	local tipsCaption = ns.Skin.Caps(page, L.WELCOME_TIPS)
 	tipsCaption:SetPoint("TOPLEFT", summary, "BOTTOMLEFT", 0, -16)
@@ -1238,26 +1510,7 @@ local function ReadyPage()
 	refreshers.ready = function()
 		page.text:SetText(copiedFrom and L.WELCOME_READY_COPIED:format(copiedFrom) or L.WELCOME_READY_DESC)
 		for _, line in ipairs(lines) do line.value:SetText(line.Value()) end
-		-- (a narrow page: the two columns of the summary stand one under the other)
-		local stack = (page:GetWidth() or 0) < 440 * math.max(1, ns.Skin.TextScale())
-		local leftHeight, rightHeight = 12 + 4 * SUMMARY_LINE + 18, 12 + 3 * SUMMARY_LINE + 12
-		left:ClearAllPoints()
-		right:ClearAllPoints()
-		if stack then
-			left:SetPoint("TOPLEFT", summary, "TOPLEFT", 0, 0)
-			left:SetPoint("RIGHT", summary, "RIGHT", 0, 0)
-			left:SetHeight(leftHeight)
-			right:SetPoint("TOPLEFT", left, "BOTTOMLEFT", 0, 0)
-			right:SetPoint("RIGHT", summary, "RIGHT", 0, 0)
-			right:SetHeight(rightHeight)
-			summary:SetHeight(leftHeight + rightHeight)
-		else
-			left:SetPoint("TOPLEFT", summary, "TOPLEFT", 0, 0)
-			left:SetPoint("BOTTOMRIGHT", summary, "BOTTOM", -6, 0)
-			right:SetPoint("TOPLEFT", summary, "TOP", 6, 0)
-			right:SetPoint("BOTTOMRIGHT", summary, "BOTTOMRIGHT", 0, 0)
-			summary:SetHeight(24 + 4 * SUMMARY_LINE + 3 * 6)
-		end
+		PlaceTiles(summary, lines)
 		-- (the reveal's key, once chosen: named)
 		local key = RevealKey()
 		revealTip:SetText(key and L.WELCOME_TIP_REVEAL_BOUND:format(KeyWords(key)) or L.WELCOME_TIP_REVEAL)
@@ -1355,7 +1608,9 @@ local function PaintRail()
 		row.number:SetShown(not ticked)
 		row.tick:SetShown(ticked)
 		row.number:SetTextColor(c[1], c[2], c[3])
-		row.ring:SetVertexColor(c[1], c[2], c[3], here and 0.28 or 0.12)
+		-- (a step done: its ring in green, as the other ticks of Wanderer)
+		local ring = ticked and ns.Skin.COLORS.good or c
+		row.ring:SetVertexColor(ring[1], ring[2], ring[3], here and 0.28 or (ticked and 0.3 or 0.12))
 	end
 end
 
@@ -1371,6 +1626,7 @@ function ShowStep(step)
 	window.next:SetText(last and L.WELCOME_START or L.WELCOME_NEXT)
 	window.skip:SetShown(not last)
 	window.counter:SetText(L.WELCOME_STEP_COUNT:format(current, #STEPS))
+	window.progress:SetWidth(math.max(1, math.floor(PROGRESS_WIDTH * current / #STEPS)))
 end
 -- (the step of a page, by its key: nil when that page is not on the way)
 function StepOf(key)
@@ -1464,6 +1720,15 @@ local function Build(made)
 	window.counter = ns.Skin.Text(window, "GameTooltipTextSmall", "muted")
 	window.counter:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -3)
 	window.counter:SetPoint("RIGHT", window, "RIGHT", -40, 0)
+	-- (how far along the way: a thin gold bar under the counter)
+	window.track = window:CreateTexture(nil, "ARTWORK")
+	window.track:SetSize(PROGRESS_WIDTH, 3)
+	window.track:SetPoint("TOPLEFT", window.counter, "BOTTOMLEFT", 0, -5)
+	window.track:SetColorTexture(1, 1, 1, 0.1)
+	window.progress = window:CreateTexture(nil, "OVERLAY")
+	window.progress:SetHeight(3)
+	window.progress:SetPoint("LEFT", window.track, "LEFT", 0, 0)
+	window.progress:SetColorTexture(ns.Skin.RGB("gold", 0.9))
 	-- The rail at the left, the pages at its right, a thin rule between them.
 	window.railTop = CreateFrame("Frame", nil, window)
 	window.railTop:SetSize(1, 1)

@@ -102,7 +102,19 @@ function ns.SetActionBarShown(index, shown)
 	for at = 1, 8 do toggles[at] = toggles[at] and true or false end
 	toggles[index] = shown and true or false
 	togglesAt = GetTime()
-	return (pcall(SetActionBarToggles, unpack(toggles)))
+	if not pcall(SetActionBarToggles, unpack(toggles)) then return false end
+	-- (the game shows or hides its bars only when it lays them out again, as its own options do after a change:
+	-- without it the choice is kept but the bars wait for the next loading screen)
+	-- (the bars read the game's settings, PROXY_SHOW_ACTIONBAR_2 to 8: told too when they did not follow)
+	local settings = rawget(_G, "Settings")
+	local proxy = "PROXY_SHOW_ACTIONBAR_" .. (index + 1)
+	if settings and settings.GetValue and settings.SetValue then
+		local ok, now = pcall(settings.GetValue, proxy)
+		if ok and now ~= nil and (now and true or false) ~= toggles[index] then pcall(settings.SetValue, proxy, toggles[index]) end
+	end
+	local update = rawget(_G, "MultiActionBar_Update")
+	if update then pcall(update) end
+	return true
 end
 
 -- The game forcing which bars show (some of its rules): nothing to choose then.

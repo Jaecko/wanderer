@@ -75,7 +75,9 @@ local function Anchor()
 	if anchor then return anchor end
 	anchor = CreateFrame("Frame", nil, UIParent)
 	anchor:SetSize(1, 1)
-	anchor:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -380, 460)
+	anchor:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", -380, 460)
+	-- (where this character put it: the placing mode, Place.lua)
+	if ns.PlaceApply then ns.PlaceApply("roomCard", anchor) end
 	return anchor
 end
 
@@ -164,6 +166,12 @@ function ns.GuardDestroy()
 end
 
 function ns.InitRoom()
+	-- (the card hangs from its anchor: placed with the other pieces of the screen, its usual size shown)
+	if ns.Placeable then
+		ns.Placeable({ key = "roomCard", label = function() return L.PLACING_ROOM end, frame = function() return anchor end,
+			size = { 360, 240 }, live = false, scale = function() return ns.db and ns.Skin.Scale() or 1 end,
+			default = { "TOPLEFT", "BOTTOMRIGHT", -380, 460 }, enabled = CardOn })
+	end
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "UI_ERROR_MESSAGE", "MERCHANT_SHOW", "MERCHANT_UPDATE", "MERCHANT_CLOSED" }) do pcall(events.RegisterEvent, events, event) end
 	events:SetScript("OnEvent", function(_, event, a, b)
