@@ -1993,4 +1993,10 @@ for key, text in pairs({
 	WELCOME_ZONE_BARS = "Barras de acción",
 	PLACING_LEVEL_CARD = "Tarjeta de nivel",
 	PLACING_ROOM = "Tarjeta «bolsas llenas»",
+	RELOAD_OFFER = "Tus ajustes están listos. ¿Recargar la interfaz ahora para que todo empiece de nuevo?",
+	RELOAD_OFFER_FOR = "Estos cambios esperan una recarga de la interfaz: %s.\n¿Recargar ahora?",
+	RELOAD_NOW = "Recargar",
+	RELOAD_LATER = "Más tarde",
+	RELOAD_FOR_GAME_SKINS = "las ventanas del juego con su propio aspecto",
+	RELOAD_FOR_WINDOW_LOOK = "el nuevo aspecto de las ventanas",
 }) do L[key] = text end

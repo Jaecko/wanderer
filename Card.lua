@@ -165,7 +165,10 @@ local function UncoverReloadRow()
 	if reloadCover and not InCombatLockdown() then reloadCover:Hide() end
 end
 
--- (a fight begins: the cover away, while it still may be; the card drawn again, its line greyed; after it, back)
+local OfferWaiting -- (the question kept for the end of a fight, further down)
+
+-- (a fight begins: the cover away, while it still may be; the card drawn again, its line greyed; after it, back,
+-- and a reload question kept for that moment asked)
 local watcher = CreateFrame("Frame")
 watcher:RegisterEvent("PLAYER_REGEN_DISABLED")
 watcher:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -178,9 +181,12 @@ watcher:SetScript("OnEvent", function(_, event)
 	else
 		UncoverReloadRow()
 	end
+	if not fighting and OfferWaiting then OfferWaiting() end
 end)
 
-local function CoverReloadRow(row)
+-- The secure /reload over a button (the card's line, the question's yes): placed where it is on the screen, a
+-- layer over its owner. still(): while it may stay (the card shown, the question open); else it goes by itself.
+local function CoverReload(target, owner, still)
 	if Locked() then return end
 	if not reloadCover then
 		local ok, made = pcall(CreateFrame, "Button", "WandererCardReload", UIParent, "SecureActionButtonTemplate")
@@ -198,22 +204,95 @@ local function CoverReloadRow(row)
 			local leave = self.row and self.row:GetScript("OnLeave")
 			if leave then leave(self.row) end
 		end)
+		-- (its button hidden, its owner closed: put away by itself, out of a fight)
+		reloadCover:SetScript("OnUpdate", function(self)
+			if InCombatLockdown() then return end
+			local row = self.row
+			if not (row and row:IsVisible() and (not self.still or self.still())) then
+				self.row, self.still = nil, nil
+				self:Hide()
+			end
+		end)
 	end
-	reloadCover.row = row
-	-- (where the line is on the screen, in the screen's own units)
-	local left, top = row:GetLeft(), row:GetTop()
-	local ratio = (row:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+	reloadCover.row, reloadCover.still = target, still
+	-- (where the button is on the screen, in the screen's own units)
+	local left, top = target:GetLeft(), target:GetTop()
+	local ratio = (target:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
 	if type(left) ~= "number" or type(top) ~= "number" then return reloadCover:Hide() end
 	reloadCover:ClearAllPoints()
 	reloadCover:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left * ratio, top * ratio)
-	reloadCover:SetSize((row:GetWidth() or 0) * ratio, (row:GetHeight() or 0) * ratio)
-	reloadCover:SetFrameLevel(card:GetFrameLevel() + 20)
+	reloadCover:SetSize((target:GetWidth() or 0) * ratio, (target:GetHeight() or 0) * ratio)
+	reloadCover:SetFrameStrata(owner:GetFrameStrata() or "DIALOG")
+	reloadCover:SetFrameLevel(owner:GetFrameLevel() + 20)
 	reloadCover:Show()
+end
+
+local function CoverReloadRow(row)
+	CoverReload(row, card, function() return card:IsShown() end)
 end
 
 -- (the controller's key on the Reload line: the secure cover clicked by its name, while it lies there)
 local function ReloadBinding()
 	if reloadCover and reloadCover:IsShown() and reloadCover:GetName() then return "CLICK " .. reloadCover:GetName() .. ":LeftButton" end
+end
+
+-- Asking for the reload -------------------------------------------------------------------------------------------
+-- Like an installer's last step: once the settings are made (their window closed, the welcome ended), a question
+-- offers the reload, its yes under the secure /reload. From the settings only when a change waits for it, once
+-- for what waits (a new change asks again); at the welcome's end always. In a fight, or while another question
+-- is open: asked after.
+
+local asked = {} -- reason -> true once a question named it
+local reloadQuestion -- the question open (Skin.Ask's)
+local keptAlways -- a question kept for later: nil none, false for the changes, true always
+
+function ns.OfferReload(always)
+	local reasons = reloadReasons
+	local new = false
+	for _, reason in ipairs(reasons) do
+		if not asked[reason] then new = true end
+	end
+	if not always and not new then return false end
+	local Skin = ns.Skin
+	if Skin.IsAsking(reloadQuestion) then return false end
+	if Locked() or Skin.Asking() then
+		keptAlways = keptAlways or (always and true or false)
+		-- (another question open, out of a fight: looked at again in a moment)
+		if not Locked() and C_Timer and C_Timer.After then C_Timer.After(0.5, OfferWaiting) end
+		return false
+	end
+	keptAlways = nil
+	for _, reason in ipairs(reasons) do asked[reason] = true end
+	local text = reasons[1] and L.RELOAD_OFFER_FOR:format(table.concat(reasons, ", ")) or L.RELOAD_OFFER
+	local yes -- (the question's yes, kept: it is gone from Skin.AskYes once answered)
+	local function Put()
+		if yes then yes.padBinding = nil end
+		if OfferWaiting then OfferWaiting() end
+	end
+	-- (yes itself, when no secure button could lie over it: the game's own reload, tried inside the click)
+	local question
+	question = Skin.Ask(text, function() Put(); ns.Reload() end, Put,
+		{ yesText = L.RELOAD_NOW, noText = L.RELOAD_LATER, inClick = true })
+	reloadQuestion = question
+	yes = Skin.AskYes()
+	local function Lay()
+		if not (yes and Skin.IsAsking(question)) then return end
+		-- (with a controller: the secure button clicked by the yes key, while this question is the one open)
+		yes.padBinding = function() if Skin.IsAsking(question) then return ReloadBinding() end end
+		CoverReload(yes, yes:GetParent(), function() return Skin.IsAsking(question) end)
+	end
+	Lay()
+	-- (laid again once the window stands where it is shown, its size settled)
+	if C_Timer and C_Timer.After then C_Timer.After(0, Lay) end
+	return true
+end
+
+-- (the question kept for the fight's end or for the other question's answer)
+OfferWaiting = function()
+	if keptAlways == nil then return end
+	local always = keptAlways
+	keptAlways = nil
+	if C_Timer and C_Timer.After then C_Timer.After(0, function() ns.OfferReload(always) end) else ns.OfferReload(always) end
 end
 
 -- The tools under the tiles: { text, glyph, right, role, hint, onClick } (onClick: the card closes first, unless

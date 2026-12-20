@@ -1993,4 +1993,10 @@ for key, text in pairs({
 	WELCOME_ZONE_BARS = "Aktionsleisten",
 	PLACING_LEVEL_CARD = "Stufenkarte",
 	PLACING_ROOM = "Karte „Taschen voll“",
+	RELOAD_OFFER = "Deine Einstellungen stehen. Die Oberfläche jetzt neu laden, damit alles frisch beginnt?",
+	RELOAD_OFFER_FOR = "Diese Änderungen warten auf ein Neuladen der Oberfläche: %s.\nJetzt neu laden?",
+	RELOAD_NOW = "Neu laden",
+	RELOAD_LATER = "Später",
+	RELOAD_FOR_GAME_SKINS = "die Fenster des Spiels wieder im eigenen Aussehen",
+	RELOAD_FOR_WINDOW_LOOK = "das neue Aussehen der Fenster",
 }) do L[key] = text end

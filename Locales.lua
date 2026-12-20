@@ -2007,6 +2007,12 @@ local L = {
 	WELCOME_ZONE_BARS = "Action bars",
 	PLACING_LEVEL_CARD = "Level card",
 	PLACING_ROOM = "Bags full card",
+	RELOAD_OFFER = "Your settings are in place. Reload the interface now, so everything starts fresh?",
+	RELOAD_OFFER_FOR = "These changes wait for a reload of the interface: %s.\nReload now?",
+	RELOAD_NOW = "Reload",
+	RELOAD_LATER = "Later",
+	RELOAD_FOR_GAME_SKINS = "the game's windows back in their own look",
+	RELOAD_FOR_WINDOW_LOOK = "the new look of the windows",
 }
 
 

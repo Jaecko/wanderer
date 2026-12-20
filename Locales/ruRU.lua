@@ -1993,4 +1993,10 @@ for key, text in pairs({
 	WELCOME_ZONE_BARS = "Панели команд",
 	PLACING_LEVEL_CARD = "Карточка уровня",
 	PLACING_ROOM = "Карточка «сумки полны»",
+	RELOAD_OFFER = "Настройки готовы. Перезагрузить интерфейс сейчас, чтобы всё началось заново?",
+	RELOAD_OFFER_FOR = "Эти изменения ждут перезагрузки интерфейса: %s.\nПерезагрузить сейчас?",
+	RELOAD_NOW = "Перезагрузить",
+	RELOAD_LATER = "Позже",
+	RELOAD_FOR_GAME_SKINS = "окна игры в их собственном виде",
+	RELOAD_FOR_WINDOW_LOOK = "новый вид окон",
 }) do L[key] = text end

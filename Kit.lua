@@ -2239,13 +2239,13 @@ end
 -- the first. Returns the question (to put away later: Skin.CancelAsk). opts: { strata (a layer over the
 -- dialogs' one, for that question only), check = { label, get(), set(on) } (a box under the question),
 -- inClick (yes runs the action first, the question still shown, then closes it: for a call the game takes only
--- inside the click that answers) };
+-- inside the click that answers), yesText, noText (the buttons' words, Yes and No otherwise) };
 -- given in refuse's place (Skin.Ask(text, yes, opts)) it is read as opts.
 function Skin.Ask(text, accept, refuse, opts)
 	if type(refuse) == "table" and opts == nil then refuse, opts = nil, refuse end
 	opts = type(opts) == "table" and opts or {}
 	local open = { text = text, accept = accept, refuse = refuse, strata = opts.strata,
-		inClick = opts.inClick == true,
+		inClick = opts.inClick == true, yesText = opts.yesText, noText = opts.noText,
 		check = type(opts.check) == "table" and opts.check or nil }
 	Open(open)
 	return open
@@ -2268,6 +2268,9 @@ function Skin.AskText(prompt, default, onAccept, maxLetters, allowEmpty)
 		accept = onAccept, yesText = OKAY or "OK", noText = CANCEL or "Cancel", allowEmpty = allowEmpty,
 	})
 end
+
+-- The yes of the question open (a secure button laid over it: the reload's).
+function Skin.AskYes() return ask and ask:IsShown() and ask.yes or nil end
 
 -- A question open (a window waits before acting on its own).
 function Skin.Asking() return ask ~= nil and ask:IsShown() end

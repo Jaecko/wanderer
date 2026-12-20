@@ -1993,4 +1993,10 @@ for key, text in pairs({
 	WELCOME_ZONE_BARS = "动作条",
 	PLACING_LEVEL_CARD = "等级卡片",
 	PLACING_ROOM = "背包已满卡片",
+	RELOAD_OFFER = "设置已就绪。现在重新加载界面，让一切重新开始吗？",
+	RELOAD_OFFER_FOR = "这些更改需要重新加载界面后生效：%s。\n现在重新加载吗？",
+	RELOAD_NOW = "重新加载",
+	RELOAD_LATER = "稍后",
+	RELOAD_FOR_GAME_SKINS = "游戏窗口恢复原本外观",
+	RELOAD_FOR_WINDOW_LOOK = "窗口的新外观",
 }) do L[key] = text end

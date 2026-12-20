@@ -448,10 +448,13 @@ local function LabelPage()
 		function(value)
 			if (ns.db.label.windowLook or "wanderer") == value then return end
 			ns.db.label.windowLook = value
-			if ns.NeedReload then ns.NeedReload(L.WINDOW_LOOK) end
+			if ns.NeedReload then ns.NeedReload(L.RELOAD_FOR_WINDOW_LOOK) end
 		end)
 	-- (the game's windows dressed once: off, their own look comes back at the next /reload)
-	TableCheckbox("label", "gameSkins", L.LABEL_GAME_SKINS, L.LABEL_GAME_SKINS_DESC, ns.RefreshGameSkins)
+	TableCheckbox("label", "gameSkins", L.LABEL_GAME_SKINS, L.LABEL_GAME_SKINS_DESC, function()
+		if not ns.db.label.gameSkins and ns.NeedReload then ns.NeedReload(L.RELOAD_FOR_GAME_SKINS) end
+		ns.RefreshGameSkins()
+	end)
 
 	Header(L.SECTION_HIGHLIGHTS)
 	LabelCheckbox("highlight", L.LABEL_HIGHLIGHT, L.LABEL_HIGHLIGHT_DESC)

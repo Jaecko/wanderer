@@ -775,7 +775,7 @@ local function LookPage()
 	local windows = LookRow(page, { "WINDOW_LOOK", function() return ns.db.label.windowLook or "wanderer" end, function(value)
 		if (ns.db.label.windowLook or "wanderer") == value then return end
 		ns.db.label.windowLook = value
-		if ns.NeedReload then ns.NeedReload(L.WINDOW_LOOK) end
+		if ns.NeedReload then ns.NeedReload(L.RELOAD_FOR_WINDOW_LOOK) end
 	end, keys = { "wanderer", "game" }, words = "WINDOW_LOOK_" }, page.rule)
 	local grid = ns.CreateThemeGrid(page, { columns = 3, cardHeight = 96, quiet = true })
 	local caption = ns.Skin.Caps(page, L.WELCOME_UNIT_FRAMES, "kicker")
@@ -1635,10 +1635,14 @@ function StepOf(key)
 	end
 end
 
--- (seen: marked once it hides, whatever closed it)
+-- (seen: marked once it hides, whatever closed it; set out from the last step: the reload offered, as an
+-- installer's end)
+local setOut
 local function Close()
 	window:Hide()
 end
+
+function ns.WelcomeShown() return window ~= nil and window:IsShown() end
 
 local function FooterButton(text, onClick, main)
 	local button = ns.Skin.Button(window, text, onClick, main and "main" or nil, 120)
@@ -1770,7 +1774,7 @@ local function Build(made)
 
 	-- The way forward: Continue (Set out on the last step), Back, and a quiet Not now that closes.
 	window.next = FooterButton(L.WELCOME_NEXT, function()
-		if current == #STEPS then Close() else ShowStep(current + 1) end
+		if current == #STEPS then setOut = true; Close() else ShowStep(current + 1) end
 	end, true)
 	window.next:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -margin, margin)
 	window.back = FooterButton(L.WELCOME_BACK, function() ShowStep(current - 1) end)
@@ -1784,6 +1788,10 @@ local function Build(made)
 	window:HookScript("OnHide", function(self)
 		if self:IsShown() then return end
 		ns.SetWelcomed()
+		-- (the reload: always after Set out; else for a change waiting for it, unless the settings opened in its place)
+		local always = setOut
+		setOut = nil
+		if ns.OfferReload and (always or not (ns.SettingsWindowShown and ns.SettingsWindowShown())) then ns.OfferReload(always) end
 		-- (a copy kept: no taking it back once closed)
 		undo, copiedFrom, imageBefore = nil, nil, nil
 	end)

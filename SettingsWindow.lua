@@ -2142,6 +2142,8 @@ local function Build(self)
 		if ns.WatchPreview then ns.WatchPreview(false) end
 		if (search:GetText() or "") ~= "" then search:SetText("") end
 		search:ClearFocus()
+		-- (the settings made: a change waiting for a reload offers it; the welcome open asks at its own end)
+		if ns.OfferReload and not (ns.WelcomeShown and ns.WelcomeShown()) then ns.OfferReload(false) end
 	end)
 end
 
@@ -2172,6 +2174,8 @@ function ns.ToggleOptions()
 	if window and window:IsShown() then return window:Hide() end
 	ns.OpenOptions()
 end
+
+function ns.SettingsWindowShown() return window ~= nil and window:IsShown() end
 
 function ns.CloseSettingsWindow()
 	if window and window:IsShown() then window:Hide() end

@@ -1993,4 +1993,10 @@ for key, text in pairs({
 	WELCOME_ZONE_BARS = "행동 단축바",
 	PLACING_LEVEL_CARD = "레벨 카드",
 	PLACING_ROOM = "가방 가득 참 카드",
+	RELOAD_OFFER = "설정이 끝났습니다. 모든 것이 새로 시작되도록 지금 인터페이스를 다시 불러올까요?",
+	RELOAD_OFFER_FOR = "이 변경 사항은 인터페이스를 다시 불러와야 적용됩니다: %s.\n지금 다시 불러올까요?",
+	RELOAD_NOW = "다시 불러오기",
+	RELOAD_LATER = "나중에",
+	RELOAD_FOR_GAME_SKINS = "게임 창의 원래 모습",
+	RELOAD_FOR_WINDOW_LOOK = "창의 새로운 모습",
 }) do L[key] = text end
