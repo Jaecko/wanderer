@@ -600,6 +600,28 @@ local function InterfacePage()
 	local nodes = TableCheckbox("sparkles", "nodes", L.SPARKLE_NODES, L.SPARKLE_NODES_DESC, ns.RefreshSparkles)
 	Under(TableCheckbox("sparkles", "questObjects", L.SPARKLE_QUEST_OBJECTS, L.SPARKLE_QUEST_OBJECTS_DESC,
 		ns.RefreshSparkles), nodes, IsOn("sparkles", "nodes"))
+	-- (chests, the look, its colour and size, where it stays off, the names left aside: 2026-12-20)
+	local marking = function() return ns.db and (ns.db.sparkles.nodes or ns.db.sparkles.questObjects) and true or false end
+	Under(TableCheckbox("sparkles", "chests", L.SPARKLE_CHESTS, L.SPARKLE_CHESTS_DESC, ns.RefreshSparkles), nodes, marking)
+	local styles = {}
+	for _, key in ipairs(ns.SPARKLE_STYLES) do styles[#styles + 1] = { key, L["SPARKLE_STYLE_" .. key:upper()] } end
+	Under(Dropdown("SPARKLE_STYLE", L.SPARKLE_STYLE, L.SPARKLE_STYLE_DESC, ns.DEFAULTS.sparkles.style, styles,
+		function() return ns.db.sparkles.style or ns.DEFAULTS.sparkles.style end,
+		function(value)
+			ns.db.sparkles.style = value
+			ns.RefreshSparkles()
+		end), nodes, marking)
+	Under(TableCheckbox("sparkles", "colorByKind", L.SPARKLE_COLOR_BY_KIND, L.SPARKLE_COLOR_BY_KIND_DESC, ns.RefreshSparkles),
+		nodes, marking)
+	Under(Slider("SPARKLE_SIZE", L.SPARKLE_SIZE, "sparkles.size", "%d %%", ns.RefreshSparkles), nodes, marking)
+	Under(TableCheckbox("sparkles", "hideInInstance", L.SPARKLE_HIDE_IN_INSTANCE, L.SPARKLE_HIDE_IN_INSTANCE_DESC,
+		ns.RefreshSparkles), nodes, marking)
+	Under(Button(L.SPARKLE_IGNORED, L.SPARKLE_FORGET, L.SPARKLE_FORGET_DESC, function()
+		local count = ns.SparkleIgnoredCount()
+		ns.ChangeEverywhere(function() ns.db.sparkles.ignore = {} end)
+		ns.RefreshSparkles()
+		ns.Tell(L.SPARKLE_FORGOTTEN:format(count))
+	end), nodes, marking)
 	TableCheckbox("world", "lootSparkle", L.LOOT_SPARKLE, L.LOOT_SPARKLE_DESC, ns.Apply)
 	TableCheckbox("world", "navigation", L.NAV_MARKER, L.NAV_MARKER_DESC, ns.Apply)
 

@@ -8,6 +8,9 @@ local _, ns = ...
 -- look a little farther ahead. Needs the game's interact key, turned on while asked for. The player's own
 -- values are kept and given back when it is off, at logout, or when another addon does this job.
 -- Out of a fight only: the game locks these settings in one.
+-- 2026-12-20 (asked for, after a look at Lueur): chests too, a choice of effects (stars, halo, ring, beam,
+-- rising sparks, or the icon alone), a colour by kind, a size, three states (in reach: full and a flash when
+-- it comes in reach; too far: dimmed; too hard for your skill: grey), objects ignored by name, off in instances.
 
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
@@ -25,9 +28,17 @@ local RANGE_FALLBACK = "40" -- (a game refusing the farthest asked outright keep
 local GATES = { "SoftTargetIconGameObject", "SoftTargetNameplateInteract" }
 
 -- The cursor the game gives an object tells what it is (a file, a path or an atlas name).
-local CURSORS = { GatherHerbs = "herb", Mine = "ore", UnableGatherHerbs = "herb", UnableMine = "ore" }
-local UNABLE = { UnableGatherHerbs = true, UnableMine = true } -- (grey: your skill too low)
-local WORDS = { { "herb", "herb" }, { "gather", "herb" }, { "mine", "ore" }, { "mining", "ore" } }
+-- false: says nothing of the kind, only "out of reach" when its name starts with Unable.
+local CURSORS = { GatherHerbs = "herb", Mine = "ore", UnableGatherHerbs = "herb", UnableMine = "ore",
+	PickLock = "chest", UnablePickLock = "chest", UnableInteract = false, UnablePickup = false, UnableLootAll = false,
+	UnableOpenHand = false, UnableQuest = false }
+local UNABLE = { UnableGatherHerbs = true, UnableMine = true, UnablePickLock = true, UnableInteract = true,
+	UnablePickup = true, UnableLootAll = true, UnableOpenHand = true, UnableQuest = true } -- (out of reach or too hard)
+-- A chest by its name, in every language of the game (the cursor of an open chest is any object's).
+local CHEST_WORDS = { "chest", "coffer", "strongbox", "footlocker", "lockbox", "coffre", "malle", "cassette", "truhe",
+	"kiste", "schatulle", "cofre", "baúl", "arcón", "baú", "forziere", "scrigno", "сундук", "Сундук", "ларец", "Ларец",
+	"상자", "궤짝", "箱" }
+local WORDS = { { "herb", "herb" }, { "gather", "herb" }, { "mine", "ore" }, { "mining", "ore" }, { "picklock", "chest" } }
 
 local cursorIds -- file id -> kind, read once
 local probe -- a hidden texture the object's cursor is written on
@@ -35,15 +46,19 @@ local gate -- true or false as last written, nil: not known
 local pending = false -- a change waiting for the end of the fight
 local lastGuid, poller
 local glints -- the stars, made the first time they are wanted
-local glintWanted, glintUnable = false, false -- an herb or a vein in front of you, and too hard for you
+local glintWanted = false -- an object asked for in front of you
+local glintState, glintSort = "near", nil -- "near", "far" or "hard"; "herb", "ore", "quest", "chest"
+local lastState, stateGuid -- the state at the last look of this object (a flash when it turns "near")
 local keyRefused = false -- the interact key turned off by you since Wanderer turned it on
+
+ns.SPARKLE_STYLES = { "stars", "halo", "ring", "beam", "sparks", "icon" }
 
 -- What this character asked for (nil settings: off).
 local function Settings()
 	local db = ns.db
 	local own = db and db.sparkles
 	if not (db and db.enabled and type(own) == "table") then return nil end
-	if not (own.nodes or own.questObjects) then return nil end
+	if not (own.nodes or own.questObjects or own.chests) then return nil end
 	return own
 end
 
@@ -186,7 +201,41 @@ local function CursorKind(unit)
 	if known then return known.kind, known.unable end
 	local name = type(texture) == "string" and texture or probe.GetAtlas and Clean(Safe(probe.GetAtlas, probe))
 	local kind = KindOfWords(texture) or KindOfWords(name)
-	return kind, kind ~= nil and type(name) == "string" and name:lower():find("unable", 1, true) ~= nil
+	local unable = false
+	for _, text in ipairs({ texture, name }) do
+		if type(text) == "string" and text:lower():find("unable", 1, true) then unable = true end
+	end
+	return kind, unable
+end
+
+-- Too hard for your skill: the game writes the trade it needs in red in the object's tooltip (out of reach
+-- only, the same "unable" cursor, has no red line).
+local function TooHard(unit)
+	if not (C_TooltipInfo and C_TooltipInfo.GetUnit) then return false end
+	local data = Clean(Safe(C_TooltipInfo.GetUnit, unit))
+	for i, line in ipairs(type(data) == "table" and type(data.lines) == "table" and data.lines or {}) do
+		local color = i > 1 and type(line) == "table" and Clean(line.leftColor)
+		local r, g, b
+		if type(color) == "table" and type(color.GetRGB) == "function" then
+			r, g, b = Safe(color.GetRGB, color)
+			r, g, b = Clean(r), Clean(g), Clean(b)
+		elseif type(color) == "table" then
+			r, g, b = Clean(color.r), Clean(color.g), Clean(color.b)
+		end
+		if type(r) == "number" and type(g) == "number" and type(b) == "number" and r > 0.9 and g < 0.35 and b < 0.35 then
+			return true
+		end
+	end
+	return false
+end
+
+local function IsChest(name)
+	if type(name) ~= "string" then return false end
+	local lower = name:lower()
+	for _, word in ipairs(CHEST_WORDS) do
+		if lower:find(word, 1, true) or name:find(word, 1, true) then return true end
+	end
+	return false
 end
 
 local QUEST_LINE = Enum and Enum.TooltipDataLineType and Enum.TooltipDataLineType.QuestObjective
@@ -213,31 +262,158 @@ local function YourTrades()
 	return yours
 end
 
--- What the interaction target is: "node" (an herb, a vein of your trades; true after it: out of reach or too
--- hard for your skill), "quest", or nil (anything else, a node of a trade you don't have too).
+-- What the interaction target is: "node" (an herb, a vein of your trades), "quest", "chest", or nil (anything
+-- else, a node of a trade you don't have too). Then: true when out of reach or too hard; the state ("near",
+-- "far", "hard"); the sort for its colour ("herb", "ore", "quest", "chest").
 function ns.SparkleKind(unit)
 	unit = unit or SOFT
 	if Clean(Safe(UnitIsGameObject, unit)) ~= true then return nil end
 	local kind, unable = CursorKind(unit)
-	if kind then
-		if YourTrades()[kind] then return "node", unable == true end
+	unable = unable == true
+	local function State() return not unable and "near" or TooHard(unit) and "hard" or "far" end
+	if kind == "herb" or kind == "ore" then
+		if YourTrades()[kind] then return "node", unable, State(), kind end
 		return nil
 	end
-	if ForQuest(unit) then return "quest" end
+	if ForQuest(unit) then return "quest", unable, State(), "quest" end
+	if kind == "chest" or IsChest(Clean(Safe(UnitName, unit))) then return "chest", unable, State(), "chest" end
 	return nil
 end
 
--- The glints: four-point stars like the game's sparkle on quest objects,
--- each lighting up and fading in turn, never all at once.
+-- The name of the object in front of you, ignored from now on (or no longer); nil: nothing in front of you.
+function ns.SparkleIgnore()
+	local name = Clean(Safe(UnitName, SOFT))
+	local own = ns.db and ns.db.sparkles
+	if type(name) ~= "string" or name == "" or type(own) ~= "table" then return nil end
+	local now = not (type(own.ignore) == "table" and own.ignore[name]) or nil
+	ns.ChangeEverywhere(function()
+		ns.db.sparkles.ignore = type(ns.db.sparkles.ignore) == "table" and ns.db.sparkles.ignore or {}
+		ns.db.sparkles.ignore[name] = now
+	end)
+	lastGuid = nil
+	if ns.RefreshSparkles then ns.RefreshSparkles() end
+	return name, now == true
+end
+
+-- The key of the game's bindings (and the pad's): the same as /wanderer ignore.
+function Wanderer_SparkleIgnore()
+	local name, ignored = ns.SparkleIgnore()
+	if not name then ns.Tell(ns.L.SPARKLE_IGNORE_NONE)
+	else ns.Tell((ignored and ns.L.SPARKLE_IGNORE_ON or ns.L.SPARKLE_IGNORE_OFF):format(name)) end
+end
+
+function ns.SparkleIgnoredCount()
+	local list = ns.db and type(ns.db.sparkles) == "table" and ns.db.sparkles.ignore
+	local count = 0
+	for _ in pairs(type(list) == "table" and list or {}) do count = count + 1 end
+	return count
+end
+
+-- The looks, chosen in the options (sparkles.style), all made of a few textures tinted by the object's kind:
+-- stars (four-point stars like the game's sparkle on quest objects, each lighting up in turn), a breathing
+-- halo, rings going out like a sonar, a column of light, sparks rising, or nothing but the game's icon.
 local STAR = "Interface\\Cooldown\\star4"
+local MEDIA = "Interface\\AddOns\\Wanderer\\Media\\"
 local SPOTS = { -- x, y, delay, size
 	{ -28, 8, 0, 30 }, { 20, 26, 0.3, 26 }, { 30, -8, 0.6, 32 }, { -10, -22, 0.9, 28 }, { 4, 38, 1.2, 24 },
 	{ -34, -14, 1.5, 22 }, { 14, 2, 0.15, 36 }, { 36, 14, 1.05, 22 }, { -18, 30, 0.75, 24 }, { 22, -26, 1.35, 26 },
 }
--- Gold-orange like the game's quest sparkle, always: the game gives an object out of your reach the same
--- "unable" cursor as one beyond your skill, so the glints only dim a little then (the game's icon says which).
-local GOLD, FAR = { 1, 0.72, 0.22 }, 0.7
+local RISE = { { -18, 0 }, { 10, 0.45 }, { -4, 0.9 }, { 20, 1.2 }, { -26, 0.3 }, { 2, 1.5 }, { 26, 0.7 } } -- x, delay
+local GOLD = { 1, 0.72, 0.22 }
+local COLORS = { herb = { 0.45, 0.95, 0.35 }, ore = { 1, 0.58, 0.22 }, quest = GOLD, chest = { 0.4, 0.7, 1 } }
+local GREY = { 0.62, 0.62, 0.62 }
+local ALPHA = { near = 1, far = 0.45, hard = 0.6 }
 local GLINT_DROP = -22 -- below the plate the game gives the object: on the object itself
+
+local function Anim(group, kind, order, duration, delay)
+	local anim = group:CreateAnimation(kind)
+	anim:SetDuration(duration)
+	if delay and delay > 0 then anim:SetStartDelay(delay) end
+	anim:SetOrder(order)
+	return anim
+end
+
+local function Fade(group, from, to, order, duration, delay)
+	local anim = Anim(group, "Alpha", order, duration, delay)
+	anim:SetFromAlpha(from)
+	anim:SetToAlpha(to)
+	return anim
+end
+
+local function Grow(group, from, to, order, duration, delay)
+	local anim = Anim(group, "Scale", order, duration, delay)
+	anim:SetScaleFrom(from, from)
+	anim:SetScaleTo(to, to)
+	return anim
+end
+
+-- A texture of a look, tinted with the others; starting at alpha (0: shown only by its animation).
+local function Part(look, file, width, height, alpha)
+	local tex = look.frame:CreateTexture(nil, "ARTWORK")
+	tex:SetTexture(file)
+	if tex.SetBlendMode then tex:SetBlendMode("ADD") end
+	tex:SetSize(width, height)
+	tex:SetAlpha(alpha or 0)
+	look.parts[#look.parts + 1] = tex
+	return tex
+end
+
+local function Group(look, tex, looping)
+	local group = tex:CreateAnimationGroup()
+	group:SetLooping(looping or "REPEAT")
+	look.groups[#look.groups + 1] = group
+	return group
+end
+
+local BUILD = {
+	stars = function(look)
+		for _, spot in ipairs(SPOTS) do
+			local star = Part(look, STAR, spot[4], spot[4])
+			star:SetPoint("CENTER", look.frame, "CENTER", spot[1], spot[2])
+			local group = Group(look, star)
+			Fade(group, 0, 1, 1, 0.35, spot[3])
+			Grow(group, 0.4, 1.2, 1, 0.35, spot[3])
+			Fade(group, 1, 0, 2, 0.5)
+		end
+	end,
+	halo = function(look)
+		local glow = Part(look, MEDIA .. "SparkleGlow", 110, 110, 0.7)
+		glow:SetPoint("CENTER", look.frame, "CENTER", 0, 0)
+		local group = Group(look, glow, "BOUNCE")
+		Fade(group, 0.45, 1, 1, 1.1)
+		Grow(group, 0.85, 1.1, 1, 1.1)
+	end,
+	ring = function(look)
+		local core = Part(look, MEDIA .. "SparkleGlow", 44, 44, 0.6)
+		core:SetPoint("CENTER", look.frame, "CENTER", 0, 0)
+		for _, delay in ipairs({ 0, 0.8 }) do
+			local ring = Part(look, MEDIA .. "SparkleRing", 48, 48)
+			ring:SetPoint("CENTER", look.frame, "CENTER", 0, 0)
+			local group = Group(look, ring)
+			Fade(group, 1, 0, 1, 1.6, delay)
+			Grow(group, 0.5, 2.2, 1, 1.6, delay)
+		end
+	end,
+	beam = function(look)
+		local foot = Part(look, MEDIA .. "SparkleGlow", 70, 70, 0.7)
+		foot:SetPoint("CENTER", look.frame, "CENTER", 0, -10)
+		local beam = Part(look, MEDIA .. "SparkleBeam", 44, 170, 0.8)
+		beam:SetPoint("BOTTOM", look.frame, "CENTER", 0, -14)
+		local group = Group(look, beam, "BOUNCE")
+		Fade(group, 0.55, 1, 1, 1.4)
+	end,
+	sparks = function(look)
+		for _, spot in ipairs(RISE) do
+			local spark = Part(look, MEDIA .. "SparkleGlow", 16, 16)
+			spark:SetPoint("CENTER", look.frame, "CENTER", spot[1], -14)
+			local group = Group(look, spark)
+			Fade(group, 0, 1, 1, 0.3, spot[2])
+			local rise = Anim(group, "Translation", 1, 1.6, spot[2])
+			rise:SetOffset(0, 64)
+			Fade(group, 1, 0, 2, 1.3)
+		end
+	end,
+}
 
 local function MakeGlints()
 	if glints then return glints end
@@ -246,40 +422,39 @@ local function MakeGlints()
 	glints:SetFrameStrata("BACKGROUND")
 	glints:EnableMouse(false)
 	glints:Hide()
-	glints.stars = {}
-	for _, spot in ipairs(SPOTS) do
-		local star = glints:CreateTexture(nil, "ARTWORK")
-		star:SetTexture(STAR)
-		if star.SetBlendMode then star:SetBlendMode("ADD") end
-		star:SetSize(spot[4], spot[4])
-		star:SetPoint("CENTER", glints, "CENTER", spot[1], spot[2])
-		star:SetAlpha(0)
-		local twinkle = star:CreateAnimationGroup()
-		twinkle:SetLooping("REPEAT")
-		local light = twinkle:CreateAnimation("Alpha")
-		light:SetFromAlpha(0)
-		light:SetToAlpha(1)
-		light:SetDuration(0.35)
-		light:SetStartDelay(spot[3])
-		light:SetOrder(1)
-		local grow = twinkle:CreateAnimation("Scale")
-		grow:SetScaleFrom(0.4, 0.4)
-		grow:SetScaleTo(1.2, 1.2)
-		grow:SetDuration(0.35)
-		grow:SetStartDelay(spot[3])
-		grow:SetOrder(1)
-		local fade = twinkle:CreateAnimation("Alpha")
-		fade:SetFromAlpha(1)
-		fade:SetToAlpha(0)
-		fade:SetDuration(0.5)
-		fade:SetOrder(2)
-		star.twinkle = twinkle
-		glints.stars[#glints.stars + 1] = star
-	end
+	glints.looks = {}
+	-- The flash when the object comes in your reach.
+	local flash = glints:CreateTexture(nil, "OVERLAY")
+	flash:SetTexture(MEDIA .. "SparkleGlow")
+	if flash.SetBlendMode then flash:SetBlendMode("ADD") end
+	flash:SetSize(90, 90)
+	flash:SetPoint("CENTER", glints, "CENTER", 0, 0)
+	flash:SetAlpha(0)
+	local group = flash:CreateAnimationGroup()
+	Fade(group, 0, 1, 1, 0.12)
+	Grow(group, 0.6, 1.6, 1, 0.45)
+	Fade(group, 1, 0, 2, 0.33)
+	glints.flash, glints.flashGroup = flash, group
 	return glints
 end
 
--- The plate the game gives the interaction target (the icon sits on it).
+-- A look made the first time it is chosen (nil: the icon alone).
+local function Look(style)
+	if not BUILD[style] then return nil end
+	local frame = MakeGlints()
+	if frame.looks[style] then return frame.looks[style] end
+	local look = { frame = CreateFrame("Frame", nil, frame), parts = {}, groups = {} }
+	look.frame:SetAllPoints(frame)
+	look.frame:Hide()
+	BUILD[style](look)
+	frame.looks[style] = look
+	return look
+end
+
+-- (for the tests: the glints' frame, nil until wanted once)
+function ns.SparkleGlints() return glints end
+
+-- The plate the game gives the interaction target (the look sits under it).
 local function SoftPlate()
 	if not C_NamePlate then return nil end
 	local plate = Safe(C_NamePlate.GetNamePlateForUnit, SOFT)
@@ -293,39 +468,73 @@ end
 
 local function HideGlints()
 	if not (glints and glints:IsShown()) then return end
-	for _, star in ipairs(glints.stars) do star.twinkle:Stop() star:SetAlpha(0) end
+	for _, look in pairs(glints.looks) do
+		for _, group in ipairs(look.groups) do group:Stop() end
+		look.frame:Hide()
+	end
+	glints.flashGroup:Stop()
+	glints.flash:SetAlpha(0)
+	glints.style = nil
 	glints:Hide()
 end
 
--- Put on the herb or the vein in front of you, followed every look (the game hands plates around).
+-- Put on the object in front of you, followed every look (the game hands plates around).
 local function PlaceGlints()
-	local plate = glintWanted and SoftPlate()
+	local own = Settings()
+	local style = own and own.style or "stars"
+	local plate = glintWanted and BUILD[style] and SoftPlate()
 	if not plate or (plate.IsForbidden and plate:IsForbidden()) then return HideGlints() end
-	local frame = MakeGlints()
+	local frame, look = MakeGlints(), Look(style)
+	local scale = math.max(0.6, math.min(1.6, (tonumber(own.size) or 100) / 100))
+	frame:SetScale(scale)
 	frame:ClearAllPoints()
-	frame:SetPoint("CENTER", plate, "BOTTOM", 0, GLINT_DROP)
-	frame:SetAlpha(glintUnable and FAR or 1)
-	for _, star in ipairs(frame.stars) do star:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1) end
-	if not frame:IsShown() then
-		frame:Show()
-		for _, star in ipairs(frame.stars) do star.twinkle:Play() end
+	frame:SetPoint("CENTER", plate, "BOTTOM", 0, GLINT_DROP / scale)
+	frame:SetAlpha(ALPHA[glintState] or 1)
+	local color = glintState == "hard" and GREY or own.colorByKind == false and GOLD or COLORS[glintSort] or GOLD
+	for _, tex in ipairs(look.parts) do tex:SetVertexColor(color[1], color[2], color[3], 1) end
+	frame.flash:SetVertexColor(color[1], color[2], color[3], 1)
+	if frame.style ~= style then
+		for key, other in pairs(frame.looks) do
+			if key ~= style then
+				for _, group in ipairs(other.groups) do group:Stop() end
+				other.frame:Hide()
+			end
+		end
+		frame.style = style
+		look.frame:Show()
+		for _, group in ipairs(look.groups) do group:Play() end
 	end
+	frame:Show()
 end
 
 local function StopGlints()
-	glintWanted = false
+	glintWanted, lastState = false, nil
 	HideGlints()
 end
 
--- The interaction target looked at: the icon opened over a chosen object, the glints on an herb or a vein.
+local function Ignored(own)
+	local list = type(own.ignore) == "table" and own.ignore
+	local name = list and Clean(Safe(UnitName, SOFT))
+	return type(name) == "string" and list[name] and true or false
+end
+
+-- The interaction target looked at: the icon opened over a chosen object, the look on it.
 local function Evaluate()
 	if InCombatLockdown() then return end
 	local own = Active() and Settings()
 	if not own then return StopGlints() end
-	local kind, unable = ns.SparkleKind(SOFT)
-	SetGate((kind == "node" and own.nodes or kind == "quest" and own.questObjects) and true or false)
-	glintWanted, glintUnable = kind == "node" and own.nodes and true or false, unable == true
+	local guid = Clean(Safe(UnitGUID, SOFT)) or false
+	if guid ~= stateGuid then lastState, stateGuid = nil, guid end
+	local kind, _, state, sort = ns.SparkleKind(SOFT)
+	if kind and (Ignored(own) or own.hideInInstance and Clean(Safe(IsInInstance)) == true) then kind = nil end
+	local wanted = kind == "node" and own.nodes or kind == "quest" and own.questObjects or kind == "chest" and own.chests
+	wanted = wanted and true or false
+	SetGate(wanted)
+	local came = wanted and state == "near" and lastState ~= nil and lastState ~= "near"
+	glintWanted, glintState, glintSort = wanted, state or "near", sort
+	lastState = wanted and glintState or nil
 	PlaceGlints()
+	if came and glints and glints:IsShown() then glints.flashGroup:Play() end
 end
 
 local function Poll(_, elapsed)
@@ -334,13 +543,14 @@ local function Poll(_, elapsed)
 	poller.wait = POLL
 	if glintWanted then PlaceGlints() end
 	local guid = Clean(Safe(UnitGUID, SOFT)) or false
-	if guid == lastGuid then return end
+	if guid == lastGuid then
+		-- (the same object: its reach looked at again, walking closer changes no target)
+		if glintWanted then Evaluate() end
+		return
+	end
 	lastGuid = guid
 	Evaluate()
 end
-
--- (for the tests: the glints' frame, nil until wanted once)
-function ns.SparkleGlints() return glints end
 
 function ns.RefreshSparkles()
 	if not ns.root then return end

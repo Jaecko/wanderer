@@ -42,6 +42,7 @@ World.lua
 Toast.lua
 LevelCard.lua
 Inspect.lua
+CompareStats.lua
 Casts.lua
 Label.lua
 Tagging.lua

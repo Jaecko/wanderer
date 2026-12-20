@@ -11,6 +11,9 @@
 	<Binding name="WANDERER_LOOTHISTORY">
 		Wanderer_ToggleLootHistory()
 	</Binding>
+	<Binding name="WANDERER_SPARKLE_IGNORE">
+		Wanderer_SparkleIgnore()
+	</Binding>
 	<Binding name="WANDERER_MARKERS" runOnUp="true">
 		Wanderer_Markers(keystate)
 	</Binding>

@@ -350,4 +350,6 @@ end
 ns.Inspect = {
 	Spec = GetSpec, Known = Known, InReach = InReach, Own = function() return ReadTraits(false, "player") end,
 	TalentLine = TalentLine, ItemLevelText = ItemLevelText, OnReady = OnReady, cache = inspected, Gear = Gear,
+	-- (CompareStats.lua: a player's talents by branch)
+	Tree = ReadTree, BranchNames = BranchNames,
 }

@@ -268,6 +268,12 @@ local DEFAULTS = {
 	sparkles = {
 		nodes = true, -- the game's gathering icon over the herb or vein you come near: asked for
 		questObjects = true, -- and over quest objects: asked for
+		chests = true, -- and over chests (2026-12-20, asked for)
+		style = "stars", -- the look on them: one of ns.SPARKLE_STYLES ("icon": the game's icon alone)
+		colorByKind = true, -- green herbs, orange veins, gold quest objects, blue chests (off: gold for all)
+		size = 100, -- the look's size, in percent
+		hideInInstance = false, -- nothing in dungeons and battlegrounds
+		ignore = {}, -- names of objects never marked (/wanderer ignore over one)
 	},
 	emotes = {
 		enabled = true, -- the emote bar: asked for
@@ -454,7 +460,7 @@ _G.Wanderer = setmetatable({
 	-- 24 = Provisions() and ForgetProvision(id) (what this character buys again and again, learned by itself).
 	-- 25 = Util.MapShown, Util.WhenMapClosed, Util.ClearPin (the game's state is written once its maps are closed).
 	-- 26 = Skin.ShowGameTip (an item's, a spell's or a slot's tooltip through the kit, extra lines after it).
-	API = 35, -- (35 = the level card's parts: LevelCardPart, LevelCardOn; the items' verdict: ItemVerdict, ItemReasons, ItemUseful, ItemWorthKeeping, ItemFresh; 34 = one piece of each for the family: Skin.Swap, Skin.SwapButton, Skin.TakeGameKeys, Skin.GameWindowButton, W.InspectGear, W.Durability, W.ExtensionKit, Skin.SecureButton, Skin.SecureInside, Skin.SecureRefresh, U.UseKeyDown, U.SlotName, U.WornLinks, U.UnitOf, U.InGroup, U.ClassRGB, U.ClassName, U.GuildRoster, U.AskGuildRoster, U.SpellName, U.SpellIcon, U.FindAddresses, U.Clock, U.Sub, U.AddonChannel; WhenLoaded runs at once for an addon already loaded; 33 = Skin.Model3D: a character in 3D, the unit or rebuilt from race, sex and items; 32 = Skin.SecureCarrier, Skin.SecureOver: the game's own buttons inside our windows; 31 = Skin.Flexible, Skin.Flow, the tables' Resize, EachRow, most, drop, grow; 30 = Skin.PadLinkRows, Skin.PadPlaceSpell, W.TryOn, W.PadSay, W.PlaceMode with a controller; 29 = Skin.Ask opts.inClick: the action runs inside the click, the question still shown; 28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
+	API = 35, -- (35 = the level card's parts: LevelCardPart, LevelCardOn; another player's statistics and talents: CompareStats, CompareStatsOn, StatCopper, UnitTalents; the items' verdict: ItemVerdict, ItemReasons, ItemUseful, ItemWorthKeeping, ItemFresh; 34 = one piece of each for the family: Skin.Swap, Skin.SwapButton, Skin.TakeGameKeys, Skin.GameWindowButton, W.InspectGear, W.Durability, W.ExtensionKit, Skin.SecureButton, Skin.SecureInside, Skin.SecureRefresh, U.UseKeyDown, U.SlotName, U.WornLinks, U.UnitOf, U.InGroup, U.ClassRGB, U.ClassName, U.GuildRoster, U.AskGuildRoster, U.SpellName, U.SpellIcon, U.FindAddresses, U.Clock, U.Sub, U.AddonChannel; WhenLoaded runs at once for an addon already loaded; 33 = Skin.Model3D: a character in 3D, the unit or rebuilt from race, sex and items; 32 = Skin.SecureCarrier, Skin.SecureOver: the game's own buttons inside our windows; 31 = Skin.Flexible, Skin.Flow, the tables' Resize, EachRow, most, drop, grow; 30 = Skin.PadLinkRows, Skin.PadPlaceSpell, W.TryOn, W.PadSay, W.PlaceMode with a controller; 29 = Skin.Ask opts.inClick: the action runs inside the click, the question still shown; 28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
 	UnitNote = function(fn) ns.UnitNote(fn) end,
 	-- A place's levels and fishing (ZoneData.lua): by its area id, or by its map (onMap); no id: the whole list.
 	ZoneLevels = function(id, onMap) return ns.ZoneLevels and ns.ZoneLevels(id, onMap) end,
@@ -532,6 +538,13 @@ _G.Wanderer = setmetatable({
 	-- What a player wears (unit): { slot -> link } now when known, else asked once (the family's one inspection queue)
 	-- and given to done(gear) when the game answers.
 	InspectGear = function(unit, done) return ns.Inspect.Gear(unit, done) end,
+	-- Another player's statistics by their ids (CompareStats.lua): done(values { id -> the game's text }, why, points),
+	-- one question at a time, never in a fight, the game's own comparison first; whether this client lends them; money
+	-- written by the game in copper (nil: not money); a player's talents by branch { name, points, keys }. (API 35)
+	CompareStats = function(unit, ids, done) return ns.CompareStats(unit, ids, done) end,
+	CompareStatsOn = function() return ns.CompareStatsOn() end,
+	StatCopper = function(text) return ns.StatCopper(text) end,
+	UnitTalents = function(unit) return ns.UnitTalents(unit) end,
 	-- The lowest durability of what you wear (a percentage), nil when nothing wears out.
 	Durability = function() return ns.Wear and ns.Wear() or nil end,
 	-- An extension's common start (API 34): { Settings(), On() (its own switch), SayOff() (said as every addon of the
@@ -666,6 +679,7 @@ ns.RANGES = {
 	["bars.background"] = { 0, 100, 5 },
 	["scene.textSize"] = { 12, 22, 1 },
 	["scene.bgOpacity"] = { 30, 100, 5 },
+	["sparkles.size"] = { 60, 160, 10 },
 }
 local function Keys(list, field)
 	local keys = {}
@@ -689,6 +703,7 @@ local CHOICES = {
 	["away.style"] = function() return ns.AWAY_STYLES end,
 	["meter.show"] = function() return { "own", "on", "off" } end,
 	["meter.look"] = function() return { "game", "text" } end,
+	["sparkles.style"] = function() return ns.SPARKLE_STYLES or { "stars" } end,
 }
 -- (the unit frames' choices: UnitFrames.lua)
 for _, field in ipairs({ "health", "texture", "ground", "power", "art", "texts", "ring", "badge", "iconStyle", "thickness" }) do
@@ -1978,6 +1993,7 @@ BINDING_NAME_WANDERER_REVEAL = L.BINDING_REVEAL
 BINDING_NAME_WANDERER_PHOTO = L.BINDING_PHOTO
 BINDING_NAME_WANDERER_MARKERS = L.BINDING_MARKERS
 BINDING_NAME_WANDERER_TODO = L.BINDING_TODO
+BINDING_NAME_WANDERER_SPARKLE_IGNORE = L.BINDING_SPARKLE_IGNORE
 BINDING_NAME_WANDERER_LOOTHISTORY = L.LOOT_HISTORY_TITLE
 function Wanderer_ToggleLootHistory() if ns.LootHistory then ns.LootHistory.Toggle() end end
 _G["BINDING_NAME_CLICK WandererCampfire:LeftButton"] = L.BINDING_CAMPFIRE
@@ -2131,6 +2147,9 @@ SlashCmdList.WANDERER = function(msg)
 		ns.ShowLevelCard()
 	elseif msg == "place" or msg == "placer" then
 		ns.PlaceMode()
+	elseif msg == "ignore" or msg == "ignorer" then
+		-- (the object in front of you: never marked again, or marked again; Sparkles.lua)
+		Wanderer_SparkleIgnore()
 	elseif msg == "copy" or msg == "copier" then
 		ns.CopyChat()
 	elseif msg == "messages" then
