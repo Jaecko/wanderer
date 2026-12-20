@@ -1954,4 +1954,13 @@ for key, text in pairs({
 	SPARKLE_IGNORE_ON = "%s non sarà più segnalato.",
 	SPARKLE_IGNORE_OFF = "%s sarà di nuovo segnalato.",
 	BINDING_SPARKLE_IGNORE = "Ignora l'oggetto davanti a me (o segnalalo di nuovo)",
+	SECTION_YOUR_SETTINGS = "Le tue impostazioni",
+	SETTINGS_TILE_OFF = "Disattivato",
+	SETTINGS_TILE_ON = "%d opzioni attive su %d",
+	PREVIEW_FRIEND = "Amico",
+	PREVIEW_ENEMY = "Nemico",
+	PREVIEW_FIGHT = "Vedi come in combattimento",
+	PREVIEW_HIDDEN = "Nascosta in combattimento",
+	PREVIEW_HINT = "Passa il mouse su un'impostazione: ciò che cambia si illumina qui.",
+	PREVIEW_QUEST = "Missione: 4/10 gnoll uccisi",
 }) do L[key] = text end

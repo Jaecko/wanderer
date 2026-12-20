@@ -1954,4 +1954,13 @@ for key, text in pairs({
 	SPARKLE_IGNORE_ON = "%s больше не будет отмечаться.",
 	SPARKLE_IGNORE_OFF = "%s снова будет отмечаться.",
 	BINDING_SPARKLE_IGNORE = "Игнорировать объект передо мной (или снова отмечать)",
+	SECTION_YOUR_SETTINGS = "Ваши настройки",
+	SETTINGS_TILE_OFF = "Выключено",
+	SETTINGS_TILE_ON = "Включено %d из %d",
+	PREVIEW_FRIEND = "Друг",
+	PREVIEW_ENEMY = "Враг",
+	PREVIEW_FIGHT = "Показать как в бою",
+	PREVIEW_HIDDEN = "Скрыта во время боя",
+	PREVIEW_HINT = "Наведите на настройку: то, что она меняет, подсветится здесь.",
+	PREVIEW_QUEST = "Задание: убито гноллов 4/10",
 }) do L[key] = text end

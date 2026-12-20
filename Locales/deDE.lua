@@ -1954,4 +1954,13 @@ for key, text in pairs({
 	SPARKLE_IGNORE_ON = "%s wird nicht mehr markiert.",
 	SPARKLE_IGNORE_OFF = "%s wird wieder markiert.",
 	BINDING_SPARKLE_IGNORE = "Objekt vor mir ignorieren (oder wieder markieren)",
+	SECTION_YOUR_SETTINGS = "Deine Einstellungen",
+	SETTINGS_TILE_OFF = "Ausgeschaltet",
+	SETTINGS_TILE_ON = "%d von %d Optionen an",
+	PREVIEW_FRIEND = "Freund",
+	PREVIEW_ENEMY = "Feind",
+	PREVIEW_FIGHT = "Wie im Kampf zeigen",
+	PREVIEW_HIDDEN = "Im Kampf ausgeblendet",
+	PREVIEW_HINT = "Fahre über eine Einstellung: was sie ändert, leuchtet hier auf.",
+	PREVIEW_QUEST = "Quest: 4/10 Gnolle getötet",
 }) do L[key] = text end

@@ -23,15 +23,46 @@ local WHEEL = 54 -- scrolled by a notch of the wheel
 local FLASH_TIME = 1.6
 local MAX_RESULTS = 60
 local HEADING_GAP = 18
+local NAV_ICON = 16 -- a page's icon in the sidebar
+local HEAD_ICON = 34 -- and beside its title
+local PANE_WIDTH = 282 -- the live preview's column, at the page's right
+local PANE_LEAST_PAGE = 420 -- the page keeps this much beside it, else the preview stands beside the window
+local TILE_LEAST = 190 -- a tile of the home page, at least this wide
+local SEPARATOR = 0.06 -- the line between two rows of a section's card
+
+-- Each page's icon (the game's own pictures): Wanderer's pages here, an extension's from its offer, the others none.
+local ICONS = "Interface\\Icons\\"
+local PAGE_ICONS = {
+	home = "INV_Misc_Map02", themes = "INV_Misc_Gem_Pearl_04", playstyles = "Ability_Rogue_Sprint",
+	names = "INV_Misc_Head_Human_01", label = "INV_Misc_Note_02", tooltips = "INV_Misc_Note_06",
+	interface = "Trade_Engineering", image = "Spell_Holy_SurgeOfLight", unitframes = "Spell_Holy_Heal",
+	bars = "INV_Sword_04", conversations = "INV_Misc_Book_08", immersion = "INV_Misc_Spyglass_02",
+	practical = "INV_Misc_Key_03", group = "Ability_Defend", social = "INV_Misc_GroupLooking",
+	profiles = "INV_Misc_Note_01", keys = "INV_Misc_Key_13", changes = "INV_Misc_Rune_01",
+	place = "Ability_Marksmanship", news = "INV_Scroll_03",
+}
 
 local Skin
 local window, navBox, navCanvas, contentBox, search
+local previewPane -- the live preview's column (Preview.lua draws in it)
+local geometry -- where the page goes in the window: { left, top, width, height, margin }
 local views = {}
 local navButtons, navCaptions = {}, {}
 local navNeed -- the width of the longest page name
 local current -- the view shown ("results" while searching)
 local lastPage = "home" -- the last page shown
 local pageByKey = {}
+
+-- A page's icon (its key), nil when it has none.
+function ns.SettingsPageIcon(key)
+	if PAGE_ICONS[key] then return ICONS .. PAGE_ICONS[key] end
+	local page = pageByKey[key]
+	local addon = page and (page.offer and page.offer.addon or page.addon)
+	for _, offer in ipairs(addon and ns.EXTENSION_OFFERS or {}) do
+		if offer.addon == addon then return offer.icon end
+	end
+	return page and page.icon or nil
+end
 
 -- Pieces ------------------------------------------------------------------------------------------------------
 
@@ -224,7 +255,7 @@ end
 -- Each page is a view: a canvas in the scrolled area, built the first time it shows. view:Layout(width) places
 -- its pieces and says how tall it is; view:Refresh() reads the values again.
 
-local ShowView, Relayout, BuildNav
+local ShowView, Relayout, BuildNav, FitContent
 
 -- (the game look: a rule drawn as the game's settings divider, as under its pages' titles; Wanderer's gold line else)
 local function GameRule(rule)
@@ -232,9 +263,16 @@ local function GameRule(rule)
 	return rule
 end
 
--- A page's title over its content, a few words under it (intro), a chip beside the title (a version).
-local function Heading(view, title, intro)
+-- A page's title over its content, a few words under it (intro), a chip beside the title (a version), its icon
+-- at their left (icon: a texture, optional).
+local function Heading(view, title, intro, icon)
 	local canvas = view.canvas
+	if icon then
+		view.icon = Skin.Icon(canvas, HEAD_ICON)
+		view.icon:Set(icon)
+	end
+	-- (a quiet line under the heading, the page's content below it)
+	view.headRule = GameRule(Skin.Rule(canvas, false, 0.1))
 	if Skin.GameWindows() then
 		-- (the game look: the game's settings page title, large and white, its divider under it)
 		view.title = Skin.CreateText(canvas, "GameFontHighlightHuge", ns.Skin.RGB("text"))
@@ -253,28 +291,51 @@ local function Heading(view, title, intro)
 	view.intro:SetShown(intro ~= nil)
 end
 
-local function LayoutHeading(view, width)
+-- right: the room kept at the heading's right (a page's main switch, its reset link); least: the heading's least
+-- height (what stands at its right may be taller).
+local function LayoutHeading(view, width, right, least)
+	right = right or 0
+	local left = view.icon and HEAD_ICON + 12 or 0
+	if view.icon then
+		view.icon:ClearAllPoints()
+		view.icon:SetPoint("TOPLEFT", view.canvas, "TOPLEFT", 0, -2)
+	end
 	view.title:ClearAllPoints()
-	view.title:SetPoint("TOPLEFT", view.canvas, "TOPLEFT", 0, -2)
+	view.title:SetPoint("TOPLEFT", view.canvas, "TOPLEFT", left, -2)
 	view.chip:ClearAllPoints()
 	view.chip:SetPoint("LEFT", view.title, "LEFT", U.Measure(view.title, "GetStringWidth", 120) + 10, 0)
 	local y = 2 + Height(view.title, 18)
 	-- (the game look: its divider under the title, the intro a little lower for it)
-	local below = 8
+	local below = view.icon and 4 or 8
 	if view.divider then
 		view.divider:ClearAllPoints()
-		view.divider:SetPoint("LEFT", view.canvas, "TOPLEFT", 0, -(y + 6))
-		view.divider:SetPoint("RIGHT", view.canvas, "TOPLEFT", width - 6, -(y + 6))
+		view.divider:SetPoint("LEFT", view.canvas, "TOPLEFT", left, -(y + 6))
+		view.divider:SetPoint("RIGHT", view.canvas, "TOPLEFT", width - 6 - right, -(y + 6))
 		view.divider:Show()
 		below = 14
 	end
 	if view.intro:IsShown() then
-		view.intro:SetWidth(width - 10)
+		view.intro:SetWidth(math.max(80, width - 10 - left - right))
 		view.intro:ClearAllPoints()
-		view.intro:SetPoint("TOPLEFT", view.canvas, "TOPLEFT", 0, -(y + below))
+		view.intro:SetPoint("TOPLEFT", view.canvas, "TOPLEFT", left, -(y + below))
 		y = y + below + Height(view.intro)
 	end
-	return y + HEADING_GAP
+	y = math.max(y, view.icon and HEAD_ICON + 2 or 0, least or 0)
+	view.headRule:ClearAllPoints()
+	view.headRule:SetPoint("TOPLEFT", view.canvas, "TOPLEFT", 0, -(y + 10))
+	view.headRule:SetPoint("TOPRIGHT", view.canvas, "TOPLEFT", width - 6, -(y + 10))
+	-- (the game look draws its divider under the title already)
+	view.headRule:SetShown(not view.divider)
+	local bottom = y + HEADING_GAP + (view.divider and 0 or 4)
+	-- (where a page's own pieces start, at its left edge: the theme and playstyle grids hold to it)
+	if not view.base then
+		view.base = view.canvas:CreateTexture(nil, "BACKGROUND")
+		view.base:SetSize(1, 1)
+		view.base:SetColorTexture(0, 0, 0, 0)
+	end
+	view.base:ClearAllPoints()
+	view.base:SetPoint("TOPLEFT", view.canvas, "TOPLEFT", 0, -(bottom - HEADING_GAP - 1))
+	return bottom
 end
 
 -- A section's title: in capitals, a thin rule after it.
@@ -312,6 +373,13 @@ local function RowFrame(canvas, label, desc)
 	frame.guide:SetColorTexture(ns.Skin.RGB("gold", 0.16))
 	frame.guide:SetWidth(1)
 	frame.guide:Hide()
+	-- (the line over it, in its section's card: hidden for the first row of a card)
+	frame.sep = frame:CreateTexture(nil, "BORDER")
+	frame.sep:SetColorTexture(1, 1, 1, SEPARATOR)
+	frame.sep:SetHeight(1)
+	frame.sep:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 8, 0)
+	frame.sep:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -8, 0)
+	frame.sep:Hide()
 	frame.label = Skin.Text(frame, "GameTooltipText", "text")
 	frame.label:SetText(label or "")
 	frame.desc = Skin.Text(frame, "GameTooltipTextSmall", "muted")
@@ -328,8 +396,15 @@ local function RowFrame(canvas, label, desc)
 		ShowView(self.page)
 	end)
 	Skin.Tooltip(frame.note, function(self) return self.page and L.SETTINGS_OPEN_PAGE or nil end)
-	frame:SetScript("OnEnter", function(self) self.hover:Show() end)
-	frame:SetScript("OnLeave", function(self) self.hover:Hide() end)
+	-- (under the mouse: what it changes lit in the live preview, Preview.lua)
+	frame:SetScript("OnEnter", function(self)
+		self.hover:Show()
+		if ns.PreviewFocus then ns.PreviewFocus(self.row) end
+	end)
+	frame:SetScript("OnLeave", function(self)
+		self.hover:Hide()
+		if ns.PreviewFocus then ns.PreviewFocus(nil) end
+	end)
 	return frame
 end
 
@@ -375,6 +450,19 @@ end
 
 local function PlaceRow(frame, canvas, y, width, depth)
 	local indent = depth * INDENT
+	-- (a row of choices too wide for the page: its list instead, its value and state given at once)
+	if frame.bar then
+		local fits = frame.bar:GetWidth() <= width - indent - 20
+		local wanted = fits and frame.bar or frame.list
+		if frame.control ~= wanted then
+			frame.control:Hide()
+			frame.control = wanted
+			wanted:Show()
+			if wanted.Refresh then wanted:Refresh() elseif wanted.Select then wanted:Select(frame.row.get()) end
+			if wanted.SetEnabled then wanted:SetEnabled(frame.usable ~= false) end
+			wanted:SetAlpha(frame.usable == false and 0.45 or 1)
+		end
+	end
 	-- (a list's long choice takes more than the usual room, up to under half the page)
 	local room = CONTROL
 	local control = frame.control
@@ -397,6 +485,8 @@ local function PlaceRow(frame, canvas, y, width, depth)
 	elseif wanted then
 		control:SetWidth(math.min(wanted, room))
 	end
+	-- (a row of choices stands under its words: they take the width, the undo glyph at the right)
+	if segmented then room = 0 end
 	if frame.reset then
 		frame.reset:ClearAllPoints()
 		frame.reset:SetPoint("RIGHT", frame, "RIGHT", -(10 + room + 2), 0)
@@ -406,6 +496,7 @@ local function PlaceRow(frame, canvas, y, width, depth)
 	frame:ClearAllPoints()
 	frame:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, -y)
 	frame:SetWidth(width)
+	frame.label:SetJustifyH("LEFT")
 	frame.label:SetWidth(textWidth)
 	frame.label:ClearAllPoints()
 	frame.label:SetPoint("TOPLEFT", frame, "TOPLEFT", indent + 10, -9)
@@ -423,6 +514,8 @@ local function PlaceRow(frame, canvas, y, width, depth)
 	end
 	-- (a row of choices: every choice in view, under its words)
 	if segmented or under then
+		-- (a control drawn for the room it has: the pictured choices, on as many columns as fit)
+		if frame.control.Arrange then frame.control:Arrange(width - indent - 20) end
 		frame.control:ClearAllPoints()
 		frame.control:SetPoint("TOPLEFT", frame, "TOPLEFT", indent + 10, -height)
 		height = height + frame.control:GetHeight() + 10
@@ -444,6 +537,27 @@ local function PlaceRow(frame, canvas, y, width, depth)
 	return y + height + 2
 end
 
+-- A page's main switch (the one turning its feature on) at its heading's right: its words, then the switch.
+-- w: the room it takes.
+local function PlaceMain(frame, canvas, w)
+	frame:ClearAllPoints()
+	frame:SetPoint("TOPRIGHT", canvas, "TOPRIGHT", -6, 0)
+	frame:SetSize(w, 34)
+	frame.desc:Hide()
+	frame.needs:Hide()
+	frame.guide:Hide()
+	frame.sep:Hide()
+	frame.control:ClearAllPoints()
+	frame.control:SetPoint("RIGHT", frame, "RIGHT", -8, 0)
+	frame.label:SetJustifyH("RIGHT")
+	frame.label:SetWidth(math.ceil(U.Measure(frame.label, "GetStringWidth", 100)) + 2)
+	frame.label:ClearAllPoints()
+	frame.label:SetPoint("RIGHT", frame.control, "LEFT", -10, 0)
+	frame.reset:ClearAllPoints()
+	frame.reset:SetPoint("RIGHT", frame.label, "LEFT", -12, 0)
+	frame.top = 0
+end
+
 -- The rows of a page of Options.lua ------------------------------------------------------------------------------
 
 local function Choices(row)
@@ -453,9 +567,119 @@ local function Choices(row)
 	return list
 end
 
+-- A list shown as a row of choices, every one in view: asked by its row, or a short list of short words (three
+-- choices at most, fixed ones), which fits under its name in any language that keeps them short.
+local SHORT_LIST = 34 -- the letters of all its choices, at most
+local function ShortList(row)
+	if row.segmented then return true end
+	if row.list or type(row.choices) ~= "table" or #row.choices < 2 or #row.choices > 3 then return false end
+	local letters = 0
+	-- (letters, not bytes)
+	for _, choice in ipairs(row.choices) do letters = letters + select(2, tostring(choice[2]):gsub("[^\128-\191]", "")) end
+	return letters <= SHORT_LIST
+end
+
+-- The styles of the label and the tooltips as pictures: a small sample in each, its name under it, the chosen one
+-- framed in gold. control:Arrange(width) lays them on as many columns as fit, control:Select(style) marks one.
+local STYLE_CARD = { least = 118, gap = 8, picture = 40 }
+local function StyleCards(frame, row, onPick)
+	local holder = CreateFrame("Frame", nil, frame)
+	holder.cards = {}
+	for index, choice in ipairs(Choices(row)) do
+		local card = CreateFrame("Button", nil, holder)
+		card.key = choice.id
+		card.ground = card:CreateTexture(nil, "BACKGROUND")
+		card.ground:SetAllPoints()
+		card.ground:SetColorTexture(1, 1, 1, 0.03)
+		card.edges = Skin.Edges(card, 1, 1, 1, 0.08)
+		card.picture, card.look = Skin.CreateWindow(nil, nil, card)
+		card.look.minOpacity = nil -- (the opacity chosen, as it is)
+		card.picture:SetPoint("TOPLEFT", card, "TOPLEFT", 6, -6)
+		card.picture:SetPoint("TOPRIGHT", card, "TOPRIGHT", -6, -6)
+		card.picture:SetHeight(STYLE_CARD.picture)
+		card.picture:EnableMouse(false)
+		local name = Skin.CreateText(card.picture, "GameTooltipTextSmall", Skin.RGB("good"))
+		name:SetText(L.THEME_SAMPLE_NAME)
+		name:SetPoint("TOPLEFT", card.picture, "TOPLEFT", 7, -6)
+		name:SetPoint("RIGHT", card.picture, "RIGHT", -6, 0)
+		local detail = Skin.CreateText(card.picture, "GameTooltipTextSmall", Skin.RGB("soft"))
+		detail:SetText(L.THEME_SAMPLE_DETAIL)
+		detail:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -2)
+		detail:SetPoint("RIGHT", card.picture, "RIGHT", -6, 0)
+		for _, text in ipairs({ name, detail }) do
+			if text.SetWordWrap then text:SetWordWrap(false) end
+		end
+		card.picture:Show()
+		card.label = Skin.Text(card, "GameTooltipTextSmall", "soft")
+		card.label:SetText(choice.label)
+		card.label:SetPoint("TOPLEFT", card.picture, "BOTTOMLEFT", 0, -5)
+		card.label:SetJustifyH("LEFT")
+		card:SetScript("OnEnter", function(self) if self.key ~= holder.chosen then self.edges.Color(ns.Skin.RGB("gold", 0.45)) end end)
+		card:SetScript("OnLeave", function(self) if self.key ~= holder.chosen then self.edges.Color(1, 1, 1, 0.08) end end)
+		card:SetScript("OnClick", function(self)
+			Skin.Play("click")
+			onPick(self.key)
+		end)
+		Skin.Tooltip(card, function() return { choice.label, row.desc } end)
+		holder.cards[index] = card
+	end
+	function holder:Arrange(width)
+		local gap = STYLE_CARD.gap
+		-- (larger words: larger cards, their sample whole)
+		local scale = math.max(1, Skin.TextScale())
+		local columns = Skin.Within(math.floor((width + gap) / (STYLE_CARD.least * scale + gap)), 1, 4)
+		local cardWidth = math.floor((width - (columns - 1) * gap) / columns)
+		-- (a long name on two lines: every card as tall as the tallest)
+		local words = 0
+		for _, card in ipairs(self.cards) do
+			card.label:SetWidth(cardWidth - 12)
+			words = math.max(words, Height(card.label, 12))
+		end
+		local picture = math.ceil(STYLE_CARD.picture * scale)
+		local cardHeight = 6 + picture + 5 + words + 7
+		for index, card in ipairs(self.cards) do
+			local column, line = (index - 1) % columns, math.floor((index - 1) / columns)
+			card:ClearAllPoints()
+			card:SetPoint("TOPLEFT", self, "TOPLEFT", column * (cardWidth + gap), -line * (cardHeight + gap))
+			card:SetSize(cardWidth, cardHeight)
+			card.picture:SetHeight(picture)
+		end
+		local lines = math.ceil(#self.cards / columns)
+		self:SetSize(width, lines * cardHeight + (lines - 1) * gap)
+	end
+	-- (each picture drawn with its style and the label's opacity of now; the chosen one framed in gold)
+	function holder:Select(key)
+		self.chosen = key
+		local opacity = ns.db and ns.db.label and ns.db.label.bgOpacity
+		for _, card in ipairs(self.cards) do
+			card.look:SetFixedStyle(card.key, opacity)
+			card.look:Layout()
+			local on = card.key == key
+			card.edges.Color(ns.Skin.RGB("gold", on and 0.9 or 0))
+			if not on then card.edges.Color(1, 1, 1, 0.08) end
+			card.label:SetTextColor(ns.Skin.RGB(on and "gold" or "soft"))
+		end
+	end
+	function holder:SetEnabled(on)
+		for _, card in ipairs(self.cards) do card:SetEnabled(on) end
+	end
+	holder:Arrange(CONTROL * 2)
+	return holder
+end
+
 -- A value changed: the page drawn again (the options under it, their state).
 local function Changed()
 	if ns.RefreshSettingsWindow then ns.RefreshSettingsWindow() end
+end
+
+-- A list of choices, opened by a click.
+local function ListControl(frame, row)
+	local control = Skin.Dropdown(frame, function() return Choices(row) end, row.get, function(value)
+		row.set(value)
+		Changed()
+	end, nil, 120, DROPDOWN_MOST)
+	control:SetHeight(26)
+	return control
 end
 
 local function Control(frame, row)
@@ -474,24 +698,32 @@ local function Control(frame, row)
 			row.set(value)
 			Changed()
 		end)
-	elseif row.kind == "dropdown" and row.segmented then
+	elseif row.kind == "dropdown" and row.pictures == "style" then
+		frame.control = StyleCards(frame, row, function(value)
+			if not frame.usable then return Skin.Play("refuse") end
+			row.set(value)
+			Changed()
+		end)
+		frame.control.segmented = true
+	elseif row.kind == "dropdown" and ShortList(row) then
 		local list = {}
 		for _, choice in ipairs(Choices(row)) do list[#list + 1] = { choice.id, choice.label } end
-		frame.control = Skin.Choices(frame, list, function(value)
+		local bar
+		bar = Skin.Choices(frame, list, function(value)
 			if not frame.usable then
-				frame.control:Select(row.get())
+				bar:Select(row.get())
 				return Skin.Play("refuse")
 			end
 			row.set(value)
 			Changed()
 		end, 26)
-		frame.control.segmented = true
+		bar.segmented = true
+		-- (the same as a list, for a page too narrow for the whole row: PlaceRow takes the one that fits)
+		frame.bar, frame.list = bar, ListControl(frame, row)
+		frame.list:Hide()
+		frame.control = bar
 	elseif row.kind == "dropdown" then
-		frame.control = Skin.Dropdown(frame, function() return Choices(row) end, row.get, function(value)
-			row.set(value)
-			Changed()
-		end, nil, 120, DROPDOWN_MOST)
-		frame.control:SetHeight(26)
+		frame.control = ListControl(frame, row)
 	elseif row.kind == "button" then
 		frame.control = Skin.Button(frame, type(row.text) == "string" and row.text or "", function(self)
 			row.onClick(self)
@@ -615,10 +847,139 @@ local function FoldFrame(canvas, count, onClick)
 	return frame
 end
 
+-- The home page's tiles: a page each (Wanderer's, then the extensions installed), its icon, its name, its state in
+-- a few words and how many of its settings you changed; a click opens it. --------------------------------------------
+
+-- A page's state in a few words (and true when its feature is off): off, else its first choices, else how many of
+-- its switches are on.
+local function PageSummary(page)
+	local first = page.rows[1]
+	if first and first.kind == "check" and first.get and not (first.parent or first.shortcut) then
+		local ok, on = pcall(first.get)
+		if ok and not on then return L.SETTINGS_TILE_OFF, true end
+	end
+	local words, on, all = {}, 0, 0
+	for _, row in ipairs(page.rows) do
+		if not (row.advanced or row.shortcut) and row.get then
+			if row.kind == "dropdown" and #words < 2 then
+				local ok, value = pcall(row.get)
+				for _, choice in ipairs(ok and Choices(row) or {}) do
+					-- (the same words twice said once)
+					if choice.id == value then
+						if words[1] ~= tostring(choice.label) then words[#words + 1] = tostring(choice.label) end
+						break
+					end
+				end
+			elseif row.kind == "check" then
+				local ok, value = pcall(row.get)
+				all = all + 1
+				if ok and value then on = on + 1 end
+			end
+		end
+	end
+	if words[1] then return table.concat(words, " · ") end
+	if all > 0 then return L.SETTINGS_TILE_ON:format(on, all) end
+	return nil
+end
+
+local function Tile(parent)
+	local tile = CreateFrame("Button", nil, parent)
+	tile.ground = tile:CreateTexture(nil, "BACKGROUND")
+	tile.ground:SetAllPoints()
+	tile.ground:SetColorTexture(1, 1, 1, 0.035)
+	tile.edges = Skin.Edges(tile, 1, 1, 1, 0.08)
+	tile.hover = tile:CreateTexture(nil, "BACKGROUND", nil, 1)
+	tile.hover:SetAllPoints()
+	Skin.HoverTint(tile.hover)
+	tile.hover:Hide()
+	tile.icon = Skin.Icon(tile, 28)
+	tile.icon:SetPoint("TOPLEFT", tile, "TOPLEFT", 10, -10)
+	tile.heading = Skin.Text(tile, "GameTooltipText", "text")
+	tile.heading:SetPoint("LEFT", tile.icon, "RIGHT", 8, 0)
+	tile.heading:SetJustifyH("LEFT")
+	tile.count = Skin.Chip(tile)
+	tile.count:SetPoint("TOPRIGHT", tile, "TOPRIGHT", -8, -15)
+	tile.summary = Skin.Text(tile, "GameTooltipTextSmall", "muted")
+	tile:SetScript("OnEnter", function(self)
+		self.hover:Show()
+		self.edges.Color(ns.Skin.RGB("gold", 0.5))
+	end)
+	tile:SetScript("OnLeave", function(self)
+		self.hover:Hide()
+		self.edges.Color(1, 1, 1, 0.08)
+	end)
+	tile:SetScript("OnClick", function(self)
+		Skin.Play("click")
+		ShowView(self.key)
+	end)
+	return tile
+end
+
+function ns.SettingsHomeTiles(canvas)
+	local block = CreateFrame("Frame", nil, canvas)
+	block.tiles = {}
+	-- The pages offered now, their words read again.
+	function block:Fill()
+		local used = 0
+		for _, page in ipairs(ns.SETTINGS_PAGES) do
+			if page.key ~= "home" and not page.offer and page.rows[1] and (page.group == "wanderer" or page.group == "extensions") then
+				used = used + 1
+				local tile = self.tiles[used] or Tile(self)
+				self.tiles[used] = tile
+				tile.key = page.key
+				tile.icon:Set(ns.SettingsPageIcon(page.key) or ICONS .. "INV_Misc_QuestionMark")
+				tile.heading:SetText(ns.SettingsPageTitle(page))
+				local summary, off = PageSummary(page)
+				tile.summary:SetText(summary or "")
+				tile.summary:SetTextColor(ns.Skin.RGB(off and "bad" or "muted"))
+				tile.icon.texture:SetDesaturated(off and true or false)
+				local count = ns.SettingsPageChanges(page)
+				tile.count:Set(count > 0 and tostring(count) or nil, "gold")
+				tile:Show()
+			end
+		end
+		for index = used + 1, #self.tiles do self.tiles[index]:Hide() end
+		self.used = used
+	end
+	-- As many columns as fit (four at most), each row of tiles as tall as its tallest.
+	function block:Layout(width)
+		self:Fill()
+		local gap = 10
+		local columns = Skin.Within(math.floor((width + gap) / (TILE_LEAST + gap)), 1, 4)
+		local tileWidth = math.floor((width - (columns - 1) * gap) / columns)
+		-- (the words first, for their heights; each line of tiles as tall as its tallest)
+		local heights = {}
+		for index = 1, self.used do
+			local tile = self.tiles[index]
+			tile.heading:SetWidth(tileWidth - 10 - 28 - 8 - (tile.count:IsShown() and tile.count:GetWidth() + 12 or 8))
+			tile.summary:SetWidth(tileWidth - 20)
+			local line = math.floor((index - 1) / columns)
+			-- (a long name on two lines beside its icon, the summary under both)
+			local head = math.max(28, Height(tile.heading, 14))
+			tile.summary:ClearAllPoints()
+			tile.summary:SetPoint("TOPLEFT", tile, "TOPLEFT", 10, -(10 + head + 7))
+			heights[line] = math.max(heights[line] or 0, 10 + head + 7 + Height(tile.summary, 12) + 10)
+		end
+		local y = 0
+		for index = 1, self.used do
+			local tile = self.tiles[index]
+			local line, column = math.floor((index - 1) / columns), (index - 1) % columns
+			if column == 0 and line > 0 then y = y + heights[line - 1] + gap end
+			tile:ClearAllPoints()
+			tile:SetPoint("TOPLEFT", self, "TOPLEFT", column * (tileWidth + gap), -y)
+			tile:SetSize(tileWidth, heights[line])
+		end
+		return self.used > 0 and y + heights[math.floor((self.used - 1) / columns)] or 0
+	end
+	function block:Refresh() self:Fill() end
+	return block
+end
+
 local function PageView(page)
-	local view = { page = page, frames = {}, folded = 0 }
+	local view = { page = page, frames = {}, folded = 0, cards = {} }
 	function view:Build()
-		Heading(self, ns.SettingsPageTitle(page))
+		-- (the intro: the words of its main switch, when it stands in the heading)
+		Heading(self, ns.SettingsPageTitle(page), "", ns.SettingsPageIcon(page.key))
 		if page.addon then
 			local get = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
 			local version = get and U.Safe(get, page.addon, "Version")
@@ -654,9 +1015,13 @@ local function PageView(page)
 			else
 				-- (with a controller, its own words when it has them)
 				frame = RowFrame(self.canvas, row.label, U.UsingPad() and row.descPad or row.desc)
+				-- (over the sections' cards)
+				frame:SetFrameLevel(self.canvas:GetFrameLevel() + 3)
 				ChangeMarks(frame)
 				Control(frame, row)
 				if row.advanced then self.advanced = true end
+				-- (the page's first row, a switch under nothing that nobody else does: its main switch, in the heading)
+				if index == 1 and row.kind == "check" and not (row.parent or row.yield or row.needs or row.shortcut) then self.main = frame end
 			end
 			if frame then
 				frame.row = row
@@ -674,64 +1039,101 @@ local function PageView(page)
 	end
 	-- The rows shown first, then the fold, then (unfolded) the rows under it.
 	function view:Layout(width)
-		local y = LayoutHeading(self, width)
-		self.resetLink:ClearAllPoints()
-		-- (a long title stops short of the reset link, on one line; too long for that, the link goes under it)
-		local under = self.resetLink:IsShown() and U.Measure(self.title, "GetStringWidth", 120) + 24 + (self.resetLink:GetWidth() or 0) > width - 6
-		if under then
-			self.resetLink:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -(y - HEADING_GAP + 2))
-			self.title:SetWidth(width - 6)
-			y = y + 22
-		elseif self.resetLink:IsShown() then
-			self.resetLink:SetPoint("TOPRIGHT", self.canvas, "TOPRIGHT", -6, -2)
-			self.title:SetPoint("RIGHT", self.resetLink, "LEFT", -12, 0)
-		else
-			self.resetLink:SetPoint("TOPRIGHT", self.canvas, "TOPRIGHT", -6, -2)
-			self.title:SetWidth(width - 6)
+		local pad = U.UsingPad()
+		-- The heading: the icon, the title, the main switch's words under it, the switch at its right and the
+		-- page's reset link under the switch. (too narrow for that: the switch is the first row, as before)
+		local main = self.main
+		local mainWidth = 0
+		if main then
+			local need = math.ceil(U.Measure(main.label, "GetStringWidth", 100)) + (main.control:GetWidth() or 40) + 44
+			main.inHead = width - need - HEAD_ICON - 12 >= 240
+			mainWidth = main.inHead and need or 0
+			local desc = pad and main.row.descPad or main.row.desc
+			self.intro:SetText(main.inHead and desc or "")
 		end
-		self.linkWidth = self.resetLink:IsShown() and self.resetLink:GetWidth() or 0
-		-- (a title cut there: no version chip after it, over the link)
+		self.intro:SetShown((self.intro:GetText() or "") ~= "")
+		local linkWidth = self.resetLink:IsShown() and (self.resetLink:GetWidth() or 0) or 0
+		local right = math.max(mainWidth, linkWidth > 0 and linkWidth + 12 or 0)
+		local least = main and main.inHead and (34 + (linkWidth > 0 and 22 or 0)) or 0
+		local y = LayoutHeading(self, width, right, least)
+		local left = HEAD_ICON + 12
+		self.title:SetWidth(math.max(60, width - 12 - left - right))
+		self.resetLink:ClearAllPoints()
+		self.resetLink:SetPoint("TOPRIGHT", self.canvas, "TOPRIGHT", -6, -((main and main.inHead) and 38 or 2))
+		if main and main.inHead then PlaceMain(main, self.canvas, mainWidth) end
+		self.linkWidth = linkWidth
+		-- (a title cut there: no version chip after it)
 		if self.version then
-			local room = under and width - 6 or width - 6 - (self.resetLink:GetWidth() or 0) - 12
-			self.chip:SetShown(U.Measure(self.title, "GetStringWidth", 120) + 10 + (self.chip:GetWidth() or 0) <= room)
+			self.chip:SetShown(U.Measure(self.title, "GetStringWidth", 120) + 10 + (self.chip:GetWidth() or 0) <= width - 12 - left - right)
 		end
 		-- (the pad can come or go while the window lives: each row's words, and the fold's count, follow it)
-		local pad = U.UsingPad()
 		self.folded = 0
 		for _, frame in ipairs(self.frames) do
 			local row = frame.row
 			if row.kind ~= "header" and row.kind ~= "block" and frame.desc then
 				local desc = pad and row.descPad or row.desc
 				frame.desc:SetText(desc or "")
-				frame.desc:SetShown(desc ~= nil and desc ~= "")
+				frame.desc:SetShown(desc ~= nil and desc ~= "" and not (frame == main and main.inHead))
 				if row.advanced and not (row.hidden and row.hidden()) then self.folded = self.folded + 1 end
 			end
+		end
+		-- Each section's rows on one card, a thin line between two of them.
+		local cards, card, firstInCard = 0, nil, false
+		local canvas = self.canvas
+		local function CloseCard()
+			if not card then return end
+			card:SetHeight(math.max(1, y - 2 - card.top))
+			card = nil
+		end
+		local function OpenCard()
+			cards = cards + 1
+			card = self.cards[cards]
+			if not card then
+				card = Skin.Panel(canvas)
+				card:SetFrameLevel(canvas:GetFrameLevel() + 1)
+				card:EnableMouse(false)
+				self.cards[cards] = card
+			end
+			card:ClearAllPoints()
+			card:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, -y)
+			card:SetWidth(width)
+			card.top = y
+			card:Show()
+			firstInCard = true
 		end
 		local placed = 0
 		local function Place(frame)
 			if frame.row.kind == "header" then
-				y = PlaceSection(frame, self.canvas, y, width, placed == 0)
+				CloseCard()
+				y = PlaceSection(frame, canvas, y, width, placed == 0)
 			elseif frame.row.kind == "block" then
+				CloseCard()
 				y = y + (placed > 0 and 8 or 0)
 				frame:ClearAllPoints()
-				frame:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -y)
+				frame:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, -y)
 				local height = frame:Layout(width - 6)
 				frame:SetSize(width - 6, height)
 				frame.top = y
 				y = y + height + 8
 			else
-				y = PlaceRow(frame, self.canvas, y, width, Depth(frame.row))
+				if not card then OpenCard() end
+				y = PlaceRow(frame, canvas, y, width, Depth(frame.row))
+				frame.sep:SetShown(not firstInCard)
+				firstInCard = false
 			end
 			placed = placed + 1
 		end
 		for _, frame in ipairs(self.frames) do
 			-- (row.hidden(): a row not offered now, the placing under the controller)
 			local hidden = frame.row.hidden and frame.row.hidden()
-			if not frame.row.advanced then
+			if frame == main and main.inHead then
+				frame:Show()
+			elseif not frame.row.advanced then
 				frame:SetShown(not hidden)
 				if not hidden then Place(frame) end
 			end
 		end
+		CloseCard()
 		if self.fold then self.fold:SetShown(self.folded > 0) end
 		if self.fold and self.folded == 0 then
 			for _, frame in ipairs(self.frames) do
@@ -742,7 +1144,7 @@ local function PageView(page)
 			self.fold.count:Set(tostring(self.folded), "grey")
 			y = y + (placed > 0 and 14 or 0)
 			self.fold:ClearAllPoints()
-			self.fold:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -y)
+			self.fold:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, -y)
 			self.fold:SetSize(width, 34)
 			Skin.SetGlyph(self.fold.sign, open and "down" or "chevron")
 			self.fold.top = y
@@ -755,7 +1157,9 @@ local function PageView(page)
 					if shown then Place(frame) end
 				end
 			end
+			CloseCard()
 		end
+		for index = cards + 1, #self.cards do self.cards[index]:Hide() end
 		return y + 20
 	end
 	function view:Refresh()
@@ -786,7 +1190,7 @@ end
 local function ThemesView()
 	local view = {}
 	function view:Build()
-		Heading(self, L.PAGE_THEMES, L.THEMES_DESC)
+		Heading(self, L.PAGE_THEMES, L.THEMES_DESC, ns.SettingsPageIcon("themes"))
 		self.custom = Skin.Text(self.canvas, "GameTooltipTextSmall", "muted")
 		self.custom:SetText(L.THEMES_CUSTOM)
 		self.grid = ns.CreateThemeGrid(self.canvas, {
@@ -796,7 +1200,7 @@ local function ThemesView()
 	end
 	function view:Layout(width)
 		local y = LayoutHeading(self, width)
-		self.grid:Layout(self.intro, width - 6, HEADING_GAP)
+		self.grid:Layout(self.base, width - 6, HEADING_GAP)
 		y = y + self.grid:Height() + 12
 		self.custom:ClearAllPoints()
 		self.custom:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -y)
@@ -837,7 +1241,7 @@ local function PlaystylesView()
 		Skin.Ask(text, Apply)
 	end
 	function view:Build()
-		Heading(self, L.PAGE_PLAYSTYLES, L.PLAYSTYLES_DESC)
+		Heading(self, L.PAGE_PLAYSTYLES, L.PLAYSTYLES_DESC, ns.SettingsPageIcon("playstyles"))
 		self.grid = ns.CreatePlaystyleGrid(self.canvas, {
 			onPick = Ask,
 			onGet = function(offer) if offer then ShowView("offer:" .. offer.addon) end end,
@@ -853,7 +1257,7 @@ local function PlaystylesView()
 		-- (said otherwise under a controller: no hovering there)
 		self.intro:SetText(U.UsingPad() and L.PLAYSTYLES_DESC_PAD or L.PLAYSTYLES_DESC)
 		local y = LayoutHeading(self, width)
-		y = y + self.grid:Layout(self.intro, width - 6, HEADING_GAP)
+		y = y + self.grid:Layout(self.base, width - 6, HEADING_GAP)
 		self.undo:ClearAllPoints()
 		self.undo:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -(y + 12))
 		self.undo:SetShown(ns.CanUndoPlaystyle())
@@ -1040,7 +1444,7 @@ local function KeysView()
 		return frame
 	end
 	function view:Build()
-		Heading(self, L.KEYBINDS, L.SETTINGS_KEYS_DESC)
+		Heading(self, L.KEYBINDS, L.SETTINGS_KEYS_DESC, ns.SettingsPageIcon("keys"))
 		self.status = Skin.Text(self.canvas, "GameTooltipTextSmall", "warn")
 		for _, group in ipairs(KeyGroups()) do
 			local section = SectionFrame(self.canvas, group.title)
@@ -1076,7 +1480,7 @@ local function ChangesView()
 	local view = { fixed = true }
 	local ROWS = 14
 	function view:Build()
-		Heading(self, L.CHANGES_TITLE, L.CHANGES_DESC)
+		Heading(self, L.CHANGES_TITLE, L.CHANGES_DESC, ns.SettingsPageIcon("changes"))
 		self.undo = Skin.Button(self.canvas, L.CHANGES_UNDO, function()
 			ns.UndoReset()
 			self:Refresh()
@@ -1140,7 +1544,7 @@ end
 local function PlaceView()
 	local view = {}
 	function view:Build()
-		Heading(self, L.PLACING_TITLE, L.PLACING_DESC)
+		Heading(self, L.PLACING_TITLE, L.PLACING_DESC, ns.SettingsPageIcon("place"))
 		self.button = Skin.Button(self.canvas, L.PLACING_BUTTON, function()
 			ns.CloseSettings()
 			ns.PlaceMode()
@@ -1221,7 +1625,7 @@ end
 local function NewsView()
 	local view = { blocks = {} }
 	function view:Build()
-		Heading(self, L.NEWS_SHOW)
+		Heading(self, L.NEWS_SHOW, nil, ns.SettingsPageIcon("news"))
 		for _, section in ipairs(ns.NewsSections(false)) do
 			local block = { lines = {} }
 			block.name = Skin.CreateText(self.canvas, "GameTooltipHeaderText", ns.Skin.RGB("gold"))
@@ -1486,8 +1890,13 @@ local function NavButton(index)
 	button.hover:SetAllPoints()
 	Skin.HoverTint(button.hover)
 	button.hover:Hide()
+	-- (its page's icon before its name)
+	button.icon = button:CreateTexture(nil, "ARTWORK")
+	button.icon:SetSize(NAV_ICON, NAV_ICON)
+	button.icon:SetPoint("LEFT", button, "LEFT", 10, 0)
+	button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	button.text = Skin.Text(button, Skin.GameWindows() and "GameFontNormal" or "GameTooltipText", "soft")
-	button.text:SetPoint("LEFT", button, "LEFT", 12, 0)
+	button.text:SetPoint("LEFT", button, "LEFT", 12 + NAV_ICON + 6, 0)
 	button.text:SetPoint("RIGHT", button, "RIGHT", -28, 0)
 	button.count = Skin.Text(button, "GameTooltipTextSmall", "muted")
 	button.count:SetPoint("RIGHT", button, "RIGHT", -8, 0)
@@ -1549,6 +1958,11 @@ function BuildNav()
 			local button = NavButton(used)
 			button.key, button.muted = entry.key, entry.muted
 			button.text:SetText(entry.name)
+			local icon = ns.SettingsPageIcon(entry.key)
+			button.icon:SetTexture(icon or ICONS .. "INV_Misc_QuestionMark")
+			-- (an extension not installed: its icon faded, as its name)
+			button.icon:SetDesaturated(entry.muted and true or false)
+			button.icon:SetAlpha(entry.muted and 0.5 or 1)
 			button:ClearAllPoints()
 			button:SetPoint("TOPLEFT", navCanvas, "TOPLEFT", 0, -y)
 			button:SetPoint("RIGHT", navCanvas, "RIGHT", 0, 0)
@@ -1588,6 +2002,8 @@ function ShowView(key, row)
 	current = key
 	-- (a row under the fold, found by a search: the fold opened for it)
 	if row and row.advanced and view.page and not ns.SettingsPageUnfolded(view.page) then unfoldedNow[view.page.key] = true end
+	-- (a page with a live preview: its column)
+	FitContent()
 	contentBox:Hold(view.canvas)
 	contentBox:SetTotal(view:Layout(contentBox:GetWidth()))
 	view:Refresh()
@@ -1617,7 +2033,23 @@ end
 -- (longer words of the pages, a long language or large words: the sidebar takes the room they need, up to two fifths)
 local function SideWidth(width)
 	local side = Skin.Within(math.floor(width * 0.2386 + 0.5), 200, 260)
-	return math.min(math.floor(width * 0.4), math.max(side, (navNeed or 0) + 40 + Skin.SCROLL_WIDTH + 4))
+	return math.min(math.floor(width * 0.4), math.max(side, (navNeed or 0) + 40 + NAV_ICON + 6 + Skin.SCROLL_WIDTH + 4))
+end
+
+-- The page's room: the whole width, or (a page with a live preview, wide enough) the preview's column at its right.
+function FitContent()
+	if not geometry then return end
+	local full = geometry.width - geometry.left - geometry.margin - Skin.SCROLL_WIDTH - 6
+	local page = current and pageByKey[current]
+	local pane = page and page.preview and full - PANE_WIDTH - 24 >= PANE_LEAST_PAGE or false
+	local width = pane and full - PANE_WIDTH - 24 or full
+	contentBox:SetSize(width, geometry.height - geometry.top - geometry.margin)
+	previewPane:SetShown(pane)
+	if pane then
+		previewPane:ClearAllPoints()
+		previewPane:SetPoint("TOPLEFT", window, "TOPLEFT", geometry.left + width + Skin.SCROLL_WIDTH + 6 + 18, -geometry.top)
+		previewPane:SetWidth(PANE_WIDTH)
+	end
 end
 
 local function Arrange(width, height)
@@ -1640,7 +2072,8 @@ local function Arrange(width, height)
 	local left = margin + side + 30
 	contentBox:ClearAllPoints()
 	contentBox:SetPoint("TOPLEFT", window, "TOPLEFT", left, -top)
-	contentBox:SetSize(width - left - margin - Skin.SCROLL_WIDTH - 6, height - top - margin)
+	geometry = { left = left, top = top, width = width, height = height, margin = margin }
+	FitContent()
 	-- (the page shown, drawn again for its new width)
 	if current and views[current] and contentBox.canvas then Relayout() end
 end
@@ -1685,6 +2118,10 @@ local function Build(self)
 	navCanvas = CreateFrame("Frame", nil, navBox)
 	navCanvas:SetSize(1, 1)
 	contentBox = Scroller(window)
+	-- (the live preview's column: a card the preview draws in, as tall as it needs)
+	previewPane = Skin.Panel(window)
+	previewPane:SetHeight(1)
+	previewPane:Hide()
 	window:HookScript("OnShow", function()
 		BuildNav()
 		ShowView(target or lastPage)
@@ -1747,6 +2184,11 @@ end
 function ns.SettingsPreviewHost()
 	local page = window and window:IsShown() and current and pageByKey[current]
 	return page and page.preview and window or nil
+end
+
+-- The column of the window the preview stands in, nil when it has none now (it stands beside the window then).
+function ns.SettingsPreviewPane()
+	return previewPane and previewPane:IsShown() and previewPane or nil
 end
 
 -- Which preview stands beside it: "label" (the label's pages) or "unitframes".

@@ -1954,4 +1954,13 @@ for key, text in pairs({
 	SPARKLE_IGNORE_ON = "%s 将不再被标记。",
 	SPARKLE_IGNORE_OFF = "%s 将重新被标记。",
 	BINDING_SPARKLE_IGNORE = "忽略面前的物体（或重新标记）",
+	SECTION_YOUR_SETTINGS = "你的设置",
+	SETTINGS_TILE_OFF = "已关闭",
+	SETTINGS_TILE_ON = "已开启 %d/%d 项",
+	PREVIEW_FRIEND = "友方",
+	PREVIEW_ENEMY = "敌方",
+	PREVIEW_FIGHT = "以战斗中的样子查看",
+	PREVIEW_HIDDEN = "战斗中隐藏",
+	PREVIEW_HINT = "将鼠标移到某项设置上：它改变的部分会在这里亮起。",
+	PREVIEW_QUEST = "任务：已消灭豺狼人 4/10",
 }) do L[key] = text end

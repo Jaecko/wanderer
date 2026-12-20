@@ -30,16 +30,18 @@ local CHANGE_SHOWN = 0.15 -- a weight that moved by this much (relative) is told
 local CR_HIT_MELEE, CR_HIT_RANGED, CR_HASTE_MELEE, CR_HASTE_RANGED = 6, 7, 18, 19
 local CAT_FORM = 1
 
--- Per class, at level 60 (classic): attack power for a point of strength or agility, agility for 1 %
--- of critical strike, the main characteristic.
+-- Per class: the main characteristic; attack power for a point of strength or agility and agility for 1 % of
+-- critical strike at level 60 come from the family's rules (StatRules.lua; the cat's agility for the druid).
 local CLASSES = {
-	WARRIOR = { strAp = 2, agiAp = 0, agiCrit = 20, main = "str" },
-	PALADIN = { strAp = 2, agiAp = 0, agiCrit = 20, main = "str" },
-	SHAMAN = { strAp = 2, agiAp = 0, agiCrit = 20, main = "str" },
-	ROGUE = { strAp = 1, agiAp = 1, agiCrit = 29, main = "agi" },
-	HUNTER = { strAp = 1, agiAp = 1, agiRap = 2, agiCrit = 53, main = "agi", ranged = true },
-	DRUID = { strAp = 2, agiAp = 1, agiCrit = 20, main = "agi", cat = true },
+	WARRIOR = { main = "str" }, PALADIN = { main = "str" }, SHAMAN = { main = "str" }, ROGUE = { main = "agi" },
+	HUNTER = { main = "agi", ranged = true }, DRUID = { main = "agi", cat = true },
 }
+for class, info in pairs(CLASSES) do
+	local rule = ns.StatRules.CLASSES[class]
+	info.strAp, info.agiCrit = rule.strAp, rule.agiCrit
+	info.agiAp = info.cat and rule.formAgiAp or rule.agiAp
+	if info.ranged then info.agiRap = rule.agiRap end
+end
 
 -- The ways of playing covered: class -> branch -> true (or the feral druid's scale key).
 local COVERED = {

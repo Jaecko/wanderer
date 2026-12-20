@@ -1968,6 +1968,15 @@ local L = {
 	SPARKLE_IGNORE_ON = "%s will no longer be marked.",
 	SPARKLE_IGNORE_OFF = "%s will be marked again.",
 	BINDING_SPARKLE_IGNORE = "Ignore the object ahead (or mark it again)",
+	SECTION_YOUR_SETTINGS = "Your settings",
+	SETTINGS_TILE_OFF = "Turned off",
+	SETTINGS_TILE_ON = "%d of %d options on",
+	PREVIEW_FRIEND = "Friend",
+	PREVIEW_ENEMY = "Enemy",
+	PREVIEW_FIGHT = "See as in a fight",
+	PREVIEW_HIDDEN = "Hidden during a fight",
+	PREVIEW_HINT = "Hover a setting: what it changes lights up here.",
+	PREVIEW_QUEST = "Quest: 4/10 gnolls slain",
 }
 
 

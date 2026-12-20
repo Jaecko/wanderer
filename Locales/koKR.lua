@@ -1954,4 +1954,13 @@ for key, text in pairs({
 	SPARKLE_IGNORE_ON = "%s 은(는) 더 이상 표시되지 않습니다.",
 	SPARKLE_IGNORE_OFF = "%s 이(가) 다시 표시됩니다.",
 	BINDING_SPARKLE_IGNORE = "앞에 있는 대상 무시 (또는 다시 표시)",
+	SECTION_YOUR_SETTINGS = "내 설정",
+	SETTINGS_TILE_OFF = "꺼짐",
+	SETTINGS_TILE_ON = "%d/%d개 옵션 켜짐",
+	PREVIEW_FRIEND = "아군",
+	PREVIEW_ENEMY = "적",
+	PREVIEW_FIGHT = "전투 중처럼 보기",
+	PREVIEW_HIDDEN = "전투 중 숨김",
+	PREVIEW_HINT = "설정 위에 마우스를 올리면 바뀌는 부분이 여기에 밝게 표시됩니다.",
+	PREVIEW_QUEST = "퀘스트: 놀 처치 4/10",
 }) do L[key] = text end

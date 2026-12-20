@@ -253,6 +253,10 @@ local function HomePage()
 		function() return ns.db.enabled end,
 		function(value) ns.SetEnabled(value) end)
 
+	-- Every page at a glance: a tile each, its state in a few words (drawn by the window).
+	Header(L.SECTION_YOUR_SETTINGS)
+	AddRow({ kind = "block", build = function(canvas) return ns.SettingsHomeTiles(canvas) end })
+
 	-- Start here: the choices that change the most, each also on its own page.
 	Header(L.SECTION_START)
 	Shortcut(L.PAGE_THEMES, L.START_CHOOSE, L.START_STYLE_DESC, function() ns.OpenOptions("themes") end)
@@ -400,16 +404,19 @@ local function LabelPage()
 	-- Three levels; the lines, for whoever wants to set them one by one, under the fold.
 	local levels = {}
 	for _, level in ipairs(ns.LABEL_CONTENT_ORDER) do levels[#levels + 1] = { level, L["LABEL_CONTENT_" .. level:upper()] } end
-	Under(Dropdown("LABEL_CONTENT", L.LABEL_CONTENT, L.LABEL_CONTENT_DESC, "complete", levels,
+	local content = Under(Dropdown("LABEL_CONTENT", L.LABEL_CONTENT, L.LABEL_CONTENT_DESC, "complete", levels,
 		function() return ns.db.label.content end,
 		function(value)
 			if value ~= "custom" then ns.SetLabelContent(value) else ns.db.label.content = value end
 			ns.RefreshOptions()
 		end), enabled, labelOn)
-	Under(Dropdown("LABEL_ANCHOR", L.LABEL_ANCHOR, L.LABEL_ANCHOR_DESC, "head",
+	-- (its three levels and "custom": every one in view)
+	content.segmented = true
+	local anchor = Under(Dropdown("LABEL_ANCHOR", L.LABEL_ANCHOR, L.LABEL_ANCHOR_DESC, "head",
 		{ { "head", L.ANCHOR_HEAD }, { "cursor", L.ANCHOR_CURSOR } },
 		function() return ns.db.label.anchor end,
 		function(value) ns.db.label.anchor = value end), enabled, labelOn)
+	anchor.segmented = true
 	Checkbox("HIDE_TOOLTIP", L.HIDE_TOOLTIP, L.HIDE_TOOLTIP_DESC, ns.DEFAULTS.hideUnitTooltip,
 		function() return ns.db.hideUnitTooltip end,
 		function(value) ns.db.hideUnitTooltip = value end)
@@ -421,9 +428,11 @@ local function LabelPage()
 	for _, style in ipairs(ns.STYLES) do styleChoices[#styleChoices + 1] = { style, L["STYLE_" .. style:upper()] } end
 	-- (the style, the font, the size and the spacing are also those of the tooltips and Wanderer's windows: never
 	-- greyed with the label; only its background follows the label alone)
-	Dropdown("LABEL_STYLE", L.LABEL_STYLE, L.LABEL_STYLE_DESC, "blizzard", styleChoices,
+	local style = Dropdown("LABEL_STYLE", L.LABEL_STYLE, L.LABEL_STYLE_DESC, "blizzard", styleChoices,
 		function() return ns.db.label.style end,
 		function(value) ns.db.label.style = value; ns.RefreshAll() end)
+	-- (each style as a small picture of itself: SettingsWindow.lua)
+	style.pictures = "style"
 	local fontChoices = {}
 	for _, font in ipairs(ns.FONTS) do fontChoices[#fontChoices + 1] = { font.key, L["FONT_" .. font.key:upper()] } end
 	Dropdown("LABEL_FONT", L.LABEL_FONT, L.LABEL_FONT_DESC, "default", fontChoices,
