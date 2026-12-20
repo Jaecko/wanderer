@@ -340,7 +340,7 @@ for key, text in pairs({
 	DEBUG_HIDDEN = "ocultado por Wanderer",
 	DEBUG_API = "API:",
 
-	SLASH_HELP = "Comandos: /wanderer (opciones), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <nombre>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news.",
+	SLASH_HELP = "Comandos: /wanderer (opciones), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <nombre>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer ignore, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news.",
 	MSG_ENABLED = "activado.",
 	MSG_DISABLED = "desactivado, tus ajustes de nombres se han restaurado.",
 	MSG_PRESET = "preajuste: %s",
