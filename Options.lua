@@ -518,6 +518,7 @@ end
 -- The game's tooltips: Wanderer's look, the lines added on items; on the portraits (folded).
 local function TooltipsPage()
 	Page(L.PAGE_TOOLTIPS, "tooltips")
+	page.preview = "tooltips" -- (its live sample: PreviewKinds.lua)
 	local styled = TableCheckbox("tooltips", "enabled", L.TOOLTIPS_STYLE, L.TOOLTIPS_STYLE_DESC, ns.RefreshTooltips)
 	local styledOn = IsOn("tooltips", "enabled")
 	Under(TableCheckbox("tooltips", "cursor", L.TOOLTIPS_CURSOR, L.TOOLTIPS_CURSOR_DESC), styled, styledOn)
@@ -591,6 +592,12 @@ local function InterfacePage()
 		ns.ShowLevelCard(true)
 	end), levelCard, IsOn("world", "levelCard"))
 	TableCheckbox("world", "noticeLook", L.NOTICE_LOOK, L.NOTICE_LOOK_DESC, ns.RefreshNotices)
+	-- (the game's notice of the middle of the screen, as it shows now)
+	Button(L.PREVIEW_TEST_NOTICE, L.PREVIEW_TEST, L.PREVIEW_TEST_NOTICE_DESC, function()
+		local add, frame = rawget(_G, "RaidNotice_AddMessage"), rawget(_G, "RaidWarningFrame")
+		local info = rawget(_G, "ChatTypeInfo")
+		if add and frame then pcall(add, frame, L.NOTICE_LOOK, info and info.RAID_WARNING or { r = 1, g = 0.28, b = 0.04 }) end
+	end)
 
 	-- One choice for the fade (never, when calm, out of a fight), written in its two settings (cinema.enabled,
 	-- cinema.combatOnly: the ways to play and the profiles by place keep them); opacity and delay under it.
@@ -765,6 +772,7 @@ end
 -- The action bars: which ones, their slots, and the Edit Mode layouts that place them.
 local function ActionBarsPage()
 	Page(L.PAGE_ACTION_BARS, "bars")
+	page.preview = "bars" -- (its live sample: PreviewKinds.lua)
 	-- (a first section named as the page: no title of its own)
 	Header(L.PAGE_ACTION_BARS)
 	-- Which bars show, the bars locked, the cooldowns' numbers: the game's own settings of its Action Bars page, here
@@ -830,6 +838,7 @@ end
 -- Conversations: the scenes and the reading window, the quests in them, what is done for you (off).
 local function ConversationsPage()
 	Page(L.PAGE_CONVERSATIONS, "conversations")
+	page.preview = "scene" -- (its live sample: PreviewKinds.lua)
 	-- (Spoken installed: the scenes follow its voice, said where the scenes are switched on)
 	local spoken = ns.SpokenLoaded and ns.SpokenLoaded()
 	local sceneDesc = spoken and (L.SCENE_ENABLE_DESC .. "\n\n" .. L.SCENE_SPOKEN_HINT) or L.SCENE_ENABLE_DESC
@@ -910,6 +919,7 @@ end
 -- list (folded).
 local function PracticalPage()
 	Page(L.PAGE_PRACTICAL, "practical")
+	page.preview = "loot" -- (its live sample: PreviewKinds.lua)
 	-- Wanderer's merchant window (MerchantWindow.lua); off: the game's own, the automations below still there.
 	TableCheckbox("merchant", "window", L.MERCHANT_WINDOW, L.MERCHANT_WINDOW_DESC, function() ns.RefreshMerchantWindow() end)
 	TableCheckbox("merchant", "sellJunk", L.MERCHANT_SELL_JUNK, L.MERCHANT_SELL_JUNK_DESC)
@@ -942,6 +952,8 @@ local function PracticalPage()
 	Under(TableCheckbox("loot", "feedMoney", L.LOOT_FEED_MONEY, L.LOOT_FEED_MONEY_DESC), feed, feedOn)
 	Under(TableCheckbox("loot", "feedReceived", L.LOOT_FEED_RECEIVED, L.LOOT_FEED_RECEIVED_DESC), feed, feedOn)
 	Under(Slider("LOOT_FEED_TIME", L.LOOT_FEED_TIME, "loot.feedTime", "%d s"), feed, feedOn)
+	-- (a few lines picked up as an example, at their place: LootFeed.lua)
+	Under(Button(L.PREVIEW_TEST_LOOT, L.PREVIEW_TEST, L.PREVIEW_TEST_LOOT_DESC, function() ns.LootFeedTry() end), feed, feedOn)
 
 	Header(L.SECTION_CRAFTS)
 	TableCheckbox("fishing", "doubleClick", L.FISHING_DOUBLE_CLICK, L.FISHING_DOUBLE_CLICK_DESC).descPad = L.FISHING_DOUBLE_CLICK_DESC_PAD

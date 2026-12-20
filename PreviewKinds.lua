@@ -1,0 +1,355 @@
+local _, ns = ...
+local L = ns.L
+
+-- The live previews of the other pages (Preview.lua shows them in the settings window's column): an item's
+-- tooltip, a few action buttons, a conversation's subtitles, the loot picked up. Each is drawn from the settings
+-- of now, with the same pieces as the real thing; a setting under the mouse lights its part, and a line a
+-- setting turned off would add is shown faded while that setting is under the mouse.
+
+local U = ns.Util
+
+local WIDTH = 250 -- the room of a sample
+local FADED = 0.35 -- a part shown only while its setting, turned off, is under the mouse
+local LIT = 0.16 -- the gold behind a lit part
+
+local function Global(name, fallback)
+	local value = rawget(_G, name)
+	return type(value) == "string" and value or fallback
+end
+
+-- A gold ground behind a text or a piece, shown when lit.
+local function Light(parent, piece)
+	local light = parent:CreateTexture(nil, "ARTWORK", nil, -1)
+	light:SetPoint("TOPLEFT", piece, "TOPLEFT", -3, 2)
+	light:SetPoint("BOTTOMRIGHT", piece, "BOTTOMRIGHT", 3, -2)
+	light:SetColorTexture(ns.Skin.RGB("gold", LIT))
+	light:Hide()
+	return light
+end
+
+-- A frame around a sample, in gold while one of its settings of the whole look is under the mouse.
+local function Around(parent, piece)
+	local around = CreateFrame("Frame", nil, parent)
+	around:SetPoint("TOPLEFT", piece, "TOPLEFT", -4, 4)
+	around:SetPoint("BOTTOMRIGHT", piece, "BOTTOMRIGHT", 4, -4)
+	around:SetFrameLevel(piece:GetFrameLevel() + 6)
+	return ns.Skin.Edges(around, 1, 1, 1, 0)
+end
+
+-- An item's tooltip ----------------------------------------------------------------------------------------------
+-- A breastplate: its name in its quality's color, the game's lines, then what Wanderer adds (better than yours, to keep,
+-- new in Forever, useful in a craft, its sell price), its icon above it and its quality's edge.
+
+local TIP_LINES = {
+	-- { part (what a setting shows, nil: always), words(), r, g, b }
+	{ nil, function() return Global("ITEM_BIND_ON_EQUIP", "Binds when equipped") end, 1, 1, 1 },
+	{ nil, function() return Global("INVTYPE_CHEST", "Chest") end, 1, 1, 1 },
+	{ nil, function() return Global("ARMOR_TEMPLATE", "%d Armor"):format(412) end, 1, 1, 1 },
+	{ nil, function()
+		local ok, words = pcall(string.format, Global("ITEM_MOD_STAMINA", "%c%s Stamina"), "+", "14")
+		return ok and words or "+14"
+	end, 1, 1, 1 },
+	{ "upgrade", function() return L.UPGRADE_BETTER:format(Global("INVTYPE_CHEST", "Chest"), "8") end, 0.25, 1, 0.25 },
+	{ "verdict", function() return L.VERDICT_KEEP:format(L.PREVIEW_KEEP_WHY) end, 0.56, 0.88, 0.64 },
+	{ "fresh", function() return L.VERDICT_FRESH end, 0.36, 0.62, 0.95 },
+	{ "reagents", function() return L.REAGENT_USED_IN:format(L.PREVIEW_CRAFTS) end, ns.Skin.COLORS.blue[1], ns.Skin.COLORS.blue[2], ns.Skin.COLORS.blue[3] },
+	{ "price", function() return Global("SELL_PRICE", "Sell Price") .. ": " .. U.Coins(23456) end, 1, 1, 1 },
+}
+-- Each line's setting in the profile (tooltips.<key>).
+local TIP_SETTING = { upgrade = "upgrade", verdict = "verdict", fresh = "fresh", reagents = "reagents", price = "sellPrice" }
+
+ns.RegisterPreview("tooltips", {
+	Focus = {
+		TOOLTIPS_ENABLED = "whole", TOOLTIPS_QUALITY = "whole", TOOLTIPS_ICON = "icon", TOOLTIPS_UPGRADE = "upgrade",
+		TOOLTIPS_VERDICT = "verdict", TOOLTIPS_FRESH = "fresh", TOOLTIPS_REAGENTS = "reagents", TOOLTIPS_SELLPRICE = "price",
+	},
+	Make = function(parent)
+		local frame = CreateFrame("Frame", nil, parent)
+		frame.tip, frame.skin = ns.Skin.CreateWindow(nil, nil, frame)
+		frame.skin.minOpacity = nil
+		frame.tip:EnableMouse(false)
+		frame.tip:Show()
+		frame.name = ns.Skin.CreateText(frame.tip, "GameTooltipHeaderText")
+		frame.name:SetText(L.PREVIEW_ITEM)
+		frame.texts, frame.lights = {}, {}
+		for index, line in ipairs(TIP_LINES) do
+			local text = ns.Skin.CreateText(frame.tip, "GameTooltipText", line[3], line[4], line[5])
+			if text.SetWordWrap then text:SetWordWrap(false) end
+			frame.texts[index] = text
+			frame.lights[index] = Light(frame.tip, text)
+		end
+		frame.edges = Around(frame, frame.tip)
+		return frame
+	end,
+	Signature = function()
+		local t, l = ns.db.tooltips, ns.db.label
+		return table.concat({ tostring(t.enabled), tostring(t.icon), tostring(t.quality), tostring(t.sellPrice),
+			tostring(t.reagents), tostring(t.verdict), tostring(t.fresh), tostring(t.upgrade), tostring(l.style),
+			tostring(l.font), tostring(l.bgOpacity), tostring(l.padding), tostring(l.scale) }, "|")
+	end,
+	Draw = function(frame, focus)
+		local t, l = ns.db.tooltips, ns.db.label
+		local styled = t.enabled and true or false
+		local margin = 6 + math.floor((l.padding or 8) / 2)
+		local font = ns.Skin.FontPath(l.font)
+		local r, g, b = U.QualityColor(4)
+		frame.name:SetTextColor(r, g, b)
+		if font then frame.name:SetFont(font, 14, "") end
+		-- (its icon above it: room kept for it)
+		local icon = styled and t.icon
+		local top = margin + ((icon or focus == "icon") and 14 or 0)
+		frame.name:ClearAllPoints()
+		frame.name:SetPoint("TOPLEFT", frame.tip, "TOPLEFT", margin, -top)
+		local width, height, previous = U.Measure(frame.name, "GetStringWidth", 120), U.Measure(frame.name, "GetStringHeight", 14), frame.name
+		for index, line in ipairs(TIP_LINES) do
+			local text, part = frame.texts[index], line[1]
+			local on = not part or (styled and t[TIP_SETTING[part]] and true or false)
+			local shown = on or focus == part
+			if font then text:SetFont(font, 12, "") end
+			text:SetText(line[2]())
+			text:SetShown(shown)
+			text:SetAlpha(on and 1 or FADED)
+			frame.lights[index]:SetShown(shown and part ~= nil and focus == part)
+			if shown then
+				text:ClearAllPoints()
+				text:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -2)
+				width = math.max(width, U.Measure(text, "GetStringWidth", 100))
+				height = height + 2 + U.Measure(text, "GetStringHeight", 12)
+				previous = text
+			end
+		end
+		width = math.min(width, WIDTH - margin * 2)
+		frame.tip:SetSize(width + margin * 2, height + top + margin)
+		frame.tip:ClearAllPoints()
+		frame.tip:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -14)
+		-- (not styled by Wanderer: the game's own look)
+		frame.skin:SetFixedStyle(styled and l.style or "blizzard", styled and l.bgOpacity or 90)
+		if icon or focus == "icon" then
+			frame.skin:SetTopBadge("Interface\\Icons\\INV_Chest_Plate04", nil, true)
+		else
+			frame.skin:ClearTopBadge()
+		end
+		frame.skin:SetHighlight(styled and t.quality and "quality" or nil, r, g, b)
+		frame.skin:Layout()
+		frame.edges.Color(ns.Skin.RGB("gold", focus == "whole" and 0.9 or 0))
+		frame:SetSize(frame.tip:GetWidth() + 8, frame.tip:GetHeight() + 18)
+	end,
+})
+
+-- Action buttons ------------------------------------------------------------------------------------------------
+-- A row of the game's action buttons, four with a spell, two empty: their border and their empty slot's ground
+-- at the opacity chosen (BarSlots.lua draws the real ones the same way).
+
+local SPELLS = { "Spell_Fire_Fireball02", "Spell_Frost_FrostBolt02", "Spell_Holy_Heal", "Ability_Warrior_Cleave", false, false }
+local BUTTON = 36
+
+-- The art of the game's first action button, read once: its frame and its empty slot (a texture or an atlas).
+local function ButtonArt()
+	local real = rawget(_G, "ActionButton1")
+	local frame, slot = {}, {}
+	local normal = real and real.GetNormalTexture and real:GetNormalTexture()
+	if normal then frame.atlas, frame.file = normal.GetAtlas and normal:GetAtlas(), normal:GetTexture() end
+	local ground = real and (real.SlotBackground or real.SlotArt)
+	if ground then slot.atlas, slot.file = ground.GetAtlas and ground:GetAtlas(), ground:GetTexture() end
+	frame.file = frame.file or "Interface\\Buttons\\UI-Quickslot2"
+	slot.file = slot.file or "Interface\\Buttons\\UI-EmptySlot-Disabled"
+	return frame, slot
+end
+
+local function Paint(texture, art)
+	if art.atlas and U.HasAtlas(art.atlas) then texture:SetAtlas(art.atlas) else texture:SetTexture(art.file) end
+end
+
+ns.RegisterPreview("bars", {
+	Focus = { BARS_BORDER = "border", BARS_BACKGROUND = "ground" },
+	Make = function(parent)
+		local frame = CreateFrame("Frame", nil, parent)
+		local art, slotArt = ButtonArt()
+		frame.buttons = {}
+		for index, spell in ipairs(SPELLS) do
+			local button = CreateFrame("Frame", nil, frame)
+			button:SetSize(BUTTON, BUTTON)
+			button:SetPoint("TOPLEFT", frame, "TOPLEFT", 4 + (index - 1) * (BUTTON + 6), -10)
+			button.slot = button:CreateTexture(nil, "BACKGROUND")
+			button.slot:SetAllPoints()
+			Paint(button.slot, slotArt)
+			if spell then
+				button.icon = button:CreateTexture(nil, "ARTWORK")
+				button.icon:SetAllPoints()
+				button.icon:SetTexture("Interface\\Icons\\" .. spell)
+				button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+			end
+			button.border = button:CreateTexture(nil, "OVERLAY")
+			-- (the classic frame is larger than its button: as the game draws it)
+			if art.atlas and U.HasAtlas(art.atlas) then button.border:SetAllPoints() else
+				button.border:SetPoint("CENTER")
+				button.border:SetSize(BUTTON * 1.8, BUTTON * 1.8)
+			end
+			Paint(button.border, art)
+			button.light = Light(frame, button)
+			frame.buttons[index] = button
+		end
+		frame.edges = Around(frame, frame.buttons[1])
+		return frame
+	end,
+	Signature = function() return tostring(ns.db.bars.border) .. "|" .. tostring(ns.db.bars.background) end,
+	Draw = function(frame, focus)
+		local border, ground = (ns.db.bars.border or 15) / 100, (ns.db.bars.background or 45) / 100
+		for _, button in ipairs(frame.buttons) do
+			button.border:SetAlpha(border)
+			button.slot:SetAlpha(button.icon and 1 or ground)
+			-- (the border lights every button, the ground the empty ones)
+			button.light:SetShown(focus == "border" or (focus == "ground" and not button.icon))
+		end
+		frame.edges.Color(1, 1, 1, 0)
+		frame:SetSize(4 + #SPELLS * (BUTTON + 6), BUTTON + 20)
+	end,
+})
+
+-- A conversation's subtitles -------------------------------------------------------------------------------------
+-- The scene's panel: the speaker's name and title, then what is said, at the size, opacity and paper chosen.
+
+ns.RegisterPreview("scene", {
+	Focus = { SCENE_ENABLED = "whole", SCENE_TEXT_SIZE = "words", SCENE_BG_OPACITY = "whole", SCENE_PARCHMENT = "whole" },
+	Make = function(parent)
+		local frame = CreateFrame("Frame", nil, parent)
+		frame.panel, frame.skin = ns.Skin.CreateWindow(nil, nil, frame)
+		frame.panel:EnableMouse(false)
+		frame.panel:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -6)
+		frame.panel:Show()
+		frame.name = ns.Skin.CreateText(frame.panel, "GameTooltipHeaderText")
+		frame.name:SetText(L.THEME_SAMPLE_NAME)
+		frame.name:SetPoint("TOPLEFT", frame.panel, "TOPLEFT", 14, -12)
+		frame.title = ns.Skin.CreateText(frame.panel, "GameTooltipText")
+		frame.title:SetText(L.THEME_SAMPLE_ROLE)
+		frame.title:SetPoint("TOPLEFT", frame.name, "BOTTOMLEFT", 0, -2)
+		frame.words = ns.Skin.CreateText(frame.panel, "GameTooltipText")
+		frame.words:SetText(L.PREVIEW_DIALOGUE)
+		frame.words:SetJustifyH("LEFT")
+		frame.words:SetPoint("TOPLEFT", frame.title, "BOTTOMLEFT", 0, -10)
+		frame.light = Light(frame.panel, frame.words)
+		frame.edges = Around(frame, frame.panel)
+		return frame
+	end,
+	Signature = function()
+		local s = ns.db.scene
+		return table.concat({ tostring(s.enabled), tostring(s.textSize), tostring(s.bgOpacity), tostring(s.parchment),
+			tostring(ns.db.label.font), tostring(ns.db.label.style) }, "|")
+	end,
+	Draw = function(frame, focus)
+		local s = ns.db.scene
+		local size = s.textSize or 16
+		local paper = s.parchment and true or false
+		local font = ns.Skin.FontPath(ns.db.label.font)
+		local inks = paper and ns.Skin.INK or ns.Skin.COLORS
+		local function Ink(text, role)
+			local c = inks[role] or inks.text
+			text:SetTextColor(c[1], c[2], c[3])
+		end
+		if font then
+			frame.name:SetFont(font, size + 3, "")
+			frame.title:SetFont(font, math.max(10, size - 2), "")
+			frame.words:SetFont(font, size, "")
+		end
+		Ink(frame.name, "gold")
+		Ink(frame.title, "kicker")
+		Ink(frame.words, "text")
+		frame.words:SetWidth(WIDTH - 28)
+		local height = 12 + U.Measure(frame.name, "GetStringHeight", size) + 2 + U.Measure(frame.title, "GetStringHeight", size)
+			+ 10 + U.Measure(frame.words, "GetStringHeight", size * 3) + 14
+		frame.panel:SetSize(WIDTH, height)
+		if frame.paper ~= paper then
+			ns.Skin.Parchment(frame.panel, paper)
+			frame.paper = paper
+		end
+		local opacity = s.bgOpacity or 90
+		frame.skin.fixedOpacity, frame.skin.minOpacity = opacity, opacity / 100
+		frame.skin:ApplyStyle()
+		frame.skin:Layout()
+		-- (no subtitles: the game's own talking windows, the sample faded)
+		frame.panel:SetAlpha(s.enabled and 1 or FADED)
+		frame.light:SetShown(focus == "words")
+		frame.edges.Color(ns.Skin.RGB("gold", focus == "whole" and 0.9 or 0))
+		frame:SetSize(WIDTH + 8, height + 12)
+	end,
+})
+
+-- The loot picked up -----------------------------------------------------------------------------------------------
+-- The lines of LootFeed.lua: a fading ground, a tint of the quality at the left, the icon, the name in its quality's
+-- color, how many. Those under the quality chosen are left out (shown faded while that setting is under the mouse).
+
+local LOOT = {
+	-- { quality (nil: money), icon, words key, count }
+	{ nil, "INV_Misc_Coin_02", nil, 0 },
+	{ 0, "INV_Misc_Bone_HumanSkull_01", "PREVIEW_LOOT_POOR", 3 },
+	{ 1, "INV_Misc_Food_15", "PREVIEW_LOOT_COMMON", 5 },
+	{ 2, "INV_Chest_Chain_05", "PREVIEW_LOOT_UNCOMMON", 1 },
+	{ 3, "INV_Misc_Gem_Pearl_04", "PREVIEW_LOOT_RARE", 1 },
+}
+local ROW = 30
+
+ns.RegisterPreview("loot", {
+	Focus = { LOOT_FEED = "whole", LOOT_FEED_QUALITY = "quality", LOOT_FEEDMONEY = "money" },
+	Make = function(parent)
+		local frame = CreateFrame("Frame", nil, parent)
+		frame.rows = {}
+		for index, loot in ipairs(LOOT) do
+			local row = CreateFrame("Frame", nil, frame)
+			row:SetSize(WIDTH, ROW)
+			row.ground = ns.Skin.FadingRule(row:CreateTexture(nil, "BACKGROUND"), 0.62, false, { 0, 0, 0 })
+			row.ground:SetAllPoints()
+			row.tint = row:CreateTexture(nil, "ARTWORK")
+			row.tint:SetPoint("TOPLEFT")
+			row.tint:SetPoint("BOTTOMLEFT")
+			row.tint:SetWidth(2)
+			row.icon = ns.Skin.Icon(row, ROW - 8)
+			row.icon:SetPoint("LEFT", row, "LEFT", 8, 0)
+			row.icon:Set("Interface\\Icons\\" .. loot[2])
+			row.name = ns.Skin.ScreenText(row, "GameTooltipText", "text")
+			row.name:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
+			row.name:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+			row.name:SetJustifyH("LEFT")
+			if row.name.SetWordWrap then row.name:SetWordWrap(false) end
+			row.light = Light(row, row)
+			frame.rows[index] = row
+		end
+		frame.edges = Around(frame, frame.rows[1])
+		return frame
+	end,
+	Signature = function()
+		local l = ns.db.loot
+		return table.concat({ tostring(l.feed), tostring(l.feedQuality), tostring(l.feedMoney) }, "|")
+	end,
+	Draw = function(frame, focus)
+		local l = ns.db.loot
+		local least = tonumber(l.feedQuality) or 1
+		local y = 6
+		for index, loot in ipairs(LOOT) do
+			local row, quality = frame.rows[index], loot[1]
+			local on, part
+			if quality == nil then
+				on, part = l.feedMoney and true or false, "money"
+				row.name:SetText(U.Coins(4321))
+				row.name:SetTextColor(ns.Skin.ScreenRGB("gold"))
+				row.tint:SetColorTexture(ns.Skin.ScreenRGB("gold", 1))
+			else
+				on, part = quality >= least, "quality"
+				local r, g, b = U.QualityColor(quality)
+				row.name:SetText(L[loot[3]] .. (loot[4] > 1 and "  x" .. loot[4] or ""))
+				row.name:SetTextColor(r, g, b)
+				row.tint:SetColorTexture(r, g, b, 1)
+			end
+			local shown = on or focus == part
+			row:SetShown(shown)
+			if shown then
+				row:ClearAllPoints()
+				row:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -y)
+				row:SetAlpha((on and l.feed) and 1 or FADED)
+				row.light:SetShown(focus == part or focus == "whole")
+				y = y + ROW + 4
+			end
+		end
+		frame.edges.Color(1, 1, 1, 0)
+		frame:SetSize(WIDTH + 8, y + 2)
+	end,
+})

@@ -850,11 +850,19 @@ end
 -- The home page's tiles: a page each (Wanderer's, then the extensions installed), its icon, its name, its state in
 -- a few words and how many of its settings you changed; a click opens it. --------------------------------------------
 
+-- A row other rows of its page sit under (they are greyed while it is off).
+local function Leads(page, row)
+	for _, other in ipairs(page.rows) do
+		if other.parent == row then return true end
+	end
+	return false
+end
+
 -- A page's state in a few words (and true when its feature is off): off, else its first choices, else how many of
 -- its switches are on.
 local function PageSummary(page)
 	local first = page.rows[1]
-	if first and first.kind == "check" and first.get and not (first.parent or first.shortcut) then
+	if first and first.kind == "check" and first.get and not (first.parent or first.shortcut) and Leads(page, first) then
 		local ok, on = pcall(first.get)
 		if ok and not on then return L.SETTINGS_TILE_OFF, true end
 	end
@@ -1020,8 +1028,10 @@ local function PageView(page)
 				ChangeMarks(frame)
 				Control(frame, row)
 				if row.advanced then self.advanced = true end
-				-- (the page's first row, a switch under nothing that nobody else does: its main switch, in the heading)
-				if index == 1 and row.kind == "check" and not (row.parent or row.yield or row.needs or row.shortcut) then self.main = frame end
+				-- (the page's first row, a switch under nothing that nobody else does, that other rows sit under (or the home
+				-- page's, Wanderer itself): its main switch, in the heading)
+				if index == 1 and row.kind == "check" and not (row.parent or row.yield or row.needs or row.shortcut)
+					and (page.key == "home" or Leads(page, row)) then self.main = frame end
 			end
 			if frame then
 				frame.row = row
@@ -2194,7 +2204,8 @@ end
 -- Which preview stands beside it: "label" (the label's pages) or "unitframes".
 function ns.SettingsPreviewKind()
 	local page = window and window:IsShown() and current and pageByKey[current]
-	return page and (page.preview == "unitframes" and "unitframes" or "label") or nil
+	-- (page.preview: true for the label's, else the kind's name)
+	return page and (type(page.preview) == "string" and page.preview or "label") or nil
 end
 
 -- (tests) the view shown and its frame of a row.

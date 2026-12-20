@@ -154,6 +154,33 @@ local function DrawUnitFrames()
 	holder:SetSize(math.max(unitFrames:GetWidth(), BASE_WIDTH), unitFrames:GetHeight() + 20)
 end
 
+-- The other pages' samples: ns.RegisterPreview(kind, spec) (PreviewKinds.lua). spec: { Make(parent) -> frame,
+-- Draw(frame, focus) (the frame sized to what it shows, at most the column's width), Signature() -> string (what it
+-- draws from: drawn again when it changes), Focus = { [variable] = part } (what each row under the mouse lights) }.
+local kinds, made = {}, {}
+function ns.RegisterPreview(kind, spec) kinds[kind] = spec end
+ns.PREVIEW_WIDTH = BASE_WIDTH + 24 -- the most a sample may take
+
+local function DrawKind(kind)
+	local spec = kinds[kind]
+	local frame = made[kind]
+	if not frame then
+		frame = spec.Make(holder)
+		frame:SetPoint("TOPLEFT", kicker, "BOTTOMLEFT", 0, -8)
+		made[kind] = frame
+	end
+	frame:Show()
+	spec.Draw(frame, focus)
+	-- (the hint under it, for a sample that lights what a row changes)
+	hint:ClearAllPoints()
+	hint:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -12)
+	hint:SetWidth(BASE_WIDTH)
+	hint:SetShown(spec.Focus ~= nil)
+	local tall = U.Measure(kicker, "GetStringHeight", 12) + 8 + frame:GetHeight()
+		+ (spec.Focus and 12 + U.Measure(hint, "GetStringHeight", 24) or 0)
+	holder:SetSize(math.max(frame:GetWidth(), BASE_WIDTH), tall)
+end
+
 local function OnUpdate(_, elapsed)
 	since = since + elapsed
 	if since < CHECK_EVERY then return end
@@ -167,13 +194,28 @@ local function OnUpdate(_, elapsed)
 	end
 	local kind = ns.SettingsPreviewKind and ns.SettingsPreviewKind() or "label"
 	local units = kind == "unitframes" and ns.UnitFramesPreview ~= nil
-	local now = units and ("units|" .. (unitFrames and unitFrames:Signature() or "")) or Signature()
+	local other = kinds[kind] and kind or nil
+	local now = units and ("units|" .. (unitFrames and unitFrames:Signature() or ""))
+		or other and (kind .. "|" .. tostring(kinds[kind].Signature()) .. "|" .. tostring(focus))
+		or Signature()
 	if now ~= signature then
 		signature = now
-		for _, piece in ipairs({ preview, choices, fight, fightWords, hint }) do piece:SetShown(not units) end
-		if units then hidden:Hide() end
+		local label = not (units or other)
+		for _, piece in ipairs({ preview, choices, fight, fightWords }) do piece:SetShown(label) end
+		if not label then hidden:Hide() end
 		if unitFrames then unitFrames:SetShown(units) end
-		if units then DrawUnitFrames() else Draw() end
+		for each, frame in pairs(made) do frame:SetShown(each == other) end
+		if units then
+			hint:Hide()
+			DrawUnitFrames()
+		elseif other then
+			DrawKind(other)
+		else
+			hint:ClearAllPoints()
+			hint:SetPoint("TOPLEFT", fight, "BOTTOMLEFT", 0, -10)
+			hint:Show()
+			Draw()
+		end
 	end
 	holder:SetShown(Place(host, holder:GetWidth()))
 end
@@ -182,10 +224,13 @@ end
 local function Soon()
 	since, signature = CHECK_EVERY, nil
 end
+ns.PreviewSoon = Soon
 
 -- The row under the mouse in the settings (nil: none): what it changes lit in the sample.
 function ns.PreviewFocus(row)
-	local now = row and row.variable and FOCUS[row.variable] or nil
+	local kind = ns.SettingsPreviewKind and ns.SettingsPreviewKind()
+	local map = kinds[kind] and kinds[kind].Focus or FOCUS
+	local now = row and row.variable and map[row.variable] or nil
 	if now == focus then return end
 	focus = now
 	Soon()

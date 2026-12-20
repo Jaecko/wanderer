@@ -1977,6 +1977,19 @@ local L = {
 	PREVIEW_HIDDEN = "Hidden during a fight",
 	PREVIEW_HINT = "Hover a setting: what it changes lights up here.",
 	PREVIEW_QUEST = "Quest: 4/10 gnolls slain",
+	PREVIEW_ITEM = "Breastplate of the Lion",
+	PREVIEW_KEEP_WHY = "better than what you wear",
+	PREVIEW_CRAFTS = "Blacksmithing",
+	PREVIEW_DIALOGUE = "The gnolls by the river grow bolder every day. Will you help us, traveller?",
+	PREVIEW_LOOT_POOR = "Torn fur",
+	PREVIEW_LOOT_COMMON = "Spiced bread",
+	PREVIEW_LOOT_UNCOMMON = "Hunter's mail vest",
+	PREVIEW_LOOT_RARE = "Pearl of the tides",
+	PREVIEW_TEST = "Try",
+	PREVIEW_TEST_NOTICE = "A notice, to see it",
+	PREVIEW_TEST_NOTICE_DESC = "Shows a notice in the middle of the screen, as the game shows a raid warning, with the look chosen above.",
+	PREVIEW_TEST_LOOT = "Loot, to see it",
+	PREVIEW_TEST_LOOT_DESC = "Shows a few lines picked up as an example, at their place on the screen, with the quality and the money chosen.",
 }
 
 

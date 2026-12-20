@@ -466,6 +466,25 @@ end
 -- (tests: the lines shown, newest first, and those waiting)
 function ns.LootFeedRows() return rows, queue end
 
+-- The settings' "Try": a few lines picked up as an example, at their place on the screen, by the same rules
+-- (the quality chosen, the money or not). Nothing when the feed is off.
+local TRY = {
+	{ 0, "INV_Misc_Bone_HumanSkull_01", "PREVIEW_LOOT_POOR", 3 }, { 1, "INV_Misc_Food_15", "PREVIEW_LOOT_COMMON", 5 },
+	{ 2, "INV_Chest_Chain_05", "PREVIEW_LOOT_UNCOMMON", 1 }, { 3, "INV_Misc_Gem_Pearl_04", "PREVIEW_LOOT_RARE", 1 },
+}
+function ns.LootFeedTry()
+	if not (holder and On()) then return false end
+	local least = tonumber(FeedSettings().feedQuality) or 1
+	for _, item in ipairs(TRY) do
+		if item[1] >= least then
+			Add({ key = "try" .. item[3], kind = "item", quality = item[1], count = item[4], name = L[item[3]],
+				icon = "Interface\\Icons\\" .. item[2] })
+		end
+	end
+	AddMoney(4321)
+	return true
+end
+
 holder = CreateFrame("Frame", "WandererLootFeed", UIParent)
 holder:SetSize(WIDTH, MAX_SHOWN * (ROW_HEIGHT + ROW_GAP))
 holder:SetFrameStrata("MEDIUM")
