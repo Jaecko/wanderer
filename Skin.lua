@@ -390,6 +390,28 @@ end
 -- it is, over another if you wish (never moved then). The one clicked comes on top of the others.
 local placed = {}
 local STEP = 4 -- between two windows held together
+
+-- What moved the windows, kept in the saved data (WandererDB.windowTrace, the last 80 lines) to be read outside the
+-- game when a window goes astray: each drag, each push, with the window's anchors.
+local function Anchors(window)
+	local parts = {}
+	for index = 1, (window.GetNumPoints and window:GetNumPoints() or 0) do
+		local point, to, toPoint, x, y = window:GetPoint(index)
+		local name = to and (to.GetName and to:GetName() or tostring(to)) or "nil"
+		parts[#parts + 1] = ("%s>%s.%s %.0f,%.0f"):format(tostring(point), tostring(name), tostring(toPoint), x or 0, y or 0)
+	end
+	local left, bottom = window:GetLeft(), window:GetBottom()
+	return table.concat(parts, " ; ") .. (" @%.0f,%.0f s%.2f"):format(left or -1, bottom or -1, window:GetEffectiveScale() or 0)
+end
+local function WindowTrace(window, what)
+	if type(WandererDB) ~= "table" then return end
+	local trace = type(WandererDB.windowTrace) == "table" and WandererDB.windowTrace or {}
+	WandererDB.windowTrace = trace
+	local ok, line = pcall(Anchors, window)
+	trace[#trace + 1] = (date and date("%H:%M:%S ") or "") .. tostring(window.GetName and window:GetName() or window.wandererSave or "?") .. " " .. what .. " " .. (ok and line or "?")
+	while #trace > 80 do table.remove(trace, 1) end
+end
+ns.WindowTrace = WindowTrace
 local PULL = 24 -- how near a side pulls
 
 -- A window on the screen (its scale applied): left, bottom, right, top; nil when not placed yet.
@@ -433,8 +455,10 @@ end
 local function MoveTo(window, left, top)
 	local scale = window:GetEffectiveScale()
 	local _, height = Screen()
+	WindowTrace(window, "pushed from")
 	window:ClearAllPoints()
 	window:SetPoint("TOPLEFT", UIParent, "TOPLEFT", left / scale, (top - height) / scale)
+	WindowTrace(window, "pushed to")
 end
 
 -- The places against another window (its box), the nearest first: { left, top, how far }. Lined up with
@@ -583,11 +607,13 @@ function Skin.Dress(window, point, save, onClose)
 	window.wandererDragging = false
 	window:SetScript("OnDragStart", function(self)
 		self.wandererDragging = true
+		WindowTrace(self, "drag start")
 		self:StartMoving()
 	end)
 	window:SetScript("OnDragStop", function(self)
 		self.wandererDragging = false
 		self:StopMovingOrSizing()
+		WindowTrace(self, "drag stop")
 		-- Held against the nearest window, unless let go with Shift (placed freely, kept so).
 		local free = save and IsShiftKeyDown and IsShiftKeyDown() or false
 		if save and not free then Hold(self) end
