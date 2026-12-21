@@ -1070,6 +1070,18 @@ function Util.ShowTooltipAgain(tooltip)
 	tooltip:Show()
 end
 
+-- A block of Wanderer's own in a tooltip, called just before its first line: a blank line before it (the game's text,
+-- then each block apart, read at a glance), and its title in small gold capitals when given.
+function Util.TooltipBlock(tooltip, title)
+	if not (tooltip and tooltip.AddLine) then return end
+	tooltip:AddLine(" ")
+	if type(title) == "string" and title ~= "" then
+		local skin = rawget(_G, "Wanderer") and Wanderer.Skin
+		local c = skin and skin.COLORS and skin.COLORS.gold or { 1, 0.82, 0 }
+		tooltip:AddLine(Util.Upper(title), c[1], c[2], c[3])
+	end
+end
+
 -- add(tooltip, item id, data) called for every item tooltip but the comparison ones (and, unless inFight, out of a
 -- fight); it returns true when it added lines. Every one asked in one pass, in the order they came: the tooltip
 -- is then shown again once, whoever added (never once for each).

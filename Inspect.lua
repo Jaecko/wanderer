@@ -155,6 +155,52 @@ local function ReadTraits(inspect, unit)
 	return trees
 end
 
+-- Each class's branches as their classic icons (when the game gives none of its own).
+local BRANCH_ICONS = {
+	WARRIOR = { "Ability_Warrior_SavageBlow", "Ability_Warrior_InnerRage", "Ability_Warrior_DefensiveStance" },
+	PALADIN = { "Spell_Holy_HolyBolt", "Spell_Holy_DevotionAura", "Spell_Holy_AuraOfLight" },
+	HUNTER = { "Ability_Hunter_BeastTaming", "Ability_Marksmanship", "Ability_Hunter_SwiftStrike" },
+	ROGUE = { "Ability_Rogue_Eviscerate", "Ability_BackStab", "Ability_Stealth" },
+	PRIEST = { "Spell_Holy_WordFortitude", "Spell_Holy_HolyBolt", "Spell_Shadow_ShadowWordPain" },
+	SHAMAN = { "Spell_Nature_Lightning", "Spell_Nature_LightningShield", "Spell_Nature_MagicImmunity" },
+	MAGE = { "Spell_Holy_MagicalSentry", "Spell_Fire_FireBolt02", "Spell_Frost_FrostBolt02" },
+	WARLOCK = { "Spell_Shadow_DeathCoil", "Spell_Shadow_Metamorphosis", "Spell_Shadow_RainOfFire" },
+	DRUID = { "Spell_Nature_StarFall", "Ability_Racial_BearForm", "Spell_Nature_HealingTouch" },
+}
+local function BranchIcons(unit)
+	local _, classFile, classID = Safe(UnitClass, unit)
+	classFile, classID = Clean(classFile), Clean(classID)
+	local icons, known = {}, classFile and BRANCH_ICONS[classFile] or {}
+	for index = 1, BRANCHES do
+		local icon = classID and select(4, Safe(GetSpecializationInfoForClassID, classID, index))
+		icons[index] = Clean(icon) or (known[index] and "Interface\\Icons\\" .. known[index]) or 134400
+	end
+	return icons
+end
+
+-- A player's whole tree, as the game's talent window draws it: { nodes (each with its branch, tier, column, spell,
+-- ranks taken, most), names, icons (the branches'), points (by branch), main (the branch with most points) }. You read
+-- live; another player from the game's last inspection (INSPECT_READY told, read right then). Nil when unknown.
+function ns.UnitTalentTree(unit)
+	if not unit then return nil end
+	local config
+	if Clean(Safe(UnitIsUnit, unit, "player")) then
+		config = C_ClassTalents and Clean(Safe(C_ClassTalents.GetActiveConfigID))
+	else
+		config = Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
+	end
+	local nodes = ReadTree(config)
+	if not nodes then return nil end
+	local points, total, main = { 0, 0, 0 }, 0, nil
+	for _, node in ipairs(nodes) do
+		points[node.branch] = points[node.branch] + node.ranks
+		total = total + node.ranks
+	end
+	if total == 0 then return nil end
+	for index = 1, BRANCHES do if not main or points[index] > points[main] then main = index end end
+	return { nodes = nodes, names = BranchNames(unit), icons = BranchIcons(unit), points = points, main = main }
+end
+
 -- Your own tree (for the extensions: a talents' plan): { nodes, the branches' names }.
 function ns.TalentTree()
 	local nodes = ReadTree(C_ClassTalents and Clean(Safe(C_ClassTalents.GetActiveConfigID)))

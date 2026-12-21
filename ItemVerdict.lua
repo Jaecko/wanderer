@@ -286,6 +286,7 @@ end
 local function AddLines(tooltip, id, data)
 	local added = false
 	if ns.ItemFresh(id) then
+		U.TooltipBlock(tooltip)
 		tooltip:AddLine(L.VERDICT_FRESH, FRESH_RGB[1], FRESH_RGB[2], FRESH_RGB[3])
 		added = true
 	end
@@ -303,6 +304,8 @@ local function AddLines(tooltip, id, data)
 	local first = said[1]
 	if not first or first.keep ~= useful then return added end
 	local rgb = useful and KEEP_RGB or SPARE_RGB
+	-- (one block with the Forever line above, when there is one)
+	if not added then U.TooltipBlock(tooltip) end
 	tooltip:AddLine((useful and L.VERDICT_KEEP or L.VERDICT_SPARE):format(first.text), rgb[1], rgb[2], rgb[3], true)
 	local most = all and #said or math.min(#said, MORE + 1)
 	for index = 2, most do tooltip:AddLine("  " .. said[index].text, 0.75, 0.72, 0.64, true) end
