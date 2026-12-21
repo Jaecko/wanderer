@@ -130,7 +130,13 @@ end
 -- The small card under a word: its name in gold, what waits there (up to 3 lines), what a click does.
 local hoverCard
 local HOVER_WIDTH = 240
+-- (one of the bar's lists open, More or the other addons: its own card says it all, nothing laid over it)
+local function ListOpen()
+	return (ns.BarMoreShown and ns.BarMoreShown()) or (ns.IconDrawerShown and ns.IconDrawerShown()) or false
+end
+
 local function ShowHover(item)
+	if ListOpen() then return end
 	local entry = item.entry
 	local lines = {}
 	if entry.summary then
@@ -309,6 +315,9 @@ local function Marks()
 			local text = count > 0 and tostring(count) or ""
 			if item.count:GetText() ~= text then
 				item.count:SetText(text)
+				-- (a list's arrow after its count, never over it)
+				item.arrow:ClearAllPoints()
+				item.arrow:SetPoint("LEFT", text ~= "" and item.count or item.text, "RIGHT", 4, 0)
 				changed = true
 			end
 		end

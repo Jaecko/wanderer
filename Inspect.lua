@@ -13,12 +13,15 @@ local SEPARATOR = U.SEPARATOR
 
 local INSPECT_DELAY = 1.5
 local INSPECT_KEEP = 300 -- seconds an inspection is trusted before asking again
+local INSPECT_KEEP_EMPTY = 60 -- seconds one without talents is (their talents may come later, or a low level has none)
+local INSPECT_MOST = 200 -- inspections kept at most (a crowded city)
 -- Equipment counted in the average item level (no shirt, no tabard).
 local GEAR_SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 }
 
 -- Inspection of other players ------------------------------------------------
 
 local inspected = {} -- GUID -> { time, spec, talents, itemLevel }
+local waiters = {} -- GUID -> { done }: told when the game answers (Gear)
 local pendingGUID, pendingUnit, lastInspect = nil, nil, 0
 
 local function SpecName(specID)
@@ -207,7 +210,7 @@ local function Inspection(unit)
 	pendingGUID, pendingUnit = guid, unit
 	-- (those who never answered, long ago: let go, a crowded city would keep them all)
 	for known, at in pairs(asked) do
-		if lastInspect - at >= INSPECT_RETRY then asked[known] = nil end
+		if lastInspect - at >= INSPECT_RETRY then asked[known], waiters[known] = nil, nil end
 	end
 	asked[guid] = GetTime()
 	NotifyInspect(unit)
@@ -220,18 +223,28 @@ local function ReadInspection(guid, unit, tries)
 	if Clean(Safe(UnitGUID, unit)) ~= guid then return end
 	-- The old inspections leave (they would be asked again anyway).
 	local now = GetTime()
+	local count, oldest, oldestAt = 0, nil, math.huge
 	for known, old in pairs(inspected) do
-		if old.time and now - old.time >= INSPECT_KEEP then inspected[known] = nil end
+		if old.time and now - old.time >= INSPECT_KEEP then
+			inspected[known] = nil
+		else
+			count = count + 1
+			if known ~= guid and (old.time or 0) < oldestAt then oldest, oldestAt = known, old.time or 0 end
+		end
 	end
+	if count >= INSPECT_MOST and oldest then inspected[oldest] = nil end
 	local entry = inspected[guid] or {}
 	inspected[guid] = entry
-	entry.time = GetTime()
 	entry.spec = SpecName(Safe(GetInspectSpecialization, unit))
-	entry.talents = ReadTraits(true, unit)
+	entry.talents = ReadTraits(true, unit) or (tries > 0 and entry.talents) or nil
+	-- (no talents read: trusted a minute only, then asked again)
+	entry.time = entry.talents and now or now - INSPECT_KEEP + INSPECT_KEEP_EMPTY
 	entry.gear = ns.Util.WornLinks(unit)
 	local level, missing = ReadItemLevel(unit)
 	entry.itemLevel = level or entry.itemLevel
-	if missing and tries < 3 then
+	-- (items not known yet, or talents not there yet: read again a moment later, the talents only right after the
+	-- answer, before another inspection takes their place)
+	if (missing and tries < 3) or (not entry.talents and tries < 2) then
 		C_Timer.After(0.5, function() ReadInspection(guid, unit, tries + 1) end)
 	end
 end
@@ -316,7 +329,6 @@ end
 -- What a player of your group or in sight wears, from the one inspection queue of the family (one asked at a
 -- time, never in a fight, kept a while): { slot -> link } now when known, else asked and given to done(gear) when the
 -- game answers (nothing when it cannot be asked: out of reach, in a fight).
-local waiters = {} -- guid -> { done }
 local function Gear(unit, done)
 	if Clean(Safe(UnitIsUnit, unit, "player")) then return ns.Util.WornLinks("player") end
 	local guid = Clean(Safe(UnitGUID, unit))
@@ -324,8 +336,12 @@ local function Gear(unit, done)
 	local entry = inspected[guid]
 	if entry and entry.gear and GetTime() - entry.time < INSPECT_KEEP then return entry.gear end
 	if done then
-		waiters[guid] = waiters[guid] or {}
-		table.insert(waiters[guid], done)
+		-- (the same function asked again while waiting: told once)
+		local list = waiters[guid] or {}
+		waiters[guid] = list
+		local there = false
+		for _, fn in ipairs(list) do if fn == done then there = true break end end
+		if not there then list[#list + 1] = done end
 	end
 	Inspection(unit)
 	return entry and entry.gear or nil

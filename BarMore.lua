@@ -94,6 +94,8 @@ function ns.RefreshBarMore()
 end
 
 -- Under its word on the bar; again: closed.
+function ns.BarMoreShown() return card ~= nil and card:IsShown() end
+
 function ns.ToggleBarMore(word)
 	local Skin = ns.Skin
 	if not card then

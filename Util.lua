@@ -1798,8 +1798,22 @@ function Util.GuildRoster()
 	return out, complete and total > 0
 end
 
--- The roster asked again of the server (the game answers with GUILD_ROSTER_UPDATE).
+-- The roster asked again of the server (the game answers with GUILD_ROSTER_UPDATE): the whole family through here, at
+-- most once in five seconds; asked again sooner: asked once when the five seconds are over (nothing lost).
+local ROSTER_GAP, rosterAt, rosterLater = 5, -math.huge, false
 function Util.AskGuildRoster()
+	local now = GetTime()
+	if now - rosterAt < ROSTER_GAP then
+		if not rosterLater and C_Timer then
+			rosterLater = true
+			C_Timer.After(ROSTER_GAP - (now - rosterAt), function()
+				rosterLater = false
+				Util.AskGuildRoster()
+			end)
+		end
+		return
+	end
+	rosterAt = now
 	if C_GuildInfo and C_GuildInfo.GuildRoster then pcall(C_GuildInfo.GuildRoster) elseif rawget(_G, "GuildRoster") then pcall(_G.GuildRoster) end
 end
 
@@ -1852,7 +1866,9 @@ end
 -- Addon messages on one prefix (nothing in any chat): channel:Send(text, "GUILD" | "WHISPER" | "PARTY" | "RAID", target)
 -- cuts long texts in pieces, sends them slowly (a few at once, then one every opts.every seconds; opts.pause(): waits,
 -- in a fight or an instance unless said), and channel:On(fn(sender, text, chatType)) hears whole texts put together
--- again. A sender is the game's own word for who sent it (nobody can send in another's name).
+-- again. A sender is the game's own word for who sent it (nobody can send in another's name). A text already waiting
+-- for the same place is not queued twice; with a key (channel:Send(text, chatType, target, key)), a newer text takes the
+-- place of an older one of the same key not begun yet (a fight or an instance long: one hello, not twenty).
 function Util.AddonChannel(prefix, opts)
 	opts = opts or {}
 	local CHUNK, EVERY, BURST = opts.chunk or 230, opts.every or 1.2, opts.burst or 3
@@ -1865,19 +1881,37 @@ function Util.AddonChannel(prefix, opts)
 		if InCombatLockdown() then return true end
 		return Util.Clean(Util.Safe(IsInInstance)) and true or false
 	end
-	function channel:Send(text, chatType, target)
+	local frame = CreateFrame("Frame")
+	function channel:Send(text, chatType, target, key)
 		if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) or type(text) ~= "string" then return end
+		local place = tostring(chatType) .. "|" .. tostring(target)
+		-- (whole texts waiting, not begun: their first piece still in the queue)
+		local waiting = {}
+		for _, item in ipairs(queue) do if item.first then waiting[item.id] = true end end
+		for _, item in ipairs(queue) do
+			if item.first and item.place == place and item.text == text then return end
+		end
+		if key then
+			for index = #queue, 1, -1 do
+				local item = queue[index]
+				if item.key == key and item.place == place and waiting[item.id] then table.remove(queue, index) end
+			end
+		end
 		local id = tostring(math.random(100, 999))
 		local count = math.max(1, math.ceil(#text / CHUNK))
 		for index = 1, count do
-			queue[#queue + 1] = { id .. "|" .. index .. "/" .. count .. "|" .. text:sub((index - 1) * CHUNK + 1, index * CHUNK), chatType, target }
+			queue[#queue + 1] = { id .. "|" .. index .. "/" .. count .. "|" .. text:sub((index - 1) * CHUNK + 1, index * CHUNK), chatType, target,
+				id = id, first = index == 1 or nil, place = place, text = index == 1 and text or nil, key = key }
 		end
+		-- (the sending wakes; asleep, it sends at once)
+		if not frame:IsShown() then waited, sent = EVERY, 0 frame:Show() end
 	end
 	function channel:On(fn) listeners[#listeners + 1] = fn end
-	local frame = CreateFrame("Frame")
-	frame:SetScript("OnUpdate", function(_, elapsed)
+	frame:SetScript("OnUpdate", function(self, elapsed)
 		waited = waited + elapsed
-		if not queue[1] or Paused() then return end
+		-- (nothing to send: asleep until the next text)
+		if not queue[1] then self:Hide() return end
+		if Paused() then return end
 		if sent >= BURST and waited < EVERY then return end
 		if waited >= EVERY then sent = 0 end
 		waited, sent = 0, sent + 1

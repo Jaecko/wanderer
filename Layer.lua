@@ -54,7 +54,17 @@ local token, epoch = nil, 0 -- this layer's random word ("123456-3"): renewed at
 -- The players found on your own layer (their invitation said so), and their layers' words: never asked again, and
 -- named in each request so that their hosts pass you by, until the game moves you.
 local here = { names = {}, ids = {}, said = {}, hidden = {} } -- said: name -> the layer's word its answer gave
+-- id: the networks' word for your layer (a host's answer before it took you there, or a player found on it), shared by
+-- all their players on it.
 local NOTS = 6 -- the most layers named in a request (a whisper holds 255 letters)
+-- Across the requests of this session: the layers left lately (never gone back to for a while), and each player's last
+-- answer, so that nobody is asked again and again for nothing.
+local LEFT_FOR, LEFT_MOST = 1800, 4 -- seconds a layer left stays avoided; how many are kept
+local NOT_HOST_FOR, BUSY_FOR, QUIET_FOR, KNOWN_FOR = 1800, 180, 900, 1800 -- answered "o"; "p"; asked without a word; forgotten
+local left = {} -- { { id, at } }, the newest first
+local known = {} -- short name -> { at, flag ("h", "s", "o", "p"), layer }: their last answer
+local lastAsked = {} -- short name -> when they were last asked
+local selves = {} -- the names the game gives you in a /who (Forever adds your family name): never asked
 local hosting = { times = {}, asked = {}, heard = {}, last = -math.huge } -- the invitations given as a host
 local guest -- { name, at }: the player in your group to change layer
 local lastWho = -math.huge
@@ -78,9 +88,42 @@ local function Hosting() return ns.db and ns.db.enabled and ns.db.social.layerHo
 local function Short(name) name = Clean(name) return type(name) == "string" and (name:match("^[^%-]+") or name) or nil end
 local function Me() return Short(Safe(UnitName, "player")) end
 
-local function LayerId()
+-- Your own random word for your layer (said in your answers as a host).
+local function MyToken()
 	if not token then token = math.random(100000, 999999) end
 	return token .. "-" .. (epoch % 100)
+end
+-- Your layer as you say it: the networks' word once known, else your own.
+local function LayerId() return here.id or MyToken() end
+-- A word never said to anyone, at the end of each request: a request naming it is your own, come back to you.
+local secret
+local function Secret()
+	if not secret then secret = math.random(100000, 999999) .. "-" .. math.random(1000000, 9999999) end
+	return secret
+end
+
+local function Prune()
+	local now = GetTime()
+	for name, at in pairs(lastAsked) do if now - at > KNOWN_FOR then lastAsked[name] = nil end end
+	for name, one in pairs(known) do if now - one.at > KNOWN_FOR then known[name] = nil end end
+	for index = #left, 1, -1 do if now - left[index].at > LEFT_FOR then table.remove(left, index) end end
+end
+local function LeftLately(id)
+	if not id then return false end
+	for _, one in ipairs(left) do if one.id == id then return true end end
+	return false
+end
+-- Why a player is not worth asking now (nil: worth it): you, on your layer, on a layer left lately, not hosting, or
+-- busy a moment ago.
+local function Skip(short)
+	if selves[short] then return "you" end
+	if here.names[short] then return "here" end
+	local one, now = known[short], GetTime()
+	if not one then return nil end
+	if one.layer and (here.ids[one.layer] or LeftLately(one.layer)) then return "layer" end
+	if one.flag == "o" and now - one.at < NOT_HOST_FOR then return "not hosting" end
+	if one.flag == "p" and now - one.at < BUSY_FOR then return "busy" end
+	return nil
 end
 
 -- Where you stand ------------------------------------------------------------------------------------------------
@@ -436,14 +479,20 @@ local function Whisper()
 	-- (one chain of bursts at a time: never more than eight a second)
 	if not hop or hop.state ~= "ask" or hop.pumping then return end
 	local zone = Zone()
-	local nots = { "not " .. LayerId() }
-	for id in pairs(here.ids) do
-		if #nots < NOTS and id ~= LayerId() then nots[#nots + 1] = "not " .. id end
+	-- (your own word, your layer's, then the layers left lately: their hosts pass you by)
+	local nots, named = { "not " .. LayerId() }, { [LayerId()] = true }
+	local function Not(id)
+		if id and #nots < NOTS and not named[id] then nots[#nots + 1], named[id] = "not " .. id, true end
 	end
+	Not(MyToken())
+	for id in pairs(here.ids) do Not(id) end
+	for _, one in ipairs(left) do Not(one.id) end
+	nots[#nots + 1] = "not " .. Secret()
 	local request = zone and ("inv layer <LS " .. zone .. " " .. table.concat(nots, " ") .. " r3>")
 	local sent = 0
 	while request and sent < BURST and hop.queue[1] do
 		local name = table.remove(hop.queue, 1)
+		if Short(name) then lastAsked[Short(name)] = GetTime() end
 		local result = C_ChatInfo and C_ChatInfo.SendAddonMessage
 			and select(2, pcall(C_ChatInfo.SendAddonMessage, PREFIXES[1], request, "WHISPER", name))
 		if sent == 0 then Trace("whisper %s (%s): %s", name, request, tostring(result)) end
@@ -479,26 +528,37 @@ local function WhoAnswered()
 	WhoQuiet(false)
 	local count = C_FriendList and C_FriendList.GetNumWhoResults and Clean(Safe(C_FriendList.GetNumWhoResults)) or 0
 	Trace("who answered: %s names", tostring(count))
-	local zoneName, me, near, far = ZoneName(Zone()), Me(), {}, {}
+	-- (first the hosts that answered lately from another layer, then those never asked, your zone first; those asked a
+	-- moment ago without a word last, the longest ago first; none on your layer, on one left lately, or not hosting)
+	local zoneName, me, now = ZoneName(Zone()), Me(), GetTime()
+	local hosts, near, far, quiet, why = {}, {}, {}, {}, {}
 	for index = 1, math.min(tonumber(count) or 0, 50) do
 		local info = Safe(C_FriendList.GetWhoInfo, index)
 		local name = type(info) == "table" and Clean(info.fullName)
 		local short = Short(name)
-		if short and short ~= me and not hop.seen[short] and here.names[short] then
-			-- (on your own layer, as its invitation said: not asked again)
-			hop.seen[short] = true
-			hop.skipped = (hop.skipped or 0) + 1
-		elseif short and short ~= me and not hop.seen[short] then
-			hop.seen[short] = true
-			if Clean(info.area) == zoneName then near[#near + 1] = name else far[#far + 1] = name end
+		if short and short ~= me and not hop.seen[short] and not hop.passed[short] then
+			local skip = Skip(short)
+			if skip then
+				hop.passed[short] = true
+				why[skip] = (why[skip] or 0) + 1
+			else
+				hop.seen[short] = true
+				local one, asked = known[short], lastAsked[short]
+				if one and one.flag == "h" then hosts[#hosts + 1] = name
+				elseif asked and now - asked < QUIET_FOR and not (one and one.at >= asked) then quiet[#quiet + 1] = name
+				elseif Clean(info.area) == zoneName then near[#near + 1] = name
+				else far[#far + 1] = name end
+			end
 		end
 	end
-	for _, list in ipairs({ near, far }) do
+	table.sort(quiet, function(a, b) return (lastAsked[Short(a)] or 0) < (lastAsked[Short(b)] or 0) end)
+	for _, list in ipairs({ hosts, near, far, quiet }) do
 		for _, name in ipairs(list) do
 			if #hop.queue < MOST then hop.queue[#hop.queue + 1] = name end
 		end
 	end
-	if (hop.skipped or 0) > 0 then Trace("%d players known on your layer, not asked", hop.skipped) end
+	for skip, many in pairs(why) do Trace("%d not asked: %s", many, skip) end
+	Trace("queue: %d hosts known, %d new, %d asked lately", #hosts, #near + #far, #quiet)
 	Whisper()
 end
 
@@ -582,7 +642,8 @@ end
 
 local function Start()
 	serial = serial + 1
-	hop = { id = serial, state = "ask", at = GetTime(), asked = 0, queue = {}, seen = {}, offers = {}, round = 0 }
+	Prune()
+	hop = { id = serial, state = "ask", at = GetTime(), asked = 0, queue = {}, seen = {}, passed = {}, offers = {}, round = 0 }
 	Trace("start, layer %s, zone %s", LayerId(), tostring(Zone()))
 	local id = serial
 	Draw()
@@ -684,6 +745,12 @@ end
 local function AnswerSwap(prefix, name, zone, leaving)
 	local short = Short(name)
 	if not short or short == Me() or zone ~= Zone() then return end
+	-- (your own request come back to you: a /who gives your name with your family name; never asked again)
+	if Named(leaving, Secret()) then
+		if not selves[short] then Trace("your own request, as %s: never asked again", short) end
+		selves[short] = true
+		return
+	end
 	local now = GetTime()
 	local flag
 	if not Hosting() then flag = "o"
@@ -710,12 +777,15 @@ local HANDLERS = {
 		if flag then
 			local short = Short(sender)
 			Trace("answer from %s: %s, layer %s", tostring(sender), flag, tostring(layer))
-			if short and layer and layer ~= "" then
+			if layer == "" or layer == "-" then layer = nil end
+			if short and layer then
 				here.said[short] = layer
 				-- (its invitation came first: its layer known as yours now)
-				if here.names[short] then here.ids[layer] = true end
+				if here.names[short] then here.ids[layer], here.id = true, here.id or layer end
 			end
-			if hop and flag == "h" and short and not (layer and here.ids[layer]) then hop.offers[short] = true end
+			-- (kept for the next requests: who hosts, from which layer, who does not)
+			if short then known[short] = { at = GetTime(), flag = flag:lower(), layer = layer } end
+			if hop and flag == "h" and short and not (layer and (here.ids[layer] or LeftLately(layer))) then hop.offers[short] = true end
 			return
 		end
 		local zone, leaving = ReadSwap(text)
@@ -749,14 +819,23 @@ local HANDLERS = {
 			if same then
 				here.hidden[same] = GetTime()
 				here.names[same] = true
-				if here.said[same] then here.ids[here.said[same]] = true end
+				if here.said[same] then here.ids[here.said[same]], here.id = true, here.id or here.said[same] end
 			end
 			Safe(DeclineGroup)
 			if StaticPopup_Hide then Safe(StaticPopup_Hide, "PARTY_INVITE") end
 			return
 		end
-		-- (the game not saying: accepted from a host that said it would invite, or a player you asked)
 		local short = Short(Clean(name))
+		-- (a host of a layer left lately: it would take you back, declined)
+		local one = short and known[short]
+		if one and one.layer and LeftLately(one.layer) then
+			Trace("invitation from %s declined: layer %s left lately", short, one.layer)
+			hop.passed[short], here.hidden[short] = true, GetTime()
+			Safe(DeclineGroup)
+			if StaticPopup_Hide then Safe(StaticPopup_Hide, "PARTY_INVITE") end
+			return
+		end
+		-- (the game not saying: accepted from a host that said it would invite, or a player you asked)
 		if crossShard == true or (crossShard == nil and short and (hop.offers[short] or hop.seen[short])) then
 			Accept(Clean(name))
 		end
@@ -787,9 +866,28 @@ local HANDLERS = {
 		Trace("the game moved you")
 		lastMove = GetTime()
 		moves[#moves + 1] = { at = lastMove, zone = Zone() }
+		-- (the layer left, by the networks' words: not gone back to for a while)
+		local now = GetTime()
+		local function Left(id)
+			if not id then return end
+			for index = #left, 1, -1 do if left[index].id == id then table.remove(left, index) end end
+			table.insert(left, 1, { id = id, at = now })
+		end
+		for id in pairs(here.ids) do Left(id) end
+		Left(here.id)
+		while #left > LEFT_MOST do table.remove(left) end
+		-- (taken by a host: its layer, as its answer said, is yours now, and it stands on it)
+		local host = hop and hop.state ~= "ask" and Short(hop.host)
+		local id = host and (here.said[host] or (known[host] and known[host].layer))
 		-- (a new layer: a new word for it)
 		token, epoch = nil, epoch + 1
 		here = { names = {}, ids = {}, said = {}, hidden = {} }
+		if host then here.names[host] = true end
+		if id then
+			here.id, here.ids[id] = id, true
+			for index = #left, 1, -1 do if left[index].id == id then table.remove(left, index) end end
+			Trace("now on %s's layer, %s", host, id)
+		end
 		if hop and hop.state ~= "ask" then Finish("moved") end
 	end,
 	GROUP_ROSTER_UPDATE = function()
@@ -816,6 +914,11 @@ ns.LayerCode, ns.LayerAskRead, ns.LayerTheirLine, ns.LayerSwapRead = Code, ReadA
 function ns.LayerState() return hop and hop.state or nil end
 function ns.LayerButton() return button end
 function ns.LayerId() return LayerId() end
+function ns.LayerForget() -- (tests: a new session)
+	left, known, lastAsked, selves, secret = {}, {}, {}, {}, nil
+	here = { names = {}, ids = {}, said = {}, hidden = {} }
+	token, epoch = nil, epoch + 1
+end
 
 -- The game's chat line of an invitation Wanderer declined for you (from your own layer): not shown, the notice at the
 -- end counts them.
