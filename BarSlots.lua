@@ -10,6 +10,7 @@ local BARS = { -- the game's buttons, by the name of their first one, and how ma
 	{ "ActionButton", 12 }, { "MultiBarBottomLeftButton", 12 }, { "MultiBarBottomRightButton", 12 },
 	{ "MultiBarRightButton", 12 }, { "MultiBarLeftButton", 12 }, { "MultiBar5Button", 12 },
 	{ "MultiBar6Button", 12 }, { "MultiBar7Button", 12 }, { "StanceButton", 10 }, { "PetActionButton", 10 },
+	{ "MultiCastActionButton", 12 }, -- (a shaman's totem bar)
 }
 local PARTS = { NormalTexture = "border", SlotBackground = "background", SlotArt = "background" }
 
@@ -67,11 +68,35 @@ function ns.InitBarSlots()
 	events:RegisterEvent("PET_BAR_UPDATE")
 	local soon = ns.Util.Debounce(0, function() ns.RefreshBarSlots() end)
 	events:SetScript("OnEvent", function(_, event)
+		if event == "PLAYER_ENTERING_WORLD" then ns.RefreshTotemBar() end
 		if event ~= "PLAYER_ENTERING_WORLD" and event ~= "PLAYER_REGEN_ENABLED" and applied == nil then return end
 		-- Out of a fight or a loading screen: at once; slot changes: once for many.
 		if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" then return ns.RefreshBarSlots() end
 		soon()
 	end)
+end
+
+-- The shaman's totem bar (the game's MultiCastActionBarFrame) hidden when you ask (bars.hideTotems): the game gives
+-- no way to (its Edit Mode has no setting for it). Out of a fight only, the bar being protected: put under a hidden
+-- frame of ours, given back to its own parent when shown again. Its totems' times stay under your portrait (ClassAssist).
+local totemHolder, totemParent
+function ns.RefreshTotemBar()
+	local bar = _G.MultiCastActionBarFrame
+	if not (bar and bar.SetParent) then return end
+	if InCombatLockdown() then return ns.Util.AfterFight("totemBar", ns.RefreshTotemBar) end
+	local hide = ns.db and ns.db.bars and ns.db.bars.hideTotems
+	if hide then
+		if not totemHolder then
+			totemHolder = CreateFrame("Frame")
+			totemHolder:Hide()
+		end
+		if bar:GetParent() ~= totemHolder then
+			totemParent = bar:GetParent()
+			pcall(bar.SetParent, bar, totemHolder)
+		end
+	elseif totemHolder and bar:GetParent() == totemHolder then
+		pcall(bar.SetParent, bar, totemParent or UIParent)
+	end
 end
 
 -- Which bars show (2 to 8), as the game's own options page sets them: each character's, kept by the game. What was

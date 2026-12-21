@@ -514,6 +514,8 @@ for key, text in pairs({
 	SECTION_SLOTS = "Spazi",
 	BARS_BORDER = "Cornice degli spazi",
 	BARS_BACKGROUND = "Sfondo degli spazi",
+	BARS_HIDE_TOTEMS = "Nascondi la barra dei totem",
+	BARS_HIDE_TOTEMS_DESC = "La barra dei totem del gioco lascia lo schermo (la sua modalità modifica non può nasconderla). Il tempo dei tuoi totem resta sotto il ritratto. Cambiato fuori dal combattimento.",
 
 
 

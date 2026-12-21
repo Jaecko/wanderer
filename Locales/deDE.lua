@@ -514,6 +514,8 @@ for key, text in pairs({
 	SECTION_SLOTS = "Plätze",
 	BARS_BORDER = "Rahmen der Plätze",
 	BARS_BACKGROUND = "Hintergrund der Plätze",
+	BARS_HIDE_TOTEMS = "Totemleiste ausblenden",
+	BARS_HIDE_TOTEMS_DESC = "Die Totemleiste des Spiels verschwindet vom Bildschirm (der Bearbeitungsmodus kann sie nicht ausblenden). Die Zeiten eurer Totems bleiben unter eurem Porträt. Außerhalb des Kampfes geändert.",
 
 
 

@@ -514,6 +514,8 @@ for key, text in pairs({
 	SECTION_SLOTS = "Emplacements",
 	BARS_BORDER = "Cadre des emplacements",
 	BARS_BACKGROUND = "Fond des emplacements",
+	BARS_HIDE_TOTEMS = "Cacher la barre des totems",
+	BARS_HIDE_TOTEMS_DESC = "La barre des totems du jeu quitte l'écran (son mode d'édition ne sait pas la cacher). Le temps de vos totems reste sous votre portrait. Changé hors combat.",
 
 
 

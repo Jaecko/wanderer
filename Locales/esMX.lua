@@ -514,6 +514,8 @@ for key, text in pairs({
 	SECTION_SLOTS = "Casillas",
 	BARS_BORDER = "Marco de las casillas",
 	BARS_BACKGROUND = "Fondo de las casillas",
+	BARS_HIDE_TOTEMS = "Ocultar la barra de tótems",
+	BARS_HIDE_TOTEMS_DESC = "La barra de tótems del juego sale de la pantalla (su modo de edición no puede ocultarla). El tiempo de tus tótems sigue bajo tu retrato. Se cambia fuera de combate.",
 
 
 

@@ -2987,6 +2987,51 @@ function Skin.ProgressLine(parent, height)
 	return line
 end
 
+-- A figure in a small box: its title in capitals, a value (in a role's colour), a line under it (up to three lines).
+-- box:Set(caps, value, line, role); box:Need() its height once laid at its width (its words may wrap); placed and sized
+-- by its owner. onClick: a click on it (a filter, a page): a real button over it (a controller reaches it), its tint on
+-- hover; box:SetChosen(on) marks it chosen (gold edge).
+function Skin.StatBox(parent, onClick)
+	local box = Skin.Panel(parent)
+	box.caps = Skin.Caps(box, "")
+	box.caps:SetPoint("TOPLEFT", box, "TOPLEFT", 10, -8)
+	box.caps:SetPoint("RIGHT", box, "RIGHT", -8, 0)
+	box.caps:SetJustifyH("LEFT")
+	box.caps:SetWordWrap(true)
+	box.value = Skin.Text(box, "GameFontHighlightLarge", "text")
+	box.value:SetJustifyH("LEFT")
+	box.value:SetPoint("TOPLEFT", box.caps, "BOTTOMLEFT", 0, -4)
+	box.line = Skin.Text(box, "GameTooltipTextSmall", "muted")
+	box.line:SetJustifyH("LEFT")
+	box.line:SetPoint("TOPLEFT", box.value, "BOTTOMLEFT", 0, -3)
+	box.line:SetPoint("RIGHT", box, "RIGHT", -8, 0)
+	box.line:SetWordWrap(true)
+	if box.line.SetMaxLines then box.line:SetMaxLines(3) end
+	function box:Set(caps, value, line, role)
+		self.caps:SetText(Skin.GameWindows() and caps or U.Upper(caps or ""))
+		self.value:SetText(value or "")
+		self.value:SetTextColor(Skin.RGB(role or "text"))
+		self.line:SetText(line or "")
+	end
+	function box:Need()
+		return 8 + U.Measure(self.caps, "GetStringHeight", 12) + 4 + U.Measure(self.value, "GetStringHeight", 18) + 3
+			+ (self.line:GetText() ~= "" and U.Measure(self.line, "GetStringHeight", 12) or 0) + 10
+	end
+	function box:SetChosen(on)
+		self.chosen = on and true or false
+		if self.edges then self.edges.Color(Skin.RGB("gold", self.chosen and 0.6 or 0.07)) end
+	end
+	if onClick then
+		box.button = CreateFrame("Button", nil, box)
+		box.button:SetAllPoints()
+		local hover = box.button:CreateTexture(nil, "HIGHLIGHT")
+		hover:SetAllPoints()
+		hover:SetColorTexture(1, 1, 1, Skin.HOVER or 0.05)
+		box.button:SetScript("OnClick", function() Skin.Play("click") onClick(box) end)
+	end
+	return box
+end
+
 -- A small loading screen, the family's one rule: what waits for its data says so, never an empty page that looks
 -- final. Its words with dots that come and go (Skin.Waiting), a short gold line going to and fro under them (a
 -- ProgressLine wandering). loading:Start(words) shows it (words: what is on its way), loading:Stop() puts it away;

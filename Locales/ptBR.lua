@@ -514,6 +514,8 @@ for key, text in pairs({
 	SECTION_SLOTS = "Espaços",
 	BARS_BORDER = "Moldura dos espaços",
 	BARS_BACKGROUND = "Fundo dos espaços",
+	BARS_HIDE_TOTEMS = "Ocultar a barra de totens",
+	BARS_HIDE_TOTEMS_DESC = "A barra de totens do jogo sai da tela (o modo de edição não consegue ocultá-la). O tempo dos seus totens continua sob o seu retrato. Alterado fora de combate.",
 
 
 

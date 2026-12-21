@@ -514,6 +514,8 @@ for key, text in pairs({
 	SECTION_SLOTS = "칸",
 	BARS_BORDER = "칸 테두리",
 	BARS_BACKGROUND = "칸 배경",
+	BARS_HIDE_TOTEMS = "토템 바 숨기기",
+	BARS_HIDE_TOTEMS_DESC = "게임의 토템 바가 화면에서 사라집니다(편집 모드로는 숨길 수 없습니다). 토템 시간은 초상화 아래에 그대로 표시됩니다. 전투 중이 아닐 때 바뀝니다.",
 
 
 

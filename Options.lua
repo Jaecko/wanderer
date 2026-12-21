@@ -817,6 +817,10 @@ local function ActionBarsPage()
 		end,
 		onClick = function() ns.OpenOptions("interface") end })
 
+	-- (a shaman's: the game's totem bar, which its Edit Mode cannot hide)
+	local _, class = UnitClass("player")
+	if class == "SHAMAN" then TableCheckbox("bars", "hideTotems", L.BARS_HIDE_TOTEMS, L.BARS_HIDE_TOTEMS_DESC, ns.RefreshTotemBar) end
+
 	Header(L.SECTION_SLOTS)
 	Slider("BARS_BORDER", L.BARS_BORDER, "bars.border", "%d %%", ns.RefreshBarSlots)
 	Slider("BARS_BACKGROUND", L.BARS_BACKGROUND, "bars.background", "%d %%", ns.RefreshBarSlots)

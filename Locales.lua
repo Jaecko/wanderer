@@ -528,6 +528,8 @@ local L = {
 	SECTION_SLOTS = "Slots",
 	BARS_BORDER = "Frame of the slots",
 	BARS_BACKGROUND = "Background of the slots",
+	BARS_HIDE_TOTEMS = "Hide the totem bar",
+	BARS_HIDE_TOTEMS_DESC = "The game's totem bar leaves the screen (its Edit Mode cannot hide it). Your totems' times stay under your portrait. Changed out of combat.",
 
 
 

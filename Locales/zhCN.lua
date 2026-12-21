@@ -514,6 +514,8 @@ for key, text in pairs({
 	SECTION_SLOTS = "格子",
 	BARS_BORDER = "格子边框",
 	BARS_BACKGROUND = "格子背景",
+	BARS_HIDE_TOTEMS = "隐藏图腾条",
+	BARS_HIDE_TOTEMS_DESC = "游戏的图腾条从屏幕上移除（编辑模式无法隐藏它）。图腾的时间仍显示在头像下方。在战斗外更改。",
 
 
 

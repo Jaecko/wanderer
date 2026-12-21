@@ -27,6 +27,9 @@ local FADED_FRAMES = {
 	-- Action bars
 	"MainActionBar", "MainMenuBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft",
 	"MultiBar5", "MultiBar6", "MultiBar7", "StanceBar", "PetActionBar", "PossessActionBar",
+	-- (a shaman's totem bar, like the others; the class pieces under your portrait fade with it: combo points, runes,
+	-- shards, a druid's mana, the totem timers are the game's children of PlayerFrame)
+	"MultiCastActionBarFrame",
 	-- Micro menu (character, spellbook, talents, options...) and bags
 	"MicroMenuContainer", "MicroMenu", "MicroButtonAndBagsBar", "BagsBar",
 	-- Experience, reputation and other status bars
@@ -37,8 +40,8 @@ local FADED_FRAMES = {
 -- Faded only during a conversation scene (needed the rest of the time: a
 -- cast out of a fight, a vehicle to leave): the scene's panel sits there.
 -- (the controller's own bars and the list of its buttons too: always there otherwise, a controller needs them)
-local SCENE_FRAMES = { "PlayerCastingBarFrame", "CastingBarFrame", "MainMenuBarVehicleLeaveButton",
-	"MultiCastActionBarFrame", "GamepadMainActionBarFrame", "GamepadPersistentInputLegend" }
+local SCENE_FRAMES = { "PlayerCastingBarFrame", "CastingBarFrame", "PetCastingBarFrame", "MainMenuBarVehicleLeaveButton",
+	"GamepadMainActionBarFrame", "GamepadPersistentInputLegend" }
 local SCENE_FADE_TIME = 0.5 -- a conversation begins: out of the way quickly
 
 -- Portraits that stay fully visible while they show someone.

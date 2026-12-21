@@ -2094,6 +2094,7 @@ function Arrange(entry, parts, upper, lower, portrait, size, why)
 	-- cast's place.
 	if entry.kind == "player" then
 		ns.UnitFramesPlayerBlock = { portrait = portrait, upper = upper, lower = withPower and lower or nil, third = third, px = px,
+			castRow = cast and cast.active and cast or nil, -- (its place kept between two casts: the row goes under it)
 			width = width, cast = (UF().castInBlock ~= false and FrameOn("castBars")) and CastHeight(entry) or 0 }
 		if ns.ClassAssistArranged then ns.ClassAssistArranged() end
 	end

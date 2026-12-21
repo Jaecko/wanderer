@@ -601,13 +601,13 @@ CLASSES.PALADIN = function(list, fight, found)
 end
 
 CLASSES.SHAMAN = function(list, fight, found)
-	if fight then
-		for slot = 1, 4 do
-			local have, name, start, length, icon, hidden = Totem(slot)
-			if have then
-				Add(list, { key = "totem" .. slot, icon = icon, state = "ok", title = name, totem = slot, element = ELEMENTS[slot],
-					start = start, length = length, present = hidden })
-			end
+	-- (in a fight only: what lasts; the game's own totem timers under your frame stay unseen, out of a fight too, a
+	-- totem gone too far away never left on screen)
+	for slot = 1, 4 do
+		local have, name, start, length, icon, hidden = Totem(slot)
+		if have then
+			Add(list, { key = "totem" .. slot, icon = icon, state = "ok", title = name, totem = slot, element = ELEMENTS[slot],
+				start = start, length = length, present = hidden })
 		end
 	end
 	AuraItem(list, fight, found, "lightningShield", { fight = true, count = true })
@@ -1018,19 +1018,26 @@ local function Place()
 		row:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", PortraitX(player), 0)
 		return
 	end
+	-- (the game's cast bar locked under its frame in Edit Mode: its place kept even between two casts, the row
+	-- never jumping while you cast)
+	local cast = _G.PlayerCastingBarFrame
+	local attached = type(cast) == "table" and not IsSecret(cast) and (Clean(rawget(cast, "attachedToPlayerFrame"))
+		or Clean(Safe(cast.IsAttachedToPlayerFrame, cast))) and cast or nil
 	if block and block.portrait and ns.UnitFramesLines and ns.UnitFramesLines() then
 		local px = block.px or 1
+		-- (a cast bar under the block, ours or the game's: below that bar itself, never over it)
+		local under = block.castRow or ((block.cast or 0) <= 0 and attached) or nil
+		if under then
+			row:SetPoint("TOP", under, "BOTTOM", 0, -GAP)
+			row:SetPoint("LEFT", block.portrait, "LEFT", 0, 0)
+			return
+		end
 		local down = GAP + px + ((block.cast or 0) > 0 and block.cast + GAP + px or 0)
 		row:SetPoint("TOPLEFT", block.portrait, "BOTTOMLEFT", 0, -down)
 		return
 	end
 	-- (the game's frame: below the lowest of its own pieces under it, at its portrait's left)
 	local x = PortraitX(player)
-	-- (the game's cast bar locked under its frame in Edit Mode: its place kept even between two casts, the row
-	-- never jumping while you cast)
-	local cast = _G.PlayerCastingBarFrame
-	local attached = type(cast) == "table" and not IsSecret(cast) and (Clean(rawget(cast, "attachedToPlayerFrame"))
-		or Clean(Safe(cast.IsAttachedToPlayerFrame, cast))) and cast or nil
 	local candidates = { attached or false, _G.TotemFrame or false, _G.ComboPointPlayerFrame or false, rawget(player, "classPowerBar") or false }
 	local under = Lowest(candidates, attached)
 	if under then
@@ -1323,7 +1330,17 @@ end
 local shown = {} -- the items drawn last (tests, the dump)
 ns.ClassAssistShown = function() return shown end
 
+-- The game's own totem timers under your frame (TotemFrame): unseen for a shaman (the totems show here in a fight), back when
+-- the assistant is off (its buttons kept: a right click on that place still takes a totem down, as the game does).
+local function GameTotems(hide)
+	local frame = _G.TotemFrame
+	if type(frame) ~= "table" or not (ns.UnitFramesHideArt and ns.UnitFramesShowArt) then return end
+	if hide then ns.UnitFramesHideArt(frame) else ns.UnitFramesShowArt(frame) end
+end
+
 local function Update()
+	local _, class = UnitClass("player")
+	GameTotems(On() and class == "SHAMAN")
 	if not On() then
 		if row then row:Hide() end
 		if third then third:Hide() end
