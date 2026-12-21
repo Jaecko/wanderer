@@ -2987,6 +2987,36 @@ function Skin.ProgressLine(parent, height)
 	return line
 end
 
+-- A small loading screen, the family's one rule: what waits for its data says so, never an empty page that looks
+-- final. Its words with dots that come and go (Skin.Waiting), a short gold line going to and fro under them (a
+-- ProgressLine wandering). loading:Start(words) shows it (words: what is on its way), loading:Stop() puts it away;
+-- placed and sized by its owner (its width: the words' room), hidden at first.
+function Skin.Loading(parent)
+	local box = CreateFrame("Frame", nil, parent)
+	box:SetSize(280, 44)
+	box.text = Skin.Text(box, "GameTooltipText", "soft")
+	box.text:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
+	box.text:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, 0)
+	box.text:SetJustifyH("CENTER")
+	box.line = Skin.ProgressLine(box, 2)
+	box.line:SetPoint("TOP", box.text, "BOTTOM", 0, -10)
+	box.line:SetWidth(140)
+	box:Hide()
+	function box:Start(words)
+		if self.words ~= words then Skin.Waiting(self.text, words) end
+		self.words = words
+		self.line:Wander(true)
+		self:Show()
+	end
+	function box:Stop()
+		if self.words then Skin.Waiting(self.text) end
+		self.words = nil
+		self.line:Wander(false)
+		self:Hide()
+	end
+	return box
+end
+
 -- Cards ---------------------------------------------------------------------------------------------------------
 -- A line of a card (Wanderer's card, a notice's choices): a glyph, its words, a key or a count at its right,
 -- gold under the mouse. row:Set({ text, glyph, right, role, onClick, hint }) (nil: hidden).
