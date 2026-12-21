@@ -749,7 +749,8 @@ end
 -- spell or a slot: the game's own content (stats, costs, comparisons, and what Wanderer and its extensions add to
 -- it: sell price, upgrade, trainer, marks) on Wanderer's dressed tooltip, then extra (Skin.ShowTip's lines, none in
 -- gold; or a function of the owner giving them). what: an item's link (a string), an item id (a number),
--- { spell = id }, or a function(tooltip) filling it with one of the game's setters (SetBagItem, SetInventoryItem,
+-- { spell = id }, { trait = a talent's entry, rank = its rank (the words of that rank, as the game's talent window says
+-- them; spell = id as a fallback) }, or a function(tooltip) filling it with one of the game's setters (SetBagItem, SetInventoryItem,
 -- SetLootItem...; false when it had nothing to show). The game showing nothing: extra alone (Skin.ShowTip).
 -- True when shown.
 function Skin.ShowGameTip(owner, what, anchor, extra)
@@ -761,6 +762,13 @@ function Skin.ShowGameTip(owner, what, anchor, extra)
 	if type(what) == "function" then ok, filled = pcall(what, tip)
 	elseif type(what) == "number" then ok = pcall(tip.SetItemByID, tip, what)
 	elseif type(what) == "string" then ok = pcall(tip.SetHyperlink, tip, what)
+	elseif type(what) == "table" and what.trait and (tip.SetTraitEntry or tip.AppendInfo) then
+		local rank = math.max(1, tonumber(what.rank) or 1)
+		-- (the game's own way to a talent at a rank: its setter, else the getter its talent window appends)
+		if tip.SetTraitEntry then ok = pcall(tip.SetTraitEntry, tip, what.trait, rank)
+		else ok = pcall(tip.AppendInfo, tip, "GetTraitEntry", what.trait, rank) end
+		-- (the game saying nothing of that entry: the talent's spell, its first rank)
+		if (not ok or (tip:NumLines() or 0) == 0) and what.spell then ok = pcall(tip.SetSpellByID, tip, what.spell) end
 	elseif type(what) == "table" and what.spell then ok = pcall(tip.SetSpellByID, tip, what.spell) end
 	if not ok or filled == false or (tip:NumLines() or 0) == 0 then
 		tip:Hide()
