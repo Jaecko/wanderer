@@ -1181,7 +1181,9 @@ end
 -- the game answer at once, inside the addon's call, and that answer then runs under the addon's name. The game's
 -- map (Blizzard_MapCanvas) rebuilds its quest and pin marks in that answer, and the game refuses it ("action
 -- blocked": SetPassThroughButtons is protected). Its quest marks are rebuilt by "Supertracking.OnChanged" at every
--- change of the game's focus, the map shown or not: so Wanderer never writes the game's focus (C_SuperTrack) and
+-- change of the game's focus, the map shown or not: so the game's focus (C_SuperTrack) is written in two places only, as
+-- Questie does (the quest in front: Wanderer Quests, Maps' atlas without it), out of a fight, the player having accepted
+-- the quiet refusals that may follow in a fight (2026-12-21); Wanderer
 -- writes the rest only while none of the game's maps is open (their marks listen only then), else once it closes.
 -- (API 25.)
 local MAP_FRAMES = { "WorldMapFrame", "FlightMapFrame" }
