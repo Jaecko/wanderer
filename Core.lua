@@ -542,6 +542,10 @@ _G.Wanderer = setmetatable({
 	-- What a player wears (unit): { slot -> link } now when known, else asked once (the family's one inspection queue)
 	-- and given to done(gear) when the game answers.
 	InspectGear = function(unit, done) return ns.Inspect.Gear(unit, done) end,
+	-- The inspection of a player asked again through the same queue (true when asked), and whether the answer awaited
+	-- is that guid's (true once: for an INSPECT_READY whose guid the game hides).
+	InspectAsk = function(unit) return ns.Inspect.Ask(unit) end,
+	InspectTake = function(guid) return ns.Inspect.Take(guid) end,
 	-- Another player's statistics by their ids (CompareStats.lua): done(values { id -> the game's text }, why, points),
 	-- one question at a time, never in a fight, the game's own comparison first; whether this client lends them; money
 	-- written by the game in copper (nil: not money); a player's talents by branch { name, points, keys }. (API 35)

@@ -23,6 +23,17 @@ local GEAR_SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 }
 local inspected = {} -- GUID -> { time, spec, talents, itemLevel }
 local waiters = {} -- GUID -> { done }: told when the game answers (Gear)
 local pendingGUID, pendingUnit, lastInspect = nil, nil, 0
+local lastReadGUID -- whose answer the game gave last (INSPECT_READY); nil when never told or hidden by the game
+
+-- Whether the game's last inspection may be this unit's: false only when it is known to be another player's.
+local function LastIsOf(unit)
+	if lastReadGUID == nil then return true end
+	return lastReadGUID == Clean(Safe(UnitGUID, unit))
+end
+-- (listening first of the family: the extensions' own listeners are made after this one)
+local readListener = CreateFrame("Frame")
+readListener:RegisterEvent("INSPECT_READY")
+readListener:SetScript("OnEvent", function(_, _, guid) lastReadGUID = Clean(guid) end)
 
 local function SpecName(specID)
 	specID = Clean(specID)
@@ -187,6 +198,8 @@ function ns.UnitTalentTree(unit)
 	if Clean(Safe(UnitIsUnit, unit, "player")) then
 		config = C_ClassTalents and Clean(Safe(C_ClassTalents.GetActiveConfigID))
 	else
+		-- (the game's last inspection must be this player's, else the tree is another's)
+		if not LastIsOf(unit) then return nil end
 		config = Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
 	end
 	local nodes = ReadTree(config)
@@ -393,6 +406,29 @@ local function Gear(unit, done)
 	return entry and entry.gear or nil
 end
 
+-- The question asked again for this unit (an extension's retry), through the same queue: refused in a fight, out of
+-- reach, or while another player's answer is awaited. (The game's own window may be open: the sheet keeps it out of
+-- sight and asks through here.) True when asked.
+local function Ask(unit)
+	local guid = Clean(Safe(UnitGUID, unit))
+	if not guid or not NotifyInspect or InCombatLockdown() then return false end
+	if not Clean(Safe(CanInspect, unit)) or not InReach(unit) then return false end
+	if pendingGUID and pendingGUID ~= guid and GetTime() - lastInspect < INSPECT_RETRY then return false end
+	lastInspect = GetTime()
+	pendingGUID, pendingUnit = guid, unit
+	asked[guid] = lastInspect
+	NotifyInspect(unit)
+	return true
+end
+
+-- Whether the answer awaited is this player's (the game hiding whose answer it is): true once, the wait then over.
+local function Take(guid)
+	if not guid or pendingGUID ~= guid then return false end
+	pendingGUID, pendingUnit = nil, nil
+	asked[guid] = nil
+	return true
+end
+
 -- INSPECT_READY: the answer for this unit, if it was the one asked.
 local function OnReady(guid, unit)
 	if not pendingGUID or not Clean(guid) or guid ~= pendingGUID then return false end
@@ -411,7 +447,7 @@ end
 
 ns.Inspect = {
 	Spec = GetSpec, Known = Known, InReach = InReach, Own = function() return ReadTraits(false, "player") end,
-	TalentLine = TalentLine, ItemLevelText = ItemLevelText, OnReady = OnReady, cache = inspected, Gear = Gear,
+	TalentLine = TalentLine, ItemLevelText = ItemLevelText, OnReady = OnReady, Ask = Ask, Take = Take, LastIsOf = LastIsOf, cache = inspected, Gear = Gear,
 	-- (CompareStats.lua: a player's talents by branch)
 	Tree = ReadTree, BranchNames = BranchNames,
 }

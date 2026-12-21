@@ -119,6 +119,8 @@ function ns.UnitTalents(unit)
 	if Clean(Safe(UnitIsUnit, unit, "player")) then
 		config = C_ClassTalents and Clean(Safe(C_ClassTalents.GetActiveConfigID))
 	else
+		-- (the game's last inspection must be this player's)
+		if inspect.LastIsOf and not inspect.LastIsOf(unit) then return nil end
 		config = Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
 	end
 	local nodes = config and inspect.Tree(config)
