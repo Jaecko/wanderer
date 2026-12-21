@@ -1038,7 +1038,10 @@ local function Place()
 	end
 	-- (the game's frame: below the lowest of its own pieces under it, at its portrait's left)
 	local x = PortraitX(player)
-	local candidates = { attached or false, _G.TotemFrame or false, _G.ComboPointPlayerFrame or false, rawget(player, "classPowerBar") or false }
+	-- (the game's totem timers unseen for a shaman, GameTotems: their place never leaves a hole above the row)
+	local _, class = UnitClass("player")
+	local totems = class ~= "SHAMAN" and _G.TotemFrame or false
+	local candidates = { attached or false, totems, _G.ComboPointPlayerFrame or false, rawget(player, "classPowerBar") or false }
 	local under = Lowest(candidates, attached)
 	if under then
 		row:SetPoint("TOP", under, "BOTTOM", 0, -GAP)
