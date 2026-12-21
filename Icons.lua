@@ -199,10 +199,14 @@ function ns.CountIcons() return #order end
 
 -- below: under its owner (a word of Wanderer's bar), else on its left (the minimap).
 function ns.IconDrawerShown() return drawer ~= nil and drawer:IsShown() end
+function ns.HideIconDrawer() if drawer then drawer:Hide() end end
 
 function ns.ToggleIconDrawer(owner, below)
 	if not drawer then return end
 	if drawer:IsShown() then drawer:Hide() return end
+	-- (one list of the bar open at a time: the others close)
+	if ns.HideMenu then ns.HideMenu() end
+	if ns.HideBarMore then ns.HideBarMore() end
 	ns.GatherIcons()
 	drawer:ClearAllPoints()
 	local anchor = owner or MinimapCluster or UIParent

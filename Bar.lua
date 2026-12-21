@@ -130,9 +130,10 @@ end
 -- The small card under a word: its name in gold, what waits there (up to 3 lines), what a click does.
 local hoverCard
 local HOVER_WIDTH = 240
--- (one of the bar's lists open, More or the other addons: its own card says it all, nothing laid over it)
+-- (one of the bar's lists open, Wanderer's card, More or the other addons: its own card says it all, nothing laid over it)
 local function ListOpen()
-	return (ns.BarMoreShown and ns.BarMoreShown()) or (ns.IconDrawerShown and ns.IconDrawerShown()) or false
+	return (ns.BarMoreShown and ns.BarMoreShown()) or (ns.IconDrawerShown and ns.IconDrawerShown())
+		or (ns.MenuShown and ns.MenuShown()) or false
 end
 
 local function ShowHover(item)

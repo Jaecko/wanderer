@@ -568,11 +568,17 @@ local function Create()
 end
 
 -- Opens the card beside its owner (a second click on it: closed).
+function ns.MenuShown() return card ~= nil and card:IsShown() end
+function ns.HideMenu() if card then card:Hide() end end
+
 function ns.ShowMenu(owner)
 	if not ns.db then return end
 	ns.Skin.HideTip(owner)
 	if not card then Create() end
 	if card:IsShown() and card.owner == owner then return card:Hide() end
+	-- (one list of the bar open at a time: the others close)
+	if ns.HideBarMore then ns.HideBarMore() end
+	if ns.HideIconDrawer then ns.HideIconDrawer() end
 	card.owner = owner
 	card:SetScale(ns.Skin.Scale())
 	Fill()

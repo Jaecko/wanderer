@@ -95,6 +95,7 @@ end
 
 -- Under its word on the bar; again: closed.
 function ns.BarMoreShown() return card ~= nil and card:IsShown() end
+function ns.HideBarMore() if card then card:Hide() end end
 
 function ns.ToggleBarMore(word)
 	local Skin = ns.Skin
@@ -120,6 +121,9 @@ function ns.ToggleBarMore(word)
 		end)
 	end
 	if card:IsShown() then card:Hide() return end
+	-- (one list of the bar open at a time: the others close)
+	if ns.HideMenu then ns.HideMenu() end
+	if ns.HideIconDrawer then ns.HideIconDrawer() end
 	owner = word
 	card.away = 0
 	card:SetScale(Skin.Scale())
