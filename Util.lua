@@ -1038,6 +1038,42 @@ function Util.AgoWords(seconds)
 	return ns.L.AGO:format(Util.Ago(seconds))
 end
 
+-- Reminders kept until their moment (API 41), said once: spec = { store() (the saved table: key -> { at = time() of it, what you
+-- want }), on() (optional: false, they wait), tell(key, reminder) }. :Set(key, reminder), :Has(key), :Drop(key), :Watch() (at the
+-- start). One missed by more than half a day (you were away) is dropped.
+local REMIND_EVERY, REMIND_MISSED = 30, 12 * 3600
+function Util.Reminders(spec)
+	local reminders, ticker = {}, nil
+	local function Check()
+		if spec.on and not spec.on() then return end
+		local store, now, due = spec.store(), time(), {}
+		for key, one in pairs(store) do
+			if type(one) ~= "table" or type(one.at) ~= "number" or now > one.at + REMIND_MISSED then store[key] = nil
+			elseif now >= one.at then
+				store[key] = nil
+				due[#due + 1] = { key, one }
+			end
+		end
+		if not next(store) and ticker then
+			ticker:Cancel()
+			ticker = nil
+		end
+		-- (said last: what is told may set another one)
+		for _, one in ipairs(due) do spec.tell(one[1], one[2]) end
+	end
+	function reminders:Watch()
+		if ticker or not next(spec.store()) or not C_Timer then return end
+		ticker = C_Timer.NewTicker(REMIND_EVERY, Check)
+	end
+	function reminders:Set(key, one)
+		spec.store()[key] = one
+		self:Watch()
+	end
+	function reminders:Has(key) return spec.store()[key] ~= nil end
+	function reminders:Drop(key) spec.store()[key] = nil end
+	return reminders
+end
+
 -- A moment (time()) in the game's own words: its hour (12 or 24 hours, as chosen), its day (the client's order).
 function Util.Hour(at)
 	local text = Util.Clean(Util.Safe(_G.GameTime_GetFormattedTime, tonumber(date("%H", at)), tonumber(date("%M", at)), true))
@@ -1403,10 +1439,10 @@ function Util.Stand()
 end
 
 -- The nearest of some people: ids from their first index, places[id] = { map, x, y, side (none: both) }. Those of the other
--- side never; on your map first, on another continent last. Its place, or nil.
+-- side never; on your map first, on another continent last. Its place, its id and how far (to compare only), or nil.
 local spots = setmetatable({}, { __mode = "k" }) -- place -> { x, y, continent } in the world, or false
 function Util.Nearest(ids, first, places, stand)
-	local best, least
+	local best, who, least
 	for index = first, #ids do
 		local place = places[ids[index]]
 		if place and (not place[4] or place[4] == stand.side) then
@@ -1417,10 +1453,10 @@ function Util.Nearest(ids, first, places, stand)
 			local spot, far = spots[place], 1e9
 			if place[1] == stand.map then far = 0
 			elseif spot and stand.x and spot[3] == stand.continent then far = math.sqrt((spot[1] - stand.x) ^ 2 + (spot[2] - stand.y) ^ 2) end
-			if not least or far < least then best, least = place, far end
+			if not least or far < least then best, who, least = place, ids[index], far end
 		end
 	end
-	return best
+	return best, who, least
 end
 
 -- The way to a place (map, x, y from 0 to 1): followed by Wanderer Maps' arrow when it is there, else the

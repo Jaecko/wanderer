@@ -60,6 +60,7 @@ local function OthersOf(mask)
 end
 local function Has(mask, class) local bit = CLASS_BITS[class or ""] return bit ~= nil and math.floor(mask / bit) % 2 == 1 end
 
+-- A profession's name in your language, by its skill line, yours or not (API 41).
 local lineNames = {}
 local function LineName(line)
 	if lineNames[line] == nil then
@@ -67,6 +68,7 @@ local function LineName(line)
 	end
 	return lineNames[line] or nil
 end
+U.LineName = LineName
 
 -- Your professions' skill lines, and the professions (by name) your other characters have.
 local function MyLines()

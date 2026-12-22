@@ -3128,6 +3128,134 @@ function Skin.Offers(parent, spec)
 	return area
 end
 
+-- A window of things worth doing (API 41): a line of words, a tile for each kind (four at most: its figure; a click shows it), then the
+-- chosen kind's title, what it is and its cards (Skin.Offers).
+-- spec: { window = what Skin.Window takes (name, title, settings, help, helpPad, save, key), kinds = { ... }, titles, about (by kind),
+--   cards = Skin.Offers' spec, loading = its words, choose(kind) (a tile clicked), onShow, onHide, tool(panel) (optional: a frame kept
+--   at the right of the panel's title, a search),
+--   read() -> { ready (false: still searching), sub (the line of words), tiles = { [kind] = { value, line, role } }, chosen = the kind,
+--   offers = its cards, none = the words in their place when there is none } }.
+-- page:Open(), page:Toggle(), page:Close(), page:Draw(), page:Reset() (back to the first card); page.window once opened, its pieces
+-- page.tiles, page.sub, page.panel, page.area, page.loading.
+local OFFERS_W, OFFERS_H, OFFERS_LEAST_W, OFFERS_LEAST_H = 820, 640, 680, 460
+local OFFERS_GAP, OFFERS_PAD, OFFERS_TILE = 10, 14, 74
+function Skin.OffersWindow(spec)
+	local page = { tiles = {} }
+	local tiles, inner, drawing = page.tiles, 400, false
+	local function Place()
+		local window, panel, area, sub = page.window, page.panel, page.area, page.sub
+		local width, height, margin = window.laidW, window.laidH, Skin.Margin() + 6
+		local room, y = width - 2 * margin, Skin.GameWindows() and 34 or math.max(60, window.bodyTop or 0)
+		sub:ClearAllPoints()
+		sub:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -y)
+		sub:SetWidth(room)
+		if (sub:GetText() or "") ~= "" then y = y + math.ceil(U.Measure(sub, "GetStringHeight", 14)) + 10 end
+		local count, row = #spec.kinds, {}
+		local each = math.floor((room - (count - 1) * OFFERS_GAP) / count)
+		for index, kind in ipairs(spec.kinds) do row[index] = tiles[kind] end
+		local tall = Skin.StatRow(row, each, OFFERS_TILE)
+		for index, tile in ipairs(row) do
+			tile:ClearAllPoints()
+			tile:SetPoint("TOPLEFT", window, "TOPLEFT", margin + (index - 1) * (each + OFFERS_GAP), -y)
+		end
+		y = y + tall + OFFERS_GAP + 2
+		panel:ClearAllPoints()
+		panel:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -y)
+		panel:SetSize(room, height - margin - y)
+		inner = room - 2 * OFFERS_PAD
+		local beside = panel.tool and (panel.tool:GetWidth() or 0) + 16 or 0
+		panel.title:SetWidth(inner - beside)
+		panel.about:SetWidth(inner - beside)
+		local under = math.ceil(12 + U.Measure(panel.title, "GetStringHeight", 16) + 5 + U.Measure(panel.about, "GetStringHeight", 12) + 10)
+		panel.rule:ClearAllPoints()
+		panel.rule:SetPoint("TOPLEFT", panel, "TOPLEFT", OFFERS_PAD, -under)
+		panel.rule:SetPoint("RIGHT", panel, "RIGHT", -OFFERS_PAD, 0)
+		area:ClearAllPoints()
+		area:SetPoint("TOPLEFT", panel, "TOPLEFT", OFFERS_PAD, -(under + 10))
+		area:SetSize(inner, math.max(40, height - margin - y - under - 20))
+		panel.none:SetWidth(math.max(80, inner - 60))
+		page.loading:SetWidth(math.max(80, inner - 60))
+	end
+	function page:Draw()
+		if drawing or not (self.window and self.window:IsShown() and self.window.laidW) then return end
+		drawing = true
+		local state = spec.read()
+		local chosen, offers = state.chosen, state.offers or {}
+		self.sub:SetText(state.sub or "")
+		for _, kind in ipairs(spec.kinds) do
+			local figure = state.tiles[kind] or {}
+			tiles[kind]:Set(spec.titles[kind], figure.value or "-", figure.line or "", figure.role or "muted")
+			tiles[kind]:SetChosen(kind == chosen)
+		end
+		self.panel.title:SetText(spec.titles[chosen])
+		self.panel.about:SetText(spec.about[chosen])
+		if state.ready == false then self.loading:Start(spec.loading) else self.loading:Stop() end
+		local none = state.ready ~= false and not offers[1]
+		self.panel.none:SetShown(none)
+		if none then self.panel.none:SetText(state.none or "") end
+		Place()
+		self.area:Deal(offers, inner)
+		drawing = false
+	end
+	local function Build(window)
+		page.window = window
+		page.sub = Skin.Text(window, "GameTooltipText", "soft")
+		page.sub:SetJustifyH("LEFT")
+		page.sub:SetWordWrap(true)
+		for _, kind in ipairs(spec.kinds) do
+			tiles[kind] = Skin.StatBox(window, function()
+				spec.choose(kind)
+				page:Reset()
+				page:Draw()
+			end)
+		end
+		local panel = Skin.Panel(window)
+		page.panel = panel
+		panel.title = Skin.Text(panel, "GameTooltipHeaderText", "gold")
+		panel.title:SetPoint("TOPLEFT", panel, "TOPLEFT", OFFERS_PAD, -12)
+		panel.title:SetJustifyH("LEFT")
+		panel.about = Skin.Text(panel, "GameTooltipTextSmall", "muted")
+		panel.about:SetPoint("TOPLEFT", panel.title, "BOTTOMLEFT", 0, -5)
+		panel.about:SetJustifyH("LEFT")
+		panel.about:SetWordWrap(true)
+		panel.rule = Skin.Rule(panel, false, 0.14)
+		if spec.tool then
+			panel.tool = spec.tool(panel)
+			panel.tool:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -OFFERS_PAD, -12)
+		end
+		spec.cards.onDraw = function() page:Draw() end
+		page.area = Skin.Offers(panel, spec.cards)
+		panel.none = Skin.Text(page.area, "GameTooltipText", "muted")
+		panel.none:SetPoint("TOP", page.area, "TOP", 0, -30)
+		panel.none:SetJustifyH("CENTER")
+		panel.none:SetWordWrap(true)
+		page.loading = Skin.Loading(page.area)
+		page.loading:SetPoint("TOP", page.area, "TOP", 0, -36)
+	end
+	function page:Reset() if self.area then self.area:Reset() end end
+	function page:Open()
+		if not self.window then
+			local window = { point = { "CENTER", UIParent, "CENTER", 0, 20 }, width = OFFERS_W, height = OFFERS_H, minWidth = OFFERS_LEAST_W,
+				minHeight = OFFERS_LEAST_H, maxWidth = 1300, maxHeight = 1100, Build = Build,
+				Layout = function(frame, width, height)
+					frame.laidW, frame.laidH = width, height
+					page:Draw()
+				end, Refresh = function() page:Draw() end }
+			for key, value in pairs(spec.window) do window[key] = value end
+			Skin.Window(window)
+			self.window:HookScript("OnShow", function()
+				if spec.onShow then spec.onShow() end
+				page:Draw()
+			end)
+			if spec.onHide then self.window:HookScript("OnHide", spec.onHide) end
+		end
+		self.window:Open()
+	end
+	function page:Close() if self.window then self.window:Hide() end end
+	function page:Toggle() if self.window and self.window:IsShown() then self:Close() else self:Open() end end
+	return page
+end
+
 -- A slider: spec { min, max, step (1), get() (the value kept), text(value) (its words, written beside it in gold; none:
 -- the slider alone), width (190 with its words, 126 alone) }; onValue(value) when the player moves it. slider:Set(value) draws it, slider:SetUsable(on); slider.slider: the game's own piece in it.
 function Skin.Slider(parent, spec, onValue)
