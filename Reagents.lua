@@ -22,8 +22,7 @@ local PROFESSIONS = {
 local names = {}
 local function ProfessionName(index)
 	if not names[index] then
-		local spell = C_Spell and C_Spell.GetSpellName
-		names[index] = spell and Clean(Safe(spell, PROFESSIONS[index][2])) or PROFESSIONS[index][1]
+		names[index] = U.SpellName(PROFESSIONS[index][2]) or PROFESSIONS[index][1]
 	end
 	return names[index]
 end
@@ -77,6 +76,11 @@ local function Learn()
 		local mine = Mine()
 		mine.known[name] = found
 		mine.professions[name] = true
+		-- (a rogue's poisons: a craft the game does not count among your professions, kept apart so it is not taken for
+		-- one unlearned)
+		local trades = U.Professions()
+		for _, trade in ipairs(trades) do if trade.name == name then return end end
+		if trades[1] then U.Sub(mine, "outside")[name] = true end
 	end
 end
 
@@ -86,6 +90,10 @@ local function ReadProfessions()
 	for _, known in ipairs(U.Professions()) do current[known.name] = true end
 	if not next(current) then return end
 	local mine = Mine()
+	local outside = U.Sub(mine, "outside")
+	for name in pairs(outside) do
+		if current[name] then outside[name] = nil else current[name] = true end
+	end
 	mine.professions = current
 	for name in pairs(mine.known) do
 		if not current[name] then mine.known[name] = nil end
@@ -139,16 +147,14 @@ end
 
 function ns.InitReagents()
 	local events = CreateFrame("Frame")
-	local token = 0
+	local learn = U.Debounce(LEARN_DELAY, Learn)
 	events:RegisterEvent("PLAYER_LOGIN")
 	pcall(events.RegisterEvent, events, "TRADE_SKILL_SHOW")
 	pcall(events.RegisterEvent, events, "TRADE_SKILL_LIST_UPDATE")
 	pcall(events.RegisterEvent, events, "SKILL_LINES_CHANGED")
 	events:SetScript("OnEvent", function(_, event)
 		if event == "PLAYER_LOGIN" or event == "SKILL_LINES_CHANGED" then return ReadProfessions() end
-		token = token + 1
-		local mine = token
-		C_Timer.After(LEARN_DELAY, function() if mine == token then Learn() end end)
+		learn()
 	end)
 	if not (TooltipDataProcessor and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item) then return end
 	-- The line, once per tooltip: true when it was added (the tooltips that have it: kept here, never written

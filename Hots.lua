@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- What your heals over time will still heal (option, off): the mirror of Dots.lua for your friends. This file
+-- What your heals over time will still heal (option, on by default): the mirror of Dots.lua for your friends. This file
 -- follows your Renew, Rejuvenation, Regrowth and the like on every friend you put them on; HotBars.lua shows it
 -- on their health bars (yours, your group's, your target and focus when friendly, friendly nameplates).
 --
@@ -28,7 +28,7 @@ for _, token in ipairs(GROUP) do LOOKED_AT[#LOOKED_AT + 1] = token end
 local tracker -- TickTracker.lua's following of your spells
 local power -- your healing power, last read
 
--- (off unless asked for: nil, before the setting exists, is off)
+-- (on by default; nil, before the settings are there, is off)
 function ns.HotsOn()
 	local hots = ns.db and ns.db.hots
 	return ns.db and ns.db.enabled and type(hots) == "table" and hots.enabled == true or false
@@ -196,25 +196,30 @@ local function Mine(info)
 	return false
 end
 
--- An option changed (the bars are HotBars.lua's).
-function ns.RefreshHots()
-	if tracker then tracker.Sync() end
-	if ns.HotBarsRefresh then ns.HotBarsRefresh() end
-end
-
--- (for the tests)
-function ns.HotsState() return tracker.active, tracker.ratios end
-
 -- The group changed (in a raid also for someone offline, a role, a subgroup): only the tokens now held by
 -- someone else (or by no one, or by a name the game hides) forget what was followed under them; never you.
 local holders = {} -- token -> the name holding it at the last change
 local function ForgetMoved()
+	-- (switched off: nothing is followed, nothing to read)
+	if not ns.HotsOn() then return end
 	for _, token in ipairs(GROUP) do
 		local name = Clean(Safe(UnitName, token))
 		if name == nil or holders[token] ~= name then tracker.Forget("unit:" .. token) end
 		holders[token] = name
 	end
 end
+
+-- An option changed (the bars are HotBars.lua's). Switched on again: the group may have changed meanwhile.
+function ns.RefreshHots()
+	if tracker then
+		tracker.Sync()
+		ForgetMoved()
+	end
+	if ns.HotBarsRefresh then ns.HotBarsRefresh() end
+end
+
+-- (for the tests)
+function ns.HotsState() return tracker.active, tracker.ratios end
 
 function ns.InitHots()
 	tracker = ns.NewTickTracker({

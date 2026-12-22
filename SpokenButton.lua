@@ -14,11 +14,6 @@ local buttons = setmetatable({}, { __mode = "k" })
 local state = { handles = {} } -- state.spoken: the Spoken our callbacks are on; state.current: the quest told last
 local EVENTS = { "AUDIO_CHANGED", "CLIP_STARTED", "CLIP_STOPPED", "VOICE_PACKS_LOADED" }
 
-local function Spoken()
-	local spoken = rawget(_G, "Spoken")
-	return type(spoken) == "table" and spoken or nil
-end
-
 -- One of Spoken's calls, whatever it does: its answer, or nil.
 local function Call(spoken, name, ...)
 	if type(spoken[name]) ~= "function" then return nil end
@@ -38,7 +33,7 @@ end
 
 -- The button as it is now: shown when this quest has a voice, its look following the reading.
 local function Paint(button)
-	local spoken = Spoken()
+	local spoken = ns.Spoken()
 	local id = spoken and QuestOf(button)
 	local shown = id ~= nil and Told(spoken, id)
 	button:SetShown(shown)
@@ -77,13 +72,13 @@ end
 
 -- Every button seen again (Spoken's queue changed, a quest taken or handed in).
 function Skin.SpokenRefresh()
-	local spoken = Spoken()
+	local spoken = ns.Spoken()
 	if spoken then Hook(spoken) else Unhook() end
 	RefreshAll()
 end
 
 local function Click(button)
-	local spoken = Spoken()
+	local spoken = ns.Spoken()
 	local id = spoken and QuestOf(button)
 	if not (id and Told(spoken, id)) then return Paint(button) end
 	if button.playing then
@@ -105,7 +100,7 @@ function Skin.SpokenButton(parent, getQuestID, size)
 	end, Click)
 	button.getQuestID = getQuestID
 	function button:Refresh()
-		local spoken = Spoken()
+		local spoken = ns.Spoken()
 		if spoken then Hook(spoken) end
 		return Paint(self)
 	end

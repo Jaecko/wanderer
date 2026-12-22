@@ -31,10 +31,33 @@ local function Available()
 	if not Has("Search", "GetAvailableLanguageSearchFilter") then return {} end
 	local list = Safe(C_LFGList.GetAvailableLanguageSearchFilter)
 	local codes = {}
-	for _, code in ipairs(type(list) == "table" and list or {}) do
+	for _, code in ipairs(type(list) == "table" and not U.IsSecret(list) and list or {}) do
 		if type(Clean(code)) == "string" then codes[#codes + 1] = code end
 	end
 	return codes
+end
+
+local function NameOf(code) return _G["LFG_LIST_LANGUAGE_" .. code:upper()] or code end
+
+-- The same with their names, for every window that offers them (Wanderer's API): { { code, name } } in the game's
+-- order, two languages of one name told apart by their code.
+function ns.Languages()
+	local list, seen = {}, {}
+	for _, code in ipairs(Available()) do
+		local name = NameOf(code)
+		list[#list + 1] = { code = code, name = seen[name] and name .. " (" .. code .. ")" or name }
+		seen[name] = true
+	end
+	return list
+end
+
+function ns.LanguageName(code)
+	code = Clean(code)
+	if type(code) ~= "string" then return nil end
+	for _, one in ipairs(ns.Languages()) do
+		if one.code == code then return one.name end
+	end
+	return NameOf(code)
 end
 
 local function Choice()
@@ -115,16 +138,6 @@ local function SearchNow()
 	again = false
 end
 
-local function Names(codes)
-	local names, seen = {}, {}
-	for _, code in ipairs(codes) do
-		local name = _G["LFG_LIST_LANGUAGE_" .. code:upper()] or code
-		names[code] = seen[name] and name .. " (" .. code .. ")" or name
-		seen[name] = true
-	end
-	return names
-end
-
 local function Label()
 	local choice = Choice()
 	local _, count = Wanted()
@@ -143,16 +156,16 @@ local function Choose(change)
 end
 
 function Fill()
-	local choice, codes = Choice(), Available()
+	local choice = Choice()
 	local rows = {}
 	for _, mode in ipairs({ "game", "all", "mine" }) do
 		rows[#rows + 1] = { text = L["GROUPLANG_ROW_" .. mode:upper()], checked = choice.mode == mode,
 			onClick = function() Choose(function(c) c.mode = mode end) end }
 	end
 	if choice.mode == "mine" then
-		local names = Names(codes)
-		for _, code in ipairs(codes) do
-			rows[#rows + 1] = { text = "     " .. names[code], checked = choice.chosen[code] == true,
+		for _, language in ipairs(ns.Languages()) do
+			local code = language.code
+			rows[#rows + 1] = { text = "     " .. language.name, checked = choice.chosen[code] == true,
 				onClick = function() Choose(function(c) c.chosen[code] = not c.chosen[code] or nil end) end }
 		end
 	end
@@ -160,7 +173,7 @@ function Fill()
 	if category then rows[#rows + 1] = { text = L.GROUPLANG_REFRESH, main = true, onClick = SearchNow } end
 	local note = category and L.GROUPLANG_NOTE or L.GROUPLANG_PICK
 	if choice.mode == "mine" and not Wanted() then note = L.GROUPLANG_NONE end
-	card:Fill({ title = L.GROUPLANG_TITLE, now = Label(), rows = rows, keys = note, minWidth = 230 })
+	card:Fill({ title = L.GROUPLANG_TITLE, now = Label(), rows = rows, note = note, minWidth = 230 })
 end
 
 local function Toggle()
@@ -210,6 +223,9 @@ local function Install()
 end
 
 function ns.InitGroupLanguages()
+	-- (another character's choice still in the game's filter, one for the whole account: put right at once, the game's
+	-- window opened or not)
+	SaveFilter()
 	if Install() then return end
 	local events = CreateFrame("Frame")
 	events:RegisterEvent("ADDON_LOADED")

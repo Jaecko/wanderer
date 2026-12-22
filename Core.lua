@@ -313,7 +313,7 @@ local DEFAULTS = {
 	bars = {
 		border = 15, -- the frame around each action button, % (100: as the game draws it, 0: gone)
 		background = 45, -- the background of each slot, %
-		hideTotems = false, -- the shaman's totem bar hidden (BarSlots.lua): shown unless asked
+		hideTotems = true, -- the shaman's totem bar hidden (BarSlots.lua)
 	},
 	world = {
 		threshold = true, -- at a dungeon's door: your quests there, your worn equipment
@@ -361,9 +361,10 @@ function ns.LauncherOf(extension)
 	if type(launcher) ~= "table" or not (launcher.label and launcher.open) then return nil end
 	local settings = ns.db and ns.db[extension.key]
 	if type(settings) == "table" and settings.enabled == false then return nil end
-	if type(launcher.shown) == "function" and not launcher.shown() then return nil end
+	-- (an extension's own functions: one failing never takes the menu, the bar or the minimap button with it)
+	if type(launcher.shown) == "function" and not ns.Util.Safe(launcher.shown) then return nil end
 	local label = launcher.label
-	if type(label) == "function" then label = label() end
+	if type(label) == "function" then label = ns.Util.Safe(label) or extension.title or extension.addon end
 	return { label = label, open = launcher.open, attention = type(launcher.attention) == "function" and launcher.attention or nil,
 		count = type(launcher.count) == "function" and launcher.count or nil,
 		summary = type(launcher.summary) == "function" and launcher.summary or nil, extension = extension }
@@ -395,7 +396,7 @@ end
 function ns.LaunchersWaiting()
 	for _, extension in ipairs(ns.EXTENSIONS) do
 		local launcher = ns.LauncherOf(extension)
-		if launcher and launcher.attention and launcher.attention() then return true end
+		if launcher and launcher.attention and ns.Util.Safe(launcher.attention) then return true end
 	end
 	return false
 end
@@ -421,7 +422,7 @@ end
 -- spec: { key, addon, title, defaults, ranges, options, launcher, takes }. takes = { job = function() return on end }:
 -- the jobs it does in Wanderer's place while on() says so (Compat.lua: Wanderer's option greyed, "Done by" it).
 local function RegisterExtension(spec)
-	if type(spec) ~= "table" or type(spec.key) ~= "string" or DEFAULTS[spec.key] then return false end
+	if type(spec) ~= "table" or type(spec.key) ~= "string" or DEFAULTS[spec.key] ~= nil then return false end
 	ns.EXTENSIONS[#ns.EXTENSIONS + 1] = spec
 	DEFAULTS[spec.key] = spec.defaults or {}
 	for path, range in pairs(spec.ranges or {}) do ns.RANGES[path] = range end
@@ -461,7 +462,7 @@ _G.Wanderer = setmetatable({
 	-- 24 = Provisions() and ForgetProvision(id) (what this character buys again and again, learned by itself).
 	-- 25 = Util.MapShown, Util.WhenMapClosed, Util.ClearPin (the game's state is written once its maps are closed).
 	-- 26 = Skin.ShowGameTip (an item's, a spell's or a slot's tooltip through the kit, extra lines after it).
-	API = 37, -- (37 = Util.TagMark, Util.WithSelectedQuest, Util.ChatWindowIndex, Util.LootPatterns, Util.ReadLoot, Util.SaidMoney, Util.TreeSpan, Util.ReadSource; 36 = Skin.Loading: a small loading screen; Skin.StatBox: a figure in a small box, a filter when clicked; U.TooltipBlock: a tooltip's blocks apart; Skin.ShowGameTip { trait, rank }: a talent's words at its rank; UnitTalentTree: a player's whole tree; 35 = the level card's parts: LevelCardPart, LevelCardOn; StatsDerived (the classic rules between characteristics); another player's statistics and talents: CompareStats, CompareStatsOn, StatCopper, UnitTalents; the items' verdict: ItemVerdict, ItemReasons, ItemUseful, ItemWorthKeeping, ItemFresh; 34 = one piece of each for the family: Skin.Swap, Skin.SwapButton, Skin.TakeGameKeys, Skin.GameWindowButton, W.InspectGear, W.Durability, W.ExtensionKit, Skin.SecureButton, Skin.SecureInside, Skin.SecureRefresh, U.UseKeyDown, U.SlotName, U.WornLinks, U.UnitOf, U.InGroup, U.ClassRGB, U.ClassName, U.GuildRoster, U.AskGuildRoster, U.SpellName, U.SpellIcon, U.FindAddresses, U.Clock, U.Sub, U.AddonChannel; WhenLoaded runs at once for an addon already loaded; 33 = Skin.Model3D: a character in 3D, the unit or rebuilt from race, sex and items; 32 = Skin.SecureCarrier, Skin.SecureOver: the game's own buttons inside our windows; 31 = Skin.Flexible, Skin.Flow, the tables' Resize, EachRow, most, drop, grow; 30 = Skin.PadLinkRows, Skin.PadPlaceSpell, W.TryOn, W.PadSay, W.PlaceMode with a controller; 29 = Skin.Ask opts.inClick: the action runs inside the click, the question still shown; 28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
+	API = 38, -- (38 = the shared pieces of the review of 2026-12-22, each told where it is. Util: AddonMeta, ExtensionIcon, Library, Hear, Above, Points, PutPoints; Letters, Initial, Short, ShortName, Thousands, HexRGB, Hour, ShortDate; Money, MerchantInfo, IsPetTrainer, CRAFT_RANKS, Skills, SkillRank, SpellKnown; ItemBind, ItemFields, SamePiece; MapKind, MAP_TYPES; EachLogQuest, QuestTag, QuestLink, AbandonItems, AbandonQuest, ShareQuest, CanShareQuest; Whisper, ChatLines; PadLent, PadWords. Kit: Skin.Scroller, Skin.Slider, Skin.WholeTip, Skin.IconHover, Skin.ClassIcon, Skin.StatRow, a card's note; Skin.Chip(parent, tip, onClick) and its "warn" tone, Skin.ShowTip at a place of your own, edges.Size, GameButton's Fit, CreateLink(..., screen). Languages, LanguageName, SellItems(items, opts); 37 = Util.TagMark, Util.WithSelectedQuest, Util.ChatWindowIndex, Util.LootPatterns, Util.ReadLoot, Util.SaidMoney, Util.TreeSpan, Util.ReadSource; 36 = Skin.Loading: a small loading screen; Skin.StatBox: a figure in a small box, a filter when clicked; U.TooltipBlock: a tooltip's blocks apart; Skin.ShowGameTip { trait, rank }: a talent's words at its rank; UnitTalentTree: a player's whole tree; 35 = the level card's parts: LevelCardPart, LevelCardOn; StatsDerived (the classic rules between characteristics); another player's statistics and talents: CompareStats, CompareStatsOn, StatCopper, UnitTalents; the items' verdict: ItemVerdict, ItemReasons, ItemUseful, ItemWorthKeeping, ItemFresh; 34 = one piece of each for the family: Skin.Swap, Skin.SwapButton, Skin.TakeGameKeys, Skin.GameWindowButton, W.InspectGear, W.Durability, W.ExtensionKit, Skin.SecureButton, Skin.SecureInside, Skin.SecureRefresh, U.UseKeyDown, U.SlotName, U.WornLinks, U.UnitOf, U.InGroup, U.ClassRGB, U.ClassName, U.GuildRoster, U.AskGuildRoster, U.SpellName, U.SpellIcon, U.FindAddresses, U.Clock, U.Sub, U.AddonChannel; WhenLoaded runs at once for an addon already loaded; 33 = Skin.Model3D: a character in 3D, the unit or rebuilt from race, sex and items; 32 = Skin.SecureCarrier, Skin.SecureOver: the game's own buttons inside our windows; 31 = Skin.Flexible, Skin.Flow, the tables' Resize, EachRow, most, drop, grow; 30 = Skin.PadLinkRows, Skin.PadPlaceSpell, W.PadSay, W.PlaceMode with a controller; 29 = Skin.Ask opts.inClick: the action runs inside the click, the question still shown; 28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
 	UnitNote = function(fn) ns.UnitNote(fn) end,
 	-- A place's levels and fishing (ZoneData.lua): by its area id, or by its map (onMap); no id: the whole list.
 	ZoneLevels = function(id, onMap) return ns.ZoneLevels and ns.ZoneLevels(id, onMap) end,
@@ -487,6 +488,11 @@ _G.Wanderer = setmetatable({
 	LanguageChoice = function() return ns.LanguageChoice() end,
 	LanguageSet = function() return ns.LanguageSet() end,
 	LanguagesChanged = function() ns.LanguagesChanged() end,
+	-- (API 38) Those the game offers, in its order: { { code, name } }; the name of one of them, offered or not.
+	Languages = function() return ns.Languages() end,
+	LanguageName = function(code) return ns.LanguageName(code) end,
+	-- The reading gesture (Gestures.lua), for a map of an extension's own: its option, its pause between two, never in a fight.
+	ReadGesture = function() ns.ReadGesture() end,
 	-- fn() called when a line is cast (the double click) without a fishing pole in hand, everything else
 	-- allowing it: an extension may put one in hand.
 	OnFishingNoPole = function(fn) ns.fishingNoPole = fn end,
@@ -553,7 +559,7 @@ _G.Wanderer = setmetatable({
 	UnitTalents = function(unit) return ns.UnitTalents(unit) end,
 	UnitTalentTree = function(unit) return ns.UnitTalentTree(unit) end,
 	-- The lowest durability of what you wear (a percentage), nil when nothing wears out.
-	Durability = function() return ns.Wear and ns.Wear() or nil end,
+	Durability = function() return ns.Wear() end,
 	-- An extension's common start (API 34): { Settings(), On() (its own switch), SayOff() (said as every addon of the
 	-- family says it) } for its settings key and its words (L.ADDON, the core's EXT_TURNED_OFF).
 	ExtensionKit = function(key, words)
@@ -563,7 +569,11 @@ _G.Wanderer = setmetatable({
 			local settings = kit.Settings()
 			return settings and settings.enabled and true or false
 		end
-		function kit.SayOff() ns.Print(ns.L.EXT_TURNED_OFF:format(words and words.ADDON or key)) end
+		-- (Wanderer itself off: its extensions are with it, their own switch is not the one to look for)
+		function kit.SayOff()
+			if not (ns.db and ns.db.enabled) then return ns.Print(ns.L.WANDERER_TURNED_OFF) end
+			ns.Print(ns.L.EXT_TURNED_OFF:format(words and words.ADDON or key))
+		end
 		return kit
 	end,
 	-- What an item is worth on its own for your branch (a number, 0: not gear you wear): ties between equal gains.
@@ -589,7 +599,7 @@ _G.Wanderer = setmetatable({
 	-- Every crafting reagent known (item id -> the professions using it, as bits) and those bits by name.
 	Reagents = function() return ns.REAGENT_PROFESSIONS, ns.REAGENT_BITS end,
 	-- At a merchant: what is junk (rule(item id, quality) -> true, false, "ask" (sold on a click only) or nil),
-	-- selling a list of { bag, slot, id }.
+	-- selling a list of { bag, slot, id } (opts, API 38: see ns.SellItems, Merchant.lua).
 	AddJunkRule = function(rule) ns.AddJunkRule(rule) end,
 	-- (this Wanderer understands "ask": an item then waits for a click, never sold by itself)
 	JUNK_ASK = true,
@@ -599,7 +609,7 @@ _G.Wanderer = setmetatable({
 	-- one forgotten (item id): true when it was known. Read and forget only: nothing is bought by them.
 	Provisions = function() return ns.ProvisionsList() end,
 	ForgetProvision = function(id) return ns.ForgetProvision(id) or false end,
-	SellItems = function(items) return ns.SellItems(items) or false end,
+	SellItems = function(items, opts) return ns.SellItems(items, opts) or false end,
 	-- The junk of your bags as the rules say ({ bag, slot, id }).
 	FindJunk = function() return ns.FindJunk() or {} end,
 	IsMerchantOpen = function() return ns.IsMerchantOpen() or false end,
@@ -632,7 +642,7 @@ _G.Wanderer = setmetatable({
 	-- An item new to WoW Forever, the option on (a blue outline where an item is drawn). (API 35)
 	ItemFresh = function(id) return ns.ItemFresh(id) end,
 	-- The verdict drawn in item tooltips: a line saying one of its facts (a quest, an outfit, a recipe) steps aside. (API 35)
-	ItemVerdictShown = function() return ns.VerdictShown and ns.VerdictShown() or false end,
+	ItemVerdictShown = function() return ns.VerdictShown() or false end,
 	-- fn(character key) -> { text, r, g, b, chip } or nil: a line of that character in the characters' window (its
 	-- hover; chip: a few words on its row when it is urgent); key ("mail"...): one line of that kind.
 	CharacterLine = function(fn, key) ns.CharacterLine(fn, key) end,
@@ -705,9 +715,11 @@ local CHOICES = {
 	["enemyNames"] = function() return ns.ENEMY_NAMES end,
 	["label.style"] = function() return ns.STYLES end,
 	["label.font"] = function() return Keys(ns.FONTS, "key") end,
+	["label.windowLook"] = function() return { "wanderer", "game" } end,
 	["label.anchor"] = function() return { "head", "cursor" } end,
 	["label.content"] = function() return ns.LABEL_CONTENT_ORDER end,
 	["away.style"] = function() return ns.AWAY_STYLES end,
+	["world.xpBarHeight"] = function() return { "thread", "fine", "normal" } end,
 	["meter.show"] = function() return { "own", "on", "off" } end,
 	["meter.look"] = function() return { "game", "text" } end,
 	["sparkles.style"] = function() return ns.SPARKLE_STYLES or { "stars" } end,
@@ -768,8 +780,13 @@ function ns.Print(msg)
 end
 
 -- A line for the player, as a Wanderer notice (never a line in the chat: that is for commands and diagnostics).
--- options: those of ns.Toast; { wait = 1 } for a refusal that is worthless once the fight is over.
+-- options: those of ns.Toast; { wait = 1 } for a refusal that is worthless once the fight is over: said during one by
+-- the game's own red line (notices wait for the end of the fight, Toast.lua).
 function ns.Tell(msg, options)
+	if options and options.wait and InCombatLockdown() and UIErrorsFrame then
+		UIErrorsFrame:AddMessage(msg, ns.Skin.RGB("bad"))
+		return
+	end
 	if ns.Toast then ns.Toast(L.ADDON_TITLE, msg, options) end
 end
 
@@ -865,8 +882,7 @@ end
 local function ApplyVolumes(root)
 	local share
 	for _, held in pairs(root.volumeShares or {}) do share = math.min(share or 1, held) end
-	root.volumesWritten = type(root.volumesWritten) == "table" and root.volumesWritten or {}
-	local written = root.volumesWritten
+	local written = ns.Util.Sub(root, "volumesWritten")
 	for cvar, value in pairs(root.volumes or {}) do
 		local now = ns.Util.Safe(GetCVar, cvar)
 		if written[cvar] and not fades[cvar] and not SameVolume(now, written[cvar]) then
@@ -1110,12 +1126,8 @@ end
 local function Held()
 	local root = ns.root
 	if root.cvarsWritten == nil then AdoptOldSnapshot(root) end
-	root.original = type(root.original) == "table" and root.original or {}
-	root.cvarsWritten = type(root.cvarsWritten) == "table" and root.cvarsWritten or {}
-	root.cvarsLeft = type(root.cvarsLeft) == "table" and root.cvarsLeft or {}
-	local key = ns.CharacterKey()
-	root.cvarsLeft[key] = type(root.cvarsLeft[key]) == "table" and root.cvarsLeft[key] or {}
-	return root.original, root.cvarsWritten, root.cvarsLeft[key]
+	local Sub = ns.Util.Sub
+	return Sub(root, "original"), Sub(root, "cvarsWritten"), Sub(Sub(root, "cvarsLeft"), ns.CharacterKey())
 end
 
 -- Your value written back: false when the game refused it for now (in a fight).
@@ -1413,7 +1425,8 @@ function ns.ChangeEverywhere(change)
 			local path = {}
 			for index, part in ipairs(keys) do path[index] = part end
 			path[#path + 1] = key
-			local old = type(was) == "table" and was[key] or nil
+			local old
+			if type(was) == "table" then old = was[key] end -- (false kept: "and ... or nil" would lose it)
 			if type(value) == "table" then
 				Carry(value, old, path)
 			elseif old ~= value and not PLACE_ONLY[table.concat(path, ".")] then
@@ -1494,8 +1507,8 @@ end
 -- discreet minimap and tracker give back).
 local REFRESH = { "RefreshOptions", "RefreshLabel", "RefreshMinimapButton", "RefreshCinema", "RefreshTooltips", "RefreshTrainer",
 	"RefreshScreen", "RefreshSounds", "RefreshScene", "RefreshClean", "RefreshIcons", "RefreshBarSlots", "RefreshTotemBar", "RefreshGameFrames",
-	"RefreshTargetInfo", "RefreshThreat", "RefreshThreatList", "RefreshPlates", "RefreshDots", "RefreshHots", "RefreshAway", "RefreshMinimapLook", "RefreshTrackerLook", "RefreshCrafts",
-	"RefreshXPBar", "RefreshNotices", "RefreshCurtain", "RefreshLootFeed", "RefreshMerchantWindow", "RefreshLootWindow", "RefreshGameSkins", "RefreshClassAssist" }
+	"RefreshTargetInfo", "RefreshThreat", "RefreshThreatList", "RefreshPlates", "RefreshDots", "RefreshHots", "RefreshAway", "RefreshMinimapLook", "RefreshLayer", "RefreshTrackerLook", "RefreshCrafts",
+	"RefreshXPBar", "RefreshLevelCard", "RefreshNotices", "RefreshCurtain", "RefreshLootFeed", "RefreshMerchantWindow", "RefreshLootWindow", "RefreshGameSkins", "RefreshClassAssist" }
 
 -- (one failing is reported, the others still refreshed)
 function ns.RefreshAll()
@@ -1561,8 +1574,7 @@ end
 -- by you, is shared on purpose.
 function ns.OwnProfile(from)
 	local root, key = ns.root, ns.CharacterKey()
-	root.ownProfile = type(root.ownProfile) == "table" and root.ownProfile or {}
-	local name = root.ownProfile[key]
+	local name = ns.Util.Sub(root, "ownProfile")[key]
 	if name and root.profiles[name] then return name end
 	local base = ns.CharacterName()
 	name = base
@@ -1637,10 +1649,9 @@ local function SplitAccountSettings(root)
 	end
 	for _, name in ipairs(ACCOUNT_TO_CHARACTER) do
 		if root[name] ~= nil then
-			root.mine = type(root.mine) == "table" and root.mine or {}
 			for key in pairs(known) do
-				root.mine[key] = type(root.mine[key]) == "table" and root.mine[key] or {}
-				if root.mine[key][name] == nil then root.mine[key][name] = DeepCopy(root[name]) end
+				local mine = ns.Util.Sub(ns.Util.Sub(root, "mine"), key)
+				if mine[name] == nil then mine[name] = DeepCopy(root[name]) end
 			end
 			root[name] = nil
 		end
@@ -1649,8 +1660,7 @@ local function SplitAccountSettings(root)
 		if IsSpot(name, value) then
 			root.mine = type(root.mine) == "table" and root.mine or {}
 			for key in pairs(known) do
-				local mine = type(root.mine[key]) == "table" and root.mine[key] or {}
-				root.mine[key] = mine
+				local mine = ns.Util.Sub(root.mine, key)
 				mine.spots = type(mine.spots) == "table" and mine.spots or {}
 				if mine.spots[name] == nil then mine.spots[name] = DeepCopy(value) end
 			end
@@ -1668,8 +1678,7 @@ function ns.Mine()
 	local root = ns.root
 	root.mine = type(root.mine) == "table" and root.mine or {}
 	local key = ns.CharacterKey()
-	root.mine[key] = type(root.mine[key]) == "table" and root.mine[key] or {}
-	return root.mine[key]
+	return ns.Util.Sub(root.mine, key)
 end
 
 -- What this character keeps through a /reload or a crash to put the game back as it was (the camera's distance,
@@ -1697,9 +1706,7 @@ end
 
 -- Where this character put Wanderer's windows: name -> { anchor, x, y, free }.
 function ns.Spots()
-	local mine = ns.Mine()
-	mine.spots = type(mine.spots) == "table" and mine.spots or {}
-	return mine.spots
+	return ns.Util.Sub(ns.Mine(), "spots")
 end
 -- (moved from the old key to the new one, once, at the first load after 0.45)
 local function MoveCharacterKey(root)
@@ -2221,8 +2228,13 @@ SlashCmdList.WANDERER = function(msg)
 		if ns.DumpCombatText then ns.DumpCombatText() end
 	elseif msg == "debug" then
 		ns.debug = not ns.debug
-		ns.debugFrame = ns.debug and ns.DebugFrame(true) or nil
-		if ns.debugFrame and FCF_SelectDockFrame then pcall(FCF_SelectDockFrame, ns.debugFrame) end
+		local function Tab()
+			ns.debugFrame = ns.debug and ns.DebugFrame(true) or nil
+			if ns.debugFrame and FCF_SelectDockFrame then pcall(FCF_SelectDockFrame, ns.debugFrame) end
+		end
+		Tab()
+		-- (never made in a fight: made once it is over)
+		if ns.debug and not ns.debugFrame and InCombatLockdown() then ns.Util.AfterFight("debugTab", Tab) end
 		ns.Print(ns.debug and L.DEBUG_ON or L.DEBUG_OFF)
 		if ns.debug then ns.DebugEnvironment() end
 		if ns.debug then ns.Print(ns.Util.DebugNames()) end

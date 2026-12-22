@@ -25,7 +25,6 @@ Skin.SwapButton = function(window, swap, tip, remember) return ns.SwapButton(win
 function Skin.TakeGameKeys(spec)
 	local owner = CreateFrame("Frame")
 	local taken
-	local keys = {}
 	local function Apply()
 		if InCombatLockdown() then return U.AfterFight(spec.key or owner, Apply) end
 		local wanted = {}
@@ -45,20 +44,18 @@ function Skin.TakeGameKeys(spec)
 		if now == (taken or "") then return end
 		taken = now
 		Safe(ClearOverrideBindings, owner)
-		wipe(keys)
 		for _, pair in ipairs(wanted) do
 			local key, ours = pair[1], pair[2]
 			local button, mouse = ours:match("^CLICK ([^:]+):?(.*)$")
 			if button then Safe(SetOverrideBindingClick, owner, false, key, button, mouse ~= "" and mouse or "LeftButton")
 			else Safe(SetOverrideBinding, owner, false, key, ours) end
-			keys[key] = ours
 		end
 	end
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "UPDATE_BINDINGS", "PLAYER_ENTERING_WORLD" }) do events:RegisterEvent(event) end
 	events:SetScript("OnEvent", Apply)
 	Apply()
-	return { Apply = Apply, Taken = function() return taken end, Keys = function() return keys end }
+	return { Apply = Apply, Taken = function() return taken end }
 end
 
 function Skin.GameWindowButton(spec)

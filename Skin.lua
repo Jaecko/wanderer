@@ -306,13 +306,15 @@ function Skin.Attach(owner)
 	s.background = owner:CreateTexture(nil, "BACKGROUND", nil, -7)
 	s.background:SetAllPoints()
 	s.lines = {}
-	for _, key in ipairs({ "topLeft", "topRight", "left", "right", "bottomLeft", "bottomRight" }) do
+	for _, key in ipairs({ "topLeft", "topRight", "left", "right", "bottomLeft" }) do
 		s.lines[key] = owner:CreateTexture(nil, "BORDER")
 	end
 	s.lines.left:SetPoint("TOPLEFT")
 	s.lines.left:SetPoint("BOTTOMLEFT")
 	s.lines.right:SetPoint("TOPRIGHT")
 	s.lines.right:SetPoint("BOTTOMRIGHT")
+	s.lines.bottomLeft:SetPoint("BOTTOMLEFT")
+	s.lines.bottomLeft:SetPoint("BOTTOMRIGHT")
 	-- Frame of game textures, drawn under the window's content.
 	local ok, art = pcall(CreateFrame, "Frame", nil, owner, "BackdropTemplate")
 	if ok and art and art.SetBackdrop then
@@ -718,6 +720,8 @@ end
 function Skin.Front(window)
 	if not (window and window.SetFrameStrata) or not Touchable(window) or U.IsOffScreen(window) then return end
 	if not (ns.db and ns.db.enabled) then
+		Back(front)
+		front = nil
 		Back(window)
 		return
 	end
@@ -869,12 +873,16 @@ function Skin.CreateText(owner, template, r, g, b)
 end
 
 -- A small text link, gold when hovered (its tooltip under it, if any);
--- link:SetLabel(text) changes its words and its width.
--- (the kit's label and gold: Kit.lua loads after this file, so the same numbers)
-local LINK_COLOR, LINK_HOVER = { 0.75, 0.68, 0.5 }, { 1, 0.82, 0 }
-function Skin.CreateLink(parent, text, onClick, tooltip)
+-- link:SetLabel(text) changes its words and its width. screen: on a piece of the screen (the chat, the bar), whose
+-- colors stay Wanderer's in either look.
+function Skin.CreateLink(parent, text, onClick, tooltip, screen)
 	local link = CreateFrame("Button", nil, parent)
-	link.text = Skin.CreateText(link, "GameTooltipTextSmall", LINK_COLOR[1], LINK_COLOR[2], LINK_COLOR[3])
+	-- (the game look writes its labels in gold already: its links whiten instead)
+	local function Color(over)
+		if screen then return Skin.ScreenRGB(over and "gold" or "label") end
+		return Skin.RGB(over and (Skin.gamePalette and "text" or "gold") or "label")
+	end
+	link.text = Skin.CreateText(link, "GameTooltipTextSmall", Color(false))
 	link.text:SetPoint("CENTER")
 	link:SetHeight(18)
 	function link:SetLabel(label)
@@ -886,12 +894,12 @@ function Skin.CreateLink(parent, text, onClick, tooltip)
 	link:SetScript("OnMouseDown", function(self) self.text:SetPoint("CENTER", 1, -1) end)
 	link:SetScript("OnMouseUp", function(self) self.text:SetPoint("CENTER", 0, 0) end)
 	link:SetScript("OnEnter", function(self)
-		self.text:SetTextColor(LINK_HOVER[1], LINK_HOVER[2], LINK_HOVER[3])
+		self.text:SetTextColor(Color(true))
 		if tooltip then Skin.ShowTip(self, tooltip, "ANCHOR_BOTTOM") end
 	end)
 	link:SetScript("OnLeave", function(self)
-		self.text:SetTextColor(LINK_COLOR[1], LINK_COLOR[2], LINK_COLOR[3])
-		if tooltip then GameTooltip:Hide() end
+		self.text:SetTextColor(Color(false))
+		if tooltip then Skin.HideTip(self, true) end
 	end)
 	return link
 end
@@ -1012,7 +1020,6 @@ function SkinMixin:ShowDecoration()
 	self.lines.right:SetShown(lines)
 	self.lines.bottomLeft:SetShown(lines)
 	self.lines.topRight:SetShown(lines and self.badge:IsShown())
-	self.lines.bottomRight:Hide()
 	if self.art then
 		local style = self:Style()
 		if kind == "texture" and self.artStyle ~= style then
@@ -1050,22 +1057,18 @@ end
 -- Border lines anchored on the center of the edges: no width to measure (it
 -- can be secret in combat), and they leave a gap around the badges.
 function SkinMixin:Layout()
-	local owner = self.owner
-	local function edge(first, second, point, gap)
-		first:ClearAllPoints()
-		second:ClearAllPoints()
-		first:SetPoint(point .. "LEFT")
-		if gap then
-			first:SetPoint(point .. "RIGHT", owner, point, -gap, 0)
-			second:SetPoint(point .. "LEFT", owner, point, gap, 0)
-			second:SetPoint(point .. "RIGHT")
-		else
-			first:SetPoint(point .. "RIGHT")
-		end
+	local owner, left, right = self.owner, self.lines.topLeft, self.lines.topRight
+	left:ClearAllPoints()
+	right:ClearAllPoints()
+	left:SetPoint("TOPLEFT")
+	if self.badge:IsShown() then
+		local gap = BADGE_SIZE / 2 + BADGE_GAP
+		left:SetPoint("TOPRIGHT", owner, "TOP", -gap, 0)
+		right:SetPoint("TOPLEFT", owner, "TOP", gap, 0)
+		right:SetPoint("TOPRIGHT")
+	else
+		left:SetPoint("TOPRIGHT")
 	end
-	local topGap = self.badge:IsShown() and (BADGE_SIZE / 2 + BADGE_GAP) or nil
-	edge(self.lines.topLeft, self.lines.topRight, "TOP", topGap)
-	edge(self.lines.bottomLeft, self.lines.bottomRight, "BOTTOM", nil)
 	self:ShowDecoration()
 end
 

@@ -155,6 +155,9 @@ local function Close(apply)
 		local guid = Clean(Safe(UnitGUID, unit))
 		if (unitGUID and guid == unitGUID) or (not unitGUID and Clean(Safe(UnitExists, unit))) then
 			Safe(SetRaidTarget, unit, chosen == 9 and 0 or chosen)
+		else
+			-- (an enemy with no nameplate, left by the mouse on its way to the symbol: the game needs it targeted)
+			ns.Tell(L.MARKERS_PAD_TARGET, { wait = 1 })
 		end
 	end
 	wheel:Hide()

@@ -9,8 +9,6 @@ local L = ns.L
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
 
-local COLOR = "ffff7a4a"
-
 local function On()
 	local db = ns.db
 	return db and db.enabled and db.quest and db.quest.tags and true or false
@@ -21,25 +19,7 @@ end
 function ns.QuestTag(questID, inDialog)
 	questID = tonumber(questID)
 	if not questID then return nil end
-	local log = C_QuestLog or {}
-	local info = Safe(log.GetQuestTagInfo, questID)
-	local tagID = type(info) == "table" and Clean(info.tagID) or nil
-	local consts = Constants and Constants.QuestConsts or {}
-	local tags = Enum and Enum.QuestTag or {}
-	consts = {
-		QUEST_INFO_ELITE_ID = consts.QUEST_INFO_ELITE_ID or tags.Group or 1,
-		QUEST_INFO_DUNGEON_ID = consts.QUEST_INFO_DUNGEON_ID or tags.Dungeon or 81,
-		QUEST_INFO_RAID_ID = consts.QUEST_INFO_RAID_ID or tags.Raid or 62,
-		QUEST_INFO_PVP_ID = consts.QUEST_INFO_PVP_ID or tags.PvP or 41,
-	}
-	local elite = Clean(Safe(log.IsEliteQuest, questID)) and true or false
-	if type(info) == "table" and Clean(info.isElite) then elite = true end
-	if tagID and tagID == consts.QUEST_INFO_ELITE_ID then elite = true end
-	local kind
-	if tagID and tagID == consts.QUEST_INFO_DUNGEON_ID then kind = "dungeon"
-	elseif tagID and tagID == consts.QUEST_INFO_RAID_ID then kind = "raid"
-	elseif tagID and tagID == consts.QUEST_INFO_PVP_ID then kind = "pvp" end
-	local group = Clean(Safe(log.GetSuggestedGroupSize, questID))
+	local kind, elite, group = U.QuestTag(questID)
 	if inDialog and not (group and group > 1) then group = Clean(Safe(GetSuggestedGroupNum)) end
 	group = group and group > 1 and group or nil
 	if not (elite or kind or group) then return nil end
@@ -57,11 +37,11 @@ function ns.QuestTagText(questID, inDialog, short)
 	return table.concat(parts, " · ")
 end
 
--- The quest's scene: the line under its title, in capitals.
+-- The quest's scene: the line under its title, in capitals (the scene gives it its color, on paper or not).
 function ns.QuestSceneTag(questID)
 	if not On() then return nil end
 	local text = ns.QuestTagText(questID, true)
-	return text and ("|c%s%s|r"):format(COLOR, U.Upper(text)) or nil
+	return text and U.Upper(text) or nil
 end
 
 -- The little sign of a quest born with Forever, from Wanderer Quests (its mark, and its words for the tip): "" when it
@@ -84,5 +64,5 @@ end
 function ns.QuestChoiceTag(questID)
 	if not On() then return "" end
 	local text = ns.QuestTagText(questID, false, true)
-	return text and ("  |c%s(%s)|r"):format(COLOR, text) or ""
+	return text and "  (" .. text .. ")" or ""
 end

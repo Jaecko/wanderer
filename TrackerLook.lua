@@ -17,9 +17,9 @@ local MODULES = { "QuestObjectiveTracker", "CampaignQuestObjectiveTracker", "Sce
 	"AchievementObjectiveTracker", "BonusObjectiveTracker", "WorldQuestObjectiveTracker",
 	"ProfessionsRecipeTracker", "MonthlyActivitiesObjectiveTracker", "AdventureObjectiveTracker" }
 ns.TRACKER_MODULES = MODULES
-local TITLE = ns.Skin.COLORS.title
-local OBJECTIVE = ns.Skin.COLORS.objective
-local DONE = ns.Skin.COLORS.done
+-- (a piece of the screen: Wanderer's own colors whatever the windows' look)
+local SCREEN = ns.Skin.SCREEN_COLORS
+local TITLE, OBJECTIVE, DONE = SCREEN.title, SCREEN.objective, SCREEN.done
 local FOLD_REST = 0.45 -- the fold buttons, at rest
 
 local rules = {} -- header -> its golden rule
@@ -27,6 +27,7 @@ local headerText = {} -- header text -> the game's words (given back)
 local dressed = setmetatable({}, { __mode = "k" }) -- texts given a shadow (given back)
 local folds = setmetatable({}, { __mode = "k" }) -- fold buttons made quiet
 local dashes = setmetatable({}, { __mode = "k" }) -- objectives' dashes -> the game's color (given back)
+local grounds = setmetatable({}, { __mode = "k" }) -- headers' bands made invisible (given back)
 local ready = false
 
 local function On()
@@ -69,10 +70,12 @@ local function Header(header, main)
 			text:SetText(upper)
 		end
 	end
-	local C = ns.Skin.COLORS
-	Ink(text, main and C.label or C.gold)
+	Ink(text, main and SCREEN.label or SCREEN.gold)
 	local ground = Part(header, "Background")
-	if ground and ground.SetAlpha then ground:SetAlpha(0) end
+	if ground and ground.SetAlpha then
+		ground:SetAlpha(0)
+		grounds[ground] = true
+	end
 	Fold(Part(header, "MinimizeButton"))
 	if main then return end
 	local rule = rules[header]
@@ -80,7 +83,7 @@ local function Header(header, main)
 		rule = header:CreateTexture(nil, "ARTWORK")
 		rule:SetHeight(1)
 		rule:SetWidth(170)
-		ns.Skin.FadingRule(rule, 0.55)
+		ns.Skin.FadingRule(rule, 0.55, nil, SCREEN.gold)
 		rules[header] = rule
 	end
 	rule:ClearAllPoints()
@@ -108,13 +111,12 @@ local function Objective(text, dash)
 	local done = have and tonumber(have) >= tonumber(need)
 	Ink(text, done and DONE or OBJECTIVE)
 	if have and not done and not words:find("|c", 1, true) then
-		text:SetText((words:gsub("(%d+%s*/%s*%d+)", function(count) return ns.Skin.Colorize(count, "title") end, 1)))
+		text:SetText((words:gsub("(%d+%s*/%s*%d+)", function(count) return ns.Skin.ScreenColorize(count, "title") end, 1)))
 	end
 	-- (the dash before it: a quiet golden mark)
 	if dash and dash.SetTextColor then
 		if not dashes[dash] then dashes[dash] = { dash:GetTextColor() } end
-		local C = ns.Skin.COLORS
-		dash:SetTextColor(C.gold[1], C.gold[2], C.gold[3], done and 0.3 or 0.6)
+		dash:SetTextColor(SCREEN.gold[1], SCREEN.gold[2], SCREEN.gold[3], done and 0.3 or 0.6)
 	end
 end
 
@@ -158,6 +160,8 @@ function ns.RefreshTrackerLook()
 	for button in pairs(folds) do button:SetAlpha(1) end
 	for dash, color in pairs(dashes) do dash:SetTextColor(unpack(color)) end
 	wipe(dashes)
+	for ground in pairs(grounds) do ground:SetAlpha(1) end
+	wipe(grounds)
 	-- (the game draws its tracker again by itself at its next change: never asked from here, where the client
 	-- would run it tainted and refuse its auras; the discreet tracker hides its bands again)
 	ns.RefreshClean()

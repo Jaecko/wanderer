@@ -18,7 +18,7 @@ local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
 
 local WIDTH = 300
-local ROW_HEIGHT = ns.Skin.ROW.compact
+local ROW_HEIGHT -- (read as the window is made: it follows the size of the words)
 local VISIBLE = 12 -- rows shown at once (until the window is resized: as many as fit); the wheel scrolls the rest
 local MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT = 240, 170, 700, 900
 local MAX_ITEMS = 60
@@ -33,6 +33,13 @@ local HOME_HEIGHT -- its size to go back to: the usual rows and no button (the s
 
 -- The size you gave it (nil: as tall as its lines).
 local function Size() return ns.root and ns.Mine().todoSize end
+
+-- Its first width and height (larger words: a larger window, Skin.Flexible).
+local function Home()
+	local bounds = window and window.padResize and window.padResize.bounds()
+	if bounds then return bounds[5], bounds[6] end
+	return WIDTH, HOME_HEIGHT
+end
 
 -- From the window's top to its title's foot (the game look: the heading in the game's title bar, the
 -- invisible title's foot about 20 under the window's top).
@@ -160,18 +167,21 @@ local function Row(index)
 	end)
 	row.remove:SetSize(14, 14)
 	row.remove:SetPoint("RIGHT", row, "RIGHT", 0, 0)
-	row.remove:HookScript("OnEnter", function(self) self:SetAlpha(1) end)
+	-- (seen while the mouse is on the row or on it, whichever it leaves last)
+	local function Cross() row.remove:SetShown(U.Hovered(row) or U.Hovered(row.remove)) end
+	row.remove:HookScript("OnLeave", Cross)
 	-- Important: a small star by the box.
 	row.star = row:CreateTexture(nil, "OVERLAY")
 	row.star:SetSize(12, 12)
 	row.star:SetPoint("CENTER", row.check.box, "TOPRIGHT", -2, -2)
-	local starred = row.star.SetAtlas and pcall(row.star.SetAtlas, row.star, "PetJournal-FavoritesIcon")
-	if not starred then row.star:SetTexture("Interface\\Common\\FavoritesIcon") end
+	ns.Skin.GlyphOn(row.star, "star")
 	row.star:Hide()
+	-- An item to gather: how many you carry, never cut with the words.
+	-- (the "⋯" button's own column, left of the cross: never over them)
+	row.count = ns.Skin.CreateText(row, "GameTooltipText")
+	row.count:SetPoint("RIGHT", row.remove, "LEFT", -(ns.Skin.ROW_MORE + 6), 0)
 	row.text = ns.Skin.CreateText(row, "GameTooltipText", ns.Skin.RGB("text"))
 	row.text:SetPoint("LEFT", row.check.box, "RIGHT", 6, 0)
-	-- (the "⋯" button's own column, left of the cross: never over the words)
-	row.text:SetPoint("RIGHT", row.remove, "LEFT", -(ns.Skin.ROW_MORE + 6), 0)
 	if row.text.SetWordWrap then row.text:SetWordWrap(false) end
 	row.highlight = row:CreateTexture(nil, "BACKGROUND")
 	row.highlight:SetAllPoints()
@@ -195,10 +205,12 @@ local function Row(index)
 		self.highlight:Show()
 		self.remove:Show()
 		local hint = U.UsingPad() and L.TODO_ROW_HINT_PAD or L.TODO_ROW_HINT
-		-- (a reminder cut in its row: written whole first)
+		-- (a reminder cut in its row: written whole first, then its place)
 		if self.item and self.text.IsTruncated and self.text:IsTruncated() then
-			local muted = ns.Skin.COLORS.muted
-			ns.Skin.ShowTip(self, { { self.item.text, 1, 1, 1 }, { hint, muted[1], muted[2], muted[3] } }, "ANCHOR_LEFT")
+			local lines = { { self.item.text, 1, 1, 1 } }
+			if self.item.place then lines[2] = { PlaceName(self.item.place), ns.Skin.RGB("soft") } end
+			lines[#lines + 1] = { hint, ns.Skin.RGB("muted") }
+			ns.Skin.ShowTip(self, lines, "ANCHOR_LEFT")
 		else
 			ns.Skin.ShowTip(self, hint, "ANCHOR_LEFT")
 		end
@@ -206,7 +218,7 @@ local function Row(index)
 	row:SetScript("OnLeave", function(self)
 		ns.Skin.HideTip(self)
 		self.highlight:Hide()
-		if not (U.IsMouseOver(self.remove)) then self.remove:Hide() end
+		Cross()
 	end)
 	row.remove:Hide()
 	-- (after the row's own hover: its hooks kept)
@@ -233,10 +245,12 @@ Refresh = function()
 	local scrolls = #list > visible
 	local right = margin + (scrolls and ns.Skin.SCROLL_WIDTH + 4 or 0)
 	if scrollBar then
-		scrollBar:ClearAllPoints()
-		-- (the game look: level with the first line, under the cog)
-		scrollBar:SetPoint("TOPRIGHT", window, "TOPRIGHT", -margin, ns.Skin.GameWindows() and -(Head(margin) + 8) or -(margin + 30))
-		scrollBar:SetPoint("BOTTOMRIGHT", input, "TOPRIGHT", 10, 28)
+		-- (as high as the lines, beside them)
+		if scrolls then
+			scrollBar:ClearAllPoints()
+			scrollBar:SetPoint("TOPRIGHT", Row(1), "TOPRIGHT", ns.Skin.SCROLL_WIDTH + 4, 0)
+			scrollBar:SetHeight(visible * ROW_HEIGHT)
+		end
 		scrollBar:Set(#list, visible, offset)
 	end
 	for index = 1, shown do
@@ -245,9 +259,9 @@ Refresh = function()
 		row.item = item
 		local words = item.text
 		-- An item to gather: how many you carry (green once enough).
-		if item.item and item.count and not item.done then
-			words = words .. "  " .. U.HaveNeed(U.ItemCount(item.item), item.count)
-		end
+		local gather = item.item and item.count and not item.done
+		row.count:SetText(gather and U.HaveNeed(U.ItemCount(item.item), item.count) or "")
+		row.text:SetPoint("RIGHT", row.count, "LEFT", gather and -6 or 0, 0)
 		if item.place then words = words .. "  " .. ns.Skin.Colorize("\194\183 " .. PlaceName(item.place), "muted") end
 		row.text:SetText(words)
 		row.star:SetShown(item.star and not item.done or false)
@@ -258,8 +272,10 @@ Refresh = function()
 		row:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8 - (index - 1) * ROW_HEIGHT)
 		row:SetPoint("RIGHT", window, "RIGHT", -right, 0)
 		row:Show()
+		row.remove:SetShown(U.Hovered(row))
 	end
 	for index = shown + 1, #rows do
+		rows[index].remove:Hide()
 		rows[index]:Hide()
 		rows[index].item = nil
 	end
@@ -281,9 +297,13 @@ local function Add()
 	-- (full: said, the line stays in the box)
 	if #items >= MAX_ITEMS then return ns.Tell(L.TODO_FULL:format(MAX_ITEMS)) end
 	input:SetText("")
-	items[#items + 1] = { text = text, t = time() }
-	-- The new line in view.
-	offset = math.max(0, #Sorted() - Visible(ns.Skin.Margin() + 6))
+	local new = { text = text, t = time() }
+	items[#items + 1] = new
+	-- The new line in view (over the done ones).
+	local visible = Visible(ns.Skin.Margin() + 6)
+	for index, item in ipairs(Sorted()) do
+		if item == new then offset = math.max(index - visible, math.min(offset, index - 1)) end
+	end
 	Refresh()
 end
 
@@ -297,6 +317,7 @@ end
 
 local function Build(made)
 	window = made
+	ROW_HEIGHT = ns.Skin.ROW.compact
 	local margin = made.margin
 	title = made.title
 	empty = ns.Skin.Text(window, "GameTooltipTextSmall", "muted")
@@ -325,11 +346,12 @@ local function Build(made)
 	-- (shown: the size kept now, or its first width; the lines then give the height)
 	window:HookScript("OnShow", function(frame)
 		local kept = Size()
+		local width, height = Home()
 		sizing = false
 		if kept then
-			frame:SetSize(ns.Skin.Within(tonumber(kept[1]) or WIDTH, MIN_WIDTH, MAX_WIDTH), ns.Skin.Within(tonumber(kept[2]) or HOME_HEIGHT, MIN_HEIGHT, MAX_HEIGHT))
+			frame:SetSize(ns.Skin.Within(tonumber(kept[1]) or width, MIN_WIDTH, MAX_WIDTH), ns.Skin.Within(tonumber(kept[2]) or height, MIN_HEIGHT, MAX_HEIGHT))
 		elseif setHeight then
-			frame:SetSize(WIDTH, setHeight)
+			frame:SetSize(width, setHeight)
 		end
 	end)
 	window:EnableMouseWheel(true)
@@ -352,7 +374,7 @@ local function Layout(self, width, height)
 		if kept then
 			moved = math.abs(width - kept[1]) > 1 or math.abs(height - kept[2]) > 1
 		else
-			moved = setHeight and (math.abs(width - WIDTH) > 1 or math.abs(height - setHeight) > 1)
+			moved = setHeight and (math.abs(width - (Home())) > 1 or math.abs(height - setHeight) > 1)
 		end
 		if moved then sizing = true end
 	end
@@ -364,7 +386,10 @@ local function CreateWindow()
 		key = "todo", width = WIDTH, height = 370, minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = MAX_HEIGHT,
 		sounds = { "IG_QUEST_LOG_OPEN", "IG_QUEST_LOG_CLOSE" },
 		-- (the size is kept as it was: nothing kept at its first size, the lines deciding the height again)
-		size = { get = Size, set = function(width, height) ns.Mine().todoSize = not (width == WIDTH and height == HOME_HEIGHT) and { width, height } or nil end },
+		size = { get = Size, set = function(width, height)
+			local homeWidth, homeHeight = Home()
+			ns.Mine().todoSize = not (width == homeWidth and height == homeHeight) and { width, height } or nil
+		end },
 		-- (a controller's right stick: the window's own wheel is not its to find)
 		pad = { wheel = function(delta)
 			offset = offset - delta

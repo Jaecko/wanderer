@@ -340,7 +340,7 @@ for key, text in pairs({
 	DEBUG_HIDDEN = "ocultado pelo Wanderer",
 	DEBUG_API = "API:",
 
-	SLASH_HELP = "Comandos: /wanderer (opções), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <nome>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer ignore, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news.",
+	SLASH_HELP = "Comandos: /wanderer (opções), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <nome>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer ignore, /wanderer enemies near | always | never | names, /wanderer reveal, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news, /wanderer loot, /wanderer clear.",
 	MSG_ENABLED = "ativado.",
 	MSG_DISABLED = "desativado, suas configurações de nomes foram restauradas.",
 	MSG_PRESET = "predefinição: %s",
@@ -514,8 +514,8 @@ for key, text in pairs({
 	SECTION_SLOTS = "Espaços",
 	BARS_BORDER = "Moldura dos espaços",
 	BARS_BACKGROUND = "Fundo dos espaços",
-	BARS_HIDE_TOTEMS = "Ocultar a barra de totens",
-	BARS_HIDE_TOTEMS_DESC = "A barra de totens do jogo sai da tela (o modo de edição não consegue ocultá-la). O tempo dos seus totens continua sob o seu retrato. Alterado fora de combate.",
+	BARS_HIDE_TOTEMS = "Ocultar a barra de atalhos de totens",
+	BARS_HIDE_TOTEMS_DESC = "A barra de atalhos de totens do jogo sai da tela (o modo de edição não consegue ocultá-la). Os totens colocados continuam sob o seu retrato: clique com o botão direito em um para removê-lo. Alterado fora de combate.",
 
 
 
@@ -568,8 +568,6 @@ for key, text in pairs({
 	BRANCH_DESTRUCTION = "Destruição",
 	BRANCH_BALANCE = "Equilíbrio",
 	BRANCH_FERAL = "Combate Feral",
-	BRANCH_BLOOD = "Sangue",
-	BRANCH_UNHOLY = "Profano",
 	LABEL_STICKY_TARGET = "A etiqueta fica no seu alvo",
 	LABEL_STICKY_TARGET_DESC = "Depois de selecionar alguém, a etiqueta continua a descrevê-lo acima da cabeça enquanto você não passa o mouse sobre outra coisa; ela volta a seguir o mouse assim que você passa sobre outro personagem ou objeto. Em combate, mostra só o que você aponta.",
 	TODO_TITLE = "Lembretes",
@@ -826,7 +824,7 @@ for key, text in pairs({
 	LAYER_TIP_JOINED = "No grupo de %s, esperando a mudança.",
 	LAYER_TIP_NOW = "Clique: mudar agora.",
 	LAYER_TIP_MOVES = "Mudanças nesta hora na zona: %d (o jogo permite cerca de dez).",
-	LAYER_CHANGED_AGO = "Camada mudada há %d min",
+	LAYER_CHANGED_AGO = "Camada mudada há %s",
 	LAYER_DONE = "Você está em outra camada.",
 	LAYER_NOBODY = "Ninguém pode te receber agora. Tente de novo daqui a pouco.",
 	LAYER_ALL_SAME = "%d convites recebidos, todos da sua própria camada (inúteis: recusados). Talvez aqui só exista uma camada: tente outra zona ou um pouco mais tarde.",
@@ -979,10 +977,7 @@ for key, text in pairs({
 	CHARACTERS_CEILING = "no seu limite: um instrutor ensina o próximo grau",
 	CHARACTERS_COOLDOWN_READY = "%s: pronto",
 	CHARACTERS_COOLDOWN_IN = "%s: pronto em %s",
-	CHARACTERS_LETTER_ONE = "Uma carta com algo dentro sai da caixa de correio em %s.",
-	CHARACTERS_LETTERS = "Cartas com algo dentro: a primeira sai da caixa de correio em %s.",
 	CHARACTERS_CHIP_READY = "Pronto",
-	CHARACTERS_CHIP_LETTERS = "Cartas saindo",
 	CHANGES_TITLE = "O que você mudou",
 	CHANGES_DESC = "Cada configuração do perfil ativo que difere do seu jeito de jogar (ou do padrão do Wanderer se você não escolheu nenhum), o seu valor ao lado, com uma redefinição por linha e um desfazer para a última redefinição.",
 	CHANGES_ON = "Ligado",
@@ -1106,7 +1101,7 @@ for key, text in pairs({
 	TOAST_MUTE_ALWAYS = "Nenhum aviso deste tipo",
 	TOAST_MUTE_SESSION = "Não nesta sessão",
 	TOAST_MUTE_WHERE = "Traga-os de volta em Configurações > No dia a dia.",
-	TOAST_COUNT = "x%d",
+	TOAST_COUNT = "×%d",
 	TOAST_RECENT_COUNT = "Avisos recentes (%d)",
 	NOTICES_SILENCED = "Avisos silenciados",
 	NOTICES_SILENCED_DESC = "Os tipos de aviso que você silenciou de vez neste personagem (Shift + clique direito em um aviso). Traga um de volta aqui.",
@@ -1306,7 +1301,7 @@ for key, text in pairs({
 	PLAY_TOLD_CHAT_NAMECARD = "Um cartão sobre o nome dos jogadores",
 	UF_TEXTURE_CLEAN = "Nítida",
 	UF_THICKNESS = "Espessura das barras",
-	UF_THICKNESS_DESC = "A altura do bloco de vida e recurso com traços de tinta.",
+	UF_THICKNESS_DESC = "Com traços de tinta: a altura do bloco nos quadros pequenos. Nos grandes, que mantêm a altura do retrato, só muda a barra de recurso.",
 	UF_THICKNESS_FINE = "Fina",
 	UF_THICKNESS_MEDIUM = "Média",
 	UF_THICKNESS_THICK = "Grossa",
@@ -1566,7 +1561,7 @@ for key, text in pairs({
 
 	ASSIST_SECTION = "Assistente de classe",
 	ASSIST_ENABLE = "Mostrar o assistente de classe",
-	ASSIST_ENABLE_DESC = "Sob o seu retrato, uma fileira de ícones da sua classe, desenhados como uma barra de ações. Em combate: o que dura (um bônus, um veneno, um totem, sua munição). Fora de combate: só o que falta, termina logo ou está acabando; nada quando tudo vai bem. Nunca lança nada por você.",
+	ASSIST_ENABLE_DESC = "Sob o seu retrato, uma fileira de ícones da sua classe, desenhados como uma barra de ações. Em combate: o que dura (um bônus, um veneno, sua munição). Fora de combate: só o que falta, termina logo ou está acabando; nada quando tudo vai bem. Nunca lança nada por você.",
 	ASSIST_SPARKS = "Faíscas na barra de recurso",
 	ASSIST_SPARKS_DESC = "Uma faísca fina percorre a sua barra de recurso: o próximo pulso de energia (ladinos, druidas em forma felina); para a mana, os cinco segundos depois de um feitiço e então o próximo pulso de regeneração.",
 	ASSIST_DRUID_MANA = "A mana do druida nas formas",
@@ -1999,4 +1994,18 @@ for key, text in pairs({
 	RELOAD_LATER = "Mais tarde",
 	RELOAD_FOR_GAME_SKINS = "as janelas do jogo com a aparência delas",
 	RELOAD_FOR_WINDOW_LOOK = "a nova aparência das janelas",
+
+	WANDERER_TURNED_OFF = "O Wanderer está desligado, e as extensões dele também: ligue-o de novo pelo botão do menu dele ou com /wanderer on.",
+
+
+	QUEST_MORE_SHIFT_ONE = "+%d mais (Shift: todos)",
+	QUEST_MORE_SHIFT_PAD_ONE = "+%d mais (Shift do controle: todos)",
+	MERCHANT_LEFT_ONE = "resta %d",
+	WEIGHTS_FORGET_ASK = "Esquecer a escala importada \"%s\"? Os pesos do Wanderer voltam.",
+	UPGRADE_IMPORT_OTHER_CLASS = "Esta escala do Pawn é para outra classe.",
+	MSG_REPAIR_GUILD_REFUSED = "O banco da guilda não pagou o reparo.",
+	VERDICT_KEY_UNNAMED = "uma chave: abre um baú trancado",
+
+
+	MERCHANT_REFUSES = "Nada vendido: este mercador não compra itens, ou a aba de recompra está aberta.",
 }) do L[key] = text end

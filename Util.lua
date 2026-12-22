@@ -205,8 +205,10 @@ function LookForPlate(unit)
 	return plate, "ok"
 end
 
+-- Whether the game has this picture (an atlas's name): true or false, a hidden answer being no.
 function Util.HasAtlas(atlas)
-	return atlas and C_Texture and C_Texture.GetAtlasInfo and Util.Safe(C_Texture.GetAtlasInfo, atlas) ~= nil
+	local info = atlas and C_Texture and Util.Safe(C_Texture.GetAtlasInfo, atlas)
+	return not Util.IsSecret(info) and info ~= nil and info ~= false
 end
 
 -- True when the mouse is over a frame (the game's own method; the old global
@@ -236,6 +238,18 @@ function Util.MouseFocus()
 		end
 	end
 	return focus
+end
+
+-- Climbs from a frame through its parents (depth of them at most, 30 unless said) to the first one wanted: that frame,
+-- or nil. test: the frame looked for, or a function (true for the one wanted). A protected window of the game stops it:
+-- it lets no addon look into it.
+function Util.Above(frame, test, depth)
+	for _ = 1, depth or 30 do
+		if not frame or (frame.IsForbidden and Util.Safe(frame.IsForbidden, frame) ~= false) then return nil end
+		if frame == test or (type(test) == "function" and test(frame)) then return frame end
+		frame = Util.Safe(frame.GetParent, frame)
+	end
+	return nil
 end
 
 -- A thin status bar on a dark ground (health, power). Each one known (bar -> its ground): they take the unit
@@ -284,7 +298,40 @@ Util.SEPARATOR = "  \194\183  "
 function Util.PlainText(text)
 	text = text:gsub("|H.-|h(.-)|h", "%1")
 	text = text:gsub("|T.-|t", ""):gsub("|A.-|a", "")
-	text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+	text = text:gsub("|cn.-:", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+	return text
+end
+
+-- A text by its letters (an accented or a Cyrillic one is several bytes, never cut in two): the list of them; the
+-- first one in capitals ("?" without one, a portrait's sign); at most `most` of them, then tail ("..." unless said).
+local LETTER = "[%z\1-\127\194-\244][\128-\191]*"
+function Util.Letters(text)
+	local list = {}
+	for letter in tostring(text or ""):gmatch(LETTER) do list[#list + 1] = letter end
+	return list
+end
+function Util.Initial(name)
+	local first = type(name) == "string" and not Util.IsSecret(name) and name:match("^" .. LETTER)
+	return first and Util.Upper(first) or "?"
+end
+function Util.Short(text, most, tail)
+	if type(text) ~= "string" or Util.IsSecret(text) then return "" end
+	if #text <= most then return text end
+	local count = 0
+	for at in text:gmatch("()" .. LETTER) do
+		count = count + 1
+		if count > most then return text:sub(1, at - 1) .. (tail or "...") end
+	end
+	return text
+end
+
+-- A number (rounded) with its thousands apart, as the game groups them ("12,345"), else by a space.
+function Util.Thousands(number)
+	number = math.floor((tonumber(number) or 0) + 0.5)
+	local grouped = Util.Clean(Util.Safe(_G.BreakUpLargeNumbers, number))
+	if type(grouped) == "string" then return grouped end
+	local text, done = tostring(number), 1
+	while done > 0 do text, done = text:gsub("^(-?%d+)(%d%d%d)", "%1 %2") end
 	return text
 end
 
@@ -343,6 +390,10 @@ function Util.ColorCode(r, g, b)
 	local function byte(v) return math.floor(v * 255 + 0.5) end
 	return ("|cff%02x%02x%02x"):format(byte(r), byte(g), byte(b))
 end
+-- The other way: "RRGGBB" as numbers, r, g, b.
+function Util.HexRGB(hex)
+	return tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255
+end
 
 -- Tooltip data lines as { text, r, g, b, type }. With keepSecret, protected
 -- lines are kept as { secret = true } so the line numbers stay right.
@@ -362,14 +413,23 @@ function Util.TooltipLines(dataLines, keepSecret)
 	return lines
 end
 
+-- The controller's button the game lends as a key held (its own settings): "SHIFT", "CTRL" or "ALT"; nil when none.
+local LENT = { SHIFT = "GamePadEmulateShift", CTRL = "GamePadEmulateCtrl", ALT = "GamePadEmulateAlt" }
+function Util.PadLent(modifier)
+	local button = LENT[modifier] and Util.Clean(Util.Safe(GetCVar, LENT[modifier]))
+	return type(button) == "string" and button ~= "" and button ~= "NONE" and button or nil
+end
+
+-- One of an addon's words (its table, the word's key), or its controller's version (KEY_PAD) while one is used.
+function Util.PadWords(words, key)
+	return key and (Util.UsingPad() and words[key .. "_PAD"] or words[key]) or nil
+end
+
 -- Shift held, on the keyboard or as the gamepad's own Shift (the button the game lends it).
 function Util.PadShiftDown()
 	if IsShiftKeyDown and Util.Safe(IsShiftKeyDown) then return true end
-	local isDown = _G.IsGamePadButtonDown
-	if not (GetCVar and isDown) then return false end
-	local button = Util.Safe(GetCVar, "GamePadEmulateShift")
-	if type(button) ~= "string" or button == "" or button == "NONE" then return false end
-	return Util.Safe(isDown, button) and true or false
+	local isDown, button = _G.IsGamePadButtonDown, Util.PadLent("SHIFT")
+	return isDown and button and Util.Safe(isDown, button) and true or false
 end
 
 -- Holding Shift keeps the hand: no automatic action this time (merchants,
@@ -466,15 +526,17 @@ function Util.DebugNames()
 		list(values), tostring(recorded), list(full), tostring(Util.FullName("player")))
 end
 
--- Money as the game writes it, with coin icons ("-" for a loss).
+-- What you carry, in copper.
+function Util.Money() return Util.Clean(Util.Safe(GetMoney)) or 0 end
+
+-- Money as the game writes it, with coin icons ("-" for a loss), to the nearest copper.
 -- (color: { r, g, b } for the figures, beside the coins' own icons: a page's ink)
 local COIN = "|TInterface\\MoneyFrame\\UI-%sIcon:0:0:2:0|t"
 function Util.Coins(copper, color)
 	copper = tonumber(copper) or 0
 	local sign = copper < 0 and "-" or ""
-	copper = math.abs(copper)
+	copper = math.floor(math.abs(copper) + 0.5)
 	if color then
-		copper = math.floor(copper)
 		local gold, silver, rest = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
 		local parts = {}
 		local function Part(value, coin) parts[#parts + 1] = Util.Colorize(value, color[1], color[2], color[3]) .. COIN:format(coin) end
@@ -580,13 +642,20 @@ function Util.TrainerService(index)
 	return name, nil, nil, nil
 end
 
+-- A hunter's pet trainer: his prices are the pet's training points, not gold.
+function Util.IsPetTrainer()
+	local kinds = Enum and Enum.TrainerType
+	local get = _G.C_Trainer and _G.C_Trainer.GetTrainerType
+	return kinds ~= nil and kinds.Pet ~= nil and Util.Clean(Util.Safe(get)) == kinds.Pet
+end
+
 -- What to learn of services ({ { index, cost } }): the cheapest first while your gold lasts. The chosen ones,
 -- what they cost, what all of them would cost.
 function Util.TrainerPlan(services)
 	local wanted = {}
 	for _, service in ipairs(services) do wanted[#wanted + 1] = service end
 	table.sort(wanted, function(a, b) return a.cost < b.cost end)
-	local money, chosen, spent, total = Util.Clean(Util.Safe(GetMoney)) or 0, {}, 0, 0
+	local money, chosen, spent, total = Util.Money(), {}, 0, 0
 	for _, service in ipairs(wanted) do
 		total = total + service.cost
 		if spent + service.cost <= money then
@@ -619,7 +688,7 @@ function Util.LearnServices(chosen, done, still)
 	local order = {}
 	for _, service in ipairs(chosen) do order[#order + 1] = service end
 	table.sort(order, function(a, b) return a.index > b.index end)
-	local left, bought = Util.Clean(Util.Safe(GetMoney)) or 0, 0
+	local left, bought = Util.Money(), 0
 	local function Next(at)
 		local service = order[at]
 		if not service or (still and not still()) then
@@ -628,7 +697,7 @@ function Util.LearnServices(chosen, done, still)
 		end
 		local index = StillToLearn(service)
 		local cost = tonumber(service.cost) or 0
-		if index and cost <= math.min(left, Util.Clean(Util.Safe(GetMoney)) or 0) then
+		if index and cost <= math.min(left, Util.Money()) then
 			left = left - cost
 			bought = bought + 1
 			Util.Safe(BuyTrainerService, index)
@@ -639,20 +708,29 @@ function Util.LearnServices(chosen, done, still)
 	return #order
 end
 
--- A merchant's item (by its place in his list): its price (of a lot, in copper), how many in a lot, how many he
--- has left (-1 or nil: no end), whether it is sold for gold alone. The game's table where it has one, its older
--- answers elsewhere.
-function Util.MerchantOffer(index)
-	local api = C_MerchantFrame and C_MerchantFrame.GetItemInfo
-	local info = api and Util.Safe(api, index)
+-- A merchant's item (by its place in his list) as the game tells it: { name (nil: none there, or not told yet), icon,
+-- price (of a lot, in copper; nil: unknown), lot (how many in one), available (-1 or nil: no end), purchasable, usable,
+-- extended (asks more than gold), quest (begins one), currency }. The game's table where it has one, its older answers
+-- elsewhere.
+function Util.MerchantInfo(index)
 	local C = Util.Clean
-	if type(info) == "table" then
-		return C(info.price), math.max(1, C(info.stackCount) or 1), C(info.numAvailable),
-			C(info.isPurchasable) ~= false and not C(info.hasExtendedCost) and not C(info.currencyID) and (C(info.price) or 0) > 0
+	local info = Util.Safe(C_MerchantFrame and C_MerchantFrame.GetItemInfo, index)
+	if type(info) ~= "table" then
+		local name, icon, price, lot, available, purchasable, usable, extended = Util.Safe(GetMerchantItemInfo, index)
+		info = { name = name, texture = icon, price = price, stackCount = lot, numAvailable = available, isPurchasable = purchasable,
+			isUsable = usable, hasExtendedCost = extended }
 	end
-	local _, _, price, lot, available, purchasable, _, extended = Util.Safe(GetMerchantItemInfo, index)
-	price = C(price)
-	return price, math.max(1, C(lot) or 1), C(available), C(purchasable) ~= false and not C(extended) and (price or 0) > 0
+	return { name = C(info.name), icon = C(info.texture), price = C(info.price), lot = math.max(1, C(info.stackCount) or 1),
+		available = C(info.numAvailable), purchasable = C(info.isPurchasable) ~= false, usable = C(info.isUsable) ~= false,
+		extended = C(info.hasExtendedCost) and true or false, quest = C(info.isQuestStartItem) and true or false,
+		currency = C(info.currencyID) }
+end
+
+-- The same in short: its price, how many in a lot, how many he has left, whether it is sold for gold alone.
+function Util.MerchantOffer(index)
+	local info = Util.MerchantInfo(index)
+	return info.price, info.lot, info.available,
+		info.purchasable and not info.extended and not info.currency and (info.price or 0) > 0
 end
 
 -- How many of it the merchant can still sell (math.huge: no end).
@@ -837,6 +915,25 @@ function Util.MapOfArea(area)
 	return found
 end
 
+-- How an item binds (the game's number: 1 when picked up, 2 when worn, 4 a quest's), nil while the game has not loaded it.
+function Util.ItemBind(item)
+	return item and Util.Clean((select(14, Util.Safe(ItemAPI("GetItemInfo"), item)))) or nil
+end
+
+-- The fields of an item's link, as text: 1 its id, 2 its enchant, 3 to 6 its gems, 7 its suffix ("of the Bear"); nil
+-- when it is no such link. Two links of the same piece: the same id and the same suffix, whatever the rest says.
+function Util.ItemFields(link)
+	local body = type(link) == "string" and link:match("item:([%-%d:]+)")
+	if not body then return nil end
+	local fields = {}
+	for field in (body .. ":"):gmatch("([^:]*):") do fields[#fields + 1] = field end
+	return fields
+end
+function Util.SamePiece(a, b)
+	a, b = Util.ItemFields(a), Util.ItemFields(b)
+	return a ~= nil and b ~= nil and a[1] == b[1] and (tonumber(a[7]) or 0) == (tonumber(b[7]) or 0)
+end
+
 -- From a link: the item's id, its name.
 function Util.ItemID(link) return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil end
 function Util.LinkName(link) return type(link) == "string" and link:match("%[(.-)%]") or nil end
@@ -908,10 +1005,7 @@ function Util.Colorize(text, r, g, b) return Util.ColorCode(r, g, b) .. tostring
 
 -- How many you carry of how many are needed: "3/8", green once enough.
 function Util.HaveNeed(have, need)
-	local words = math.min(have, need) .. "/" .. need
-	local skin = ns.Skin
-	if not (skin and skin.Colorize) then return words end
-	return skin.Colorize(words, have >= need and "good" or "label")
+	return ns.Skin.Colorize(math.min(have, need) .. "/" .. need, have >= need and "good" or "label")
 end
 
 -- Each item of your bags: fn(bag, slot, info) (info: the game's, its values cleaned when read).
@@ -939,6 +1033,16 @@ function Util.AgoWords(seconds)
 	return ns.L.AGO:format(Util.Ago(seconds))
 end
 
+-- A moment (time()) in the game's own words: its hour (12 or 24 hours, as chosen), its day (the client's order).
+function Util.Hour(at)
+	local text = Util.Clean(Util.Safe(_G.GameTime_GetFormattedTime, tonumber(date("%H", at)), tonumber(date("%M", at)), true))
+	return type(text) == "string" and text or date("%H:%M", at)
+end
+function Util.ShortDate(at)
+	local text = Util.Clean(Util.Safe(_G.FormatShortDate, tonumber(date("%d", at)), tonumber(date("%m", at))))
+	return type(text) == "string" and text or date("%d/%m", at)
+end
+
 -- One of two forms by a count ("%d item" / "%d items"), the count put in.
 function Util.Plural(count, one, many)
 	count = tonumber(count) or 0
@@ -960,7 +1064,8 @@ end
 
 -- You and your world ------------------------------------------------------------------------------------
 
--- Your professions (the primary ones, fishing, cooking, first aid): { { name, icon, rank, line } }.
+-- Your professions (the primary ones, fishing, cooking, first aid): { { name, icon, rank, most (the rank when the game
+-- gives no ceiling), max (that ceiling, nil when not given), line, primary } }.
 -- (the game's list has holes, a trade not learned: read by position; the first two are your two trades)
 function Util.Professions()
 	local list = {}
@@ -972,11 +1077,36 @@ function Util.Professions()
 		name = Util.Clean(name)
 		if name then
 			list[#list + 1] = { name = name, icon = Util.Clean(icon), rank = tonumber(Util.Clean(rank)) or 0,
-				most = tonumber(Util.Clean(most)) or tonumber(Util.Clean(rank)) or 0,
+				most = tonumber(Util.Clean(most)) or tonumber(Util.Clean(rank)) or 0, max = tonumber(Util.Clean(most)),
 				line = Util.Clean(line), primary = position <= 2 }
 		end
 	end
 	return list
+end
+
+-- A rank's ceiling with another rank after it: the skill and the level its trainer asks for that next one.
+Util.CRAFT_RANKS = { [75] = { skill = 50, level = 10 }, [150] = { skill = 125, level = 20 }, [225] = { skill = 200, level = 35 } }
+
+-- The lines of your skills, as the game's list shows them (a folded heading hides its own): { { name, header, rank,
+-- most } }; the rank of the one of that name (nil: not in it).
+function Util.Skills()
+	local list, C, api = {}, Util.Clean, C_SkillInfo or {}
+	local count, read = api.GetNumSkillLines or _G.GetNumSkillLines, api.GetSkillLineInfo or _G.GetSkillLineInfo
+	for index = 1, tonumber(C(Util.Safe(count))) or 0 do
+		local name, header, _, rank, _, _, most = Util.Safe(read, index)
+		if type(name) == "table" then name, header, rank, most = name.name, name.isHeader, name.rank, name.maxRank end
+		name = C(name)
+		if name then
+			list[#list + 1] = { name = name, header = C(header) and true or false, rank = tonumber(C(rank)), most = tonumber(C(most)) }
+		end
+	end
+	return list
+end
+function Util.SkillRank(name)
+	for _, skill in ipairs(Util.Skills()) do
+		if not skill.header and skill.name == name then return skill.rank or 0 end
+	end
+	return nil
 end
 
 -- A faction: its name and your standing with it (1 hated ... 4 neutral, 5 friendly, 6 honored, 7 revered, 8
@@ -1076,9 +1206,7 @@ function Util.TooltipBlock(tooltip, title)
 	if not (tooltip and tooltip.AddLine) then return end
 	tooltip:AddLine(" ")
 	if type(title) == "string" and title ~= "" then
-		local skin = rawget(_G, "Wanderer") and Wanderer.Skin
-		local c = skin and skin.COLORS and skin.COLORS.gold or { 1, 0.82, 0 }
-		tooltip:AddLine(Util.Upper(title), c[1], c[2], c[3])
+		tooltip:AddLine(Util.Upper(title), ns.Skin.RGB("gold"))
 	end
 end
 
@@ -1175,6 +1303,15 @@ function Util.MapName(map, x, y)
 	end
 	local info = C_Map.GetMapInfo and Util.Safe(C_Map.GetMapInfo, map)
 	return type(info) == "table" and Util.Clean(info.name) or nil
+end
+
+-- What a map is (Util.MAP_TYPES' numbers) and the one it belongs to; nil when the game does not know it.
+local MAP_TYPES = Enum and Enum.UIMapType or {}
+Util.MAP_TYPES = { continent = MAP_TYPES.Continent or 2, zone = MAP_TYPES.Zone or 3, dungeon = MAP_TYPES.Dungeon or 4, micro = MAP_TYPES.Micro or 5 }
+function Util.MapKind(map)
+	local info = map and C_Map and Util.Safe(C_Map.GetMapInfo, map)
+	if type(info) ~= "table" then return nil end
+	return Util.Clean(info.mapType), Util.Clean(info.parentMapID)
 end
 
 -- What an addon writes into the game's own state (its quest watch list, its pin, the quest chosen in its log) makes
@@ -1287,10 +1424,19 @@ function Util.ValidPoints(points)
 	return true
 end
 
-local function PointsOf(frame)
+-- Where a frame is held (its points), and a frame held so again, dx and dy further when given.
+function Util.Points(frame)
 	local points = {}
-	for index = 1, frame:GetNumPoints() do points[index] = { frame:GetPoint(index) } end
+	for index = 1, frame:GetNumPoints() or 0 do points[index] = { frame:GetPoint(index) } end
 	return points
+end
+function Util.PutPoints(frame, points, dx, dy)
+	frame:ClearAllPoints()
+	for _, point in ipairs(points) do
+		local x, y = point[4], point[5]
+		if dx or dy then x, y = (x or 0) + (dx or 0), (y or 0) + (dy or 0) end
+		frame:SetPoint(point[1], point[2], point[3], x, y)
+	end
 end
 
 -- Diagnostic (/wanderer fiche dump): where the game's character sheet stands at each step, into the saved data
@@ -1359,7 +1505,7 @@ local function Rescue(frame)
 			local x, y = (left + right) / 2 * scale, (top + (type(bottom) == "number" and bottom or top)) / 2 * scale
 			lost = width > 0 and height > 0 and (x < 0 or x > width or y < 0 or y > height)
 		else
-			lost = not Util.ValidPoints(PointsOf(frame))
+			lost = not Util.ValidPoints(Util.Points(frame))
 		end
 		if not lost then return end
 		frame:ClearAllPoints()
@@ -1370,7 +1516,7 @@ end
 
 -- The window out of sight, its last good place kept.
 local function SendAway(frame)
-	local points = PointsOf(frame)
+	local points = Util.Points(frame)
 	if Util.ValidPoints(points) then home[frame] = points end
 	ours[frame] = true
 	frame:SetAlpha(0)
@@ -1428,7 +1574,7 @@ function Util.HideOffScreen(frame, hidden)
 		away[frame], home[frame] = nil, nil
 		frame:SetAlpha(1)
 		-- (a place the game has just given it, not sent away yet: that one; else the last good one; else the game's own)
-		if not Util.ValidPoints(PointsOf(frame)) then
+		if not Util.ValidPoints(Util.Points(frame)) then
 			if Util.ValidPoints(kept) then
 				ours[frame] = true
 				frame:ClearAllPoints()
@@ -1607,6 +1753,32 @@ function Util.ChatInsert(link)
 	return true
 end
 
+-- A private message begun to someone (their name, with their realm when they have one): the game's own way, or words
+-- ready in the chat's line. Never sent: the player's own Enter does. False when no line opens.
+function Util.Whisper(name, words)
+	if type(name) ~= "string" or name == "" then return false end
+	local util = _G.ChatFrameUtil or {}
+	local tell = not words and (_G.ChatFrame_SendTell or util.SendTell)
+	if tell then return (pcall(tell, name)) end
+	local open = _G.ChatFrame_OpenChat or util.OpenChat
+	if not open then return false end
+	return (pcall(open, "/w " .. name .. " " .. (words or ""), _G.SELECTED_DOCK_FRAME or DEFAULT_CHAT_FRAME))
+end
+
+-- The last lines of a chat window (most of them), the oldest first: { { text, r, g, b } }, the hidden ones left out.
+function Util.ChatLines(frame, most)
+	local lines = {}
+	if not (frame and frame.GetMessageInfo) then return lines end
+	local count = Util.Clean(Util.Safe(frame.GetNumMessages, frame)) or 0
+	for index = math.max(1, count - most + 1), count do
+		local text, r, g, b = Util.Safe(frame.GetMessageInfo, frame, index)
+		if type(text) == "string" and not Util.IsSecret(text) then
+			lines[#lines + 1] = { text = text, r = Util.Clean(r), g = Util.Clean(g), b = Util.Clean(b) }
+		end
+	end
+	return lines
+end
+
 -- A modified click on an item, a battle pet or a spell (link: its link, or an item's id), the game's way: Shift
 -- links it in the chat, Ctrl tries it on (the game's own keys for both). True when such a click was handled: the
 -- square or row it came from then does nothing else with it. (API 22)
@@ -1630,28 +1802,59 @@ end
 
 -- The quest log ------------------------------------------------------------------------------------------
 
--- The quest's kind as the game's log tells it, short after its level, as Classic writes it: "+" elite or for a
--- group ("[30+]"), "d" a dungeon ("[30d]"), "r" a raid ("[60r]"); "" for none. group: the players advised. (API 37)
-function Util.TagMark(id, group)
+-- Each quest of your log (the zones' headings left out): fn(id, info, index), info the game's table (its values cleaned
+-- when read). The first answer of fn that is not nil nor false stops it, and is returned.
+function Util.EachLogQuest(fn)
+	local log = C_QuestLog
+	if not log then return nil end
+	for index = 1, tonumber(Util.Clean(Util.Safe(log.GetNumQuestLogEntries))) or 0 do
+		local info = Util.Safe(log.GetInfo, index)
+		local id = type(info) == "table" and not Util.Clean(info.isHeader) and Util.Clean(info.questID)
+		local found = id and fn(id, info, index)
+		if found then return found end
+	end
+	return nil
+end
+
+-- What a quest asks, as the game tells it: its kind ("raid", "dungeon", "pvp" or nil), whether it is elite (or for a
+-- group), the players advised (nil: not told).
+function Util.QuestTag(id)
 	local Safe, Clean, log = Util.Safe, Util.Clean, C_QuestLog
-	if not (id and log) then return "" end
+	if not (id and log) then return nil, false, nil end
 	local tagID, elite
-	local info = log.GetQuestTagInfo and Safe(log.GetQuestTagInfo, id)
+	local info = Safe(log.GetQuestTagInfo, id)
 	if type(info) == "table" then
 		tagID, elite = Clean(info.tagID), Clean(info.isElite)
-	elseif not log.GetQuestTagInfo and _G.GetQuestTagInfo then
+	elseif not log.GetQuestTagInfo then
 		tagID = Clean((Safe(_G.GetQuestTagInfo, id)))
 	end
 	local consts = _G.Constants and _G.Constants.QuestConsts or {}
 	local tags = _G.Enum and _G.Enum.QuestTag or {}
-	if tagID and tagID == (consts.QUEST_INFO_RAID_ID or tags.Raid or 62) then return "r" end
-	if tagID and tagID == (consts.QUEST_INFO_DUNGEON_ID or tags.Dungeon or 81) then return "d" end
-	if Clean(Safe(log.IsEliteQuest, id)) then elite = true end
-	group = tonumber(group) or Clean(Safe(log.GetSuggestedGroupSize, id))
-	if elite or (tagID and tagID == (consts.QUEST_INFO_ELITE_ID or tags.Group or 1)) or (type(group) == "number" and group > 1) then
-		return "+"
+	local kind
+	if tagID then
+		if tagID == (consts.QUEST_INFO_RAID_ID or tags.Raid or 62) then kind = "raid"
+		elseif tagID == (consts.QUEST_INFO_DUNGEON_ID or tags.Dungeon or 81) then kind = "dungeon"
+		elseif tagID == (consts.QUEST_INFO_PVP_ID or tags.PvP or 41) then kind = "pvp"
+		elseif tagID == (consts.QUEST_INFO_ELITE_ID or tags.Group or 1) then elite = true end
 	end
-	return ""
+	if Clean(Safe(log.IsEliteQuest, id)) then elite = true end
+	return kind, elite and true or false, tonumber(Clean(Safe(log.GetSuggestedGroupSize, id)))
+end
+
+-- The same, short after its level, as Classic writes it: "+" elite or for a group ("[30+]"), "d" a dungeon ("[30d]"),
+-- "r" a raid ("[60r]"); "" for none. group: the players advised, when known already. (API 37)
+function Util.TagMark(id, group)
+	local kind, elite, advised = Util.QuestTag(id)
+	if kind == "raid" then return "r" end
+	if kind == "dungeon" then return "d" end
+	return (elite or (tonumber(group) or advised or 0) > 1) and "+" or ""
+end
+
+-- A quest's link: the game's own when it gives one, else one made its way (title, level: when known).
+function Util.QuestLink(id, title, level)
+	local link = Util.Clean(Util.Safe(_G.GetQuestLink, id)) or Util.Clean(Util.Safe(C_QuestLog and C_QuestLog.GetQuestLink, id))
+	if type(link) == "string" and link ~= "" then return link end
+	return ("|cffffff00|Hquest:%d:%d|h[%s]|h|r"):format(id, tonumber(level) or -1, title or "?")
 end
 
 -- The game answers and acts for the quest selected in its log: this one selected for a moment, the one you had put
@@ -1667,6 +1870,37 @@ function Util.WithSelectedQuest(id, act)
 	local one, two = act(log)
 	if before ~= id and log.GetSelectedQuest then Safe(log.SetSelectedQuest, before or 0) end
 	return one, two
+end
+
+-- What can be done with a quest of your log, wherever it is offered (the question before, and the words when the game
+-- refuses, are the caller's): the items that go with it once abandoned (their names, or nil), it abandoned, told to the
+-- group, and whether it can be. The two that act say whether it was asked of the game.
+function Util.AbandonItems(id)
+	local items = Util.WithSelectedQuest(id, function(log)
+		Util.Safe(log.SetAbandonQuest)
+		return Util.Safe(log.GetAbandonQuestItems)
+	end)
+	local names = {}
+	for _, item in ipairs(type(items) == "table" and items or {}) do
+		item = Util.Clean(item)
+		if item then names[#names + 1] = (Util.ItemLabel(item)) end
+	end
+	return names[1] and table.concat(names, ", ") or nil
+end
+function Util.AbandonQuest(id)
+	return Util.WithSelectedQuest(id, function(log)
+		return pcall(function()
+			log.SetAbandonQuest()
+			log.AbandonQuest()
+		end)
+	end) == true
+end
+function Util.ShareQuest(id)
+	return QuestLogPushQuest ~= nil and Util.WithSelectedQuest(id, function() return pcall(QuestLogPushQuest) end) == true
+end
+function Util.CanShareQuest(id)
+	local able = C_QuestLog and Util.Clean(Util.Safe(C_QuestLog.IsPushableQuest, id))
+	return able and Util.Clean(Util.Safe(IsInGroup)) and true or false
 end
 
 -- The game's own pieces -------------------------------------------------------------------------------------
@@ -1923,17 +2157,21 @@ end
 function Util.ClassRGB(class, fallback)
 	local r, g, b = Util.ClassColor(class)
 	if r then return r, g, b end
-	local colors = ns.Skin and ns.Skin.COLORS and ns.Skin.COLORS[fallback or "text"] or { 1, 1, 1 }
-	return colors[1], colors[2], colors[3]
+	return ns.Skin.RGB(fallback or "text")
+end
+
+-- A player's name without their realm ("Name-Realm": "Name"), nil when it is no name.
+function Util.ShortName(full)
+	full = Util.Clean(full)
+	return type(full) == "string" and (full:match("^([^%-]+)") or full) or nil
 end
 
 -- A name in its class's colour ("Name-Realm": the name alone, unless whole: a player of another realm said with it),
 -- as every window of the family writes it.
 function Util.ClassName(name, class, whole)
-	name = type(name) == "string" and (whole and name or (name:match("^([^%-]+)") or name)) or "?"
+	name = whole and type(name) == "string" and name or Util.ShortName(name) or "?"
 	local r, g, b = Util.ClassColor(class)
-	if not r then return name end
-	return ("|cff%02x%02x%02x%s|r"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5), name)
+	return r and Util.Colorize(name, r, g, b) or name
 end
 
 -- Your guild as the game tells it: one table per member { index, full, name, guid, rank, rankIndex, level, className,
@@ -1950,7 +2188,7 @@ function Util.GuildRoster()
 		full = Util.Clean(full)
 		if type(full) == "string" and full ~= "" then
 			local here = Util.Clean(online) and true or false
-			local member = { index = index, full = full, name = full:match("^([^%-]+)") or full, guid = Util.Clean(guid), rank = Text(rank),
+			local member = { index = index, full = full, name = Util.ShortName(full), guid = Util.Clean(guid), rank = Text(rank),
 				rankIndex = tonumber(Util.Clean(rankAt)), level = tonumber(Util.Clean(level)), className = Text(className), class = Util.Clean(class),
 				zone = Text(zone), note = Text(note), officerNote = Text(officerNote), online = here, mobile = Util.Clean(mobile) and true or false,
 				status = tonumber(Util.Clean(status)) or 0 }
@@ -2001,6 +2239,14 @@ function Util.SpellIcon(id)
 	return Util.Clean((select(3, Util.Safe(rawget(_G, "GetSpellInfo"), id))))
 end
 
+-- Whether you know a spell (that rank of it). (the three checks named, no list made per call: some ask for every rank
+-- every second)
+function Util.SpellKnown(id)
+	if not id then return false end
+	if Util.Clean(Util.Safe(_G.IsPlayerSpell, id)) or Util.Clean(Util.Safe(_G.IsSpellKnown, id)) then return true end
+	return Util.Clean(Util.Safe(C_SpellBook and C_SpellBook.IsSpellKnown, id)) and true or false
+end
+
 -- The web addresses of a text (https://..., www...., discord.gg/...), in order.
 local ADDRESS_PATTERNS = { "https?://[%w%-%._~:/%?#%[%]@!%$&'%(%)%*%+,;=%%]+", "www%.[%w%-%.]+[%w%-%._~:/%?#%%=&]*", "discord%.gg/[%w%-]+",
 	"discord%.com/invite/[%w%-]+" }
@@ -2033,6 +2279,36 @@ end
 function Util.Sub(parent, key)
 	if type(parent[key]) ~= "table" then parent[key] = {} end
 	return parent[key]
+end
+
+-- A frame that listens to a list of events, or no longer (on false): one the client does not know is passed over.
+function Util.Hear(frame, events, on)
+	local call = on == false and frame.UnregisterEvent or frame.RegisterEvent
+	for _, event in ipairs(events) do pcall(call, frame, event) end
+end
+
+-- Other addons ---------------------------------------------------------------------------------------------
+
+-- What an addon says of itself (its .toc: "Version", "Title", "IconTexture"...), nil when it is not there.
+function Util.AddonMeta(addon, field)
+	local get = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+	return addon and Util.Clean(Util.Safe(get, addon, field)) or nil
+end
+-- An extension's icon: its own, else the one of its offer (not installed), else nil.
+function Util.ExtensionIcon(addon)
+	local icon = Util.AddonMeta(addon, "IconTexture")
+	for _, offer in ipairs(not icon and ns.EXTENSION_OFFERS or {}) do
+		if offer.addon == addon then return offer.icon end
+	end
+	return icon
+end
+
+-- A library other addons brought (LibStub's), nil when it is not there: check the methods you call.
+function Util.Library(name)
+	local stub = _G.LibStub
+	if type(stub) ~= "table" and type(stub) ~= "function" then return nil end
+	local ok, lib = pcall(stub, name, true)
+	return ok and type(lib) == "table" and lib or nil
 end
 
 -- Addon messages on one prefix (nothing in any chat): channel:Send(text, "GUILD" | "WHISPER" | "PARTY" | "RAID", target)

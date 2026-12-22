@@ -16,7 +16,7 @@ local Skin = ns.Skin
 local Safe, Clean = U.Safe, U.Clean
 local function G(name) return rawget(_G, name) end
 
-local WIDTH, MIN_WIDTH, MAX_WIDTH = 340, 280, 700
+local WIDTH, MIN_WIDTH, MAX_WIDTH = 340, 300, 700
 local ROW = 40
 local MADE_ROWS = 10 -- shown at once; more scroll
 local AUTO_WAIT = 0.6 -- seconds: what the auto loot left behind (full bags) is shown after this
@@ -71,7 +71,7 @@ local function Mark(entry)
 	if entry.locked then return L.LOOT_LOCKED, "red" end
 	if entry.starts then return L.MERCHANT_QUEST, "gold" end
 	if entry.quest then return L.LOOT_FEED_QUEST_ITEM, "gold" end
-	local gain = entry.link and entry.kind == "item" and ns.UpgradeGain and ns.UpgradeGain(entry.link)
+	local gain = entry.link and entry.kind == "item" and ns.UpgradeGain(entry.link)
 	if gain then return L.ITEM_BETTER:format(gain), "green" end
 	if entry.bop then return L.LOOT_BOP, "grey" end
 	return nil
@@ -113,14 +113,13 @@ local function Draw()
 		if not entry then
 			row:Fill(nil)
 		else
-			local name = entry.count > 1 and entry.kind ~= "money" and (entry.name .. Skin.Colorize("  x" .. entry.count, "soft")) or entry.name
 			local chip, tone = Mark(entry)
 			local worth = entry.kind == "item" and ns.WorthText(entry.link, entry.count) or ""
-			row:Fill({ name = name, icon = entry.icon, quality = entry.kind ~= "money" and entry.quality or nil, link = entry.link,
+			row:Fill({ name = entry.name, icon = entry.icon, quality = entry.kind ~= "money" and entry.quality or nil, link = entry.link,
 				color = entry.kind == "money" and Skin.COLORS.gold or nil, loot = entry }, false, { worth = worth }, chip, tone)
-			if row.icon then
-				if entry.locked then row.icon.texture:SetVertexColor(0.9, 0.2, 0.2) else row.icon.texture:SetVertexColor(1, 1, 1) end
-			end
+			ns.NameUpTo(row, row.cells.worth, true)
+			if entry.locked then row.icon.texture:SetVertexColor(Skin.BarRGB("bad")) else row.icon.texture:SetVertexColor(1, 1, 1) end
+			ns.IconCount(row.icon, entry.kind ~= "money" and entry.count or nil)
 			ns.MarkUpgrade(row.icon, entry.kind == "item" and entry.link or nil)
 			ns.Skin.FreshMark(row.icon, entry.kind == "item" and entry.link or nil)
 		end
@@ -150,6 +149,14 @@ local function Clicked(entry)
 	if entry.loot then Take(entry.loot) end
 end
 
+-- Put away while the loot stays open (the game's window takes its place), or closed with it: the loot is not ended by it.
+local function HideWindow()
+	if not (window and window:IsShown()) then return end
+	switching = true
+	window:Hide()
+	switching = false
+end
+
 local function Build(made)
 	window = made
 	local margin, title = made.margin, made.title
@@ -162,7 +169,9 @@ local function Build(made)
 		window.top = margin + 10
 	else
 		window.count:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)
-		window.top = margin + 58
+		-- (larger words: the heading and the count take more, the list under them)
+		window.top = margin + 58 + math.ceil(42 * (math.max(1, Skin.TextScale()) - 1))
+		ns.WholeTitle(window)
 	end
 	list = Skin.Table(window, {
 		width = WIDTH - margin * 2, rows = MADE_ROWS, rowHeight = ROW, titles = false,
@@ -205,7 +214,7 @@ local function Build(made)
 	window:HookScript("OnShow", function(self)
 		self.shownRows = nil
 		self.title:SetText(Source())
-		self.hint:SetText(U.UsingPad and U.UsingPad() and L.LOOT_HINT_PAD or L.LOOT_HINT)
+		self.hint:SetText(U.UsingPad() and L.LOOT_HINT_PAD or L.LOOT_HINT)
 		Draw()
 	end)
 	-- Closed by hand (its cross, Escape): the loot closes, as the game's window does.
@@ -218,8 +227,8 @@ end
 -- The width is yours, the height its rows' (up to those it shows at once): the foot rises when its hint takes two lines.
 local function Layout(self, width)
 	local margin = self.margin
-	self.title:SetWidth(width - 2 * margin - 40)
-	self.hint:SetText(U.UsingPad and U.UsingPad() and L.LOOT_HINT_PAD or L.LOOT_HINT)
+	if self.TitleRoom then self:TitleRoom(width - 2 * margin - 40) end
+	self.hint:SetText(U.UsingPad() and L.LOOT_HINT_PAD or L.LOOT_HINT)
 	self.hint:SetWidth(width - 2 * margin)
 	local hint = math.max(12, math.ceil(U.Measure(self.hint, "GetStringHeight", 12)))
 	self.takeAll:ClearAllPoints()
@@ -235,7 +244,7 @@ local function Create()
 	-- (no sound of its own: the game's loot window, kept open aside, plays the game's loot sounds)
 	Skin.Window({ name = "WandererLootWindow", title = "", titleFont = "GameFontNormalLarge", kicker = L.LOOT_KICKER, margin = 6, settings = "practical",
 		point = { "TOPLEFT", UIParent, "TOPLEFT", 40, -260 }, save = "lootPos", key = "loot", sounds = false, still = "height",
-		width = WIDTH, height = 200, minWidth = Skin.GameWindows() and 300 or MIN_WIDTH, maxWidth = MAX_WIDTH, Build = Build, Layout = Layout })
+		width = WIDTH, height = 200, minWidth = MIN_WIDTH, maxWidth = MAX_WIDTH, Build = Build, Layout = Layout })
 end
 
 -- Under the mouse, when the game's own option asks for its loot window there (else where you left it).
@@ -285,26 +294,19 @@ end
 local function Closed()
 	looting = false
 	swap:End()
-	if window and window:IsShown() then
-		switching = true
-		window:Hide()
-		switching = false
-	end
+	HideWindow()
 end
-ns.LootOpened, ns.LootClosed = Opened, Closed -- (tests)
 
 function ns.RefreshLootWindow()
-	if ns.RefreshLootRolls then ns.RefreshLootRolls() end
+	ns.RefreshLootRolls()
 	if swap and not looting then return swap:Place() end
 	if not (looting and swap) then return end
 	swap.game = MasterLoot()
 	swap:Place()
 	if swap:Wanderer() then
 		Open()
-	elseif window and window:IsShown() then
-		switching = true
-		window:Hide()
-		switching = false
+	else
+		HideWindow()
 	end
 end
 
@@ -320,17 +322,12 @@ function ns.InitLootWindow()
 			if looting and type(frame.Open) == "function" and (Clean(Safe(G("GetNumLootItems"))) or 0) > 0 then Safe(frame.Open, frame) end
 		end,
 		link = L.LOOT_WINDOW, linkTip = L.SWAP_BACK_DESC,
-		onGame = function()
-			if window and window:IsShown() then
-				switching = true
-				window:Hide()
-				switching = false
-			end
-		end,
+		onGame = HideWindow,
 		onWanderer = Open,
 	})
 	ns.lootSwap = swap
 	drawSoon = U.Debounce(0.05, Draw)
+	ns.OnComparisonChanged(drawSoon)
 	swap:Hook()
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "LOOT_OPENED", "LOOT_CLOSED", "LOOT_SLOT_CLEARED", "LOOT_SLOT_CHANGED", "OPEN_MASTER_LOOT_LIST",

@@ -16,6 +16,7 @@ local L = ns.L
 
 local SNAP = 8 -- how near a line a piece is held to it
 local MOVE_FROM = 3 -- pixels before a press becomes a drag
+local NOTE_FROM = 34 -- as high as this: room for a second line under its name
 local FALLBACK_SIZE = { 160, 40 }
 local VEIL_ALPHA = 0.25
 local GUIDE_ALPHA, CENTER_ALPHA = 0.55, 0.12
@@ -26,7 +27,7 @@ local FACTORS = {
 }
 
 local registry, order = {}, {}
-local mode, panel, resetAll
+local mode, panel
 local proxies = {}
 local guides = {}
 local dragging -- { proxy, dx, dy, x, y, moved }
@@ -151,11 +152,37 @@ local function HideGuides()
 	for _, guide in ipairs(guides) do guide:Hide() end
 end
 
+-- Its words: in its corner away from the edge of the screen it hangs from, so that two pieces one over the other can
+-- both be read; a piece narrower than its name has it beside, towards the middle of the screen.
+local function PutWords(proxy)
+	local name, height = proxy.name, proxy.height
+	local width, high = Screen()
+	local middle = proxy.bottom + height / 2
+	-- (a thin piece along an edge: its name still on the screen)
+	local half = ns.Util.Measure(name, "GetStringHeight", 14) / 2 + 2
+	local raise = math.max(half, math.min(high - half, middle)) - middle
+	name:ClearAllPoints()
+	if ns.Util.Measure(name, "GetStringWidth", 0) + 12 > proxy.width then
+		if proxy.left + proxy.width / 2 < width / 2 then
+			name:SetPoint("LEFT", proxy, "RIGHT", 6, raise)
+		else
+			name:SetPoint("RIGHT", proxy, "LEFT", -6, raise)
+		end
+	elseif height < NOTE_FROM then
+		name:SetPoint("LEFT", proxy, "LEFT", 6, raise)
+	elseif middle > high / 2 then
+		name:SetPoint("BOTTOMLEFT", proxy, "BOTTOMLEFT", 6, proxy.note:IsShown() and ns.Util.Measure(proxy.note, "GetStringHeight", 12) + 6 or 4)
+	else
+		name:SetPoint("TOPLEFT", proxy, "TOPLEFT", 6, -4)
+	end
+end
+
 -- The proxy put at left, bottom (the screen's units).
 local function Put(proxy, left, bottom)
 	proxy.left, proxy.bottom = left, bottom
 	proxy:ClearAllPoints()
 	proxy:SetPoint("BOTTOMLEFT", mode, "BOTTOMLEFT", left, bottom)
+	PutWords(proxy)
 end
 
 -- Where a piece's place puts its proxy: left, bottom.
@@ -175,7 +202,7 @@ local function Lay(proxy)
 	proxy.ground:SetColorTexture(0.02, 0.02, 0.03, seen and 0.35 or 0.72)
 	proxy.name:SetText(Read(spec.label) or spec.key)
 	proxy.note:SetText(seen and "" or L.PLACING_HIDDEN)
-	proxy.note:SetShown(not seen and height >= 34)
+	proxy.note:SetShown(not seen and height >= NOTE_FROM)
 	Put(proxy, ProxyCorner(Spot(spec), width, height, scale))
 end
 
@@ -325,10 +352,9 @@ local function Proxy()
 	proxy.edges = ns.Skin.Edges(proxy)
 	Hover(proxy, false)
 	proxy.name = ns.Skin.Text(proxy, "GameFontNormal", "gold")
-	proxy.name:SetPoint("CENTER", proxy, "CENTER", 0, 0)
 	if proxy.name.SetWordWrap then proxy.name:SetWordWrap(false) end
 	proxy.note = ns.Skin.Text(proxy, "GameFontHighlightSmall", "muted")
-	proxy.note:SetPoint("TOP", proxy.name, "BOTTOM", 0, -2)
+	proxy.note:SetPoint("TOPLEFT", proxy.name, "BOTTOMLEFT", 0, -2)
 	proxy:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	proxy:SetScript("OnMouseDown", function(self, button)
 		if button ~= "LeftButton" then return end
@@ -383,6 +409,15 @@ local function LayAll()
 		end
 	end
 	for index = used + 1, #proxies do proxies[index]:Hide() end
+	-- (the smallest in front: one inside another can still be taken)
+	local laid = {}
+	for index = 1, used do laid[index] = proxies[index] end
+	table.sort(laid, function(a, b)
+		local first, second = a.width * a.height, b.width * b.height
+		if first ~= second then return first > second end
+		return a.key < b.key
+	end)
+	for rank, proxy in ipairs(laid) do proxy:SetFrameLevel((mode:GetFrameLevel() or 1) + 5 + rank) end
 	return used
 end
 
@@ -429,7 +464,7 @@ local function Build()
 	mode:SetScript("OnEvent", Leave)
 
 	panel = ns.Skin.CreateWindow("WandererPlacingPanel", "FULLSCREEN_DIALOG")
-	local cross = ns.Skin.Dress(panel, { "CENTER", UIParent, "CENTER", 0, -20 }, nil, Leave)
+	ns.Skin.Dress(panel, { "CENTER", UIParent, "CENTER", 0, -20 }, nil, Leave)
 	local kicker, title, margin = ns.Skin.Header(panel, nil, L.PLACING_TITLE)
 	local hint = ns.Skin.Text(panel, "GameTooltipText", "soft")
 	local game = ns.Skin.GameWindows()
@@ -442,22 +477,24 @@ local function Build()
 	hint:SetWidth(300)
 	hint:SetJustifyH("LEFT")
 	panel.hint = hint
-	hint:SetText(ns.Util.UsingPad() and L.PLACING_HINT_PAD or L.PLACING_HINT)
 	-- (a controller: the pieces around are this window's stops too)
 	ns.Skin.PadWindow(panel, { outside = function() return { mode } end })
 	local done = ns.Skin.Button(panel, L.PLACING_DONE, Leave, "main", 110)
-	resetAll = ns.Skin.SmallButton(panel, L.PLACING_RESET_ALL, ResetAll)
+	local resetAll = ns.Skin.SmallButton(panel, L.PLACING_RESET_ALL, ResetAll)
 	done:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -margin, margin)
 	resetAll:SetPoint("RIGHT", done, "LEFT", -10, 0)
-	local hintHeight = ns.Util.Measure(hint, "GetStringHeight", 30)
 	local top = ns.Util.Measure(kicker, "GetStringHeight", 10) + 3 + ns.Util.Measure(title, "GetStringHeight", 16)
 	local head = game and 10 or (margin + top + 8)
-	panel:SetSize(300 + margin * 2, head + hintHeight + 16 + 36 + margin)
-	panel.cross = cross
+	-- (its words change with a controller: as high as them)
+	function panel.Fit()
+		hint:SetText(ns.Util.UsingPad() and L.PLACING_HINT_PAD or L.PLACING_HINT)
+		panel:SetSize(300 + margin * 2, head + ns.Util.Measure(hint, "GetStringHeight", 30) + 16 + 36 + margin)
+		ns.Skin.Get(panel):Layout()
+	end
+	panel.Fit()
 	panel.wandererSounds = true -- (the mode's own sound on leaving, once)
 	-- (Escape and the cross close the panel: the mode with it)
 	panel:HookScript("OnHide", Leave)
-	ns.Skin.Get(panel):Layout()
 end
 
 -- The mode, out of a fight.
@@ -476,7 +513,7 @@ function ns.PlaceMode()
 		ns.Tell(L.PLACING_NOTHING)
 		return false
 	end
-	panel.hint:SetText(ns.Util.UsingPad() and L.PLACING_HINT_PAD or L.PLACING_HINT)
+	panel.Fit()
 	panel:Show()
 	ns.Skin.Play("open")
 	return true

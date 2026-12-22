@@ -95,7 +95,7 @@ local function Draw()
 		if index == 1 then
 			text:SetTextColor(ns.Skin.ScreenRGB(foe and "bad" or "good"))
 		elseif line[1] == "THEME_SAMPLE_DETAIL" and sample == "elite" then
-			words = words .. "  ·  " .. (rawget(_G, "ELITE") or "Elite")
+			words = words .. U.SEPARATOR .. (rawget(_G, "ELITE") or "Elite")
 		end
 		text:SetText(words)
 		text:SetShown(shown)
@@ -112,12 +112,15 @@ local function Draw()
 	-- (a foe: its health under its name's lines)
 	bar:SetShown(foe)
 	if foe then
+		bar:SetStatusBarColor(ns.Skin.ScreenRGB("bad"))
 		bar:ClearAllPoints()
 		bar:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -4)
 		bar:SetHeight(math.floor(5 * scale + 0.5))
 		height = height + 4 + bar:GetHeight()
 	end
-	width = math.min(width, 400)
+	-- (never wider than the window's column; beside the window, a limit of its own)
+	local pane = ns.SettingsPreviewPane()
+	width = math.min(width, pane and pane:GetWidth() - (INSET + margin) * 2 or 400)
 	preview:SetSize(width + margin * 2, height + margin * 2)
 	bar:SetWidth(width)
 	for _, text in ipairs(texts) do text:SetWidth(width) end
@@ -159,7 +162,6 @@ end
 -- draws from: drawn again when it changes), Focus = { [variable] = part } (what each row under the mouse lights) }.
 local kinds, made = {}, {}
 function ns.RegisterPreview(kind, spec) kinds[kind] = spec end
-ns.PREVIEW_WIDTH = BASE_WIDTH + 24 -- the most a sample may take
 
 local function DrawKind(kind)
 	local spec = kinds[kind]
@@ -193,7 +195,7 @@ local function OnUpdate(_, elapsed)
 		return
 	end
 	local kind = ns.SettingsPreviewKind and ns.SettingsPreviewKind() or "label"
-	local units = kind == "unitframes" and ns.UnitFramesPreview ~= nil
+	local units = kind == "unitframes"
 	local other = kinds[kind] and kind or nil
 	local now = units and ("units|" .. (unitFrames and unitFrames:Signature() or ""))
 		or other and (kind .. "|" .. tostring(kinds[kind].Signature()) .. "|" .. tostring(focus))
@@ -224,7 +226,6 @@ end
 local function Soon()
 	since, signature = CHECK_EVERY, nil
 end
-ns.PreviewSoon = Soon
 
 -- The row under the mouse in the settings (nil: none): what it changes lit in the sample.
 function ns.PreviewFocus(row)
@@ -249,7 +250,7 @@ function ns.InitPreview()
 		Soon()
 	end, 22, { tabs = true })
 	choices:SetPoint("TOPLEFT", kicker, "BOTTOMLEFT", 0, -6)
-	if choices.Select then choices:Select(sample) end
+	choices:Select(sample)
 	preview, skin = ns.Skin.CreateWindow(nil, nil, holder)
 	skin.minOpacity = nil -- (the opacity chosen, as it is: the label's look)
 	preview:SetPoint("TOPLEFT", choices, "BOTTOMLEFT", 0, -10)
@@ -273,14 +274,9 @@ function ns.InitPreview()
 		lights[index] = light
 	end
 	-- (a foe's health)
-	bar = CreateFrame("StatusBar", nil, preview)
-	bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-	bar:SetStatusBarColor(0.25, 0.75, 0.3)
+	bar = U.NewBar(preview, 5)
 	bar:SetMinMaxValues(0, 1)
 	bar:SetValue(0.72)
-	local barGround = bar:CreateTexture(nil, "BACKGROUND")
-	barGround:SetAllPoints()
-	barGround:SetColorTexture(0, 0, 0, 0.6)
 	preview:Show()
 	hidden = ns.Skin.Text(holder, "GameTooltipTextSmall", "muted")
 	hidden:SetText(L.PREVIEW_HIDDEN)

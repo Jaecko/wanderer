@@ -46,7 +46,7 @@ local function UpdatePosition()
 	local angle = math.rad(ButtonSettings().minimapPos)
 	local radius = (Minimap:GetWidth() / 2) + 5
 	-- (a square map: its edge is farther at the corners)
-	if ns.Util.MinimapShape and ns.Util.MinimapShape() == "SQUARE" then
+	if ns.Util.MinimapShape() == "SQUARE" then
 		radius = radius / math.max(math.abs(math.cos(angle)), math.abs(math.sin(angle)))
 	end
 	button:ClearAllPoints()
@@ -70,10 +70,8 @@ end
 
 -- LibDBIcon when the libraries are there (Wanderer's own, or another addon's).
 local function Library()
-	local stub = _G.LibStub
-	if type(stub) ~= "table" and type(stub) ~= "function" then return nil end
-	local ok, lib = pcall(stub, "LibDBIcon-1.0", true)
-	return ok and type(lib) == "table" and lib.Register and lib or nil
+	local lib = ns.Util.Library("LibDBIcon-1.0")
+	return lib and lib.Register and lib or nil
 end
 
 local function Dot(parent)
@@ -87,7 +85,7 @@ end
 
 function ns.RefreshMinimapButton()
 	ns.RefreshBar()
-	if ns.RefreshCard then ns.RefreshCard() end
+	ns.RefreshCard()
 	if byHand and libButton then byHand:Hide() end
 	if not button then return end
 	if libButton then
@@ -102,16 +100,13 @@ function ns.RefreshMinimapButton()
 	button.unread:SetShown(ns.LaunchersWaiting())
 end
 
--- The crest on LibDBIcon's button: the icon cut round over a dark disc, a thin golden ring (brighter under the
--- mouse), the dot of what waits. The library's own border and background are hidden.
-local function DressLibraryButton(frame)
-	if frame.border then frame.border:Hide() end
-	if frame.background then frame.background:Hide() end
+-- The crest: the icon cut round over a dark disc, a thin golden ring (brighter under the mouse), the dot of what
+-- waits. True when the game cuts the icon round.
+local function Crest(frame, icon)
 	local ground = frame:CreateTexture(nil, "BACKGROUND")
 	ground:SetSize(26, 26)
 	ground:SetPoint("CENTER")
 	ground:SetColorTexture(0.03, 0.03, 0.04, 0.85)
-	local icon = frame.icon
 	if icon then
 		icon:SetSize(22, 22)
 		icon:ClearAllPoints()
@@ -122,11 +117,19 @@ local function DressLibraryButton(frame)
 	ring:SetPoint("CENTER")
 	ring:SetTexture("Interface\\Buttons\\WHITE8X8")
 	ring:SetVertexColor(ns.Skin.ScreenRGB("gold", 0.55))
-	if icon then ns.Skin.RoundMask(frame, icon) end
+	local round = icon and ns.Skin.RoundMask(frame, icon) or false
 	ns.Skin.RoundMask(frame, ground)
 	ring:SetShown(ns.Skin.RoundMask(frame, ring))
 	frame.ring = ring
 	Dot(frame)
+	return round
+end
+
+-- On LibDBIcon's button: the library's own border and background are hidden.
+local function DressLibraryButton(frame)
+	if frame.border then frame.border:Hide() end
+	if frame.background then frame.background:Hide() end
+	Crest(frame, frame.icon)
 	frame:HookScript("OnEnter", function(self) self.ring:SetVertexColor(ns.Skin.ScreenRGB("gold", 1)) end)
 	frame:HookScript("OnLeave", function(self) self.ring:SetVertexColor(ns.Skin.ScreenRGB("gold", 0.55)) end)
 end
@@ -135,7 +138,7 @@ end
 local function RegisterWithLibrary()
 	if libButton then return true end
 	local lib = Library()
-	local launcher = lib and ns.WandererLauncher and ns.WandererLauncher()
+	local launcher = lib and ns.WandererLauncher()
 	if not launcher then return false end
 	if not lib:IsRegistered(NAME) then
 		if not pcall(lib.Register, lib, NAME, launcher, LibSettings()) then return false end
@@ -158,26 +161,9 @@ local function CreateByHand()
 	button:SetFrameLevel(8)
 	button:RegisterForClicks("AnyUp")
 	button:RegisterForDrag("LeftButton")
-	-- The crest: the icon cut round over a dark disc, a thin golden ring (brighter under the mouse).
-	local ground = button:CreateTexture(nil, "BACKGROUND")
-	ground:SetSize(26, 26)
-	ground:SetPoint("CENTER")
-	ground:SetColorTexture(0.03, 0.03, 0.04, 0.85)
 	local icon = button:CreateTexture(nil, "ARTWORK")
 	icon:SetTexture(ICON)
-	icon:SetSize(22, 22)
-	icon:SetPoint("CENTER")
-	local ring = button:CreateTexture(nil, "BORDER")
-	ring:SetSize(26, 26)
-	ring:SetPoint("CENTER")
-	ring:SetTexture("Interface\\Buttons\\WHITE8X8")
-	ring:SetVertexColor(ns.Skin.ScreenRGB("gold", 0.55))
-	local round = ns.Skin.RoundMask(button, icon)
-	ns.Skin.RoundMask(button, ground)
-	ring:SetShown(ns.Skin.RoundMask(button, ring))
-	if not round then icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
-	button.ring = ring
-	Dot(button)
+	if not Crest(button, icon) then icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
 
 	button:SetScript("OnClick", function(self, mouseButton)
 		if mouseButton == "RightButton" then

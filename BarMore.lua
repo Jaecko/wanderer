@@ -10,7 +10,6 @@ local U = ns.Util
 local WIDTH, ROW, ICON = 260, 30, 20
 
 local card, rows = nil, {}
-local owner
 
 local function Row(index)
 	local row = rows[index]
@@ -64,11 +63,9 @@ local function Fill()
 		row.key, row.open = window.key, window.open
 		row.icon:SetTexture(window.icon)
 		row.text:SetText(window.label)
-		local ok, count = pcall(window.count)
-		count = ok and tonumber(count) or 0
+		local count = window.count()
 		row.count:SetText(count > 0 and tostring(count) or "")
-		local waits = window.attention and select(2, pcall(window.attention)) == true
-		row.dot:SetShown(waits and count == 0 or false)
+		row.dot:SetShown(count == 0 and U.Safe(window.attention) == true)
 		local on = ns.BarPinned(window.key)
 		row.pin.on = on
 		row.pin.role = on and "gold" or "muted"
@@ -100,37 +97,17 @@ function ns.HideBarMore() if card then card:Hide() end end
 function ns.ToggleBarMore(word)
 	local Skin = ns.Skin
 	if not card then
-		card = Skin.CreateWindow("WandererBarMore", "DIALOG")
-		card:EnableMouse(true)
-		card:SetClampedToScreen(true)
-		local kicker = Skin.CreateKicker(card, L.BAR_MORE_TITLE)
-		kicker:SetPoint("TOPLEFT", card, "TOPLEFT", Skin.Margin() + 6, -(Skin.Margin() + 4))
+		card = ns.BarDrawer("WandererBarMore", L.BAR_MORE_TITLE)
 		card.hint = Skin.Text(card, "GameTooltipTextSmall", "muted")
 		card.hint:SetText(L.BAR_MORE_STAR)
 		card.hint:SetJustifyH("LEFT")
-		if UISpecialFrames then table.insert(UISpecialFrames, "WandererBarMore") end
-		if Skin.PadWindow then Skin.PadWindow(card) end
-		-- (a click elsewhere, or the mouse gone a while: closed, as the other drawers of the bar)
-		card:SetScript("OnUpdate", function(self, elapsed)
-			if self:IsMouseOver() or (owner and owner:IsMouseOver()) then
-				self.away = 0
-			else
-				self.away = (self.away or 0) + elapsed
-				if self.away > (Skin.DRAWER_CLOSE_AFTER or 1.5) and not (U.UsingPad and U.UsingPad()) then self:Hide() end
-			end
-		end)
 	end
 	if card:IsShown() then card:Hide() return end
 	-- (one list of the bar open at a time: the others close)
 	if ns.HideMenu then ns.HideMenu() end
 	if ns.HideIconDrawer then ns.HideIconDrawer() end
-	owner = word
-	card.away = 0
-	card:SetScale(Skin.Scale())
-	card:ClearAllPoints()
-	card:SetPoint("TOPLEFT", word or UIParent, "BOTTOMLEFT", -8, -4)
 	Fill()
-	card:Show()
+	card:OpenBy(word, true)
 end
 
 function ns.BarMoreCard() return card end -- (tests)

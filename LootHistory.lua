@@ -15,6 +15,7 @@ local Safe, Clean = U.Safe, U.Clean
 
 local KEEP = 60 -- encounters kept
 local LIST_SHARE = 0.45
+local NAME_LEAST = 120 -- a player's name whole beside their choice, the other columns leaving first
 local INSPECT_EVERY = 1.5 -- seconds between two inspections asked
 
 local Rolls = {}
@@ -28,13 +29,8 @@ local dropEntries, rollEntries = {}, {}
 local CHOICES = { [0] = { "LH_ROLL_NEED", "good" }, [1] = { "LH_ROLL_NEED_OFF", "good" }, [2] = { "LH_ROLL_TRANSMOG", "blue" }, [3] = { "LH_ROLL_GREED", "gold" },
 	[4] = { "LH_ROLL_WAITING", "muted" }, [5] = { "LH_ROLL_PASS", "muted" } }
 
--- Where an item is worn: the slots it may take (rings, trinkets and one-handed weapons two).
-local SLOTS = { INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_BODY = { 4 }, INVTYPE_CHEST = { 5 },
-	INVTYPE_ROBE = { 5 }, INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 }, INVTYPE_FEET = { 8 }, INVTYPE_WRIST = { 9 }, INVTYPE_HAND = { 10 },
-	INVTYPE_FINGER = { 11, 12 }, INVTYPE_TRINKET = { 13, 14 }, INVTYPE_CLOAK = { 15 }, INVTYPE_WEAPON = { 16, 17 }, INVTYPE_2HWEAPON = { 16 },
-	INVTYPE_WEAPONMAINHAND = { 16 }, INVTYPE_WEAPONOFFHAND = { 17 }, INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 },
-	INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 } }
-function Rolls.SlotsOf(link) return SLOTS[U.ItemEquipKind(link) or ""] end
+-- Where an item is worn: the slots it may take (rings, trinkets and one-handed weapons two); nil: not gear.
+function Rolls.SlotsOf(link) return U.EQUIP_SLOTS[U.ItemEquipKind(link) or ""] end
 
 -- The history kept ------------------------------------------------------------------------------------------------------
 
@@ -86,17 +82,10 @@ end
 
 local seen = {} -- guid or name -> { slot -> link }, from the game's inspection this session
 
--- The unit of a player of your group, or nil.
+-- The unit of a player of your group (never you), or nil.
 local function UnitOf(name)
-	local count = tonumber(Clean(Safe(GetNumGroupMembers))) or 0
-	local raid = Clean(Safe(IsInRaid))
-	for index = 1, raid and count or 4 do
-		local unit = (raid and "raid" or "party") .. index
-		local unitName, realm = Safe(UnitName, unit)
-		unitName, realm = Clean(unitName), Clean(realm)
-		if unitName and (unitName == name or (realm and unitName .. "-" .. realm == name) or name:match("^([^%-]+)") == unitName) then return unit end
-	end
-	return nil
+	local unit = U.UnitOf(name, { group = true })
+	return unit ~= "player" and unit or nil
 end
 
 -- The piece a player wears there (a link), and where it came from ("you", "guild", "seen"), or nil.
@@ -113,24 +102,28 @@ end
 
 -- The players of a drop not known yet, inspected one at a time (in reach, out of a fight).
 local waiting, inspecting = {}, nil
+local redrawSoon = U.Debounce(0.2, function() Rolls.Refresh() end)
 local function InspectNext()
 	if inspecting or InCombatLockdown() then return end
 	local name = table.remove(waiting, 1)
 	if not name then return end
 	local unit = UnitOf(name)
-	if not (unit and Clean(Safe(CanInspect, unit)) and ns.Inspect and ns.Inspect.Gear) then return InspectNext() end
+	if not (unit and Clean(Safe(CanInspect, unit))) then return InspectNext() end
 	inspecting = { name = name, unit = unit }
 	-- (through the one inspection queue of Wanderer: never two asks over each other)
 	local now = ns.Inspect.Gear(unit, function(gear)
-		if not (inspecting and inspecting.name == name) then return end
 		seen[name] = gear
+		-- (drawn while this one still counts as asked: the drawing asks for the others, never before the breath below)
+		Rolls.Refresh()
+		if not (inspecting and inspecting.name == name) then return end
 		inspecting = nil
-		if Rolls.Refresh then Rolls.Refresh() end
 		C_Timer.After(INSPECT_EVERY, InspectNext)
 	end)
+	-- (known already: nothing asked of the game, the next one at once)
 	if now then
 		seen[name], inspecting = now, nil
-		return C_Timer.After(INSPECT_EVERY, InspectNext)
+		redrawSoon()
+		return InspectNext()
 	end
 	C_Timer.After(INSPECT_EVERY * 3, function() if inspecting and inspecting.name == name then inspecting = nil InspectNext() end end)
 end
@@ -147,9 +140,16 @@ end
 
 -- Drawing ------------------------------------------------------------------------------------------------------------------
 
-local function ClassRGB(class)
-	local r, g, b = U.ClassColor(class)
-	return r and { r, g, b } or Skin.COLORS.text
+-- An item's level; nil while the game does not know the item yet: asked for once, the lines drawn again when it comes.
+local loading = {}
+local function LevelOf(link)
+	local level = U.ItemLevel(link)
+	local id = not level and U.ItemID(link)
+	if id and not loading[id] then
+		loading[id] = true
+		U.LoadItem(id)
+	end
+	return level
 end
 
 local function Choice(state)
@@ -202,8 +202,11 @@ local function DrawRolls()
 	local drop = Selected()
 	wipe(rollEntries)
 	head.icon:SetShown(drop ~= nil)
+	-- (nothing rolled for yet: the list on the left says it, nothing to choose nor to head here)
+	local none = dropEntries[1] == nil
+	rollList:SetShown(not none)
 	if not drop then
-		head.name:SetText(Skin.Colorize(L.LH_ROLLS_CHOOSE, "muted"))
+		head.name:SetText(none and "" or Skin.Colorize(L.LH_ROLLS_CHOOSE, "muted"))
 		head.sub:SetText("")
 		rollList:Clamp(0)
 		for _, row in ipairs(rollList.rows) do row:Fill(nil) end
@@ -212,7 +215,7 @@ local function DrawRolls()
 	local id = U.ItemID(drop.link)
 	head.icon:Set(id and U.ItemIcon(id), id and U.ItemQuality(id))
 	head.name:SetText(drop.link)
-	local level = U.ItemLevel(drop.link)
+	local level = LevelOf(drop.link)
 	local slots = Rolls.SlotsOf(drop.link)
 	head.sub:SetText(level and L.LH_ROLLS_ITEM_LEVEL:format(level) or "")
 	for _, roll in ipairs(drop.rolls) do rollEntries[#rollEntries + 1] = roll end
@@ -228,23 +231,27 @@ local function DrawRolls()
 		local roll = rollEntries[offset + index]
 		if roll then
 			-- Their piece there: the lower of two when it takes either (the one it would replace).
-			local worn, from, wornLevel
+			local worn, from, wornLevel, unread, mine
 			for _, slot in ipairs(slots or {}) do
 				local link, source = Rolls.Worn(roll.name, slot)
-				local itemLevel = link and U.ItemLevel(link) or nil
-				if link and (not wornLevel or (itemLevel or 0) < wornLevel) then worn, from, wornLevel = link, source, itemLevel or 0 end
+				mine = mine or source == "you"
+				local itemLevel = link and LevelOf(link)
+				if link and not itemLevel then unread = true end
+				if link and (not worn or (itemLevel and itemLevel < (wornLevel or math.huge))) then worn, from, wornLevel = link, source, itemLevel end
 			end
+			-- (yours is always known, an empty place too; a piece whose level the game has not told is not compared)
+			local unknown = slots and not worn and not mine
 			local compare = ""
-			if worn and level and wornLevel then
+			if unknown or unread then
+				compare = Skin.Colorize(L.LH_ROLLS_UNKNOWN_PIECE, "muted")
+			elseif level and wornLevel then
 				local diff = level - wornLevel
 				compare = Skin.Colorize((diff > 0 and "+" or "") .. diff, diff > 0 and "good" or diff < 0 and "bad" or "muted")
-			elseif slots and not worn then
-				compare = Skin.Colorize(L.LH_ROLLS_UNKNOWN_PIECE, "muted")
 			end
 			local wornId = worn and U.ItemID(worn)
 			row:Fill({ name = (roll.name:match("^([^%-]+)") or roll.name) .. (roll.win and ("  " .. Skin.Colorize(L.LH_ROLL_WON, "gold")) or ""),
-				color = ClassRGB(roll.class), icon = wornId and U.ItemIcon(wornId) or nil, quality = wornId and U.ItemQuality(wornId) or nil,
-				link = worn, tip = not worn and L.LH_ROLLS_UNKNOWN_TIP or nil }, false,
+				color = { U.ClassRGB(roll.class) }, icon = wornId and U.ItemIcon(wornId) or nil, quality = wornId and U.ItemQuality(wornId) or nil,
+				link = worn, tip = unknown and L.LH_ROLLS_UNKNOWN_TIP or nil }, false,
 				{ choice = Choice(roll.state), roll = roll.roll and Skin.Colorize(tostring(roll.roll), "soft") or "", compare = compare },
 				from == "guild" and L.LH_ROLLS_FROM_GUILD or nil, "grey")
 		else
@@ -273,7 +280,6 @@ local function Build(made, width, height)
 		width = math.floor(width * LIST_SHARE), rows = 10, most = 40, nameTitle = L.LH_COL_ITEM,
 		columns = { { key = "winner", title = L.LH_COL_WINNER, width = 100, justify = "LEFT", drop = 1 } },
 		onClick = function(entry)
-			if U.ItemClick(entry.link) then return end
 			selected = entry.key
 			Rolls.Draw()
 		end,
@@ -292,10 +298,9 @@ local function Build(made, width, height)
 	head.sub:SetJustifyH("LEFT")
 	head.sub:SetPoint("TOPLEFT", head.name, "BOTTOMLEFT", 0, -4)
 	rollList = Skin.Table(area, {
-		width = width - math.floor(width * LIST_SHARE) - 16, rows = 10, most = 40, nameTitle = L.LH_COL_WHO, nameMost = 150,
-		columns = { { key = "choice", title = L.LH_COL_CHOICE, width = 90, justify = "LEFT", grow = 1 }, { key = "roll", title = L.LH_COL_ROLL, width = 40, drop = 2 },
-			{ key = "compare", title = L.LH_COL_COMPARE, width = 70, drop = 1 } },
-		onClick = function(entry) if entry.link then U.ItemClick(entry.link) end end,
+		width = width - math.floor(width * LIST_SHARE) - 16, rows = 10, most = 40, nameTitle = L.LH_COL_WHO, nameMost = 150, nameLeast = NAME_LEAST,
+		columns = { { key = "choice", title = L.LH_COL_CHOICE, width = 108, justify = "LEFT", grow = 1 }, { key = "roll", title = L.LH_COL_ROLL, width = 40, drop = 1 },
+			{ key = "compare", title = L.LH_COL_COMPARE, width = 70, drop = 2 } },
 		onDraw = DrawRolls,
 	})
 	area:SetSize(width, height)
@@ -304,7 +309,7 @@ end
 -- Heard from the start (the window never opened, the history is kept all the same).
 function Rolls.Init()
 	local events = CreateFrame("Frame")
-	for _, event in ipairs({ "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER", "PLAYER_REGEN_ENABLED" }) do
+	for _, event in ipairs({ "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER", "PLAYER_REGEN_ENABLED", "GET_ITEM_INFO_RECEIVED" }) do
 		pcall(events.RegisterEvent, events, event)
 	end
 	local readSoon = U.Debounce(0.5, function()
@@ -313,6 +318,7 @@ function Rolls.Init()
 	end)
 	events:SetScript("OnEvent", function(_, event)
 		if event == "PLAYER_REGEN_ENABLED" then return InspectNext() end
+		if event == "GET_ITEM_INFO_RECEIVED" then return next(loading) and redrawSoon() end
 		readSoon()
 	end)
 end

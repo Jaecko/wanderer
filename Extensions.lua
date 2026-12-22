@@ -79,17 +79,16 @@ function ns.OfferInMenu()
 	if not ns.OffersWanted() then return nil end
 	local missing = ns.MissingExtensions()
 	if not missing[1] then return nil end
-	ns.root.offersSeen = ns.root.offersSeen or {}
-	local new = false
+	local seen, new = ns.Util.Sub(ns.root, "offersSeen"), false
 	for _, offer in ipairs(missing) do
-		if not ns.root.offersSeen[offer.addon] then new = true end
+		if not seen[offer.addon] then new = true end
 	end
 	return missing, new
 end
 
 function ns.OffersSeen()
-	ns.root.offersSeen = ns.root.offersSeen or {}
-	for _, offer in ipairs(ns.MissingExtensions()) do ns.root.offersSeen[offer.addon] = true end
+	local seen = ns.Util.Sub(ns.root, "offersSeen")
+	for _, offer in ipairs(ns.MissingExtensions()) do seen[offer.addon] = true end
 end
 
 -- Its address, selected, for Ctrl+C.
@@ -132,7 +131,7 @@ function ns.TellChatWaiting()
 	end
 	-- Seen only once really shown (one dropped from the queue is told again at a next arrival); one still
 	-- waiting is not asked for twice.
-	if ns.ToastWaiting and ns.ToastWaiting(ns.L.CHAT_WAITING_TITLE) then return false end
+	if ns.ToastWaiting(ns.L.CHAT_WAITING_TITLE) then return false end
 	ns.Toast(ns.L.CHAT_WAITING_TITLE, ns.L.CHAT_WAITING_TEXT, { icon = CHAT_ICON, kicker = "Wanderer", duration = 12,
 		onShow = function() mine.chatWaitingTold = true end })
 	return true

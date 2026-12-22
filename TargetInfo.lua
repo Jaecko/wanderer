@@ -3,8 +3,8 @@ local L = ns.L
 
 -- One quiet line over the game's target frame, in Wanderer's look, for what
 -- the target frame does not say: a monster on you that nobody has hit yet
--- ("Not yours yet"); nothing to say, nothing shown. (Its threat: a small frame
--- on the left of the target's block, Threat.lua; the two never meet.)
+-- ("Not yours yet"); nothing to say, nothing shown. (Its threat is a bar along
+-- the health bar's top, Threat.lua.)
 --
 -- Over the frame, not under it: below, the game shows the target's buffs,
 -- debuffs and its own target. Fades in and out softly; checked a few times a
@@ -16,18 +16,22 @@ local FADE_IN, FADE_OUT = 0.35, 0.8
 local CHECK_EVERY = 0.25
 local SEPARATOR = U.SEPARATOR
 local UNTAGGED_ICON = "|T" .. ns.UNTAGGED_ICON .. ":12:12:0:0:64:64:5:59:5:59|t "
-local UNTAGGED_COLOR = ns.Skin.COLORS.warn
 
 local frame, skin, text, driver
 local wanted, since = 0, 0
 
-local function Hex(color) return U.ColorCode(color[1], color[2], color[3]) end
+-- Whether a monster can be "not yours yet" here: the option on, and not in a dungeon or a raid (every monster is your
+-- group's there).
+function ns.UntaggedOn()
+	local db = ns.db
+	return db and db.enabled and db.label.untagged and ns.zone ~= "dungeon" and ns.zone ~= "raid" and true or false
+end
 
 -- The pieces of the line, in order of importance.
 local function Pieces()
 	local pieces = {}
 	if ns.IsUntaggedOnYou("target") then
-		pieces[#pieces + 1] = UNTAGGED_ICON .. Hex(UNTAGGED_COLOR) .. L.UNTAGGED_MARK .. "|r"
+		pieces[#pieces + 1] = UNTAGGED_ICON .. ns.Skin.Colorize(L.UNTAGGED_MARK, "warn")
 	end
 	return pieces
 end
@@ -83,15 +87,16 @@ local function OnUpdate(_, elapsed)
 	end
 	if ns.Skin.Fade(frame, wanted, elapsed, FADE_IN, FADE_OUT) <= 0 and wanted == 0 then
 		frame:Hide()
-		-- Out of a fight with nothing to say: asleep until the next event.
-		if not InCombatLockdown() then driver:Hide() end
+		-- Out of a fight, or never anything to say here: asleep until the next event.
+		if not InCombatLockdown() or not ns.UntaggedOn() then driver:Hide() end
 	end
 end
 
 function ns.RefreshTargetInfo()
 	if not frame then return end
 	Update()
-	driver:Show()
+	-- (a line still shown fades out before the rest)
+	if ns.UntaggedOn() or frame:IsShown() then driver:Show() end
 end
 
 function ns.InitTargetInfo()
@@ -107,8 +112,5 @@ function ns.InitTargetInfo()
 	for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
 		driver:RegisterEvent(event)
 	end
-	driver:SetScript("OnEvent", function()
-		Update()
-		driver:Show()
-	end)
+	driver:SetScript("OnEvent", ns.RefreshTargetInfo)
 end

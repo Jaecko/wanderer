@@ -54,21 +54,19 @@ function ns.CameraNotice()
 		end } } })
 end
 
--- One axis of the camera's turning moves (yaw: right/left, pitch: up/down), counted: the game gives no reading of
+-- One axis of the camera's turning moves (yaw: right/left), counted: the game gives no reading of
 -- them, so the degrees really turned are followed (rate times the time until the stop) to be undone later.
--- Shared by the away ambiance and the cinematic flight. Right and up are positive.
+-- Shared by the away ambiance and the cinematic flight. Right is positive.
 local AXES = {
 	yaw = { plus = "MoveViewRightStart", minus = "MoveViewLeftStart", plusStop = "MoveViewRightStop",
 		minusStop = "MoveViewLeftStop", cvar = "cameraYawMoveSpeed", default = 180, flip = "FlipCameraYaw" },
-	pitch = { plus = "MoveViewUpStart", minus = "MoveViewDownStart", plusStop = "MoveViewUpStop",
-		minusStop = "MoveViewDownStop", cvar = "cameraPitchMoveSpeed", default = 90 },
 }
 
 function ns.CameraAxis(kind)
 	local def = AXES[kind]
 	local axis = {}
 	local applied = 0 -- degrees turned, moves ended
-	local run -- the move going on: direction, degrees a second, start, end
+	local run -- the move going on: direction, degrees a second, start
 
 	local function Turned()
 		if not run then return 0 end
@@ -104,8 +102,7 @@ function ns.CameraAxis(kind)
 		end
 		local rate = axis.Rate(speed)
 		Safe(start, speed)
-		local now = GetTime()
-		run = { dir = dir, rate = rate, start = now, ends = degrees and now + degrees / rate or nil }
+		run = { dir = dir, rate = rate, start = GetTime() }
 		if degrees then
 			local this = run
 			C_Timer.After(degrees / rate, function() if run == this then axis.Stop() end end)

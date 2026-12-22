@@ -15,16 +15,9 @@ local Safe, Clean = U.Safe, U.Clean
 
 -- The buttons the game lends as Shift, Ctrl and Alt ----------------------------------------------------------------
 
-local LENT = { SHIFT = "GamePadEmulateShift", CTRL = "GamePadEmulateCtrl", ALT = "GamePadEmulateAlt" }
-local function LentButton(modifier)
-	local button = _G.GetCVar and Clean(Safe(_G.GetCVar, LENT[modifier]))
-	if type(button) ~= "string" or button == "" or button == "NONE" then return nil end
-	return button
-end
-
 function Pad.Lent(key)
-	for modifier in pairs(LENT) do
-		if LentButton(modifier) == key then return true end
+	for _, modifier in ipairs({ "SHIFT", "CTRL", "ALT" }) do
+		if U.PadLent(modifier) == key then return true end
 	end
 	return false
 end
@@ -34,7 +27,7 @@ function Pad.KeyIcons(full)
 	local parts = {}
 	local key = full
 	for modifier in full:gmatch("(%u+)%-") do
-		local button = LentButton(modifier)
+		local button = U.PadLent(modifier)
 		local icon = button and Pad.Icon(button, 22)
 		if not icon then return nil end
 		parts[#parts + 1] = icon
@@ -64,22 +57,11 @@ local function Screen()
 	return (UIParent:GetWidth() or 0) * scale, (UIParent:GetHeight() or 0) * scale, scale
 end
 
-local function Points(window)
-	local points = {}
-	for index = 1, window:GetNumPoints() or 0 do points[index] = { window:GetPoint(index) } end
-	return points
-end
-
-local function PutBack(window, points)
-	window:ClearAllPoints()
-	for _, point in ipairs(points) do window:SetPoint(point[1], point[2], point[3], point[4], point[5]) end
-end
-
 -- A window carried: its top left corner followed, never off the screen. bar: what stands over its top edge.
 local function Carry(window, holder, spec)
 	local box = Skin.WindowBox(window)
 	if not box then return false end
-	local points = Points(window)
+	local points = U.Points(window)
 	local left, top, wide, tall = box[1], box[4], box[3] - box[1], box[4] - box[2]
 	local bar = window.gameBar and (Skin.GAME_BAR or 0) * (window:GetEffectiveScale() or 1) or 0
 	local held = Pad.Drive({ window = holder,
@@ -95,7 +77,7 @@ local function Carry(window, holder, spec)
 		end,
 		cancel = function()
 			window.wandererDragging = false
-			PutBack(window, points)
+			U.PutPoints(window, points)
 			if spec.after then spec.after() end
 		end,
 		reset = spec.reset })
@@ -122,7 +104,7 @@ end
 local function Resize(window)
 	local grip, box = window.padResize, Skin.WindowBox(window)
 	if not (grip and box) then return false end
-	local points, wide, tall = Points(window), window:GetWidth(), window:GetHeight()
+	local points, wide, tall = U.Points(window), window:GetWidth(), window:GetHeight()
 	local firstWide, firstTall = wide, tall
 	local scale = (window:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
 	local held = Pad.Drive({ window = window, word = "SIZE",
@@ -135,7 +117,7 @@ local function Resize(window)
 		cancel = function()
 			-- (its place first: what the window keeps of it is then the true one)
 			grip.size(firstWide, firstTall)
-			PutBack(window, points)
+			U.PutPoints(window, points)
 			grip.finish()
 		end,
 		reset = grip.home })
@@ -380,8 +362,11 @@ local function Bars()
 		DrawBars()
 	end, 26)
 	bars.pages:SetPoint("TOPRIGHT", bars, "TOPRIGHT", -margin, -(top - 6))
+	-- (a long name: on two lines beside the pages)
+	bars.words:SetPoint("TOPRIGHT", bars.pages, "TOPLEFT", -12, -6)
+	bars.words:SetMaxLines(2)
 	bars.cells = {}
-	top = top + 34
+	top = top + math.max(34, Skin.LineHeight(bars.words) * 2 + 6)
 	for bar, keys in ipairs(BARS) do
 		local y = top + (bar - 1) * (CELL + CELL_GAP)
 		local lead = Skin.Text(bars, "GameTooltipText", "muted")
@@ -435,7 +420,4 @@ function Skin.PadPlaceSpell(id, name)
 end
 
 -- For the extensions (API 30).
-if _G.Wanderer then
-	_G.Wanderer.TryOn = function(link) return ns.TryOn(link) end
-	_G.Wanderer.PadSay = function(link, owner) return ns.PadSay(link, owner) end
-end
+if _G.Wanderer then _G.Wanderer.PadSay = function(link, owner) return ns.PadSay(link, owner) end end

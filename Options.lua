@@ -79,7 +79,8 @@ local function LinkMirrors()
 			if row.kind == "mirror" then
 				local source = byVariable[row.mirrorOf]
 				if source then
-					for _, field in ipairs({ "kind", "get", "set", "choices", "min", "max", "step", "text", "parent", "isOn", "yield", "partial" }) do
+					for _, field in ipairs({ "kind", "get", "set", "choices", "min", "max", "step", "text", "parent", "isOn", "yield", "partial",
+						"needs", "usable" }) do
 						row[field] = source[field]
 					end
 					row.label, row.desc = row.label or source.label, row.desc or source.desc
@@ -146,12 +147,6 @@ local function Composite(variable, read, paths)
 	for _, path in ipairs(paths) do ns.OPTION_WORDS.paths[path] = words end
 end
 
--- A value as a slider says it (its format: a pattern, or a function).
-local function SliderText(format, value)
-	if type(format) == "function" then return tostring(format(value)) end
-	return format:format(value)
-end
-
 -- Slider bound to a number of a sub-table of the profile ("label.scale"),
 -- with the bounds shared with the checks of saved settings (ns.RANGES).
 local function Slider(variable, label, path, format, onChange)
@@ -165,7 +160,7 @@ local function Slider(variable, label, path, format, onChange)
 	local words = ns.OPTION_WORDS.variables[variable]
 	words.format, ns.OPTION_WORDS.paths[path] = format, words
 	return AddRow({ kind = "slider", variable = variable, label = label, get = getter, set = set, min = min, max = max,
-		step = step, text = function(value) return SliderText(format, value) end, default = ns.DEFAULTS[section][key] })
+		step = step, text = function(value) return ns.SettingText(words, value) end, default = ns.DEFAULTS[section][key] })
 end
 
 -- Checkbox bound to a key of a sub-table of the active profile.
@@ -205,15 +200,7 @@ local function UniqueName(base)
 	return name
 end
 
--- A Pawn scale pasted; a profile pasted; the profile reset; the profile deleted: each asked first.
-local function ImportScale()
-	ns.Skin.AskText(L.UPGRADE_IMPORT_PROMPT, "", function(text)
-		local ok, result = ns.ImportPawnScale(text)
-		ns.Tell(ok and L.UPGRADE_IMPORT_DONE:format(result.name) or result)
-		ns.RefreshWeights()
-	end, 0)
-end
-
+-- A profile pasted; the profile reset; the profile deleted: each asked first.
 local function ImportProfileAsk()
 	ns.Skin.AskText(L.PROFILE_IMPORT_PROMPT, "", function(text)
 		local ok, err = ns.ImportProfile(text, UniqueName(L.PROFILE_IMPORTED))
@@ -293,14 +280,12 @@ end
 -- The predefined styles: cards with previews, drawn by the window (Themes.lua). (no rows: the game keeps
 -- its name only)
 local function ThemesPage()
-	pageName, sectionName, advanced = L.PAGE_THEMES, nil, false
-	ns.SETTINGS_PAGES[#ns.SETTINGS_PAGES + 1] = { key = "themes", name = L.PAGE_THEMES, group = "wanderer", rows = {} }
+	Page(L.PAGE_THEMES, "themes")
 end
 
 -- The ways to play: the cards of Playstyles.lua, drawn by the window (no rows either).
 local function PlaystylesPage()
-	pageName, sectionName, advanced = L.PAGE_PLAYSTYLES, nil, false
-	ns.SETTINGS_PAGES[#ns.SETTINGS_PAGES + 1] = { key = "playstyles", name = L.PAGE_PLAYSTYLES, group = "wanderer", rows = {} }
+	Page(L.PAGE_PLAYSTYLES, "playstyles")
 end
 
 -- The names over the heads: a preset, who shows in a fight and near you; one by one; by place (folded).
@@ -415,7 +400,11 @@ local function LabelPage()
 	local anchor = Under(Dropdown("LABEL_ANCHOR", L.LABEL_ANCHOR, L.LABEL_ANCHOR_DESC, "head",
 		{ { "head", L.ANCHOR_HEAD }, { "cursor", L.ANCHOR_CURSOR } },
 		function() return ns.db.label.anchor end,
-		function(value) ns.db.label.anchor = value end), enabled, labelOn)
+		function(value)
+			ns.db.label.anchor = value
+			ns.Apply()
+			ns.RefreshPlates()
+		end), enabled, labelOn)
 	anchor.segmented = true
 	Checkbox("HIDE_TOOLTIP", L.HIDE_TOOLTIP, L.HIDE_TOOLTIP_DESC, ns.DEFAULTS.hideUnitTooltip,
 		function() return ns.db.hideUnitTooltip end,
@@ -529,7 +518,7 @@ local function TooltipsPage()
 	TableCheckbox("tooltips", "verdict", L.VERDICT_OPTION, L.VERDICT_OPTION_DESC)
 	TableCheckbox("tooltips", "fresh", L.FRESH_OPTION, L.FRESH_OPTION_DESC, ns.RefreshFresh)
 	-- (Pawn there: it alone judges the items, the scales with it)
-	local upgrade = TableCheckbox("tooltips", "upgrade", L.TOOLTIPS_UPGRADE, L.TOOLTIPS_UPGRADE_DESC)
+	local upgrade = TableCheckbox("tooltips", "upgrade", L.TOOLTIPS_UPGRADE, L.TOOLTIPS_UPGRADE_DESC, ns.ComparisonChanged)
 	Under(Button(L.WEIGHTS_OPEN, L.WEIGHTS_OPEN_BUTTON, L.WEIGHTS_OPEN_DESC, function()
 		CloseSettings()
 		ns.ToggleWeights()
@@ -538,7 +527,7 @@ local function TooltipsPage()
 		ns.ComparisonChanged()
 		ns.RefreshWeights()
 	end), upgrade, IsOn("tooltips", "upgrade"))
-	Under(Button(L.UPGRADE_IMPORT, L.UPGRADE_IMPORT_BUTTON, L.UPGRADE_IMPORT_DESC, ImportScale),
+	Under(Button(L.UPGRADE_IMPORT, L.UPGRADE_IMPORT_BUTTON, L.UPGRADE_IMPORT_DESC, ns.AskImportScale),
 		upgrade, IsOn("tooltips", "upgrade"))
 
 	Header(L.SECTION_TOOLTIP_LABEL, { advanced = true })
@@ -592,9 +581,11 @@ local function InterfacePage()
 	TableCheckbox("world", "noticeLook", L.NOTICE_LOOK, L.NOTICE_LOOK_DESC, ns.RefreshNotices)
 	-- (the game's notice of the middle of the screen, as it shows now)
 	Button(L.PREVIEW_TEST_NOTICE, L.PREVIEW_TEST, L.PREVIEW_TEST_NOTICE_DESC, function()
-		local add, frame = rawget(_G, "RaidNotice_AddMessage"), rawget(_G, "RaidWarningFrame")
-		local info = rawget(_G, "ChatTypeInfo")
-		if add and frame then pcall(add, frame, L.NOTICE_LOOK, info and info.RAID_WARNING or { r = 1, g = 0.28, b = 0.04 }) end
+		local frame, info = rawget(_G, "RaidWarningFrame"), rawget(_G, "ChatTypeInfo")
+		if not frame then return end
+		-- (the frame's own method; RaidNotice_AddMessage is a deprecated name the game may not load)
+		local add = type(frame.AddMessage) == "function" and frame.AddMessage or rawget(_G, "RaidNotice_AddMessage")
+		if add then pcall(add, frame, L.NOTICE_LOOK, info and info.RAID_WARNING or { r = 1, g = 0.28, b = 0.04 }) end
 	end)
 
 	-- One choice for the fade (never, when calm, out of a fight), written in its two settings (cinema.enabled,
@@ -812,7 +803,7 @@ local function ActionBarsPage()
 		end,
 		onClick = function() ns.OpenOptions("interface") end })
 
-	-- (a shaman's: the game's totem bar, which its Edit Mode cannot hide)
+	-- (a shaman's: the game's bar of totem shortcuts, which its Edit Mode cannot hide)
 	local _, class = UnitClass("player")
 	if class == "SHAMAN" then TableCheckbox("bars", "hideTotems", L.BARS_HIDE_TOTEMS, L.BARS_HIDE_TOTEMS_DESC, ns.RefreshTotemBar) end
 
@@ -1134,7 +1125,7 @@ local function LauncherPage()
 	hint:SetText(L.SETTINGS_LAUNCHER_HINT)
 	-- (its words follow the hands: on show, and when the controller is taken or left while it is open)
 	local function Hint()
-		local pad = ns.Util.UsingPad and ns.Util.UsingPad()
+		local pad = ns.Util.UsingPad()
 		hint:SetText(pad and ns.Skin.PadHome(L.SETTINGS_LAUNCHER_HINT_PAD) or L.SETTINGS_LAUNCHER_HINT)
 	end
 	frame:HookScript("OnShow", Hint)
@@ -1167,11 +1158,11 @@ function ns.FinishOptions()
 	for _, extension in ipairs(ns.EXTENSIONS) do
 		if extension.options then
 			-- (named the same way for all of them: the extension's own name, without "Wanderer")
-			local name = extension.addon and ns.Util.Clean(ns.Util.Safe(C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata, extension.addon, "Title"))
+			local name = extension.addon and ns.Util.AddonMeta(extension.addon, "Title")
 			name = type(name) == "string" and name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^Wanderer%s+", "") or extension.title
 			Page(name ~= "" and name or extension.title, "ext:" .. tostring(extension.key), "extensions").addon = extension.addon
-			local ok, problem = pcall(extension.options, tools)
-			if not ok and ns.debug then ns.Print(tostring(problem)) end
+			-- (an error in one page is told as the game tells them; the other pages go on)
+			ns.Util.Try(extension.options, tools)
 		end
 	end
 	-- (the mirrors linked once every page is there, the extensions' too: a mirror of a missing one is dropped)

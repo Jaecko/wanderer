@@ -46,11 +46,14 @@ local TIP_LINES = {
 	{ nil, function() return Global("INVTYPE_CHEST", "Chest") end, 1, 1, 1 },
 	{ nil, function() return Global("ARMOR_TEMPLATE", "%d Armor"):format(412) end, 1, 1, 1 },
 	{ nil, function()
-		local ok, words = pcall(string.format, Global("ITEM_MOD_STAMINA", "%c%s Stamina"), "+", "14")
-		return ok and words or "+14"
+		-- (the game's %c is the sign, given as its code)
+		local form = Global("ITEM_MOD_STAMINA", "%c%s Stamina")
+		local ok, words = false, nil
+		if form:find("%c", 1, true) then ok, words = pcall(string.format, form, 43, "14") end
+		return ok and words or "+14 " .. Global("ITEM_MOD_STAMINA_SHORT", "Stamina")
 	end, 1, 1, 1 },
-	{ "upgrade", function() return L.UPGRADE_BETTER:format(Global("INVTYPE_CHEST", "Chest"), "8") end, 0.25, 1, 0.25 },
-	{ "verdict", function() return L.VERDICT_KEEP:format(L.PREVIEW_KEEP_WHY) end, 0.56, 0.88, 0.64 },
+	{ "upgrade", function() return L.UPGRADE_BETTER:format(Global("INVTYPE_CHEST", "Chest"), "8") end, "good" },
+	{ "verdict", function() return L.VERDICT_KEEP:format(L.PREVIEW_KEEP_WHY) end, "good" },
 	{ "fresh", function() return L.VERDICT_FRESH end, 0.36, 0.62, 0.95 },
 	{ "reagents", function() return L.REAGENT_USED_IN:format(L.PREVIEW_CRAFTS) end, ns.Skin.COLORS.blue[1], ns.Skin.COLORS.blue[2], ns.Skin.COLORS.blue[3] },
 	{ "price", function() return Global("SELL_PRICE", "Sell Price") .. ": " .. U.Coins(23456) end, 1, 1, 1 },
@@ -73,8 +76,9 @@ ns.RegisterPreview("tooltips", {
 		frame.name:SetText(L.PREVIEW_ITEM)
 		frame.texts, frame.lights = {}, {}
 		for index, line in ipairs(TIP_LINES) do
-			local text = ns.Skin.CreateText(frame.tip, "GameTooltipText", line[3], line[4], line[5])
+			local text = ns.Skin.CreateText(frame.tip, "GameTooltipText", tonumber(line[3]), line[4], line[5])
 			if text.SetWordWrap then text:SetWordWrap(false) end
+			if type(line[3]) == "string" then text:SetTextColor(ns.Skin.RGB(line[3])) end
 			frame.texts[index] = text
 			frame.lights[index] = Light(frame.tip, text)
 		end
@@ -189,7 +193,6 @@ ns.RegisterPreview("bars", {
 			button.light = Light(frame, button)
 			frame.buttons[index] = button
 		end
-		frame.edges = Around(frame, frame.buttons[1])
 		return frame
 	end,
 	Signature = function() return tostring(ns.db.bars.border) .. "|" .. tostring(ns.db.bars.background) end,
@@ -201,7 +204,6 @@ ns.RegisterPreview("bars", {
 			-- (the border lights every button, the ground the empty ones)
 			button.light:SetShown(focus == "border" or (focus == "ground" and not button.icon))
 		end
-		frame.edges.Color(1, 1, 1, 0)
 		frame:SetSize(4 + #SPELLS * (BUTTON + 6), BUTTON + 20)
 	end,
 })
@@ -313,7 +315,6 @@ ns.RegisterPreview("loot", {
 			row.light = Light(row, row)
 			frame.rows[index] = row
 		end
-		frame.edges = Around(frame, frame.rows[1])
 		return frame
 	end,
 	Signature = function()
@@ -349,7 +350,6 @@ ns.RegisterPreview("loot", {
 				y = y + ROW + 4
 			end
 		end
-		frame.edges.Color(1, 1, 1, 0)
 		frame:SetSize(WIDTH + 8, y + 2)
 	end,
 })

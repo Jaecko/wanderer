@@ -29,7 +29,7 @@ local SOON = 0.15 -- a burst of events: one look
 local bar, rested, quests, xp, ground
 local ready = false
 local gameHidden = {} -- the game's frames made invisible: frame -> true
-local reading = { shown = false }
+local reading = {}
 
 local function On()
 	return ns.db and ns.db.enabled and ns.db.world.xpBar and true or false
@@ -39,20 +39,7 @@ local function Height()
 	return HEIGHTS[ns.db and ns.db.world.xpBarHeight] or HEIGHTS.fine
 end
 
--- Digits in groups ("1 200"), the game's own grouping when it has one.
-local function Num(value)
-	value = math.floor(tonumber(value) or 0)
-	local grouped = _G.BreakUpLargeNumbers and Safe(_G.BreakUpLargeNumbers, value)
-	if type(grouped) == "string" then return grouped end
-	local text = tostring(value)
-	while true do
-		local done
-		text, done = text:gsub("^(-?%d+)(%d%d%d)", "%1 %2")
-		if done == 0 then break end
-	end
-	return text
-end
-ns.XPBarNumber = Num
+local Num = U.Thousands
 
 -- The experience bars of the game: each of the two containers (Main, Secondary) of the status tracking manager
 -- holds all its bars in `container.bars`, the experience one flagged isExpBar. Both are returned, so the one
@@ -239,7 +226,7 @@ function Update()
 		HideGame()
 		return
 	end
-	reading = state or { shown = false, done = true }
+	reading = state or { done = true }
 	if not state then
 		bar:Hide()
 		GiveBack()

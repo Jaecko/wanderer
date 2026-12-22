@@ -35,11 +35,11 @@ local function Fighting()
 	return InCombatLockdown() or (IsEncounterInProgress and Clean(Safe(IsEncounterInProgress))) and true or false
 end
 
-local INVITE_AGAIN = 2 -- seconds between two invitations on the word
-local lastInvite = 0
+local INVITE_AGAIN = 2 -- seconds between two invitations of the same player on the word
+local invitedAt = {} -- their whole name -> when
 
 local function Trim(text)
-	return strtrim(type(text) == "string" and text or ""):lower()
+	return U.Fold(strtrim(type(text) == "string" and text or ""))
 end
 
 local function CanInvite()
@@ -67,14 +67,17 @@ local HANDLERS = {
 		if not db.inviteOnWord then return end
 		local word = Trim(db.inviteWord)
 		if word == "" or Trim(Clean(text)) ~= word or not CanInvite() then return end
-		if GetTime() - lastInvite < INVITE_AGAIN then return end
 		local invite = C_PartyInfo and C_PartyInfo.InviteUnit or InviteUnit
 		-- (the sender's identity: the twelfth value of a whisper)
 		local name = WholeName(sender, (select(10, ...)))
-		if invite and name then
-			lastInvite = GetTime()
-			Safe(invite, name)
+		if not (invite and name) then return end
+		local now = GetTime()
+		for who, at in pairs(invitedAt) do
+			if now - at >= INVITE_AGAIN then invitedAt[who] = nil end
 		end
+		if invitedAt[name] then return end
+		invitedAt[name] = now
+		Safe(invite, name)
 	end,
 	DUEL_REQUESTED = function(db, name)
 		if not db.declineDuels or IsFriendName(name) then return end

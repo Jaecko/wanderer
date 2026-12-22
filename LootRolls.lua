@@ -14,9 +14,9 @@ local Safe, Clean = U.Safe, U.Clean
 local function G(name) return rawget(_G, name) end
 
 local WIDTH, MIN_WIDTH, MAX_WIDTH = 440, 430, 800
-local BUTTON = 78 -- a choice's width, narrower when the cards are
+local BUTTON = 78 -- a choice's width: more for longer words, narrower when the cards are
 -- (larger words: each card a little taller)
-local function Extra() return math.ceil(12 * (math.max(1, ns.db and ns.db.label and ns.db.label.textScale or 1) - 1)) end
+local function Extra() return math.ceil(12 * (math.max(1, Skin.TextScale()) - 1)) end
 local CARD = 74
 local SHOWN = 6 -- cards at once; more said under them, and shown as the first ones end
 local ROLL = { pass = 0, need = 1, greed = 2, disenchant = 3, transmog = 4 }
@@ -86,7 +86,7 @@ ns.LootRollConfirmed = Confirmed -- (tests)
 
 -- The game's own window for the rolls: its list for a controller, its stack of cards otherwise.
 local function GameFrame()
-	if ns.Pad and ns.Pad.On() then return G("GamepadGroupLootRollFrame") or G("GroupLootContainer") end
+	if ns.Pad.On() then return G("GamepadGroupLootRollFrame") or G("GroupLootContainer") end
 	return G("GroupLootContainer")
 end
 
@@ -118,13 +118,6 @@ local function Card(index)
 		if card.info then U.ItemClick(card.info.link) end
 	end)
 	card.icon.padTip = true
-	if Skin.GameWindows() then
-		-- (the game look: the game's own count on an item square)
-		card.count = Skin.CreateText(card.icon, "NumberFontNormal")
-	else
-		card.count = Skin.Text(card.icon, "GameTooltipTextSmall", "text")
-	end
-	card.count:SetPoint("BOTTOMRIGHT", card.icon, "BOTTOMRIGHT", -2, 2)
 	card.name = Skin.CreateText(card, "GameTooltipText")
 	card.name:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 10, 0)
 	card.name:SetPoint("RIGHT", card, "RIGHT", -60, 0)
@@ -166,7 +159,7 @@ local function Paint(card, roll)
 	if not info then return false end
 	card.icon:Set(info.icon, info.quality)
 	ns.MarkUpgrade(card.icon, info.link)
-	card.count:SetText(info.count > 1 and info.count or "")
+	ns.IconCount(card.icon, info.count)
 	card.name:SetText(info.name)
 	Skin.Quality(card.name, info.quality)
 	local parts = {}
@@ -178,7 +171,7 @@ local function Paint(card, roll)
 		parts[#parts + 1] = Skin.Colorize(L.ROLL_CHOSEN:format(chosen or "?"), "gold")
 	end
 	if info.bop then parts[#parts + 1] = Skin.Colorize(L.LOOT_BOP, "warn") end
-	local gain = info.link and ns.UpgradeGain and ns.UpgradeGain(info.link)
+	local gain = info.link and ns.UpgradeGain(info.link)
 	if gain then parts[#parts + 1] = Skin.Colorize(L.ITEM_BETTER:format(gain), "good") end
 	local worth = ns.WorthText(info.link, info.count)
 	if worth ~= "" then parts[#parts + 1] = worth end
@@ -203,7 +196,12 @@ local function Paint(card, roll)
 		end
 	end
 	if info.transmog then card.buttons.greed:SetLabel(G("TRANSMOGRIFY") or L.ROLL_GREED) else card.buttons.greed:SetLabel(G("GREED") or L.ROLL_GREED) end
-	for _, button in pairs(card.buttons) do button:SetWidth(window.buttonWidth or BUTTON) end
+	-- (all as wide as the longest of their words, within what the card has for them)
+	local widest = BUTTON
+	for _, button in pairs(card.buttons) do
+		if button:IsShown() then widest = math.max(widest, math.ceil(U.Measure(button.caption or button:GetFontString(), "GetStringWidth", 60)) + 16) end
+	end
+	for _, button in pairs(card.buttons) do button:SetWidth(math.max(56, math.min(widest, window.buttonRoom or BUTTON))) end
 	-- (Pass beside the last choice shown: no hole where Disenchant is not offered)
 	local pass, disenchant = card.buttons.pass, card.buttons.disenchant
 	pass:ClearAllPoints()
@@ -214,7 +212,7 @@ end
 local function Tick()
 	if not (window and window:IsShown()) then return end
 	-- (said only while the controller is elsewhere)
-	if window.padHint then window.padHint:SetShown(not (Skin.PadHolds and Skin.PadHolds(window))) end
+	if window.padHint then window.padHint:SetShown(not Skin.PadHolds(window)) end
 	for _, card in ipairs(cards) do
 		local roll = card:IsShown() and card.roll
 		if roll then
@@ -255,8 +253,7 @@ function ns.DrawLootRolls()
 	window.more:SetShown(waiting > 0)
 	window.more:SetText(waiting > 0 and U.Plural(waiting, L.ROLLS_MORE_ONE, L.ROLLS_MORE_MANY) or "")
 	window.title:SetText(U.Plural(#rolls, L.ROLLS_TITLE_ONE, L.ROLLS_TITLE_MANY))
-	local pad = U.UsingPad and U.UsingPad()
-	local hint = pad and Skin.PadHome(L.ROLLS_PAD_HINT) or ""
+	local hint = U.UsingPad() and Skin.PadHome(L.ROLLS_PAD_HINT) or ""
 	window.padHint:SetText(hint)
 	-- (room for the controller's line only when it has something to say)
 	window:SetHeight(y + ((waiting > 0 or hint ~= "") and 20 or 0) + window.bottom)
@@ -266,7 +263,7 @@ end
 local function Build(made)
 	window = made
 	if window.title.SetWordWrap then window.title:SetWordWrap(false) end
-	if Skin.PadNotice then Skin.PadNotice(window) end
+	Skin.PadNotice(window)
 	-- (Escape leaves it, as it leaves the game's roll frames: pressed in a fight to let go of a target, it must
 	-- never push the rolls away; its cross does)
 	local special = rawget(_G, "UISpecialFrames")
@@ -305,8 +302,8 @@ end
 -- The cards take the width (their choices narrower when it is short), the height is their number's.
 local function Layout(self, width)
 	local room = width - 2 * self.margin - 60 - 10 - 3 * 6
-	self.buttonWidth = math.max(56, math.min(BUTTON, math.floor(room / 4)))
-	self.title:SetWidth(math.max(60, width - 2 * self.margin - self.game:GetWidth() - (self.history and self.history:GetWidth() + 6 or 0) - 60))
+	self.buttonRoom = math.floor(room / 4)
+	self.title:SetWidth(math.max(60, width - 2 * self.margin - self.game:GetWidth() - self.history:GetWidth() - 6 - 60))
 	ns.DrawLootRolls()
 end
 
@@ -368,7 +365,6 @@ local function RemoveAll()
 	HideWindow()
 	swap:End()
 end
-ns.LootRollAdd, ns.LootRollRemove = Add, Remove -- (tests)
 function ns.LootRolls() return rolls end
 
 function ns.RefreshLootRolls()
@@ -394,6 +390,7 @@ function ns.InitLootRolls()
 	})
 	ns.rollsSwap = swap
 	swap:Hook()
+	ns.OnComparisonChanged(ns.DrawLootRolls)
 	if G("ConfirmLootRoll") then hooksecurefunc("ConfirmLootRoll", Confirmed) end
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "START_LOOT_ROLL", "CANCEL_LOOT_ROLL", "CANCEL_ALL_LOOT_ROLLS", "GET_ITEM_INFO_RECEIVED", "PLAYER_ENTERING_WORLD" }) do

@@ -59,7 +59,6 @@ function Skin.Model3D(parent, opts)
 	function model:Clear()
 		if self.ClearModel then pcall(self.ClearModel, self) end
 	end
-	model.Light = Light
 	local function Stop(self) self.from = nil end
 	model:SetScript("OnMouseDown", function(self, button)
 		if button ~= "LeftButton" or (opts.onDrop and opts.onDrop()) then return end
@@ -88,8 +87,8 @@ function Skin.Model3D(parent, opts)
 	model.padTip = true
 	if opts.tip or opts.tipPad then
 		Skin.Tooltip(model, function()
-			if not (U.UsingPad and U.UsingPad()) then return opts.tip end
-			return Skin.PadKeys and Skin.PadKeys({ { "PADDLEFT PADDRIGHT", "TURN" }, { "PADRSTICKAXIS", "ZOOM" } }) or opts.tipPad or opts.tip
+			if not U.UsingPad() then return opts.tip end
+			return Skin.PadKeys({ { "PADDLEFT PADDRIGHT", "TURN" }, { "PADRSTICKAXIS", "ZOOM" } }) or opts.tipPad or opts.tip
 		end)
 	end
 	return model

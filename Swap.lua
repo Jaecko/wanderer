@@ -136,6 +136,6 @@ end
 -- A choice kept in every profile of this character (a setting).
 function ns.KeepChoice(section, key, on)
 	local function Set() if ns.db and type(ns.db[section]) == "table" then ns.db[section][key] = on and true or false end end
-	if ns.ChangeEverywhere then ns.ChangeEverywhere(Set) else Set() end
+	ns.ChangeEverywhere(Set)
 	if ns.RefreshOptions then U.Try(ns.RefreshOptions) end
 end

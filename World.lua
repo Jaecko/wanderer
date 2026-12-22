@@ -67,34 +67,72 @@ local function PlainLevelColor(level, forQuest, unit)
 end
 -- (in the player's colour vision: the five tiers keep their order, in colors it tells apart, Skin.DifficultyRGB)
 function World.LevelColor(level, forQuest, unit)
-	local r, g, b = PlainLevelColor(level, forQuest, unit)
-	if ns.Skin and ns.Skin.DifficultyRGB then return ns.Skin.DifficultyRGB(r, g, b) end
-	return r, g, b
+	return ns.Skin.DifficultyRGB(PlainLevelColor(level, forQuest, unit))
 end
 
 -- Reputation --------------------------------------------------------------------------
 
 local factions = {} -- faction name -> { reaction, value, min, max }
 
+-- (added to, never emptied: the game's list leaves out what is under a folded header; a header may hold a reputation too)
 local function RefreshFactions()
-	wipe(factions)
 	local Reputation = C_Reputation
 	if Reputation and Reputation.GetNumFactions and Reputation.GetFactionDataByIndex then
 		for i = 1, (Clean(Safe(Reputation.GetNumFactions)) or 0) do
 			local data = Safe(Reputation.GetFactionDataByIndex, i)
-			if type(data) == "table" and Clean(data.name) and not data.isHeader then
+			if type(data) == "table" and Clean(data.name) and (not data.isHeader or data.isHeaderWithRep) then
 				factions[data.name] = { reaction = data.reaction, value = data.currentStanding,
 					min = data.currentReactionThreshold, max = data.nextReactionThreshold }
 			end
 		end
 	elseif GetNumFactions and GetFactionInfo then
 		for i = 1, (Clean(Safe(GetNumFactions)) or 0) do
-			local name, _, reaction, min, max, value, _, _, isHeader = Safe(GetFactionInfo, i)
-			if Clean(name) and not isHeader then
+			local name, _, reaction, min, max, value, _, _, isHeader, _, hasRep = Safe(GetFactionInfo, i)
+			if Clean(name) and (not isHeader or hasRep) then
 				factions[name] = { reaction = reaction, value = value, min = min, max = max }
 			end
 		end
 	end
+end
+
+-- Once a session, as soon as the game's list is there: its folded headers opened, all of it read, and folded again (found
+-- by name, the places moving), so the game's own window keeps no trace.
+local unfolded, unfolding = false, false
+local function ReadFactions()
+	if unfolding then return end
+	local api = C_Reputation
+	local many = api and (Clean(Safe(api.GetNumFactions)) or 0) or 0
+	if unfolded or many == 0 or not (api.ExpandFactionHeader and api.CollapseFactionHeader) then return RefreshFactions() end
+	unfolded = true
+	local function Header(index)
+		local data = Safe(api.GetFactionDataByIndex, index)
+		local name = type(data) == "table" and data.isHeader and Clean(data.name)
+		return name or nil, name and Clean(data.isCollapsed) == true
+	end
+	-- (what the game says of these moves is not a change of your reputation)
+	unfolding = true
+	-- (one by one, down the list: a folded header inside another folded one is seen once its own is open)
+	local folded, row = {}, 1
+	while row <= (Clean(Safe(api.GetNumFactions)) or 0) do
+		local name, closed = Header(row)
+		if closed then
+			folded[#folded + 1] = name
+			Safe(api.ExpandFactionHeader, row)
+		end
+		row = row + 1
+	end
+	RefreshFactions()
+	-- (the inner ones first, while they are in sight)
+	for at = #folded, 1, -1 do
+		for index = 1, Clean(Safe(api.GetNumFactions)) or 0 do
+			local name, closed = Header(index)
+			if name == folded[at] and not closed then
+				Safe(api.CollapseFactionHeader, index)
+				break
+			end
+		end
+	end
+	C_Timer.After(0, function() unfolding = false end)
 end
 
 function World.IsFaction(text)
@@ -218,6 +256,6 @@ events:SetScript("OnEvent", function(_, event, message)
 		wipe(xpByName)
 		wipe(xpByLevel)
 	else
-		RefreshFactions()
+		ReadFactions()
 	end
 end)

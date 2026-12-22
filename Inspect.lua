@@ -62,7 +62,6 @@ local CLASS_BRANCHES = {
 	WARLOCK = { { "AFFLICTION", "DAMAGER" }, { "DEMONOLOGY", "DAMAGER" }, { "DESTRUCTION", "DAMAGER" } },
 	-- Feral: a bear tanks, a cat strikes; the points alone cannot tell.
 	DRUID = { { "BALANCE", "DAMAGER" }, { "FERAL", "FERAL" }, { "RESTORATION", "HEALER" } },
-	DEATHKNIGHT = { { "BLOOD", "TANK" }, { "FROST", "DAMAGER" }, { "UNHOLY", "DAMAGER" } },
 }
 
 local function ClassBranches(unit)
@@ -145,21 +144,27 @@ local function ReadTree(configID)
 	return nodes
 end
 
-local function ReadTraits(inspect, unit)
-	local configID
-	if inspect then
-		configID = Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
-	else
-		configID = C_ClassTalents and Clean(Safe(C_ClassTalents.GetActiveConfigID))
-	end
-	local nodes = ReadTree(configID)
-	if not nodes then return end
+-- Where the game keeps a player's talents: yours, or the last inspection's (nil when it is another player's).
+local function Config(unit)
+	if Clean(Safe(UnitIsUnit, unit, "player")) then return C_ClassTalents and Clean(Safe(C_ClassTalents.GetActiveConfigID)) end
+	if not LastIsOf(unit) then return nil end
+	return Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
+end
+
+-- The points spent in each branch; nil when none is (or no tree).
+local function Points(nodes)
+	if not nodes then return nil end
 	local points, total = { 0, 0, 0 }, 0
 	for _, node in ipairs(nodes) do
 		points[node.branch] = points[node.branch] + node.ranks
 		total = total + node.ranks
 	end
-	if total == 0 then return end
+	return total > 0 and points or nil
+end
+
+local function ReadTraits(unit)
+	local points = Points(ReadTree(Config(unit)))
+	if not points then return end
 	local names = BranchNames(unit)
 	local trees = {}
 	for index = 1, BRANCHES do trees[index] = { name = names[index] or tostring(index), points = points[index] } end
@@ -194,29 +199,16 @@ end
 -- live; another player from the game's last inspection (INSPECT_READY told, read right then). Nil when unknown.
 function ns.UnitTalentTree(unit)
 	if not unit then return nil end
-	local config
-	if Clean(Safe(UnitIsUnit, unit, "player")) then
-		config = C_ClassTalents and Clean(Safe(C_ClassTalents.GetActiveConfigID))
-	else
-		-- (the game's last inspection must be this player's, else the tree is another's)
-		if not LastIsOf(unit) then return nil end
-		config = Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
-	end
-	local nodes = ReadTree(config)
-	if not nodes then return nil end
-	local points, total, main = { 0, 0, 0 }, 0, nil
-	for _, node in ipairs(nodes) do
-		points[node.branch] = points[node.branch] + node.ranks
-		total = total + node.ranks
-	end
-	if total == 0 then return nil end
+	local nodes = ReadTree(Config(unit))
+	local points, main = Points(nodes), nil
+	if not points then return nil end
 	for index = 1, BRANCHES do if not main or points[index] > points[main] then main = index end end
 	return { nodes = nodes, names = BranchNames(unit), icons = BranchIcons(unit), points = points, main = main }
 end
 
 -- Your own tree (for the extensions: a talents' plan): { nodes, the branches' names }.
 function ns.TalentTree()
-	local nodes = ReadTree(C_ClassTalents and Clean(Safe(C_ClassTalents.GetActiveConfigID)))
+	local nodes = ReadTree(Config("player"))
 	if not nodes then return nil end
 	return { nodes = nodes, names = BranchNames("player") }
 end
@@ -280,6 +272,8 @@ end
 -- moment later, while the same player is hovered.
 local function ReadInspection(guid, unit, tries)
 	if Clean(Safe(UnitGUID, unit)) ~= guid then return end
+	-- (read again later: another player inspected meanwhile, the game would give their talents)
+	if tries > 0 and not LastIsOf(unit) then return end
 	-- The old inspections leave (they would be asked again anyway).
 	local now = GetTime()
 	local count, oldest, oldestAt = 0, nil, math.huge
@@ -295,12 +289,12 @@ local function ReadInspection(guid, unit, tries)
 	local entry = inspected[guid] or {}
 	inspected[guid] = entry
 	entry.spec = SpecName(Safe(GetInspectSpecialization, unit))
-	entry.talents = ReadTraits(true, unit) or (tries > 0 and entry.talents) or nil
-	-- (no talents read: trusted a minute only, then asked again)
-	entry.time = entry.talents and now or now - INSPECT_KEEP + INSPECT_KEEP_EMPTY
+	entry.talents = ReadTraits(unit) or (tries > 0 and entry.talents) or nil
 	entry.gear = ns.Util.WornLinks(unit)
 	local level, missing = ReadItemLevel(unit)
 	entry.itemLevel = level or entry.itemLevel
+	-- (no talents read, or their items not known in time: trusted a minute only, then asked again)
+	entry.time = entry.talents and (entry.itemLevel or not missing) and now or now - INSPECT_KEEP + INSPECT_KEEP_EMPTY
 	-- (items not known yet, or talents not there yet: read again a moment later, the talents only right after the
 	-- answer, before another inspection takes their place)
 	if (missing and tries < 3) or (not entry.talents and tries < 2) then
@@ -369,7 +363,7 @@ end
 local function Known(unit, ask)
 	if Clean(Safe(UnitIsUnit, unit, "player")) then
 		local _, equipped = Safe(GetAverageItemLevel)
-		return ReadTraits(false, "player"), Clean(equipped) and math.floor(equipped + 0.5) or nil, true
+		return ReadTraits("player"), Clean(equipped) and math.floor(equipped + 0.5) or nil, true
 	end
 	local entry
 	if ask then
@@ -394,7 +388,9 @@ local function Gear(unit, done)
 	if not guid then return nil end
 	local entry = inspected[guid]
 	if entry and entry.gear and GetTime() - entry.time < INSPECT_KEEP then return entry.gear end
-	if done then
+	Inspection(unit)
+	-- (only a question really asked is waited for: a refused one would leave its caller told much later, or never)
+	if done and asked[guid] then
 		-- (the same function asked again while waiting: told once)
 		local list = waiters[guid] or {}
 		waiters[guid] = list
@@ -402,7 +398,6 @@ local function Gear(unit, done)
 		for _, fn in ipairs(list) do if fn == done then there = true break end end
 		if not there then list[#list + 1] = done end
 	end
-	Inspection(unit)
 	return entry and entry.gear or nil
 end
 
@@ -425,7 +420,7 @@ end
 local function Take(guid)
 	if not guid or pendingGUID ~= guid then return false end
 	pendingGUID, pendingUnit = nil, nil
-	asked[guid] = nil
+	asked[guid], waiters[guid] = nil, nil
 	return true
 end
 
@@ -446,8 +441,6 @@ local function OnReady(guid, unit)
 end
 
 ns.Inspect = {
-	Spec = GetSpec, Known = Known, InReach = InReach, Own = function() return ReadTraits(false, "player") end,
+	Spec = GetSpec, Known = Known, InReach = InReach, Own = function() return ReadTraits("player") end,
 	TalentLine = TalentLine, ItemLevelText = ItemLevelText, OnReady = OnReady, Ask = Ask, Take = Take, LastIsOf = LastIsOf, cache = inspected, Gear = Gear,
-	-- (CompareStats.lua: a player's talents by branch)
-	Tree = ReadTree, BranchNames = BranchNames,
 }

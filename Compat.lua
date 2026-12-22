@@ -53,14 +53,11 @@ end
 
 -- Launchers for the bars of other addons ----------------------------------------------------------------------
 
-local ICON = "Interface\\Icons\\INV_Misc_Spyglass_03"
 local published = false
 
 local function Broker()
-	local stub = _G.LibStub
-	if not stub then return nil end
-	local ok, broker = pcall(stub, "LibDataBroker-1.1", true)
-	return ok and type(broker) == "table" and broker.NewDataObject and broker or nil
+	local broker = U.Library("LibDataBroker-1.1")
+	return broker and broker.NewDataObject and broker or nil
 end
 
 local function Publish(broker, name, object)
@@ -88,7 +85,7 @@ function ns.WandererLauncher()
 	local known = broker.GetDataObjectByName and broker:GetDataObjectByName("Wanderer")
 	if known then return known end
 	return broker:NewDataObject("Wanderer", {
-		type = "launcher", label = L.ADDON_TITLE, icon = ICON,
+		type = "launcher", label = L.ADDON_TITLE, icon = ns.ICON,
 		OnClick = function(frame, button)
 			if button == "RightButton" then ns.ToggleOptions() else ns.ShowMenu(frame) end
 		end,
@@ -106,12 +103,10 @@ function ns.PublishLaunchers()
 	if not broker then return false end
 	published = true
 	ns.WandererLauncher()
-	local metadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 	for _, extension in ipairs(ns.EXTENSIONS) do
 		if type(extension.launcher) == "table" and type(extension.addon) == "string" then
-			local icon = metadata and Clean(Safe(metadata, extension.addon, "IconTexture")) or ICON
 			Publish(broker, extension.addon, {
-				type = "launcher", label = extension.title or extension.addon, icon = icon,
+				type = "launcher", label = extension.title or extension.addon, icon = U.ExtensionIcon(extension.addon) or ns.ICON,
 				OnClick = function()
 					local launcher = ns.LauncherOf(extension)
 					if launcher then launcher.open() else ns.OpenOptions() end
@@ -158,6 +153,16 @@ local DOUBLES = {
 }
 local DOUBLES_DELAY, DOUBLES_RETRY, DOUBLES_TRIES = 8, 20, 6 -- seconds after the login, then between two tries out of a fight
 
+-- An addon of the family there and at work (switched off in Wanderer's settings, it doubles nothing).
+local function FamilyOn(addon)
+	if not Loaded(addon) then return false end
+	for _, extension in ipairs(ns.EXTENSIONS) do
+		local settings = extension.addon == addon and ns.db[extension.key]
+		if type(settings) == "table" then return settings.enabled ~= false end
+	end
+	return true
+end
+
 -- The names of the addons of the list loaded now that this character was not told of yet.
 local function NewDoubles()
 	local told = ns.Mine().doublesTold
@@ -167,7 +172,7 @@ local function NewDoubles()
 		for _, folder in ipairs(known.folders) do
 			if Loaded(folder) then loaded = true break end
 		end
-		if loaded and (not known.needs or Loaded(known.needs)) and not (type(told) == "table" and told[known.name]) then
+		if loaded and (not known.needs or FamilyOn(known.needs)) and not (type(told) == "table" and told[known.name]) then
 			names[#names + 1] = known.name
 		end
 	end
@@ -176,7 +181,7 @@ end
 
 -- One notice for the new ones (never again for the same), a line to the settings. Out of a fight only.
 function ns.CheckDoubles(tries)
-	if not (ns.db and ns.Toast and ns.root) then return end
+	if not (ns.db and ns.db.enabled and ns.root) then return end
 	local names = NewDoubles()
 	if #names == 0 then return end
 	if InCombatLockdown() then

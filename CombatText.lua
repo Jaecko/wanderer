@@ -93,8 +93,10 @@ function ns.CombatFontRows(Row)
 		card.note:SetJustifyH("LEFT")
 		card.note:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 14, 10)
 		function card:Layout(width)
+			self:Refresh() -- (the words first: the height follows them)
 			self.note:SetWidth(math.max(80, width - 28))
-			return 84
+			local note = self.note:IsShown() and math.ceil(U.Measure(self.note, "GetStringHeight", 0)) or 0
+			return math.max(84, 12 + 26 + 8 + note + 10)
 		end
 		function card:Refresh()
 			local file = ns.Skin.ChosenPath(Chosen()) or _G.DAMAGE_TEXT_FONT or (originalText and originalText[1]) or "Fonts\\FRIZQT__.TTF"

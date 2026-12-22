@@ -73,19 +73,14 @@ local QUEST_ICONS = {
 	repeatableComplete = { atlas = "QuestRepeatableTurnin", texture = "Interface\\GossipFrame\\DailyActiveQuestIcon" },
 }
 
--- Colors on the dark look and on parchment, by role.
+-- What the words of a scene are, by the kit's roles (the others under their own name).
+local ROLES = { name = "gold", title = "kicker", keys = "muted", accent = "gold", unusable = "bad", done = "good", open = "text" }
+-- The grounds and lines on the dark look and on parchment.
 local DARK = {
-	text = ns.Skin.COLORS.text, name = ns.Skin.COLORS.gold, title = ns.Skin.COLORS.kicker, label = ns.Skin.COLORS.label,
-	muted = ns.Skin.COLORS.muted, keys = ns.Skin.COLORS.muted, price = ns.Skin.COLORS.muted, accent = ns.Skin.COLORS.gold,
-	unusable = ns.Skin.COLORS.bad, done = ns.Skin.COLORS.good, open = ns.Skin.COLORS.text,
 	rule = { ns.Skin.RGB("gold", 0.25) }, hover = { ns.Skin.RGB("gold", ns.Skin.HOVER) },
 	picked = { ns.Skin.RGB("gold", ns.Skin.CHOSEN) }, mark = { ns.Skin.RGB("gold", 0.9) }, ring = { ns.Skin.RGB("gold", 0.55) },
 }
-local INK = ns.Skin.INK
 local PAPER = {
-	text = INK.text, name = INK.gold, title = INK.kicker, label = INK.label,
-	muted = INK.muted, keys = INK.muted, price = INK.soft, accent = INK.gold,
-	unusable = INK.bad, done = INK.good, open = INK.text,
 	rule = { 0.35, 0.22, 0.08, 0.35 }, hover = { 0.35, 0.2, 0.05, 0.08 }, picked = { 0.45, 0.26, 0.05, 0.16 },
 	mark = { 0.45, 0.26, 0.05, 0.85 }, ring = { 0.3, 0.19, 0.07, 0.75 },
 }
@@ -105,7 +100,11 @@ local planned -- the event of the scene planned for the next frame
 local paper = false -- drawn on parchment
 
 -- Spoken voices the conversations: its voice plays as usual, its words read again from the scene's quest.
-function ns.SpokenLoaded() return rawget(_G, "Spoken") ~= nil end
+function ns.Spoken()
+	local spoken = rawget(_G, "Spoken")
+	return type(spoken) == "table" and spoken or nil
+end
+function ns.SpokenLoaded() return ns.Spoken() ~= nil end
 local function SpokenReread()
 	local read = SlashCmdList and SlashCmdList.SPOKENQUESTSREAD
 	return ns.SpokenLoaded() and type(read) == "function" and read or nil
@@ -120,15 +119,14 @@ local function Paper()
 end
 ns.ScenePaper = Paper
 local function C(role) return (paper and PAPER or DARK)[role] end
-local function Hex(role)
-	local c = C(role)
-	return U.ColorCode(c[1], c[2], c[3])
+local function Role(role)
+	-- (a price: a step darker in ink)
+	if role == "price" then return paper and "soft" or "muted" end
+	return ROLES[role] or role
 end
-local function Paint(text, role)
-	local c = C(role)
-	text:SetTextColor(c[1], c[2], c[3])
-	text:SetShadowColor(0, 0, 0, paper and 0 or 0.9)
-end
+local function RGB(role) return ns.Skin.InkColor(Role(role), paper) end
+local function Hex(role) return U.ColorCode(RGB(role)) end
+local function Paint(text, role) ns.Skin.Ink(text, Role(role), paper) end
 -- A color of the game (a quest's level) as ink on parchment: darker.
 local function Tone(r, g, b)
 	if paper then return r * 0.3, g * 0.3, b * 0.3 end
@@ -148,14 +146,9 @@ local function IsGameWindow(frame)
 	if frame.IsForbidden and frame:IsForbidden() then return false end
 	local name = frame.GetName and frame:GetName()
 	if name and issecurevariable and not issecurevariable(name) then return false end
-	local depth = 0
-	while frame and depth < 8 do
-		if frame == _G.GossipFrame or frame == _G.QuestFrame or frame == _G.CustomGossipFrameManager then return true end
-		local ok, parent = pcall(frame.GetParent, frame)
-		frame = ok and parent or nil
-		depth = depth + 1
-	end
-	return false
+	return U.Above(frame, function(one)
+		return one == _G.GossipFrame or one == _G.QuestFrame or one == _G.CustomGossipFrameManager
+	end, 8) ~= nil
 end
 
 do
@@ -335,7 +328,9 @@ end
 local function QuestChoice(title, questID, level, trivial, icon, action)
 	-- (born with Forever: its little sign after the title, and its words under the mouse)
 	local forever = ns.QuestForeverMark(questID)
-	return { label = title and (title .. (ns.QuestChoiceTag(questID) or "") .. forever), level = Clean(level),
+	local tag = ns.QuestChoiceTag(questID)
+	if tag ~= "" then tag = Hex("warn") .. tag .. "|r" end
+	return { label = title and (title .. tag .. forever), level = Clean(level),
 		trivial = trivial and true or false, atlas = icon.atlas, icon = icon.texture, action = action, forever = forever ~= "" }
 end
 
@@ -477,9 +472,11 @@ ns.SceneCompare = Compare -- (tests)
 -- with what is worn. Items the game has not loaded yet come with
 -- GET_ITEM_INFO_RECEIVED.
 local function Prices(rewards)
-	local choices, best, bestPrice, missing = 0, nil, 0, false
+	local choices, missing = 0, false
+	local best = ns.BestChoice()
 	for _, reward in ipairs(rewards) do
-		reward.best = nil
+		-- (the most gold for the whole reward: five potions against one sword)
+		reward.best = best ~= nil and reward.kind == "choice" and reward.index == best or nil
 		local itemLink = Clean(Safe(GetQuestItemLink, reward.kind, reward.index))
 		local unknown
 		reward.compare, unknown, reward.compareWord = Compare(reward, itemLink)
@@ -492,15 +489,10 @@ local function Prices(rewards)
 				U.LoadItem(itemLink)
 			end
 			reward.price = price
-			-- (the most gold for the whole reward: five potions against one sword)
-			local worth = price and price * (reward.count or 1)
-			if worth and worth > bestPrice then best, bestPrice = reward, worth end
 		end
 	end
 	if choices < 2 then
 		for _, reward in ipairs(rewards) do reward.price = nil end
-	elseif best then
-		best.best = true
 	end
 	return missing
 end
@@ -987,8 +979,8 @@ local function ButtonLook(button, hovered)
 	end
 	if paper then
 		local layers = button.wandererParchment
-		local c = C(hovered and "accent" or "label")
-		if layers then layers.edges.Color(c[1], c[2], c[3], hovered and 0.85 or 0.45) end
+		local r, g, b = RGB(hovered and "accent" or "label")
+		if layers then layers.edges.Color(r, g, b, hovered and 0.85 or 0.45) end
 	else
 		button.skin:SetHighlight(hovered and "giver" or nil)
 	end
@@ -1129,7 +1121,7 @@ local function RenderHeader(y)
 	-- (a quest born with Forever: its little sign after the title, a tip on it)
 	local forever = title and scene.questID and ns.QuestForeverMark(scene.questID, titleSize) or ""
 	if forever ~= "" then title = title .. forever end
-	titleText:SetText(title and (scene.tag and (title .. "\n" .. scene.tag) or title) or "")
+	titleText:SetText(title and (scene.tag and (title .. "\n" .. Hex("warn") .. scene.tag .. "|r") or title) or "")
 	foreverHover:SetShown(forever ~= "")
 	titleText:SetShown(title ~= nil)
 	-- The name and the quest stand beside the portrait, centered on it.
@@ -1178,6 +1170,14 @@ local function RenderBody(y)
 	return y + U.Measure(bodyText, "GetStringHeight", layout.textSize)
 end
 
+-- The arrow of an item better or worse than worn, by the player's colour vision: r, g, b.
+local UP_COLORS = { normal = { 0.25, 1, 0.3 }, redgreen = { 0.4, 0.8, 1 }, blueyellow = { 0.3, 1, 0.4 } }
+local DOWN_COLORS = { normal = { 1, 0.3, 0.25 }, redgreen = { 0.97, 0.52, 0.26 }, blueyellow = { 0.98, 0.42, 0.42 } }
+function ns.UpgradeRGB(better)
+	local c = ns.Skin.ModeSet(better and UP_COLORS or DOWN_COLORS)
+	return c[1], c[2], c[3]
+end
+
 -- One reward drawn on its item (number: its place among the rewards to choose, else nil).
 local function PaintReward(item, reward, number)
 	local picking = layout.picking
@@ -1191,13 +1191,11 @@ local function PaintReward(item, reward, number)
 	if reward.unusable then item.icon:SetVertexColor(1, 0.45, 0.45) else item.icon:SetVertexColor(1, 1, 1) end
 	Paint(item.text, reward.unusable and "unusable" or "text")
 	item.isBest = reward.best
-	item.compare = reward.compare
 	if reward.compare and reward.compare ~= 0 then
 		item.arrow:SetTexture(reward.compare > 0 and UP_TEXTURE or DOWN_TEXTURE)
 		-- (grey first, then a pure color: the game's arrow is golden and muddied the green and the red)
 		item.arrow:SetDesaturated(true)
-		local better = reward.compare > 0
-		item.arrow:SetVertexColor(better and 0.25 or 1, better and 1 or 0.3, better and 0.3 or 0.25)
+		item.arrow:SetVertexColor(ns.UpgradeRGB(reward.compare > 0))
 		item.arrow:Show()
 	else
 		item.arrow:Hide()
@@ -1216,10 +1214,8 @@ local function PaintReward(item, reward, number)
 	local r, g, b = 0.5, 0.5, 0.5
 	if reward.quality then r, g, b = U.QualityColor(reward.quality) end
 	local marked = true
-	if reward.compare and reward.compare > 0 then
-		r, g, b = 0.25, 1, 0.3
-	elseif reward.compare and reward.compare < 0 then
-		r, g, b = 1, 0.3, 0.25
+	if reward.compare and reward.compare ~= 0 then
+		r, g, b = ns.UpgradeRGB(reward.compare > 0)
 	elseif reward.best then
 		r, g, b = ns.Skin.RGB("gold")
 	else
@@ -1229,7 +1225,7 @@ local function PaintReward(item, reward, number)
 	local edge = marked and 6 or 2
 	item.border:SetSize(REWARD_ICON + edge, REWARD_ICON + edge)
 	local label = (reward.waiting and (Hex("muted") .. (RETRIEVING_ITEM_INFO or "...") .. "|r") or reward.name)
-		.. (reward.count > 1 and (" x" .. reward.count) or "")
+		.. (reward.count > 1 and (" ×" .. reward.count) or "")
 	if item.number then label = ("%s%d.|r %s"):format(Hex("accent"), item.number, label) end
 	-- (what it gains or loses by the name too: +5 % in green, -3 % in red)
 	if reward.compare and reward.compare ~= 0 then
@@ -1540,11 +1536,6 @@ local lineStarts = setmetatable({}, { __mode = "k" }) -- Spoken's line: when it 
 local listening = false
 local followFor = 0
 
-local function SpokenAPI()
-	local spoken = rawget(_G, "Spoken")
-	return type(spoken) == "table" and spoken or nil
-end
-
 -- Letters only, lower case: what two copies of the same words share (no escapes, spaces or marks).
 local function Letters(text)
 	if type(text) ~= "string" or U.IsSecret(text) then return "" end
@@ -1692,7 +1683,7 @@ end
 -- One look at the voice; true when Spoken reads the scene's words.
 local function Follow()
 	if not scene then return false end
-	local spoken = SpokenAPI()
+	local spoken = ns.Spoken()
 	if not spoken then return false end
 	Listen(spoken)
 	local line, heard, reached = Voice(spoken)
@@ -1778,7 +1769,7 @@ end
 pages:SetScript("OnEvent", function() lastPage = GetTime() end)
 
 local function QuietSpoken()
-	local spoken = SpokenAPI()
+	local spoken = ns.Spoken()
 	local stop = spoken and spoken.StopAll
 	if type(stop) ~= "function" then return end
 	local ended = GetTime()

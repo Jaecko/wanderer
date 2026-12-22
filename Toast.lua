@@ -181,13 +181,14 @@ local function Compose(notice)
 	return true
 end
 
-local function Remember(notice)
+local function Forget(notice)
 	for index, known in ipairs(recent) do
-		if known == notice then
-			table.remove(recent, index)
-			break
-		end
+		if known == notice then return table.remove(recent, index) end
 	end
+end
+
+local function Remember(notice)
+	Forget(notice)
 	notice.at = time()
 	table.insert(recent, 1, notice)
 	while #recent > RECENT_MAX do table.remove(recent) end
@@ -241,7 +242,11 @@ end
 local function ShowNext()
 	if InCombatLockdown() or slot.frame:IsShown() then return end
 	local notice = table.remove(queue, 1)
-	while notice and not Compose(notice) do notice = table.remove(queue, 1) end
+	while notice and not Compose(notice) do
+		-- (nothing true left to say: no longer offered on the card either)
+		if not notice.items[1] then Forget(notice) end
+		notice = table.remove(queue, 1)
+	end
 	if not notice then return end
 	slot.frame:SetAlpha(0)
 	Fill(notice)
@@ -293,17 +298,16 @@ local function Hint(hint, hand)
 	if slot.titleCut then lines[#lines + 1] = { slot.title:GetText() or "", Skin.RGB("gold") } end
 	if hint then lines[#lines + 1] = { hint, Skin.RGB("text") } end
 	-- (with a controller: its buttons, drawn, are said by the controller's own line)
-	local pad = U.UsingPad and U.UsingPad()
-	if not pad then
+	if not U.UsingPad() then
 		lines[#lines + 1] = { L.TOAST_CLOSE_HINT, Skin.RGB("muted") }
 		if slot.notice.kind then lines[#lines + 1] = { L.TOAST_MUTE_HINT, Skin.RGB("muted") } end
 	end
-	if not lines[1] or not Skin.ShowTip(slot.frame, lines, "ANCHOR_BOTTOM") then GameTooltip:Hide() end
+	if not lines[1] or not Skin.ShowTip(slot.frame, lines, "ANCHOR_BOTTOM") then Skin.HideTip(slot.frame) end
 end
 
 local function Unhint()
 	if _G.ResetCursor then _G.ResetCursor() end
-	GameTooltip:Hide()
+	ns.Skin.HideTip(slot.frame)
 end
 
 -- Its kind silenced, for good on this character or for this session (a small card of both).
@@ -313,7 +317,7 @@ local function AskMute()
 	if not kind then return end
 	local words = notice.kindName or notice.title
 	ns.Skin.ActionCard(slot.frame, {
-		atCursor = true, width = 250,
+		atCursor = true,
 		rows = {
 			{ text = L.TOAST_MUTE_ALWAYS, glyph = "bell", onClick = function() Mute(kind, words, true) end },
 			{ text = L.TOAST_MUTE_SESSION, onClick = function() Mute(kind) end },
@@ -440,7 +444,8 @@ function ns.RecentNotices() return recent end
 
 -- A notice of the list again: its action, else shown once more, the first (if still true to its cause).
 function ns.ReplayNotice(notice)
-	if not notice or InCombatLockdown() then return end
+	-- (none of its items true any more: nothing to show again)
+	if not (notice and notice.items[1]) or InCombatLockdown() then return end
 	if notice.onClick then return notice.onClick() end
 	if slot.notice == notice and slot.frame:IsShown() then return Fill(notice) end
 	for index, queued in ipairs(queue) do
@@ -539,7 +544,7 @@ function ns.InitToast()
 	frame.noFadeIn = true
 	frame:SetScript("OnUpdate", function(_, elapsed) OnUpdate(elapsed) end)
 	-- (the controller's touchpad goes into a notice shown: Pad.lua)
-	if Skin.PadNotice then Skin.PadNotice(frame) end
+	Skin.PadNotice(frame)
 	local events = CreateFrame("Frame")
 	events:RegisterEvent("PLAYER_REGEN_ENABLED")
 	events:SetScript("OnEvent", ShowNext)

@@ -4,9 +4,8 @@ local _, ns = ...
 -- the spellbook, a book or the mailbox, they take out something to read (the
 -- game's /read emote); reaching a new level, they cheer; meeting a character
 -- to talk to, they greet it (once in a while); clicking a campfire, they sit
--- by it. These are real emotes: players nearby see them, as if typed. Off by
--- default (the campfire's sit excepted, asked for); never in a fight, mounted,
--- moving, swimming or flying; Shift held skips them.
+-- by it. These are real emotes: players nearby see them, as if typed. Never in
+-- a fight, mounted, moving, swimming or flying; Shift held skips them.
 
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
@@ -42,11 +41,13 @@ local function Free()
 end
 
 local function Read()
-	if not (ns.db.gestures.read and Free()) then return end
+	if not (Free() and ns.db.gestures.read) then return end
 	if GetTime() - lastRead < READ_COOLDOWN then return end
 	lastRead = GetTime()
 	if DoEmote then Safe(DoEmote, "READ") end
 end
+-- (a map of an extension's own in place of the game's, Wanderer Maps' atlas: told when it opens)
+ns.ReadGesture = Read
 
 -- A nod to the character you start talking to (once in a while, not at
 -- every page of the same conversation).
@@ -84,7 +85,7 @@ local function IsFire(text)
 	for _, name in ipairs(FIRE_NAMES) do
 		if text == name then return true end
 	end
-	local spell = C_Spell and C_Spell.GetSpellName and Clean(Safe(C_Spell.GetSpellName, FIRE_SPELL))
+	local spell = U.SpellName(FIRE_SPELL)
 	return type(spell) == "string" and #text >= 4 and spell:find(text, 1, true) ~= nil
 end
 
@@ -137,7 +138,7 @@ function ns.InitGestures()
 			end)
 		elseif event == "ITEM_TEXT_BEGIN" then
 			-- A letter opened at the mailbox: the mailbox itself was the gesture; a book, a plaque: one now.
-			if ns.ReadingMail and ns.ReadingMail() then return end
+			if ns.ReadingMail() then return end
 			Read()
 		else
 			Read()

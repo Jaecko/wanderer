@@ -11,9 +11,9 @@ local U = ns.Util
 
 local WIDTH = 316
 local MARGIN = 12
-local TILE_W, TILE_H, TILE_GAP, PER_ROW = 68, 60, 6, 4
+local TILE_W, TILE_MOST, TILE_H, TILE_GAP, PER_ROW = 68, 92, 60, 6, 4 -- (as wide as their longest word, up to TILE_MOST)
 local CREST = 36
-local ICON = "Interface\\Icons\\INV_Misc_Spyglass_03"
+ns.ICON = "Interface\\Icons\\INV_Misc_Spyglass_03" -- Wanderer's own, and an extension's without one
 local HOVER_LINES = 2
 
 local card
@@ -23,17 +23,6 @@ local Fill -- (the card drawn again)
 
 -- Its colors, read once it is made (Kit.lua's).
 local C
-
--- The extensions' icons: their own (the TOC's), else their offer's.
-local function ExtensionIcon(extension)
-	local metadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
-	local icon = metadata and extension.addon and U.Clean(U.Safe(metadata, extension.addon, "IconTexture"))
-	if icon then return icon end
-	for _, offer in ipairs(ns.EXTENSION_OFFERS or {}) do
-		if offer.addon == extension.addon then return offer.icon end
-	end
-	return ICON
-end
 
 -- The reminders' first lines left to do (their hover).
 local function TodoLines()
@@ -50,7 +39,7 @@ function ns.CardTiles()
 		summary = TodoLines, open = function() ns.ToggleTodo() end,
 		isOpen = function() return _G.WandererTodo and _G.WandererTodo:IsShown() end }
 	if ns.db.tooltips.upgrade then
-		list[#list + 1] = { key = "weights", label = L.WEIGHTS_TITLE, icon = "Interface\\Icons\\INV_Sword_04",
+		list[#list + 1] = { key = "weights", label = L.WEIGHTS_BUTTON, icon = "Interface\\Icons\\INV_Sword_04",
 			summary = function() return { { text = L.WEIGHTS_OPEN_DESC } } end, open = function() ns.ToggleWeights() end,
 			isOpen = function() return _G.WandererWeights and _G.WandererWeights:IsShown() end }
 	end
@@ -63,9 +52,8 @@ function ns.CardTiles()
 		local launcher = ns.LauncherOf(extension)
 		-- (every window has its tile: the card grows by a row)
 		if launcher then
-			local waits = launcher.attention and select(2, pcall(launcher.attention)) == true
-			list[#list + 1] = { key = "ext:" .. tostring(extension.key), label = launcher.label, icon = ExtensionIcon(extension),
-				count = ns.LauncherCount(launcher), waits = waits, open = function() launcher.open() end,
+			list[#list + 1] = { key = "ext:" .. tostring(extension.key), label = launcher.label, icon = U.ExtensionIcon(extension.addon) or ns.ICON,
+				count = ns.LauncherCount(launcher), waits = U.Safe(launcher.attention) == true, open = function() launcher.open() end,
 				summary = function() return ns.LauncherSummary(launcher) end }
 		end
 	end
@@ -316,14 +304,16 @@ local function Tools()
 			list[#list + 1] = { text = L.PAD_GAME_WINDOW, glyph = "move", onClick = Close(function() ns.PadMoveGame(window) end) }
 		end
 		local chat = rawget(_G, "WandererChat")
-		if type(chat) == "table" and type(chat.OpenLines) == "function" then
+		-- (Wanderer Chat switched off: nothing would open)
+		if type(chat) == "table" and type(chat.OpenLines) == "function" and U.Safe(chat.Active) ~= false then
 			list[#list + 1] = { text = L.PAD_CHAT, glyph = "pencil", onClick = Close(function() chat.OpenLines() end) }
 		end
 		if ns.CanMark and ns.CanMark() then
 			list[#list + 1] = { text = L.PAD_MARKERS, glyph = "star", onClick = Close(function() ns.PadMarkers() end) }
 		end
 	end
-	list[#list + 1] = { text = L.MENU_PHOTO, glyph = "camera", onClick = Close(function() ns.TogglePhotoMode() end) }
+	-- (Wanderer switched off: no photo mode)
+	if ns.db.enabled then list[#list + 1] = { text = L.MENU_PHOTO, glyph = "camera", onClick = Close(function() ns.TogglePhotoMode() end) } end
 	if ns.IconsGathered() then
 		ns.GatherIcons()
 		local owner = card.owner
@@ -411,11 +401,18 @@ Fill = function()
 	local list = ns.CardTiles()
 	card.entries = list
 	local top = MARGIN + CREST + 14
+	local tileWidth = TILE_W
 	for index, entry in ipairs(list) do
 		local tile = Tile(index)
 		tile.entry = entry
 		tile.icon:SetTexture(entry.icon)
 		tile.word:SetText(entry.label or "")
+		tileWidth = math.max(tileWidth, math.min(TILE_MOST, math.ceil(U.Measure(tile.word, "GetStringWidth", 0)) + 6))
+	end
+	local width = WIDTH + PER_ROW * (tileWidth - TILE_W)
+	for index, entry in ipairs(list) do
+		local tile = tiles[index]
+		tile:SetWidth(tileWidth)
 		tile.count:Set((entry.count or 0) > 0 and tostring(entry.count) or nil, "gold")
 		tile.dot:SetShown(entry.waits and (entry.count or 0) <= 0 or false)
 		tile.key:SetText(index <= 9 and tostring(index) or "")
@@ -423,7 +420,7 @@ Fill = function()
 		tile.key:SetShown(not U.UsingPad())
 		local column, line = (index - 1) % PER_ROW, math.floor((index - 1) / PER_ROW)
 		tile:ClearAllPoints()
-		tile:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN + column * (TILE_W + TILE_GAP), -(top + line * (TILE_H + TILE_GAP)))
+		tile:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN + column * (tileWidth + TILE_GAP), -(top + line * (TILE_H + TILE_GAP)))
 		tile:Paint(false)
 		tile:Show()
 	end
@@ -431,7 +428,7 @@ Fill = function()
 	local y = top + math.ceil(#list / PER_ROW) * (TILE_H + TILE_GAP)
 	card.hover:ClearAllPoints()
 	card.hover:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN, -(y + 2))
-	card.hover:SetWidth(WIDTH - MARGIN * 2)
+	card.hover:SetWidth(width - MARGIN * 2)
 	card.ShowSummary(nil)
 	-- (its room follows the size of the words: Wanderer's windows' text size)
 	local _, size = card.hover:GetFont()
@@ -475,9 +472,9 @@ Fill = function()
 	card.foot:SetText(U.UsingPad() and L.CARD_FOOT_PAD or L.CARD_FOOT:format(math.min(9, #list)))
 	card.foot:ClearAllPoints()
 	card.foot:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN, -(y + 6))
-	card.foot:SetWidth(WIDTH - MARGIN * 2)
+	card.foot:SetWidth(width - MARGIN * 2)
 	y = y + 6 + U.Measure(card.foot, "GetStringHeight", 12)
-	card:SetSize(WIDTH, y + MARGIN)
+	card:SetSize(width, y + MARGIN)
 	Skin.Get(card):Layout()
 	-- (the reload's secure button over its line, once the card stands where it is shown)
 	if card:IsShown() and card.reloadRow then CoverReloadRow(card.reloadRow) else UncoverReloadRow() end
@@ -516,7 +513,7 @@ local function Create()
 	card.crest = card:CreateTexture(nil, "ARTWORK")
 	card.crest:SetSize(CREST, CREST)
 	card.crest:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN, -MARGIN)
-	card.crest:SetTexture(ICON)
+	card.crest:SetTexture(ns.ICON)
 	if not Skin.RoundMask(card, card.crest) then card.crest:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
 	card.kicker = Skin.Caps(card, L.ADDON_TITLE, "kicker")
 	card.kicker:SetPoint("TOPLEFT", card.crest, "TOPRIGHT", 10, 0)
@@ -534,7 +531,8 @@ local function Create()
 		ns.SetEnabled(not ns.db.enabled)
 		Fill()
 	end, "small")
-	card.switch:SetPoint("TOPRIGHT", card, "TOPRIGHT", -30, -10)
+	-- (well apart from the cross, in both looks: a click beside it must not turn Wanderer off)
+	card.switch:SetPoint("RIGHT", card.closeButton, "LEFT", -8, 0)
 	card.switch.word = Skin.Text(card, "GameTooltipTextSmall", "muted")
 	card.switch.word:SetPoint("RIGHT", card.switch, "LEFT", -6, 0)
 	local paint = card.switch.Set
@@ -550,7 +548,7 @@ local function Create()
 	-- (a name cut in its tile: written whole as the first line)
 	function card.ShowSummary(entry, cut)
 		if not entry then
-			card.hover:SetText(Skin.Colorize(U.UsingPad and U.UsingPad() and L.CARD_HOVER_HINT_PAD or L.CARD_HOVER_HINT, "muted"))
+			card.hover:SetText(Skin.Colorize(U.UsingPad() and L.CARD_HOVER_HINT_PAD or L.CARD_HOVER_HINT, "muted"))
 			return
 		end
 		local words = {}
@@ -601,10 +599,6 @@ function ns.RefreshCard()
 	if card and card:IsShown() then
 		Fill()
 		-- (the tile under a still mouse shows its words again, not the hint)
-		if ns.Skin.RefreshHover then ns.Skin.RefreshHover(card) end
+		ns.Skin.RefreshHover(card)
 	end
-end
-
-function ns.HideCard()
-	if card then card:Hide() end
 end

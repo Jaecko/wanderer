@@ -27,9 +27,6 @@ local GATHERING = {
 	},
 }
 
--- A rank's ceiling with a next rank after it: the level a trainer asks for that next rank (the classic world's;
--- to verify in game on Forever).
-local CEILINGS = { [75] = 10, [150] = 20, [225] = 35 }
 local CEILING_WAIT = 10 -- seconds after login: the arrival's own notices first
 
 local ranks = {} -- profession name -> its rank
@@ -89,12 +86,8 @@ end
 
 -- The ceilings already told to this character: skill line (or name) -> the highest told.
 local function Told()
-	local root = ns.root
-	if not root then return {} end
-	local key = ns.CharacterKey()
-	root.craftCeilings = type(root.craftCeilings) == "table" and root.craftCeilings or {}
-	root.craftCeilings[key] = type(root.craftCeilings[key]) == "table" and root.craftCeilings[key] or {}
-	return root.craftCeilings[key]
+	if not ns.root then return {} end
+	return U.Sub(U.Sub(ns.root, "craftCeilings"), ns.CharacterKey())
 end
 
 -- At its ceiling with a next rank to learn: said once for each ceiling (a trade: the level the trainer asks,
@@ -106,16 +99,17 @@ local function SayCeilings()
 	for _, known in ipairs(U.Professions()) do
 		local ceiling = ceilings[known.name]
 		local most = ceiling and ceiling.most
+		local after = U.CRAFT_RANKS[most]
 		local id = known.line or known.name
 		local title = most and L.CRAFT_CEILING:format(known.name, most)
 		-- (seen only once really shown: one dropped from the queue is said again; one waiting not asked twice)
-		if most and CEILINGS[most] and known.rank >= most and (tonumber(told[id]) or 0) < most
+		if after and known.rank >= most and (tonumber(told[id]) or 0) < most
 			and not (ns.ToastWaiting and ns.ToastWaiting(title)) then
 			local text
 			if not ceiling.primary then
 				text = L.CRAFT_CEILING_BOOK
-			elseif (U.Clean(U.Safe(UnitLevel, "player")) or 0) < CEILINGS[most] then
-				text = L.CRAFT_CEILING_LEVEL:format(CEILINGS[most])
+			elseif (U.Clean(U.Safe(UnitLevel, "player")) or 0) < after.level then
+				text = L.CRAFT_CEILING_LEVEL:format(after.level)
 			else
 				text = L.CRAFT_CEILING_TEXT
 			end
@@ -195,8 +189,7 @@ local function DrawRank()
 		return
 	end
 	rankLine.text:SetText(L.CRAFT_RANK_LINE:format(name, rank, top))
-	rankLine.bar:SetMinMaxValues(0, top)
-	rankLine.bar:SetValue(math.min(rank, top))
+	rankLine.bar:Set(math.min(rank, top) / top)
 	rankLine:Show()
 end
 
@@ -212,15 +205,11 @@ local function BuildRankLine()
 	rankLine:SetFrameLevel(window:GetFrameLevel() + 10)
 	rankLine.text = ns.Skin.CreateText(rankLine, "GameFontNormalSmall", ns.Skin.RGB("gold"))
 	rankLine.text:SetPoint("TOPLEFT")
-	local bar = CreateFrame("StatusBar", nil, rankLine)
-	bar:SetPoint("TOPLEFT", rankLine.text, "BOTTOMLEFT", 0, -3)
-	bar:SetSize(220, 6)
-	bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-	bar:SetStatusBarColor(ns.Skin.RGB("gold", 0.85))
-	local back = bar:CreateTexture(nil, "BACKGROUND")
-	back:SetAllPoints()
-	back:SetColorTexture(0, 0, 0, 0.45)
-	rankLine.bar = bar
+	rankLine.bar = ns.Skin.ProgressLine(rankLine, 6)
+	rankLine.bar:SetPoint("TOPLEFT", rankLine.text, "BOTTOMLEFT", 0, -3)
+	rankLine.bar:SetWidth(220)
+	-- (over the game's own window, which may be light: a dark rail)
+	rankLine.bar.rail:SetColorTexture(0, 0, 0, 0.45)
 	rankLine:Hide()
 	window:HookScript("OnShow", function() C_Timer.After(0, DrawRank) end)
 	local events = CreateFrame("Frame")

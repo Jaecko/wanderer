@@ -70,15 +70,7 @@ end
 -- The game's window --------------------------------------------------------------------------------------------
 
 local function IsGameWindow(frame)
-	if frame.IsForbidden and frame:IsForbidden() then return false end
-	local depth = 0
-	while frame and depth < 6 do
-		if frame == _G.ItemTextFrame then return true end
-		local ok, parent = pcall(frame.GetParent, frame)
-		frame = ok and parent or nil
-		depth = depth + 1
-	end
-	return false
+	return _G.ItemTextFrame ~= nil and U.Above(frame, _G.ItemTextFrame, 6) ~= nil
 end
 
 taker = U.EventTaker(EVENTS, function() return _G.ItemTextFrame end, IsGameWindow)
@@ -160,6 +152,8 @@ end
 local function Remember()
 	local key = Key()
 	if not key then return end
+	-- (closed or scrolled before the page you stopped at has come: it stays the one to come back to)
+	if not reading.placed and not reading.done then return end
 	local page = PageShown()
 	Kept()[key] = page > 1 and page or nil
 end
@@ -214,8 +208,8 @@ local function Draw(width)
 	local paper = Paper()
 	Skin.Parchment(window, paper)
 	-- (its cross and its scroll bar in ink on the paper: seen, as its words)
-	if window.closeButton and window.closeButton.SetPaper then window.closeButton:SetPaper(paper) end
-	if bar.SetPaper then bar:SetPaper(paper) end
+	window.closeButton:SetPaper(paper)
+	bar:SetPaper(paper)
 	local margin = Skin.Margin() + 8
 	local inner = width - margin * 2 - Skin.SCROLL_WIDTH
 	local size = (ns.db.scene.textSize or 15)
@@ -223,6 +217,10 @@ local function Draw(width)
 
 	-- The heading: where, or who wrote it; the title; the lines of the family.
 	Skin.Ink(kicker, "kicker", paper)
+	-- (a long place's name on two lines, clear of the cross; not seen in the game look, where it pushes nothing)
+	local game = Skin.GameWindows()
+	kicker:SetWidth(width - margin * 2 - 24)
+	if kicker.SetWordWrap then kicker:SetWordWrap(not game) end
 	kicker:SetText(U.Upper(KickerText() or ""))
 	Skin.Ink(title, "gold", paper)
 	title:SetWidth(width - margin * 2 - 24)
@@ -234,7 +232,6 @@ local function Draw(width)
 	local r, g, b = Skin.InkColor("gold", paper)
 	rule:SetColorTexture(r, g, b, paper and 0.35 or 0.16)
 	rule:ClearAllPoints()
-	local game = Skin.GameWindows()
 	if game and not noteText:IsShown() then
 		-- (the game look: the title in the game's bar, the line just under its edge)
 		rule:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -RULE_TOP)
@@ -312,6 +309,9 @@ end
 local function Open()
 	reading.note = Notes()
 	offset = 0
+	-- (no page kept: nothing to come back to)
+	local key = Key()
+	reading.placed = not (key and Kept()[key]) or nil
 	scroll:SetVerticalScroll(0)
 	window.Adapt()
 	window:Show()
@@ -359,6 +359,11 @@ local function OnEvent(_, event, ...)
 	reading.last = page
 	reading.title = reading.title or Clean(Safe(ItemTextGetItem))
 	reading.creator = reading.creator or Clean(Safe(ItemTextGetCreator))
+	-- (an item used just before, a potion, that is not what is read: a plaque, a book on a table)
+	if reading.item and reading.title and not reading.creator and not window:IsShown() then
+		local name = U.ItemName(reading.item)
+		if name and name ~= reading.title then reading.item, reading.object = nil, true end
+	end
 	reading.material = reading.material or Clean(Safe(ItemTextGetMaterial))
 	local more = page < MAX_PAGES and Clean(Safe(ItemTextHasNextPage)) and true or false
 	reading.done = not more

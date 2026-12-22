@@ -79,7 +79,7 @@ local function Tip(button)
 	local target = Clean(Safe(UnitName, "target"))
 	if target then lines[#lines + 1] = { L.EMOTES_TOWARD:format(target), ns.Skin.ScreenRGB("soft") } end
 	local typed = Command(entry.token)
-	if typed then lines[#lines + 1] = { typed, 0.56, 0.53, 0.46 } end
+	if typed then lines[#lines + 1] = { typed, ns.Skin.ScreenRGB("muted") } end
 	return lines
 end
 
@@ -197,8 +197,8 @@ function ns.RefreshEmotes()
 		if not shownOnce then
 			shownOnce = true
 			bar.showUntil = GetTime() + SHOW_FIRST
-			if not (ns.Mine and ns.Mine().emotesTold) then
-				if ns.Mine then ns.Mine().emotesTold = true end
+			if not ns.Mine().emotesTold then
+				ns.Mine().emotesTold = true
 				ns.Tell(U.UsingPad() and (ns.Skin.PadHome(L.EMOTES_WHERE_PAD) or L.EMOTES_WHERE_PAD:format(L.PAD_TOUCHPAD)) or L.EMOTES_WHERE)
 			end
 		end

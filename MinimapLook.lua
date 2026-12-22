@@ -27,7 +27,8 @@ local AROUND = {
 local EYE_NAMES = { "LFGMinimapFrame", "MiniMapLFGFrame", "QueueStatusButton", "QueueStatusMinimapButton" }
 
 local info, driver
-local kept = {} -- frame -> how the game had it { points, scale, alpha, mouse }
+local kept = {} -- frame -> how the game had it { points, scale, mouse }
+local raised -- the map's holder, moved up: { points (as written), total (how far) }; nil: where the game puts it
 local coords -- the game's coordinates text (found by what it says)
 local since, sinceAgain = 0, 0
 local searched, tries, began = 0, 0, 0 -- when the coordinates were looked for last, how many slow times (six at most), since when
@@ -62,22 +63,19 @@ local function Free(frame)
 	return frame and frame.ClearAllPoints and not (InCombatLockdown() and frame.IsProtected and frame:IsProtected())
 end
 
--- How the game had a piece, kept once (to give it back).
+-- How the game had a piece, kept once (to give it back). Not its opacity: the discreet minimap (Clean.lua) may have
+-- faded it already, the game itself draws every one of them whole.
 local function Keep(frame)
 	if kept[frame] then return end
-	local points = {}
-	for index = 1, (frame:GetNumPoints() or 0) do points[index] = { frame:GetPoint(index) } end
-	kept[frame] = { points = points, scale = frame:GetScale(), alpha = frame:GetAlpha(),
-		mouse = frame.IsMouseEnabled and frame:IsMouseEnabled() }
+	kept[frame] = { points = U.Points(frame), scale = frame:GetScale(), mouse = frame.IsMouseEnabled and frame:IsMouseEnabled() }
 end
 
 local function GiveBack(frame)
 	local was = kept[frame]
 	if not (was and Free(frame)) then return end
-	frame:ClearAllPoints()
-	for _, point in ipairs(was.points) do frame:SetPoint(unpack(point)) end
+	U.PutPoints(frame, was.points)
 	frame:SetScale(was.scale or 1)
-	frame:SetAlpha(was.alpha or 1)
+	frame:SetAlpha(1)
 	if frame.EnableMouse and was.mouse ~= nil then frame:EnableMouse(was.mouse) end
 	kept[frame] = nil
 end
@@ -128,7 +126,12 @@ local function ZoneBand()
 		Part(_G, "MinimapBorderTop") }
 end
 
--- The game's coordinates: the text that reads "26.2, 41.8" around the minimap, wherever it is.
+-- The game's coordinates, where its minimap keeps them (their text empty while its own option is off).
+local function GameCoords()
+	return Part(Part(Part(MinimapCluster, "MinimapContainer"), "PlayerCoords"), "CoordText")
+end
+
+-- Not there (another build of the game): the text that reads "26.2, 41.8" around the minimap, wherever it is.
 local COORDS = "^%s*%-?%d+[%.,]?%d*%s*[,;/]%s*%-?%d+[%.,]?%d*%s*$"
 -- (the game's frames only: the buttons and pins other addons hang there (LibDBIcon, HereBeDragons, GatherMate,
 -- HandyNotes...) are never searched, nor the unnamed pins of the map itself, nor a frame the game forbids)
@@ -169,13 +172,8 @@ local function Clock()
 end
 
 local function Position()
-	local map = C_Map and Clean(Safe(C_Map.GetBestMapForUnit, "player"))
-	local point = map and Safe(C_Map.GetPlayerMapPosition, map, "player")
-	if not point then return nil end
-	local x, y = Safe(point.GetXY, point)
-	x, y = Clean(x), Clean(y)
-	if not (x and y) or (x == 0 and y == 0) then return nil end
-	return ("%.1f, %.1f"):format(x * 100, y * 100)
+	local _, x, y = U.HereOnMap()
+	return x and ("%.1f, %.1f"):format(x * 100, y * 100) or nil
 end
 
 -- The zone's state of war, as the game's minimap tells it: its color, and its line in the tooltip (the game's
@@ -185,7 +183,8 @@ local PVP_COLORS = {
 	contested = { 1, 0.7, 0 }, combat = { 1, 0.1, 0.1 },
 }
 local function PvPState()
-	local kind, _, faction = Safe(_G.GetZonePVPInfo)
+	local pvp = rawget(_G, "C_PvP")
+	local kind, _, faction = Safe(pvp and pvp.GetZonePVPInfo or _G.GetZonePVPInfo)
 	kind, faction = Clean(kind), Clean(faction)
 	local color = type(kind) == "string" and PVP_COLORS[kind]
 	if not color then return nil end
@@ -221,7 +220,7 @@ end
 local function MakeInfo()
 	local C = ns.Skin.SCREEN_COLORS
 	info = CreateFrame("Button", "WandererMinimapInfo", MinimapCluster)
-	info:SetSize(220, 44)
+	info:SetWidth(220) -- (its height: its two lines', RefreshMinimapLook)
 	info:RegisterForClicks("AnyUp")
 	-- The band: dark in its middle, fading to nothing at both ends.
 	for index, side in ipairs({ "LEFT", "RIGHT" }) do
@@ -232,26 +231,24 @@ local function MakeInfo()
 		half:SetPoint(index == 1 and "RIGHT" or "LEFT", info, "CENTER")
 		ns.Skin.FadingRule(half, 0.62, index == 1, { 0.02, 0.02, 0.03 })
 	end
-	info.zone = info:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	info.zone = ns.Skin.ScreenText(info, "GameFontNormal", "gold")
+	info.zone:SetJustifyH("CENTER")
 	info.zone:SetPoint("TOP", info, "TOP", 0, -7)
 	info.zone:SetWidth(210)
 	info.zone:SetWordWrap(false)
-	info.zone:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
 	-- The fine golden rule, fading at both ends.
-	for index, side in ipairs({ "LEFT", "RIGHT" }) do
+	for index = 1, 2 do
 		local rule = info:CreateTexture(nil, "ARTWORK")
 		rule:SetHeight(1)
 		rule:SetPoint("TOP", info.zone, "BOTTOM", 0, -4)
 		rule:SetPoint(index == 1 and "RIGHT" or "LEFT", info, "CENTER")
 		rule:SetWidth(80)
-		ns.Skin.FadingRule(rule, 0.55, index == 1)
-		info["rule" .. side] = rule
+		ns.Skin.FadingRule(rule, 0.55, index == 1, C.gold)
 	end
-	info.line = info:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	info.line:SetPoint("TOP", info.ruleLEFT, "BOTTOM", 0, -5)
-	info.line:SetPoint("LEFT", info, "LEFT", 0, 0)
-	info.line:SetPoint("RIGHT", info, "RIGHT", 0, 0)
-	info.line:SetTextColor(C.soft[1], C.soft[2], C.soft[3])
+	info.line = ns.Skin.ScreenText(info, "GameFontHighlightSmall", "soft")
+	info.line:SetJustifyH("CENTER")
+	info.line:SetPoint("TOP", info.zone, "BOTTOM", 0, -10)
+	info.line:SetWidth(220)
 	info:SetAlpha(REST)
 	info:SetScript("OnEnter", function(self)
 		self:SetAlpha(NEAR)
@@ -293,30 +290,49 @@ end
 
 -- Applying ---------------------------------------------------------------------------------------
 
+-- Anchors still as they were written (false: the game placed the piece again since).
+local function SamePoints(now, written)
+	if #now ~= #written then return false end
+	for index, point in ipairs(now) do
+		local other = written[index]
+		if point[1] ~= other[1] or point[2] ~= other[2] or point[3] ~= other[3]
+			or math.abs((point[4] or 0) - (other[4] or 0)) > 0.1 or math.abs((point[5] or 0) - (other[5] or 0)) > 0.1 then return false end
+	end
+	return true
+end
+
 -- The map moved up: as much room above it as on its right, for a quiet balance; only up, from where the
 -- game lays it out (its size, its distance from the right edge, the buttons of the game: theirs). Only the
 -- map's own holder moves (the map with it); without one, nothing moves.
 local function Top()
 	local holder = Part(MinimapCluster, "MinimapContainer")
 	if not holder or not Free(holder) or not (UIParent:GetTop() and UIParent:GetRight() and Minimap:GetTop()) then return end
-	Keep(holder)
+	if raised and not SamePoints(U.Points(holder), raised.points) then raised = nil end
 	-- (from where it stands now: the rest of the way, nothing when it is there already)
 	local screen, map = UIParent:GetEffectiveScale(), Minimap:GetEffectiveScale()
 	local right = math.max(0, UIParent:GetRight() * screen - Minimap:GetRight() * map)
-	if right > UIParent:GetRight() * screen * 0.25 then return end
-	local rise = (UIParent:GetTop() * screen - right - Minimap:GetTop() * map) / holder:GetEffectiveScale()
+	local above = UIParent:GetTop() * screen - Minimap:GetTop() * map
+	-- (put elsewhere than in the top right corner, in the game's Edit Mode: left where you put it)
+	if right > UIParent:GetRight() * screen * 0.25 or above > UIParent:GetTop() * screen * 0.25 then return end
+	local rise = (above - right) / holder:GetEffectiveScale()
 	if rise < 0.5 then return end
-	local now = {}
-	for index = 1, holder:GetNumPoints() do now[index] = { holder:GetPoint(index) } end
-	holder:ClearAllPoints()
-	for _, point in ipairs(now) do
-		holder:SetPoint(point[1], point[2], point[3], point[4] or 0, (point[5] or 0) + rise)
-	end
+	U.PutPoints(holder, U.Points(holder), 0, rise)
+	raised = { points = U.Points(holder), total = (raised and raised.total or 0) + rise }
 end
 
--- The game's coordinates line, looked for until found: its text is empty at the first image and filled a moment later, so
+-- The holder back down, its size left alone (the game's Edit Mode sets it); placed again by the game meanwhile: as it is.
+local function Lower()
+	local holder = raised and Part(MinimapCluster, "MinimapContainer")
+	if not holder or not Free(holder) then return end
+	local points = U.Points(holder)
+	if SamePoints(points, raised.points) then U.PutPoints(holder, points, 0, -raised.total) end
+	raised = nil
+end
+
+-- The game's coordinates line; not where the game keeps it, looked for until found: its text is empty at the first image and filled a moment later, so
 -- the search goes on often at first (put out within a tenth of a second), then slowly (six more looks).
 local function Hunt()
+	coords = coords or GameCoords()
 	if coords then return end
 	local now = GetTime()
 	local fast = now - began < FAST_FOR
@@ -369,6 +385,13 @@ local function OnUpdate(_, elapsed)
 	end
 end
 
+-- The band under the map, shown or not: the layer's button stands on it, else on the map's edge.
+local function ShowBand(shown)
+	if info:IsShown() == shown then return end
+	info:SetShown(shown)
+	if ns.LayerButton() then ns.RefreshLayer() end
+end
+
 function ns.RefreshMinimapLook()
 	if not info then return end
 	if On() then
@@ -381,19 +404,20 @@ function ns.RefreshMinimapLook()
 		if masked and wantSquare ~= square then
 			square = wantSquare
 			Announce(square)
-			if ns.RefreshMinimapButton then ns.RefreshMinimapButton() end
+			ns.RefreshMinimapButton()
 		end
 		ShowEdge(square)
 		info:ClearAllPoints()
 		info:SetPoint("TOP", Minimap, "BOTTOM", 0, -6)
-		info:Show()
+		info:SetHeight(17 + ns.Skin.LineHeight(info.zone) + ns.Skin.LineHeight(info.line))
 		searched, tries, began = -SEARCH_AGAIN, 0, GetTime() -- (asked again: the coordinates looked for at once)
 		Place()
 		DrawInfo()
+		ShowBand(true)
 		driver:Show()
 	else
 		driver:Hide()
-		info:Hide()
+		ShowBand(false)
 		local wasOn = masked or square or next(kept) ~= nil
 		if masked and Minimap.SetMaskTexture then
 			Safe(Minimap.SetMaskTexture, Minimap, ROUND_MASK)
@@ -402,9 +426,10 @@ function ns.RefreshMinimapLook()
 		if square then
 			square = false
 			Announce(false)
-			if ns.RefreshMinimapButton then ns.RefreshMinimapButton() end
+			ns.RefreshMinimapButton()
 		end
 		ShowEdge(false)
+		Lower()
 		for frame in pairs(kept) do GiveBack(frame) end
 		coords, searched = nil, 0
 		-- (the discreet minimap, when asked, hides the ring again; only after a look given back: this runs after every fight)

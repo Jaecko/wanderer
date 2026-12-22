@@ -17,15 +17,9 @@ local MIN_LEAD = 12 -- (a lead shorter than this says too little: the whole line
 local window, told -- (the sections the card tells)
 local points = {}
 
--- An installed addon's metadata (its version, its title), nil when the game says nothing.
-local function Metadata(addon, field)
-	local get = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
-	return get and U.Safe(get, addon, field) or nil
-end
-
 -- An installed addon's version and release: 0.33.12 and 0.33.13 are both "0.33" (its news show once per
 -- release, never at every build).
-local function VersionOf(addon) return Metadata(addon, "Version") or "?" end
+local function VersionOf(addon) return U.AddonMeta(addon, "Version") or "?" end
 local function ReleaseOf(addon) return VersionOf(addon):match("^(%d+%.%d+)") or VersionOf(addon) end
 local function Release() return ReleaseOf("Wanderer") end
 
@@ -46,10 +40,10 @@ function ns.NewsSections(onlyNew)
 		end
 	end
 	Add("Wanderer", L.ADDON_TITLE, L.NEWS_LINES, ns.root ~= nil and ns.root.seenVersion ~= Release())
-	local seen = ns.root and ns.root.seenNews or {}
+	local seen = ns.root and type(ns.root.seenNews) == "table" and ns.root.seenNews or {}
 	for _, extension in ipairs(ns.EXTENSIONS or {}) do
 		if extension.addon and extension.news then
-			local name = Metadata(extension.addon, "Title") or extension.title or extension.addon
+			local name = U.AddonMeta(extension.addon, "Title") or extension.title or extension.addon
 			Add(extension.addon, name, extension.news, seen[extension.addon] ~= ReleaseOf(extension.addon))
 		end
 	end
@@ -69,14 +63,15 @@ function ns.NewsLead(line)
 	return #lead >= MIN_LEAD and lead or line
 end
 
--- Seen: Wanderer's release and every installed extension's.
+-- Seen: Wanderer's release and every installed extension's (the card closed, or the News page of the settings read).
 local function Seen()
 	ns.root.seenVersion = Release()
-	ns.root.seenNews = ns.root.seenNews or {}
+	ns.root.seenNews = type(ns.root.seenNews) == "table" and ns.root.seenNews or {}
 	for _, extension in ipairs(ns.EXTENSIONS or {}) do
 		if extension.addon then ns.root.seenNews[extension.addon] = ReleaseOf(extension.addon) end
 	end
 end
+ns.NewsSeen = Seen
 
 -- (seen once hidden: the OnHide hook below)
 local function Close() window:Hide() end
@@ -170,16 +165,15 @@ local function CreateWindow()
 		head = false, Build = Build, Layout = Layout })
 end
 
--- onlyNew: only what was not seen yet (after an update); else Wanderer's news of this version.
-function ns.ShowNews(onlyNew)
+-- The card, with what was not seen yet (after an update); nothing without any.
+function ns.ShowNews()
 	if not ns.root or InCombatLockdown() then return end
-	local found = ns.NewsSections(onlyNew)
+	local found = ns.NewsSections(true)
 	if not found[1] then return end
 	told = found
 	if not window then CreateWindow() end
 	-- (came by itself after an update: it never takes the controller away, it waits to be chosen)
-	window.quiet = onlyNew and true or nil
-	window.padWaits = window.quiet
+	window.quiet, window.padWaits = true, true
 	window:Show()
 	window.Adapt()
 end
@@ -191,11 +185,13 @@ function ns.InitNews()
 	frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 	frame:SetScript("OnEvent", function(self)
 		self:UnregisterAllEvents()
+		-- A character not welcomed yet: the welcome tells everything. The account's first one: this version seen;
+		-- another one: the news wait for its next arrival. (read now: the welcome may be closed before the delay ends)
+		local arriving = not ns.Welcomed()
+		local first = arriving and not next(ns.root.welcomedBy or {})
 		C_Timer.After(SHOW_DELAY, function()
-			-- A character not welcomed yet: the welcome tells everything. The account's first one: this version
-			-- seen; another one: the news wait for its next arrival.
-			if not ns.Welcomed() then
-				if not next(ns.root.welcomedBy or {}) then Seen() end
+			if arriving then
+				if first then Seen() end
 				return
 			end
 			-- (the chat Wanderer kept, waiting for Wanderer Chat: said once to this character)
@@ -205,7 +201,7 @@ function ns.InitNews()
 				self:RegisterEvent("PLAYER_REGEN_ENABLED")
 			else
 				-- (never over another addon's first window: after it)
-				ns.AfterOtherWelcome(function() ns.ShowNews(true) end)
+				ns.AfterOtherWelcome(function() ns.ShowNews() end)
 			end
 		end)
 	end)

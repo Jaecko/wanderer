@@ -62,13 +62,6 @@ function Skin.PadKeys(list, size)
 	return table.concat(parts, "     ")
 end
 
--- The button the game lends the controller as its Shift (its setting "GamePadEmulateShift"), nil when none.
-local function ShiftButton()
-	local button = _G.GetCVar and Clean(Safe(_G.GetCVar, "GamePadEmulateShift"))
-	if type(button) ~= "string" or button == "" or button == "NONE" then return nil end
-	return button
-end
-
 -- The touchpad is a PlayStation controller's: the game labels the buttons of those with its "Shapes" icons.
 local function HasTouchpad()
 	local manager = _G.InputDeviceIconSetManager
@@ -81,7 +74,7 @@ end
 -- or an icon missing): the caller says its other words then. The text holds "%s" where the way goes.
 function Skin.PadHome(text)
 	local touchpad = HasTouchpad() and ns.L.PAD_TOUCHPAD or nil
-	local shift = ShiftButton()
+	local shift = U.PadLent("SHIFT")
 	local first, view = shift and Pad.Icon(shift, 22), Pad.Icon("PADBACK", 22)
 	local combo = first and view and (first .. "+" .. view) or nil
 	local way = (touchpad and combo) and (touchpad .. " / " .. combo) or touchpad or combo
@@ -750,8 +743,8 @@ function SwitchHint()
 		-- nor the chosen button's own lines while the window holds the stick for itself: opts.owns())
 		local owned = opts and type(opts.owns) == "function" and select(2, pcall(opts.owns)) == true
 		if not owned and active and not gameTurn and not (own and own.PAD3)
-			and ((current and (current.padAlt or (Pad.LinkOf and Pad.LinkOf(current)))) or Answer("hasAlt")) then
-			lines[#lines + 1] = Skin.PadKeys({ { "PAD3", current and current.padAltWord or "MORE" } }) or ns.L.PAD_ALT_HINT
+			and current and (current.padAlt or Pad.LinkOf(current)) then
+			lines[#lines + 1] = Skin.PadKeys({ { "PAD3", current.padAltWord or "MORE" } }) or ns.L.PAD_ALT_HINT
 		end
 		-- (the top button: the chosen one's second click when it has one, else its right click)
 		local mine = not owned and active and not gameTurn and current
@@ -1294,15 +1287,9 @@ local KEY, KEY_GAP, KEYS_PER_ROW = 30, 4, 12
 local PUNCTUATION = ".,'!?:-()/&"
 local keyboard
 
--- One character at a time (letters with accents and Cyrillic are several bytes).
-local function Characters(text)
-	local list = {}
-	for char in tostring(text or ""):gmatch("[%z\1-\127\194-\244][\128-\191]*") do list[#list + 1] = char end
-	return list
-end
-
+-- ("||": the game's way to write one bar)
 local function Preview(input)
-	if keyboard then keyboard.preview:SetText((input:GetText() or "") .. Skin.Colorize("|", "gold")) end
+	if keyboard then keyboard.preview:SetText((input:GetText() or "") .. Skin.Colorize("||", "gold")) end
 end
 
 local function Typed(input)
@@ -1327,7 +1314,7 @@ local function Write(char)
 	if not input then return end
 	local text = input:GetText() or ""
 	local most = input.GetMaxLetters and Clean(Safe(input.GetMaxLetters, input)) or 0
-	if type(most) == "number" and most > 0 and #Characters(text) >= most then return end
+	if type(most) == "number" and most > 0 and #U.Letters(text) >= most then return end
 	if keyboard.capitals then
 		char = U.Upper(char)
 		keyboard.capitals = false
@@ -1340,9 +1327,10 @@ end
 local function Erase()
 	local input = Line()
 	if not input then return end
-	local text = input:GetText() or ""
-	if text == "" then return end
-	input:SetText((text:gsub("[%z\1-\127\194-\244][\128-\191]*$", "")))
+	local letters = U.Letters(input:GetText())
+	if not letters[1] then return end
+	letters[#letters] = nil
+	input:SetText(table.concat(letters))
 	Typed(input)
 end
 
@@ -1384,7 +1372,6 @@ local function KeyboardWindow()
 		keyboard.Relabel()
 	end)
 	keyboard.space = Special(ns.L.KEYBOARD_SPACE, function() Write(" ") end)
-	keyboard.space:SetWidth(150)
 	keyboard.erase = Special(ns.L.PAD_DO_ERASE, Erase)
 	keyboard.done = Special(ns.L.PAD_DO_DONE, Done, "main")
 	function keyboard.Relabel()
@@ -1403,16 +1390,15 @@ end
 local function Lay(input)
 	local board = KeyboardWindow()
 	local numeric = input.IsNumeric and Clean(Safe(input.IsNumeric, input)) == true
-	local chars = Characters("1234567890")
+	local chars = U.Letters("1234567890")
 	if not numeric then
-		for _, char in ipairs(Characters(ns.L.KEYBOARD_LETTERS)) do chars[#chars + 1] = char end
-		for _, char in ipairs(Characters(PUNCTUATION)) do chars[#chars + 1] = char end
+		for _, char in ipairs(U.Letters(ns.L.KEYBOARD_LETTERS)) do chars[#chars + 1] = char end
+		for _, char in ipairs(U.Letters(PUNCTUATION)) do chars[#chars + 1] = char end
 	end
 	local margin = Skin.Margin() + 8
 	local width = KEYS_PER_ROW * (KEY + KEY_GAP) - KEY_GAP
 	board.preview:ClearAllPoints()
 	board.preview:SetPoint("TOPLEFT", board, "TOPLEFT", margin, -margin)
-	board.preview:SetWidth(width)
 	local top = margin + 24
 	for index, char in ipairs(chars) do
 		local button = board.keys[index]
@@ -1432,16 +1418,25 @@ local function Lay(input)
 	for index = #chars + 1, #board.keys do board.keys[index]:Hide() end
 	local rows = math.ceil(#chars / KEYS_PER_ROW)
 	local y = top + rows * (KEY + KEY_GAP) + 4
-	local x = margin
+	-- The special keys as wide as their words, the space taking what is left of the row; the window follows a row
+	-- longer than its keys (long words, large texts).
+	local x, left = margin, width + KEY_GAP * 2
 	for _, button in ipairs(board.extra) do
 		local shown = not (numeric and (button == board.caps or button == board.space))
 		button:SetShown(shown)
-		if shown then
+		button:Fit()
+		if shown then left = left - KEY_GAP * 2 - (button ~= board.space and button:GetWidth() or 0) end
+	end
+	if not numeric then board.space:SetWidth(math.max(board.space:GetWidth(), left)) end
+	for _, button in ipairs(board.extra) do
+		if button:IsShown() then
 			button:ClearAllPoints()
 			button:SetPoint("TOPLEFT", board, "TOPLEFT", x, -y)
 			x = x + button:GetWidth() + KEY_GAP * 2
 		end
 	end
+	width = math.max(width, x - KEY_GAP * 2 - margin)
+	board.preview:SetWidth(width)
 	-- (what the left and top buttons do is said under it, as under every window: SwitchHint)
 	board:SetSize(width + margin * 2, y + KEY + margin)
 	board:SetScale(Skin.Scale and Skin.Scale() or 1)
@@ -1616,9 +1611,11 @@ local shortcuts = CreateFrame("Frame")
 local function PadKeys()
 	local list = {}
 	if not GetBindingKey then return list end
+	-- (the line in the water: the fishing button pulls it, as its key does, Fishing.lua)
+	local pulls = ns.FishingStatus().active
 	for _, command in ipairs(ns.KeyCommands and ns.KeyCommands() or {}) do
 		for _, key in ipairs({ GetBindingKey(command) }) do
-			if type(key) == "string" and Skin.IsPadKey(key) then list[#list + 1] = { key, command } end
+			if type(key) == "string" and Skin.IsPadKey(key) then list[#list + 1] = { key, pulls and command == ns.FISHING_KEY and "INTERACTTARGET" or command } end
 		end
 	end
 	return list
@@ -1681,7 +1678,8 @@ events:SetScript("OnEvent", function(_, event, ...)
 		fighting = false
 		gameTurn = false
 		HomeKey()
-		return Focus(Eligible())
+		-- (without a controller nothing is chosen, no key taken)
+		return Focus(Pad.On() and Eligible() or nil)
 	end
 	-- The controller interface taken or left.
 	Pad.StopDrive(true)
@@ -1689,7 +1687,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 	HomeKey()
 	-- (an open settings page follows: its words, its rows shown or not)
 	if ns.RefreshSettingsWindow then ns.RefreshSettingsWindow() end
-	if ns.RefreshCard then ns.RefreshCard() end
+	ns.RefreshCard()
 	if ns.RefreshLauncherHint then ns.RefreshLauncherHint() end
 	-- (in a fight the keys are the game's: nothing taken nor let go now, the fight's end focuses again)
 	if fighting or InCombatLockdown() then return end

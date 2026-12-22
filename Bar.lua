@@ -20,7 +20,7 @@ local pulsing = {} -- words whose extension says something waits there
 local C -- Wanderer's colors (Kit.lua's, read once the bar is made)
 
 -- The extensions' words on the bar: a few by default (the ones used every day), the others in "More" (its card:
--- each window with its icon, its count, a star to pin it on the bar). Pinned or not: this profile's choice.
+-- each window with its icon, its count, a star to pin it on the bar). Pinned or not: this character's choice.
 local DEFAULT_PINS = { quests = true, maps = true, chat = true }
 local function Pinned(key)
 	local pins = ns.db.world.barPins
@@ -30,17 +30,12 @@ end
 ns.BarPinned = Pinned
 
 function ns.SetBarPin(key, on)
-	if type(ns.db.world.barPins) ~= "table" then ns.db.world.barPins = {} end
-	ns.db.world.barPins[key] = on and true or false
+	ns.ChangeEverywhere(function()
+		if type(ns.db.world.barPins) ~= "table" then ns.db.world.barPins = {} end
+		ns.db.world.barPins[key] = on and true or false
+	end)
 	ns.RefreshBar()
 	if ns.RefreshBarMore then ns.RefreshBarMore() end
-end
-
--- An extension's icon: its addon's own (its toc).
-local function IconOf(extension)
-	local meta = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
-	local icon = meta and extension.addon and U.Clean(U.Safe(meta, extension.addon, "IconTexture"))
-	return icon or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
 -- The extensions' windows (not the shopping list: it stays in the menu): { key, label, icon, open, attention, count,
@@ -50,7 +45,7 @@ local function Windows()
 	for _, extension in ipairs(ns.EXTENSIONS or {}) do
 		local launcher = ns.LauncherOf(extension)
 		if launcher and extension.key ~= "auction" then
-			list[#list + 1] = { key = extension.key, label = launcher.label, icon = IconOf(extension), open = launcher.open,
+			list[#list + 1] = { key = extension.key, label = launcher.label, icon = U.ExtensionIcon(extension.addon) or ns.ICON, open = launcher.open,
 				attention = launcher.attention, count = function() return ns.LauncherCount(launcher) end,
 				summary = function() return ns.LauncherSummary(launcher) end }
 		end
@@ -58,13 +53,6 @@ local function Windows()
 	return list
 end
 ns.BarWindows = Windows
-
-local function Safely(fn, fallback)
-	if not fn then return fallback end
-	local ok, value = pcall(fn)
-	if ok and value ~= nil then return value end
-	return fallback
-end
 
 -- What the bar offers, as things stand: { key, label, hint, hintPad (said under a controller), run, right,
 -- rightWord (the controller's top button doing the right click) }.
@@ -94,17 +82,17 @@ local function Entries()
 			-- (what waits behind it: the sum of their counts, a pulse when one of them asks)
 			count = function()
 				local sum = 0
-				for _, window in ipairs(more) do sum = sum + (Safely(window.count, 0) or 0) end
+				for _, window in ipairs(more) do sum = sum + window.count() end
 				return sum
 			end,
 			attention = function()
-				for _, window in ipairs(more) do if Safely(window.attention, false) == true then return true end end
+				for _, window in ipairs(more) do if U.Safe(window.attention) == true then return true end end
 				return false
 			end,
 			summary = function()
 				local lines = {}
 				for _, window in ipairs(more) do
-					local count = Safely(window.count, 0) or 0
+					local count = window.count()
 					if count > 0 and #lines < 3 then lines[#lines + 1] = { text = window.label .. "  " .. count, role = "text" } end
 				end
 				return lines
@@ -172,7 +160,7 @@ local function ShowHover(item)
 	end
 	for index = #lines + 1, #card.lines do card.lines[index]:Hide() end
 	card.hint:SetWidth(HOVER_WIDTH - m * 2)
-	local hint = entry.hintPad and U.UsingPad and U.UsingPad() and entry.hintPad or entry.hint
+	local hint = entry.hintPad and U.UsingPad() and entry.hintPad or entry.hint
 	card.hint:SetText(hint or L.BAR_CLICK_OPEN)
 	card.hint:ClearAllPoints()
 	card.hint:SetPoint("TOPLEFT", card, "TOPLEFT", m, -(y + 3))
@@ -291,7 +279,7 @@ end
 local function Attention()
 	local any = false
 	for _, item in ipairs(items) do
-		local wants = item:IsShown() and item.entry and item.entry.attention and select(2, pcall(item.entry.attention)) == true
+		local wants = item:IsShown() and item.entry and U.Safe(item.entry.attention) == true
 		if wants then
 			pulsing[item], any = true, true
 		elseif pulsing[item] then

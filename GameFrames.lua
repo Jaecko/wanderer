@@ -113,10 +113,10 @@ local function PlaceAll(current)
 		if window:IsShown() and Movable(window) and window ~= moving and not window.wandererDragging then
 			if Points()[window:GetName() or ""] then
 				Place(window)
-				if ns.WindowTrace then ns.WindowTrace(window, "put at its place (game)") end
+				ns.WindowTrace(window, "put at its place (game)")
 			elseif window ~= current then
 				PutBack(window)
-				if ns.WindowTrace then ns.WindowTrace(window, "put back (game)") end
+				ns.WindowTrace(window, "put back (game)")
 			end
 			Hold(window)
 		end
@@ -153,7 +153,7 @@ local function Take(window)
 		if not Movable(window) then return end
 		window:SetMovable(true)
 		window:SetClampedToScreen(true)
-		if ns.WindowTrace then ns.WindowTrace(window, "drag start (game)") end
+		ns.WindowTrace(window, "drag start (game)")
 		window:StartMoving()
 		moving = window
 	end)
@@ -161,7 +161,7 @@ local function Take(window)
 		if moving ~= window then return end
 		moving = nil
 		window:StopMovingOrSizing()
-		if ns.WindowTrace then ns.WindowTrace(window, "drag stop (game)") end
+		ns.WindowTrace(window, "drag stop (game)")
 		if window.SetUserPlaced then window:SetUserPlaced(false) end -- the place is Wanderer's to keep
 		Remember(window)
 		Hold(window)

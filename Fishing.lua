@@ -103,10 +103,8 @@ local function PoleMayCome()
 end
 
 local function KnownFishingSpell()
-	local isKnown = (C_SpellBook and C_SpellBook.IsSpellKnown) or IsSpellKnown
-	if not isKnown then return end
 	for _, id in ipairs(FISHING_SPELLS) do
-		if Clean(Safe(isKnown, id)) then return id end
+		if U.SpellKnown(id) then return id end
 	end
 end
 
@@ -126,11 +124,7 @@ local function CanCast(withoutPole)
 end
 
 -- The spell the button casts: by its name, the game picks your highest rank (a rank learned since: no reload).
-local function CastSpell(spell)
-	local named = C_Spell and C_Spell.GetSpellName and Clean(Safe(C_Spell.GetSpellName, spell))
-		or (GetSpellInfo and Clean(Safe(GetSpellInfo, spell)))
-	return named or spell
-end
+local function CastSpell(spell) return U.SpellName(spell) or spell end
 
 -- The secure button that casts, made once out of combat.
 local function Button()
@@ -240,8 +234,7 @@ function KeyPulls(on)
 	Safe(ClearOverrideBindings, puller)
 	if not (on and GetBindingKey) then
 		-- (a controller's button: held for the next cast at once)
-		if ns.RefreshPadShortcuts then ns.RefreshPadShortcuts() end
-		return
+		return ns.RefreshPadShortcuts()
 	end
 	for _, key in ipairs({ GetBindingKey(ns.FISHING_KEY) }) do Safe(SetOverrideBinding, puller, true, key, "INTERACTTARGET") end
 end

@@ -206,6 +206,20 @@ function Skin.ChosenTint(texture)
 	if not Skin.GameAtlas(texture, "Options_List_Active") then texture:SetColorTexture(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3], Skin.CHOSEN) end
 	return texture
 end
+-- A class's round icon on a texture ("WARRIOR"; style: "game" unless said, "classic", "ink"): false, nothing drawn,
+-- when the class is unknown.
+function Skin.ClassIcon(texture, class, style) return ns.DrawClassIcon(texture, class, style) end
+-- An icon's light under the mouse (a texture laid over it): the game's own over its item buttons in its look, else
+-- Wanderer's hover tint.
+function Skin.IconHover(texture)
+	if Skin.GameWindows() then
+		texture:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
+		texture:SetBlendMode("ADD")
+	else
+		texture:SetColorTexture(1, 1, 1, Skin.HOVER)
+	end
+	return texture
+end
 -- A list's fold sign in the game look: the game's own small plus and minus squares (its options' list, its old quest
 -- log), on the texture given (14 px). False (nothing done) in Wanderer's look: its chevron then.
 function Skin.FoldSign(texture, folded)
@@ -239,8 +253,9 @@ end
 local ROWS = { compact = 24, normal = 34, rich = 54 }
 Skin.ROW = { compact = 24, normal = 34, rich = 54 }
 -- (as tall as the size chosen for the words asks: Skin.ApplyFont; a window already made keeps its rows)
+local function RowGrowth() return 1 + (math.max(1, Skin.TextScale()) - 1) * 0.8 end
 function Skin.SizeRows()
-	local more = 1 + (math.max(1, Skin.TextScale()) - 1) * 0.8
+	local more = RowGrowth()
 	for name, height in pairs(ROWS) do Skin.ROW[name] = math.floor(height * more + 0.5) end
 end
 
@@ -251,7 +266,7 @@ Skin.SOUNDS = {
 }
 function Skin.Play(kind) U.PlaySound(Skin.SOUNDS[kind] or Skin.SOUNDS.click) end
 
--- A chip's tones: its ground (r, g, b, a), its words (r, g, b).
+-- A chip's tones: its ground (r, g, b, a), its words (r, g, b); "warn" is made from the palette (Tone).
 local TONES = {
 	gold = { 1, 0.82, 0, 0.12, 0.95, 0.81, 0.42 }, red = { 0.94, 0.54, 0.49, 0.15, 1, 0.7, 0.65 },
 	green = { 0.31, 0.78, 0.43, 0.15, 0.56, 0.88, 0.64 }, blue = { 0.31, 0.59, 0.9, 0.16, 0.61, 0.78, 0.96 },
@@ -259,6 +274,10 @@ local TONES = {
 }
 -- (red and green in a colour-vision mode: the mode's bad and good, words a little lighter on the ground)
 local function Tone(tone)
+	if tone == "warn" then
+		local r, g, b = Skin.RGB("warn")
+		return { r, g, b, 0.14, r, g, b }
+	end
 	local role = colorMode ~= "normal" and (tone == "red" and "bad" or tone == "green" and "good")
 	if not role then return TONES[tone or "grey"] or TONES.grey end
 	local c = COLORS[role]
@@ -338,8 +357,9 @@ end
 
 -- Lines and grounds ----------------------------------------------------------------------------------------
 
--- A thin frame around something: four lines, one color (edges.Color(r, g, b, a) changes it). around (optional):
--- a piece of the frame (a ground placed inside or outside it) the lines go around instead of the frame's own edge.
+-- A thin frame around something: four lines, one color (edges.Color(r, g, b, a) changes it), 1 thick
+-- (edges.Size(thickness) changes it: a pixel's size at the frame's scale, for one). around (optional): a piece of the
+-- frame (a ground placed inside or outside it) the lines go around instead of the frame's own edge.
 function Skin.Edges(frame, r, g, b, a, around)
 	local edges = {}
 	for index, points in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
@@ -351,9 +371,14 @@ function Skin.Edges(frame, r, g, b, a, around)
 			edge:SetPoint(points[1])
 			edge:SetPoint(points[2])
 		end
-		if index <= 2 then edge:SetHeight(1) else edge:SetWidth(1) end
 		edges[index] = edge
 	end
+	function edges.Size(thickness)
+		for index, edge in ipairs(edges) do
+			if index <= 2 then edge:SetHeight(thickness) else edge:SetWidth(thickness) end
+		end
+	end
+	edges.Size(1)
 	function edges.Color(red, green, blue, alpha)
 		for _, edge in ipairs(edges) do edge:SetColorTexture(red, green, blue, alpha or 1) end
 	end
@@ -407,10 +432,23 @@ function Skin.Panel(parent)
 	return panel
 end
 
--- A chip: a few words on a tinted ground (gold, red, green, blue, grey). chip:Set(nil) hides it.
-function Skin.Chip(parent)
-	local chip = CreateFrame("Frame", nil, parent)
+-- A chip: a few words on a tinted ground (gold, red, green, blue, warn, grey). chip:Set(nil) hides it. tip (optional):
+-- what it says under the mouse (Skin.ShowTip's lines, or a function of the chip giving them), a controller reaching it
+-- then; onClick (optional): a click on it.
+function Skin.Chip(parent, tip, onClick)
+	local chip = CreateFrame(onClick and "Button" or "Frame", nil, parent)
 	chip:SetHeight(17)
+	if tip or onClick then chip:EnableMouse(true) end
+	if tip then
+		chip.padTip = true
+		Skin.Tooltip(chip, tip, "ANCHOR_BOTTOM")
+	end
+	if onClick then
+		chip:SetScript("OnClick", function(self)
+			Skin.Play("click")
+			onClick(self)
+		end)
+	end
 	chip.ground = chip:CreateTexture(nil, "BACKGROUND")
 	chip.ground:SetAllPoints()
 	chip.text = Skin.CreateText(chip, "GameTooltipTextSmall")
@@ -432,7 +470,8 @@ end
 
 -- Hover ------------------------------------------------------------------------------------------------------
 
--- The standard tooltip, shown now beside owner (anchor: "ANCHOR_RIGHT" unless said). lines: a line, or lines
+-- The standard tooltip, shown now beside owner (anchor: "ANCHOR_RIGHT" unless said, one of the game's ANCHOR_ words, or
+-- a place of your own: { point, owner's point, x, y }). lines: a line, or lines
 -- ({ title, { words, r, g, b }, ... }: the first in gold, unless it is itself { words, r, g, b }), or a function
 -- of the owner giving either (nil or "": nothing shown). True when shown.
 -- Words alone (a hint, a help: a string) go on the help card (Skin.ShowHelp), in Wanderer's look and its size of
@@ -443,14 +482,22 @@ function Skin.ShowTip(owner, lines, anchor)
 		local ok, made = pcall(words, owner)
 		words = ok and made or nil
 	end
-	if words == nil or words == "" or (type(words) == "table" and words[1] == nil) then return false end
-	if type(words) ~= "table" and not U.IsSecret(words) and Skin.ShowHelp then
+	-- (asked first: a hidden value cannot even be compared)
+	local secret = U.IsSecret(words)
+	if not secret and (words == nil or words == "" or (type(words) == "table" and words[1] == nil)) then return false end
+	if type(words) ~= "table" and not secret then
 		-- (one tip at a time: the game's own put away first)
 		if GameTooltip:IsShown() then GameTooltip:Hide() end
 		return Skin.ShowHelp(owner, tostring(words), anchor, owner.wandererHelpTitle or false)
 	end
 	Skin.HideHelp()
-	GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
+	if type(anchor) == "table" then
+		GameTooltip:SetOwner(owner, "ANCHOR_NONE")
+		GameTooltip:ClearAllPoints()
+		GameTooltip:SetPoint(anchor[1], owner, anchor[2], anchor[3], anchor[4])
+	else
+		GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
+	end
 	if type(words) == "table" then
 		for index, line in ipairs(words) do
 			if type(line) == "table" then GameTooltip:AddLine(line[1], line[2] or 1, line[3] or 1, line[4] or 1, true)
@@ -470,6 +517,26 @@ function Skin.CursorPoint()
 	if ns.Pad and ns.Pad.Point then return ns.Pad.Point() end
 	if GetCursorPosition then return GetCursorPosition() end
 	return nil, nil
+end
+
+-- What to say of a text that may be cut short (one line, a room too small): the whole text in gold, then tip under
+-- it; tip alone when nothing is cut. tip: Skin.ShowTip's lines, or a function of owner giving them. whole: the words
+-- when the text does not hold them all. For Skin.ShowTip: Skin.ShowTip(row, Skin.WholeTip(row.name, hint, row)).
+function Skin.WholeTip(text, tip, owner, whole)
+	if type(tip) == "function" then
+		local ok, made = pcall(tip, owner)
+		tip = ok and made or nil
+	end
+	if not (text.IsTruncated and text:IsTruncated()) then return tip end
+	local lines = { whole or text:GetText() or "" }
+	if type(tip) == "table" then
+		for index, line in ipairs(tip) do
+			lines[#lines + 1] = (index == 1 and type(line) ~= "table") and { line, Skin.RGB("gold") } or line
+		end
+	elseif tip ~= nil and tip ~= "" then
+		lines[2] = { tostring(tip), 1, 1, 1 }
+	end
+	return lines
 end
 
 -- A few words under the mouse (Skin.ShowTip's lines), gone when it leaves.
@@ -543,7 +610,7 @@ local function WatchHelp(self, elapsed)
 	self.wait = 0.1
 	local owner = self.owner
 	if not (owner and owner.IsVisible and owner:IsVisible()) then return self:Hide() end
-	if U.UsingPad and U.UsingPad() then return end
+	if U.UsingPad() then return end
 	-- (a fight may hide the answer: unknown counts as still over, the owner's leave and the tooltip's hide close it)
 	-- (the owner's reach, not only its drawing: a thin piece heard a little beyond its edges, as its hit rect says)
 	local left, right, top, bottom
@@ -600,7 +667,7 @@ local function PlaceHelp(card, owner, anchor)
 			return
 		end
 	end
-	local point = HELP_POINTS[anchor] or HELP_POINTS.ANCHOR_RIGHT
+	local point = type(anchor) == "table" and anchor or HELP_POINTS[anchor] or HELP_POINTS.ANCHOR_RIGHT
 	if point == HELP_POINTS.ANCHOR_RIGHT then
 		local ok, right = pcall(owner.GetRight, owner)
 		local screen = UIParent.GetRight and UIParent:GetRight()
@@ -625,7 +692,7 @@ function Skin.ShowHelp(owner, text, anchor, title)
 		local ok, made = pcall(title, owner)
 		title = ok and made or nil
 	end
-	if not owner or text == nil or text == "" or U.IsSecret(text) then return false end
+	if not owner or U.IsSecret(text) or text == nil or text == "" then return false end
 	local paragraphs = HelpParagraphs(text)
 	if title == nil then
 		-- (the first line its title when it reads as one: short, no "Words: rest", no end of sentence)
@@ -649,7 +716,7 @@ function Skin.ShowHelp(owner, text, anchor, title)
 		else skin:ApplyStyle() end
 	end
 	card:SetScale(Skin.WindowScale())
-	local textScale = ns.db and ns.db.label and ns.db.label.textScale or 1
+	local textScale = Skin.TextScale()
 	local bodyFont, titleFont = Skin.FontFor("GameTooltipText"), Skin.FontFor("GameTooltipHeaderText")
 	local lineHeight = Skin.LineHeight(bodyFont)
 	local inner = math.floor(HELP_WIDTH * textScale) - HELP_PAD * 2
@@ -800,12 +867,7 @@ function Skin.RefreshHover(owner)
 	if not (owner and focus and focus ~= owner and U.Safe(focus.IsForbidden, focus) == false) then return false end
 	if not (focus.IsVisible and U.Clean(U.Safe(focus.IsVisible, focus))) then return false end
 	if focus.IsProtected and U.Clean(U.Safe(focus.IsProtected, focus)) then return false end
-	local up = focus
-	while up and up ~= owner do
-		if U.Safe(up.IsForbidden, up) ~= false then return false end
-		up = up.GetParent and U.Safe(up.GetParent, up)
-	end
-	if not up then return false end
+	if not U.Above(focus, owner) then return false end
 	for _, script in ipairs({ "OnLeave", "OnEnter" }) do
 		local run = _G.ExecuteFrameScript
 		if not (run and pcall(run, focus, script, false)) then
@@ -905,12 +967,14 @@ function Skin.AsideGameWindow(frame, away, opts)
 	return Place, object
 end
 
--- A button in the game's own look, for a game window (the mailbox, a merchant): as wide as its words.
+-- A button in the game's own look, for a game window (the mailbox, a merchant): as wide as its words (button:Fit()
+-- after they change).
 function Skin.GameButton(parent, name, text, onClick, tip)
 	local made = CreateFrame("Button", name, parent, "UIPanelButtonTemplate")
 	made:SetHeight(24)
 	made:SetText(text)
-	made:SetWidth(math.max(90, U.Measure(made:GetFontString() or made, "GetStringWidth", 80) + 28))
+	function made:Fit() self:SetWidth(math.max(90, U.Measure(self:GetFontString() or self, "GetStringWidth", 80) + 28)) end
+	made:Fit()
 	made:SetScript("OnClick", onClick)
 	if tip then Skin.Tooltip(made, tip, "ANCHOR_RIGHT") end
 	return made
@@ -959,7 +1023,7 @@ function Skin.KeyListener(button, opts)
 		self.on = on
 		if button.EnableKeyboard then button:EnableKeyboard(on) end
 		-- (a controller's button too: the game reads them apart, out of a fight only)
-		if button.EnableGamePadButton and not InCombatLockdown() and (on == false or (U.UsingPad and U.UsingPad())) then
+		if button.EnableGamePadButton and not InCombatLockdown() and (on == false or U.UsingPad()) then
 			button:EnableGamePadButton(on)
 		end
 		if on and button.SetPropagateKeyboardInput then pcall(button.SetPropagateKeyboardInput, button, false) end
@@ -1099,6 +1163,11 @@ local function GameCheckBox(owner, size)
 end
 
 function Skin.Check(parent, label, get, set, tip)
+	local function Click(self)
+		set(not get())
+		Skin.Play("mark")
+		self:Refresh()
+	end
 	if Skin.Game("MinimalCheckboxTemplate") then
 		local check = CreateFrame("Button", nil, parent)
 		check:SetHeight(18)
@@ -1114,11 +1183,7 @@ function Skin.Check(parent, label, get, set, tip)
 				self.text:SetText(text)
 				self:SetWidth(text == "" and GAME_CHECK - 8 or GAME_CHECK - 4 + U.Measure(self.text, "GetStringWidth", 160))
 			end
-			check:SetScript("OnClick", function(self)
-				set(not get())
-				Skin.Play("mark")
-				self:Refresh()
-			end)
+			check:SetScript("OnClick", Click)
 			if tip then Skin.Tooltip(check, tip) end
 			check:SetLabel(label)
 			check:Refresh()
@@ -1148,11 +1213,7 @@ function Skin.Check(parent, label, get, set, tip)
 	end
 	check:SetScript("OnMouseDown", function(self) self.box:SetPoint("LEFT", 1, -1) end)
 	check:SetScript("OnMouseUp", function(self) self.box:SetPoint("LEFT", 0, 0) end)
-	check:SetScript("OnClick", function(self)
-		set(not get())
-		Skin.Play("mark")
-		self:Refresh()
-	end)
+	check:SetScript("OnClick", Click)
 	if tip then Skin.Tooltip(check, tip) end
 	check:SetLabel(label)
 	check:Refresh()
@@ -1258,34 +1319,31 @@ end
 -- the mouse. tip: its tooltip (Skin.ShowTip's lines), under the cut choice when there is one (one tooltip:
 -- never Skin.Tooltip on top of it).
 local DROPDOWN_MAX = 220
--- A choice cut short: whole under the mouse, in gold, its tooltip under it (both looks).
+-- A choice cut short: whole under the mouse, its tooltip under it (both looks).
 local function DropdownTip(box, caption, tip)
-	box:HookScript("OnEnter", function(self)
-		local words = tip
-		if type(words) == "function" then
-			local ok, made = pcall(words, self)
-			words = ok and made or nil
-		end
-		if not (caption.IsTruncated and caption:IsTruncated()) then return Skin.ShowTip(self, words) end
-		local lines = { self.chosenLabel or "" }
-		local gold = COLORS.gold
-		if type(words) == "table" then
-			for index, line in ipairs(words) do
-				lines[#lines + 1] = (index == 1 and type(line) ~= "table") and { line, gold[1], gold[2], gold[3] } or line
-			end
-		elseif words ~= nil and words ~= "" then
-			lines[2] = { tostring(words), 1, 1, 1 }
-		end
-		Skin.ShowTip(self, lines)
-	end)
+	box:HookScript("OnEnter", function(self) Skin.ShowTip(self, Skin.WholeTip(caption, tip, self, self.chosenLabel)) end)
 	box:HookScript("OnLeave", function(self) Skin.HideTip(self) end)
+end
+
+-- What both looks share: the words of the choice made, and the box as wide as them, within its bounds.
+local function DropdownLabel(choices, get, placeholder)
+	local label, chosen = placeholder or "", get()
+	for _, choice in ipairs(choices()) do
+		if choice.id == chosen then label = choice.label end
+	end
+	return label
+end
+local function DropdownFit(box, caption, minimum, maximum)
+	function box:Fit()
+		local wanted = U.Measure(caption, "GetStringWidth", 60) + 34
+		self:SetWidth(math.min(maximum or DROPDOWN_MAX, math.max(minimum or 0, wanted)))
+	end
 end
 
 -- The game's list (WowStyle1DropdownTemplate, its menu of round choices): the same box's methods.
 local function GameDropdown(parent, choices, get, set, placeholder, minimum, maximum, tip)
 	local ok, box = pcall(CreateFrame, "DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
 	if not (ok and box and box.SetupMenu) then return nil end
-	maximum = maximum or DROPDOWN_MAX
 	box.caption = type(box.Text) == "table" and box.Text or nil
 	if not box.caption then
 		box.caption = Skin.CreateText(box, "GameFontHighlight")
@@ -1307,15 +1365,9 @@ local function GameDropdown(parent, choices, get, set, placeholder, minimum, max
 	box:HookScript("OnHide", function(self)
 		if self.IsMenuOpen and self.CloseMenu and self:IsMenuOpen() then pcall(self.CloseMenu, self) end
 	end)
-	function box:Fit()
-		local wanted = U.Measure(self.caption, "GetStringWidth", 60) + 34
-		self:SetWidth(math.min(maximum, math.max(minimum or 0, wanted)))
-	end
+	DropdownFit(box, box.caption, minimum, maximum)
 	function box:Refresh()
-		local label = placeholder or ""
-		for _, choice in ipairs(choices()) do
-			if choice.id == get() then label = choice.label end
-		end
+		local label = DropdownLabel(choices, get, placeholder)
 		self.chosenLabel = label
 		if self.OverrideText then self:OverrideText(label) else self.caption:SetText(label) end
 		self:Fit()
@@ -1375,16 +1427,9 @@ function Skin.Dropdown(parent, choices, get, set, placeholder, minimum, maximum,
 		Place(0, 0)
 		self.ground:SetVertexColor(1, 1, 1)
 	end)
-	maximum = maximum or DROPDOWN_MAX
-	function box:Fit()
-		local wanted = U.Measure(caption, "GetStringWidth", 60) + 34
-		self:SetWidth(math.min(maximum, math.max(minimum or 0, wanted)))
-	end
+	DropdownFit(box, caption, minimum, maximum)
 	function box:Refresh()
-		local label = placeholder or ""
-		for _, choice in ipairs(choices()) do
-			if choice.id == get() then label = choice.label end
-		end
+		local label = DropdownLabel(choices, get, placeholder)
 		self.chosenLabel = label
 		self:SetText(label)
 		self:Fit()
@@ -1392,6 +1437,21 @@ function Skin.Dropdown(parent, choices, get, set, placeholder, minimum, maximum,
 	DropdownTip(box, caption, tip)
 	box:Refresh()
 	return box
+end
+
+-- What the three looks of a row of choices share: a click, the words each begins with.
+local function ChoiceClick(bar, key, onPick)
+	return function()
+		Skin.Play("click")
+		bar:Select(key)
+		onPick(key)
+	end
+end
+local function ChoiceLabels(bar, list)
+	local labels = {}
+	for index, choice in ipairs(list) do labels[index] = choice[2] end
+	bar:SetLabels(labels)
+	return bar
 end
 
 -- A row of choices, one of them chosen (in gold): { { key, label }, ... }; onPick(key). bar:Select(key),
@@ -1440,11 +1500,7 @@ local function GameRadios(parent, list, onPick, height)
 		if previous then button:SetPoint("LEFT", previous, "RIGHT", 14, 0) else button:SetPoint("LEFT", bar, "LEFT", 0, 0) end
 		button:SetScript("OnEnter", function(self) if self.radio.LockHighlight then self.radio:LockHighlight() end end)
 		button:SetScript("OnLeave", function(self) if self.radio.UnlockHighlight then self.radio:UnlockHighlight() end end)
-		button:SetScript("OnClick", function()
-			Skin.Play("click")
-			bar:Select(key)
-			onPick(key)
-		end)
+		button:SetScript("OnClick", ChoiceClick(bar, key, onPick))
 		button.key = key
 		bar.buttons[#bar.buttons + 1] = button
 		previous = button
@@ -1463,10 +1519,7 @@ local function GameRadios(parent, list, onPick, height)
 		self.chosen = key
 		for _, button in ipairs(self.buttons) do button.radio:SetChecked(button.key == key) end
 	end
-	local labels = {}
-	for index, choice in ipairs(list) do labels[index] = choice[2] end
-	bar:SetLabels(labels)
-	return bar
+	return ChoiceLabels(bar, list)
 end
 
 -- opts (optional): { tabs = true } for the game's tabs in the game look (a pair standing on a window's edge, as the
@@ -1488,11 +1541,7 @@ function Skin.Choices(parent, list, onPick, height, opts)
 			button:SetPoint("BOTTOM", bar, "BOTTOM", 0, 0)
 			if previous then button:SetPoint("LEFT", previous, "RIGHT", 4, 0) else button:SetPoint("LEFT", bar, "LEFT", 0, 0) end
 			button:SetHeight(height or 32)
-			button:SetScript("OnClick", function()
-				Skin.Play("click")
-				bar:Select(key)
-				onPick(key)
-			end)
+			button:SetScript("OnClick", ChoiceClick(bar, key, onPick))
 			button.key = key
 			bar.buttons[#bar.buttons + 1] = button
 			previous = button
@@ -1512,10 +1561,7 @@ function Skin.Choices(parent, list, onPick, height, opts)
 				self.chosen = key
 				for _, button in ipairs(self.buttons) do button:Choose(button.key == key) end
 			end
-			local labels = {}
-			for index, choice in ipairs(list) do labels[index] = choice[2] end
-			bar:SetLabels(labels)
-			return bar
+			return ChoiceLabels(bar, list)
 		end
 		bar:Hide()
 	end
@@ -1539,11 +1585,7 @@ function Skin.Choices(parent, list, onPick, height, opts)
 		button.text:SetPoint("CENTER")
 		button:SetScript("OnMouseDown", function(self) self.text:SetPoint("CENTER", 1, -1) end)
 		button:SetScript("OnMouseUp", function(self) self.text:SetPoint("CENTER", 0, 0) end)
-		button:SetScript("OnClick", function()
-			Skin.Play("click")
-			bar:Select(key)
-			onPick(key)
-		end)
+		button:SetScript("OnClick", ChoiceClick(bar, key, onPick))
 		button.key = key
 		bar.buttons[#bar.buttons + 1] = button
 		previous = button
@@ -1567,10 +1609,7 @@ function Skin.Choices(parent, list, onPick, height, opts)
 			button.text:SetTextColor(Skin.RGB(on and "gold" or "soft"))
 		end
 	end
-	local labels = {}
-	for index, choice in ipairs(list) do labels[index] = choice[2] end
-	bar:SetLabels(labels)
-	return bar
+	return ChoiceLabels(bar, list)
 end
 
 -- An item ---------------------------------------------------------------------------------------------------------
@@ -1648,7 +1687,7 @@ function Skin.Money(parent, onChange, opts)
 		input:SetNumeric(true)
 		input:SetJustifyH("RIGHT")
 		input:SetTextInsets(4, 8, 0, 0)
-		if opts.big and Skin.FONT and Skin.FONT.xl then input:SetFontObject(Skin.FONT.xl) end
+		if opts.big then input:SetFontObject(Skin.FONT.xl) end
 		input.coin = box:CreateTexture(nil, "ARTWORK")
 		input.coin:SetSize(COIN, COIN)
 		input.coin:SetTexture(icon)
@@ -1658,11 +1697,12 @@ function Skin.Money(parent, onChange, opts)
 			if setting then return end
 			if onChange then onChange(box:Get(), typed and true or false) end
 		end)
-		input:SetScript("OnEditFocusGained", function(self)
+		-- (added to the line's own: its frame lit while written in, Skin.CreateInput)
+		input:HookScript("OnEditFocusGained", function(self)
 			if not before then before = box:Get() end
 			self:HighlightText()
 		end)
-		input:SetScript("OnEditFocusLost", function(self)
+		input:HookScript("OnEditFocusLost", function(self)
 			self:HighlightText(0, 0)
 			-- (an empty box reads as nothing of that coin)
 			if (self:GetText() or "") == "" then
@@ -1742,7 +1782,7 @@ function Skin.Money(parent, onChange, opts)
 	end
 	local function Steps(self) return self.padAdjust == box.padStepCoin end
 	local function Line()
-		local chosen = U.UsingPad and U.UsingPad() and U.Hovered(box) and Steps(box)
+		local chosen = U.UsingPad() and U.Hovered(box) and Steps(box)
 		for _, coin in ipairs(COIN_ORDER) do box[coin].padLine:SetShown(chosen and box.padCoin == coin and box[coin]:IsShown() or false) end
 	end
 	function box:padStepCoin(delta, repeats)
@@ -1771,7 +1811,7 @@ function Skin.Money(parent, onChange, opts)
 		return true
 	end
 	function box:padWords()
-		if not (U.UsingPad and U.UsingPad() and Steps(self)) then return nil end
+		if not (U.UsingPad() and Steps(self)) then return nil end
 		return { ns.L.MONEY_PAD_TITLE, ns.L[COIN_WORDS[self.padCoin]], ns.L.MONEY_PAD_COIN }
 	end
 	Skin.Tooltip(box, box.padWords, "ANCHOR_TOP")
@@ -1849,10 +1889,14 @@ end
 
 -- The cross in a window's corner.
 function Skin.CloseButton(window, onClose)
+	local function Close()
+		if not window.wandererSounds then Skin.Play("close") end
+		if onClose then onClose() else window:Hide() end
+	end
 	if Skin.Game("UIPanelCloseButtonNoScripts") then
 		-- (the game's red cross, where Forever puts it on its own windows: 28 by 28 at its top right)
 		-- (a window of its own not dressed as one, a card beside another: the game's dialog frame, as its questions)
-		if not window.gameArt and not window.hudPiece and Skin.GameFrame then Skin.GameFrame(window, "DialogBorderTemplate") end
+		if not window.gameArt and not window.hudPiece then Skin.GameFrame(window, "DialogBorderTemplate") end
 		-- (on the game's frame: in its title bar over the window's top edge, or in a dialog frame's corner)
 		local inBar = window.gameBar ~= nil
 		local close = CreateFrame("Button", nil, window, "UIPanelCloseButtonNoScripts")
@@ -1864,10 +1908,7 @@ function Skin.CloseButton(window, onClose)
 		close.wandererClose = true
 		window.closeButton = close
 		function close:SetPaper() end
-		close:SetScript("OnClick", function()
-			if not window.wandererSounds then Skin.Play("close") end
-			if onClose then onClose() else window:Hide() end
-		end)
+		close:SetScript("OnClick", Close)
 		return close
 	end
 	local close = CreateFrame("Button", nil, window)
@@ -1886,10 +1927,7 @@ function Skin.CloseButton(window, onClose)
 	end
 	close:SetScript("OnMouseDown", function(self) self.glyph:SetPoint("CENTER", 1, -1) end)
 	close:SetScript("OnMouseUp", function(self) self.glyph:SetPoint("CENTER", 0, 0) end)
-	close:SetScript("OnClick", function()
-		if not window.wandererSounds then Skin.Play("close") end
-		if onClose then onClose() else window:Hide() end
-	end)
+	close:SetScript("OnClick", Close)
 	return close
 end
 
@@ -2061,16 +2099,27 @@ end
 -- width, gap, lineGap). Hidden ones are passed over. Returns the height taken.
 function Skin.Flow(parent, pieces, left, top, width, gap, lineGap)
 	gap, lineGap = gap or 8, lineGap or 6
-	local x, y, line = 0, 0, 0
+	local x, y, line, row = 0, 0, 0, {}
+	-- (a line full: its pieces placed, the lower ones in the middle of its height)
+	local function Close()
+		for _, one in ipairs(row) do
+			one.piece:ClearAllPoints()
+			one.piece:SetPoint("TOPLEFT", parent, "TOPLEFT", left + one.x, -(top + y + math.floor((line - one.tall) / 2)))
+		end
+		row = {}
+	end
 	for _, piece in ipairs(pieces) do
 		if piece:IsShown() then
 			local wide, tall = piece:GetWidth() or 0, piece:GetHeight() or 0
-			if x > 0 and x + wide > width then x, y, line = 0, y + line + lineGap, 0 end
-			piece:ClearAllPoints()
-			piece:SetPoint("TOPLEFT", parent, "TOPLEFT", left + x, -(top + y))
+			if x > 0 and x + wide > width then
+				Close()
+				x, y, line = 0, y + line + lineGap, 0
+			end
+			row[#row + 1] = { piece = piece, x = x, tall = tall }
 			x, line = x + wide + gap, math.max(line, tall)
 		end
 	end
+	Close()
 	return y + line
 end
 
@@ -2099,7 +2148,7 @@ local function AskWindow()
 	if ask then return ask end
 	ask = Skin.CreateWindow("WandererAsk", "DIALOG")
 	-- (a controller moves in it too: Pad.lua)
-	if Skin.PadWindow then Skin.PadWindow(ask, { close = function() if ask.no and ask.no:IsShown() then ask.no:Click() else ask:Hide() end end }) end
+	Skin.PadWindow(ask, { close = function() if ask.no and ask.no:IsShown() then ask.no:Click() else ask:Hide() end end })
 	ask:SetSize(380, 120)
 	ask:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
 	-- (the game look: the game's own dialog frame, the one of its questions)
@@ -2107,7 +2156,6 @@ local function AskWindow()
 	ask:EnableMouse(true)
 	ask.words = Skin.Text(ask, "GameTooltipText", "text")
 	ask.words:SetJustifyH("CENTER")
-	ask.words:SetWidth(340)
 	ask.words:SetSpacing(2)
 	ask.yes = Skin.Button(ask, YES or "Yes", function()
 		local open = question
@@ -2139,12 +2187,10 @@ local function AskWindow()
 		onEnter = function() if ask.yes:IsEnabled() then ask.yes:Click() end end,
 		onEscape = function() ask.no:Click() end,
 	})
-	ask.input:SetWidth(340)
 	ask.input:Hide()
 	-- (with a controller: words are written with a keyboard)
 	ask.padNote = Skin.Text(ask, "GameTooltipTextSmall", "muted")
 	ask.padNote:SetJustifyH("CENTER")
-	ask.padNote:SetWidth(340)
 	ask.padNote:Hide()
 	-- A choice under the question (opts.check), read and written by the one asking.
 	ask.check = Skin.Check(ask, "", function()
@@ -2175,8 +2221,16 @@ local function Layout(window)
 	local input = window.input:IsShown() and 34 or 0
 	local note = window.padNote:IsShown() and 20 or 0
 	local check = window.check:IsShown() and 28 or 0
+	-- (as wide as the words' size asks; the words a little less than the line to write in: a wide one never runs under
+	-- the cross)
+	local wide = math.floor(340 * math.max(1, Skin.TextScale()) + 0.5)
+	window.words:SetWidth(wide - 24)
+	window.input:SetWidth(wide)
+	window.padNote:SetWidth(wide)
 	local height = U.Measure(window.words, "GetStringHeight", 14)
-	window:SetSize(340 + margin * 2, margin + height + 14 + input + note + check + 36 + margin)
+	-- (the buttons as tall as they are: the game's are lower than Wanderer's)
+	local buttons = math.max(window.yes:GetHeight(), window.no:IsShown() and window.no:GetHeight() or 0)
+	window:SetSize(wide + margin * 2, margin + height + 14 + input + note + check + buttons + margin)
 	window.words:ClearAllPoints()
 	window.words:SetPoint("TOP", window, "TOP", 0, -margin)
 	window.input:ClearAllPoints()
@@ -2208,7 +2262,7 @@ local function Open(open)
 	question = open
 	window.words:SetText(open.text or "")
 	window.input:SetShown(open.input ~= nil)
-	local note = open.input ~= nil and not open.copy and U.UsingPad and U.UsingPad() and InCombatLockdown() and ns.L.ASK_TYPE_PAD
+	local note = open.input ~= nil and not open.copy and U.UsingPad() and InCombatLockdown() and ns.L.ASK_TYPE_PAD
 	window.padNote:SetText(note or "")
 	window.padNote:SetShown(note and true or false)
 	local check = type(open.check) == "table" and open.check or nil
@@ -2222,8 +2276,7 @@ local function Open(open)
 	window.no:SetText(open.noText or NO or "No")
 	window.yes:Fit()
 	window.no:Fit()
-	window.yes:SetWidth(math.max(110, window.yes:GetWidth()))
-	window.no:SetWidth(math.max(110, window.no:GetWidth()))
+
 	if open.input then
 		window.input:SetMaxLetters(open.input.maxLetters or 0)
 		window.input:SetText(open.input.default or "")
@@ -2234,7 +2287,7 @@ local function Open(open)
 	if window:IsShown() then if window.Raise then window:Raise() end else window:Show() end
 	-- (with a controller: its keyboard under the question, words to write; the box itself never takes the keys, it
 	-- would keep the game's. In a fight, when the keyboard cannot be, the note says to use a real one.)
-	if open.input and not (U.UsingPad and U.UsingPad()) then
+	if open.input and not U.UsingPad() then
 		window.input:SetFocus()
 		window.input:HighlightText()
 	elseif open.input and not open.copy and Skin.PadKeyboard and Skin.PadKeyboard(window.input) then
@@ -2342,7 +2395,7 @@ function Skin.Table(parent, spec)
 	bar:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", 0, 0)
 	local function DrawBar() bar:Set(list.total, list.count, list.offset) end
 	-- (larger words: larger columns)
-	local more = 1 + (math.max(1, Skin.TextScale()) - 1) * 0.8
+	local more = RowGrowth()
 	for _, column in ipairs(spec.columns) do
 		column.base = column.base or column.width
 		column.width = math.floor(column.base * more + 0.5)
@@ -2393,6 +2446,7 @@ function Skin.Table(parent, spec)
 	list.sortArrow:Hide()
 	function list:SetSort(sort, descending)
 		self.sortArrow:Hide()
+		self.sortTitle = sorters[sort]
 		for key, title in pairs(sorters) do
 			local on = key == sort
 			local c = on and COLORS.gold or COLORS.muted
@@ -2405,7 +2459,8 @@ function Skin.Table(parent, spec)
 					self.sortArrow:SetPoint("RIGHT", title, "RIGHT", -U.Measure(title, "GetStringWidth", 30) - 4, 0)
 				end
 				Skin.SetGlyph(self.sortArrow, descending == false and "up" or "down")
-				self.sortArrow:Show()
+				-- (its column gone for want of room: its arrow too, back with it)
+				self.sortArrow:SetShown(title:IsShown())
 			end
 		end
 	end
@@ -2423,8 +2478,10 @@ function Skin.Table(parent, spec)
 			for _, column in ipairs(spec.columns) do if not column.gone then room = room - column.width - 10 end end
 			return room
 		end
+		-- (larger words: a longer name before a column leaves or grows)
+		local words = math.max(1, Skin.TextScale())
 		for _, column in ipairs(spec.columns) do column.gone, column.wide = nil, nil end
-		while NameRoom() < (spec.nameLeast or 140) do
+		while NameRoom() < (spec.nameLeast or 140) * words do
 			local last
 			for _, column in ipairs(spec.columns) do
 				if column.drop and not column.gone and (not last or column.drop > last.drop) then last = column end
@@ -2432,7 +2489,7 @@ function Skin.Table(parent, spec)
 			if not last then break end
 			last.gone = true
 		end
-		local spare, shares = NameRoom() - (spec.nameMost or 320), 0
+		local spare, shares = NameRoom() - (spec.nameMost or 320) * words, 0
 		for _, column in ipairs(spec.columns) do if column.grow and not column.gone then shares = shares + column.grow end end
 		if spare > 0 and shares > 0 then
 			for _, column in ipairs(spec.columns) do
@@ -2456,6 +2513,7 @@ function Skin.Table(parent, spec)
 			end
 			if not column.gone then at = at - (column.wide or column.width) - 10 end
 		end
+		if list.sortTitle then list.sortArrow:SetShown(list.sortTitle:IsShown()) end
 		leftmost = at + 10
 		for _, row in ipairs(list.rows) do
 			for _, column in ipairs(spec.columns) do
@@ -2504,18 +2562,13 @@ function Skin.Table(parent, spec)
 		end
 		row.header = Skin.Text(row, "GameTooltipTextSmall", "label")
 		row.header:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 8, 4)
-		-- (a row that opens something says so, a chevron at its end: spec.chevron)
-		if spec.chevron then
-			row.more = Skin.Glyph(row, "chevron", 10)
-			row.more:SetAlpha(0.8)
-			row.more:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-		end
+
 		row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		row:SetScript("OnClick", function(self, mouse)
 			-- An item's row: the game's own modified clicks first (Shift links it in the chat, Ctrl tries it on).
 			local link = self.entry and not self.entry.header and self.entry.link
 			if mouse == "LeftButton" and U.ItemClick(link) then return end
-			if self.entry and not self.entry.header then
+			if spec.onClick and self.entry and not self.entry.header then
 				Skin.Play("click")
 				spec.onClick(self.entry, mouse)
 			end
@@ -2567,7 +2620,7 @@ function Skin.Table(parent, spec)
 				cell:SetShown(not header and not column.gone)
 				cell:SetText(values and values[column.key] or "")
 			end
-			if self.more then self.more:SetShown(not header and not (self.action and self.action:IsShown())) end
+
 			if header then
 				self.header:SetText(U.Upper(entry.header))
 				self.chip:Set(nil)
@@ -2589,7 +2642,7 @@ function Skin.Table(parent, spec)
 			else
 				self.name:SetPoint("LEFT", self, "LEFT", 6 + (entry.indent or 0), lift)
 			end
-			self.name:SetPoint("RIGHT", self, "RIGHT", leftmost + BAR - 10 - (self.more and self.more:IsShown() and (self.more:GetWidth() + 6) or 0), lift)
+			self.name:SetPoint("RIGHT", self, "RIGHT", leftmost + BAR - 10, lift)
 		end
 		list.rows[index] = row
 		for _, decorate in ipairs(decorators) do decorate(row, index) end
@@ -2614,14 +2667,20 @@ function Skin.Table(parent, spec)
 		if count == self.count then return end
 		self.count = count
 		self:SetHeight(top + count * rowHeight)
+		self:PlaceEmpty()
 		for index, row in ipairs(self.rows) do
 			if index > count then row:Hide() end
 		end
 		spec.onDraw()
 	end
 	list.empty = Skin.Text(list, "GameTooltipText", "muted")
-	list.empty:SetPoint("TOP", list, "TOP", 0, -50)
+	-- (under its first rows, in the middle of a list of two or three)
+	function list:PlaceEmpty()
+		self.empty:SetPoint("TOP", self, "TOP", 0, -math.max(top, math.min(50, math.floor((top + self.count * rowHeight) / 2) - 7)))
+	end
+	list:PlaceEmpty()
 	list.empty:SetWidth(spec.width - 40)
+	list.empty:SetJustifyH("CENTER")
 	list.empty:Hide()
 	local laidAt = spec.width
 	function list:Resize(width, height)
@@ -2768,6 +2827,11 @@ function Skin.Tabs(parent, list, onPick)
 	tabs.byKey, tabs.order, tabs.made = {}, {}, {}
 	-- The game look: the game's options' tabs (MinimalTabTemplate), standing on the rule under them.
 	local game = Skin.Game("MinimalTabTemplate")
+	local function Pick(self)
+		Skin.Play("click")
+		tabs:Select(self.key)
+		onPick(self.key)
+	end
 	local function MakeGameTab()
 		local tab = GameTab(tabs)
 		if not tab then return nil end
@@ -2778,11 +2842,7 @@ function Skin.Tabs(parent, list, onPick)
 		tab.line = tab:CreateTexture(nil, "ARTWORK")
 		tab.line:Hide()
 		tab.gameTab = true
-		tab:SetScript("OnClick", function(self)
-			Skin.Play("click")
-			tabs:Select(self.key)
-			onPick(self.key)
-		end)
+		tab:SetScript("OnClick", Pick)
 		return tab
 	end
 	local function MakeTab()
@@ -2805,11 +2865,7 @@ function Skin.Tabs(parent, list, onPick)
 		tab:SetScript("OnMouseUp", function(self) self.text:SetPoint("LEFT", 0, 0) end)
 		tab:SetScript("OnEnter", function(self) if self.key ~= tabs.chosen then self.text:SetTextColor(COLORS.kicker[1], COLORS.kicker[2], COLORS.kicker[3]) end end)
 		tab:SetScript("OnLeave", function(self) if self.key ~= tabs.chosen then self.text:SetTextColor(COLORS.label[1], COLORS.label[2], COLORS.label[3]) end end)
-		tab:SetScript("OnClick", function(self)
-			Skin.Play("click")
-			tabs:Select(self.key)
-			onPick(self.key)
-		end)
+		tab:SetScript("OnClick", Pick)
 		return tab
 	end
 	-- (another list of tabs in the same bar: its buttons used again, those left over hidden)
@@ -2862,10 +2918,9 @@ function Skin.Tabs(parent, list, onPick)
 			local on = tab.key == key
 			if tab.gameTab then
 				tab:Choose(on)
-				-- (a count beside the words: the words a little left, the pair centered)
-				if tab.badge:IsShown() then
-					tab.text:SetPoint("BOTTOM", tab, "BOTTOM", -math.floor((tab.badge:GetWidth() + 6) / 2), on and 6 or 4)
-				end
+				-- (a count beside the words: the words a little left, the pair centered; back in the middle without it)
+				local shift = tab.badge:IsShown() and -math.floor((tab.badge:GetWidth() + 6) / 2) or 0
+				tab.text:SetPoint("BOTTOM", tab, "BOTTOM", shift, on and 6 or 4)
 			else
 				local c = on and COLORS.gold or COLORS.label
 				tab.text:SetTextColor(c[1], c[2], c[3])
@@ -2888,6 +2943,118 @@ function Skin.Tabs(parent, list, onPick)
 	end
 	tabs:SetList(list)
 	return tabs
+end
+
+-- An area that scrolls, in pixels: a page longer than its room (area.canvas, a frame to fill, or your own given by
+-- area:Hold(frame), one at a time) moves under it, by the wheel and the kit's bar. Placed and sized by its owner.
+--   area:SetTotal(height, shown)  the page's height (nil: as it was), and the room when it is not the area's own height
+--   area:ScrollTo(offset)         kept within what there is to see; area.offset, area.total
+-- opts: { step (a notch of the wheel, 40), inside (the bar in the area's right edge, the page narrower by it, as the
+-- family's cards; else beside it, 4 further, outside), onScroll(offset) (each time it moves) }.
+-- (nothing to choose in it: area:EnableMouse(true) and area.padTip = true, a controller's stick scrolls it then)
+function Skin.Scroller(parent, opts)
+	opts = opts or {}
+	local area = CreateFrame("ScrollFrame", nil, parent)
+	area.offset, area.total = 0, 0
+	area.bar = Skin.ScrollBar(parent, function(offset) area:ScrollTo(offset) end)
+	local at, gap = opts.inside and "RIGHT" or "LEFT", opts.inside and 0 or 4
+	area.bar:SetPoint("TOP" .. at, area, "TOPRIGHT", gap, 0)
+	area.bar:SetPoint("BOTTOM" .. at, area, "BOTTOMRIGHT", gap, 0)
+	function area:Hold(canvas)
+		if self.canvas and self.canvas ~= canvas then self.canvas:Hide() end
+		self.canvas, self.offset = canvas, 0
+		self:SetScrollChild(canvas)
+		canvas:Show()
+	end
+	function area:SetTotal(total, room)
+		self.total, self.room = total or self.total, room
+		self.canvas:SetHeight(math.max(1, self.total))
+		self:ScrollTo(self.offset)
+	end
+	function area:ScrollTo(offset)
+		local shown = self.room or self:GetHeight() or 0
+		self.offset = math.max(0, math.min(math.max(0, self.total - shown), math.floor((offset or 0) + 0.5)))
+		self.canvas:SetWidth(math.max(1, (self:GetWidth() or 0) - (opts.inside and Skin.SCROLL_WIDTH or 0)))
+		self:SetVerticalScroll(self.offset)
+		self.bar:Set(self.total, shown, self.offset)
+		if opts.onScroll then opts.onScroll(self.offset) end
+	end
+	area:EnableMouseWheel(true)
+	area:SetScript("OnMouseWheel", function(self, delta)
+		self:ScrollTo(self.offset - delta * (opts.step or 40))
+		Skin.RefreshHover(self)
+	end)
+	local canvas = CreateFrame("Frame", nil, area)
+	canvas:SetSize(1, 1)
+	area:Hold(canvas)
+	return area
+end
+
+-- A slider: spec { min, max, step (1), get() (the value kept), text(value) (its words, written beside it in gold; none:
+-- the slider alone), width (190 with its words, 126 alone) }; onValue(value) when the player moves it. slider:Set(value) draws it, slider:SetUsable(on); slider.slider: the game's own piece in it.
+function Skin.Slider(parent, spec, onValue)
+	local width = spec.width or (spec.text and 190 or 126)
+	local step = spec.step or 1
+	local holder = CreateFrame("Frame", nil, parent)
+	holder:SetSize(width, 20)
+	local slider = CreateFrame("Slider", nil, holder)
+	slider:SetSize(spec.text and width - 64 or width, 16)
+	slider:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
+	slider:SetOrientation("HORIZONTAL")
+	slider:SetMinMaxValues(spec.min, spec.max)
+	slider:SetValueStep(step)
+	if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
+	local track = slider:CreateTexture(nil, "BACKGROUND")
+	track:SetHeight(4)
+	track:SetPoint("LEFT")
+	track:SetPoint("RIGHT")
+	track:SetColorTexture(1, 1, 1, 0.12)
+	local thumb = slider:CreateTexture(nil, "OVERLAY")
+	thumb:SetSize(8, 16)
+	thumb:SetColorTexture(Skin.RGB("gold", 1))
+	slider:SetThumbTexture(thumb)
+	local fill = slider:CreateTexture(nil, "ARTWORK")
+	fill:SetHeight(4)
+	fill:SetPoint("LEFT", track, "LEFT")
+	fill:SetPoint("RIGHT", thumb, "CENTER")
+	fill:SetColorTexture(Skin.RGB("gold", 0.9))
+	-- (the game look: the game's thin slider, its bar and its knob, no fill)
+	if Skin.GameWindows() and Skin.GameAtlas(track, "_Minimal_SliderBar_Middle", true) then
+		Skin.GameAtlas(thumb, "Minimal_SliderBar_Button", true)
+		fill:Hide()
+	end
+	if spec.text then
+		holder.value = Skin.Text(holder, "GameTooltipText", "gold")
+		holder.value:SetJustifyH("RIGHT")
+		holder.value:SetWidth(54)
+		holder.value:SetPoint("RIGHT", slider, "LEFT", -10, 0)
+	end
+	-- (on its steps, and no 1.2999999)
+	local function Snap(value)
+		value = spec.min + math.floor((value - spec.min) / step + 0.5) * step
+		return tonumber(("%.4f"):format(math.max(spec.min, math.min(spec.max, value))))
+	end
+	local function Say(value) if holder.value then holder.value:SetText(spec.text(value)) end end
+	slider:SetScript("OnValueChanged", function(_, value)
+		value = Snap(value)
+		Say(value)
+		if holder.filling then return end
+		local kept = tonumber(spec.get and spec.get())
+		if not kept or math.abs(value - kept) > 0.0001 then onValue(value) end
+	end)
+
+	function holder:Set(value)
+		self.filling = true
+		slider:SetValue(value)
+		Say(value)
+		self.filling = false
+	end
+	function holder:SetUsable(on)
+		if on then slider:Enable() else slider:Disable() end
+		slider:EnableMouse(on)
+	end
+	holder.slider = slider
+	return holder
 end
 
 -- A text that waits: dots come and go after its words (Skin.Waiting(text, words)); Skin.Waiting(text) stops
@@ -3029,10 +3196,28 @@ function Skin.StatBox(parent, onClick)
 		box.button:SetAllPoints()
 		local hover = box.button:CreateTexture(nil, "HIGHLIGHT")
 		hover:SetAllPoints()
-		hover:SetColorTexture(1, 1, 1, Skin.HOVER or 0.05)
+		hover:SetColorTexture(1, 1, 1, Skin.HOVER)
 		box.button:SetScript("OnClick", function() Skin.Play("click") onClick(box) end)
 	end
 	return box
+end
+
+-- Boxes side by side made even: as wide as said (nil: as they are), their titles as tall as the tallest (else a title
+-- on two lines lowers its value alone), all as tall as the one that needs most (least at least). That height.
+function Skin.StatRow(boxes, width, least)
+	local caps, height = 0, least or 0
+	for _, box in ipairs(boxes) do
+		box.caps:SetHeight(0)
+		if width then box:SetWidth(width) end
+		caps = math.max(caps, math.ceil(U.Measure(box.caps, "GetStringHeight", 12)))
+	end
+	for _, box in ipairs(boxes) do
+		height = math.max(height, math.ceil(box:Need() + caps - U.Measure(box.caps, "GetStringHeight", 12)))
+		box.caps:SetHeight(caps)
+		box.caps:SetJustifyV("TOP")
+	end
+	for _, box in ipairs(boxes) do box:SetHeight(height) end
+	return height
 end
 
 -- A small loading screen, the family's one rule: what waits for its data says so, never an empty page that looks
@@ -3112,10 +3297,15 @@ function Skin.CardRow(parent)
 		if spec.glyph then Skin.SetGlyph(self.glyph, spec.glyph) end
 		Paint(self, false)
 	end
+	-- How wide it must be for its words to be whole.
+	function row:Need()
+		local spec = self.spec or {}
+		local right = (spec.right or "") ~= "" and U.Measure(self.right, "GetStringWidth", 20) or 0
+		return 28 + U.Measure(self.text, "GetStringWidth", 80) + 6 + right + (spec.rightGlyph and 24 or 8)
+	end
 	row:SetScript("OnEnter", function(self)
 		Paint(self, true)
-		local hint = self.spec and self.spec.hint
-		if hint then Skin.ShowTip(self, type(hint) == "function" and hint() or hint) end
+		Skin.ShowTip(self, Skin.WholeTip(self.text, self.spec and self.spec.hint, self))
 	end)
 	row:SetScript("OnLeave", function(self)
 		Paint(self, false)
@@ -3159,8 +3349,10 @@ end
 -- A small card of choices beside what asked for it (owner; at the cursor when spec.atCursor): a title, its
 -- rows ({ text, glyph, hint, onClick, role, right }: a click chooses and closes; run: onClick's other name, as
 -- Skin.Card's rows had it), a muted line at its foot; followOwner: gone as soon as its owner is (a controller's menu).
--- One at a time; Skin.ActionCard(nil) closes it.
+-- One at a time; Skin.ActionCard(nil) closes it. spec.width (240): at least that wide, wider when its lines ask, up to
+-- ACTION_MOST; longer still, the title takes a second line and a row is cut (whole under the mouse).
 local actionCard
+local ACTION_MOST = 360
 function Skin.ActionCard(owner, spec)
 	if not spec then
 		if actionCard then actionCard:Hide() end
@@ -3168,23 +3360,25 @@ function Skin.ActionCard(owner, spec)
 	end
 	if not actionCard then
 		actionCard = Skin.CreateWindow("WandererActionCard", "DIALOG")
-		if Skin.PadWindow then Skin.PadWindow(actionCard) end
+		Skin.PadWindow(actionCard)
 		Skin.Closable(actionCard, "WandererActionCard")
 		actionCard.title = Skin.Caps(actionCard, "", "kicker")
+		actionCard.title:SetWordWrap(true)
+		if actionCard.title.SetMaxLines then actionCard.title:SetMaxLines(2) end
 		actionCard.foot = Skin.Text(actionCard, "GameTooltipTextSmall", "muted")
 		actionCard.rows = {}
 		-- (spec.followOwner: its owner gone, a list's window closed under a controller's menu, the card goes with it:
 		-- Skin.Closable)
 	end
 	local card, m = actionCard, Skin.Margin() + 6
-	local width = spec.width or 240
-	card:SetSize(width, 10)
 	card.owner, card.followOwner, card.ownerWait = owner, spec.followOwner and owner ~= nil or nil, 0.1
-	card.title:SetText(spec.title and U.Upper(spec.title) or "")
+	-- (the game look writes its titles as they are, Skin.Caps)
+	card.title:SetText(spec.title and (Skin.GameWindows() and spec.title or U.Upper(spec.title)) or "")
+	card.title:SetWidth(0)
 	card.title:ClearAllPoints()
 	card.title:SetPoint("TOPLEFT", card, "TOPLEFT", m, -m)
 	card.title:SetShown(spec.title ~= nil)
-	local y = m + (spec.title and 18 or 0)
+	local need = spec.title and math.ceil(U.Measure(card.title, "GetStringWidth", 100)) + m * 2 or 0
 	for index, entry in ipairs(spec.rows or {}) do
 		local row = card.rows[index] or Skin.CardRow(card)
 		card.rows[index] = row
@@ -3194,6 +3388,15 @@ function Skin.ActionCard(owner, spec)
 				card:Hide()
 				if run then run(self) end
 			end })
+		need = math.max(need, math.ceil(row:Need()) + (m - 6) * 2)
+	end
+	local width = spec.width or 240
+	width = math.max(width, math.min(need, math.floor(ACTION_MOST * math.max(1, Skin.TextScale()))))
+	card:SetSize(width, 10)
+	card.title:SetWidth(width - m * 2)
+	local y = m + (spec.title and math.max(18, math.ceil(U.Measure(card.title, "GetStringHeight", 12)) + 6) or 0)
+	for index = 1, #(spec.rows or {}) do
+		local row = card.rows[index]
 		row:ClearAllPoints()
 		row:SetPoint("TOPLEFT", card, "TOPLEFT", m - 6, -y)
 		row:SetPoint("RIGHT", card, "RIGHT", -(m - 6), 0)
@@ -3232,7 +3435,9 @@ end
 -- line of keys. Closed by a choice, Escape, a click elsewhere, or what it is about going away. Only words kept:
 -- fine in a fight. (The Bags mark picker's card, made one piece of the kit.)
 do
-	local TILE_WIDTH, TILE_HEIGHT, TILE_GAP, TILE_ICON = 62, 60, 6, 28
+	local TILE_HEIGHT, TILE_GAP, TILE_ICON = 60, 6, 28
+	-- (as wide as the words' size asks)
+	local function TileWidth() return math.ceil(62 * math.max(1, Skin.TextScale())) end
 	local ICON_SIZE, HEAD_HEIGHT, ROW_HEIGHT, MAIN_HEIGHT = 36, 32, 20, 26
 
 	-- A tile's look: chosen (what is now) in gold, else quiet; under the mouse, its edge warms; dimmed when it
@@ -3286,7 +3491,7 @@ do
 
 	local function MakeTile(card, index)
 		local tile = CreateFrame("Button", nil, card)
-		tile:SetSize(TILE_WIDTH, TILE_HEIGHT)
+		tile:SetSize(TileWidth(), TILE_HEIGHT)
 		tile.ground = tile:CreateTexture(nil, "BACKGROUND")
 		tile.ground:SetAllPoints()
 		tile.edges = Skin.Edges(tile, 1, 1, 1, 0.1)
@@ -3338,6 +3543,7 @@ do
 		hover:SetAllPoints()
 		hover:SetColorTexture(1, 1, 1, Skin.HOVER)
 		row.text = Skin.Text(row, "GameTooltipTextSmall", "label")
+		row.text:SetWordWrap(false)
 		row.lead = Skin.Glyph(row, "back", 10)
 		row.lead:SetPoint("LEFT", row, "LEFT", 6, 0)
 		row.sign = Skin.Glyph(row, "chevron", 10)
@@ -3348,7 +3554,7 @@ do
 		end
 		row:SetScript("OnEnter", function(self)
 			Color(self, true)
-			if self.hint then Skin.ShowTip(self, self.hint) end
+			Skin.ShowTip(self, Skin.WholeTip(self.text, self.hint, self))
 		end)
 		row:SetScript("OnLeave", function(self)
 			Color(self, false)
@@ -3429,12 +3635,13 @@ do
 	-- quality, titleColor, body (a frame under the heading; under the tiles with bodyBelow) and bodyHeight, tiles = { { sign, label, tip, on,
 	-- disabled, stay, run } }, perRow, minWidth, rows = { { text, onClick (run: its old name), hint, sign, checked, back,
 	-- role, main } } (the names of Skin.ActionCard's rows), keys (a line, wrapped inside the card),
+	-- note (words said under the rows whatever you play with, the controller's keys after them),
 	-- onKey(key, card): its own keys (arrows, + and -...), true when taken, before 1 to 9 and Escape }),
 	-- shown beside its owner (nil: at the mouse) by card:Present(owner). card.valid(): false when what it is about
 	-- is gone (it closes); card.onHide(card) when it closes.
 	function Skin.Card(name, withIcon)
 		local card = Skin.CreateWindow(name, "DIALOG")
-		if Skin.PadWindow then Skin.PadWindow(card) end
+		Skin.PadWindow(card)
 		card:EnableMouse(true)
 		card:SetClampedToScreen(true)
 		card.margin = Skin.Margin() + 8
@@ -3450,12 +3657,13 @@ do
 		else
 			card.name:SetPoint("TOPLEFT", card, "TOPLEFT", m, -m)
 		end
-		card.name:SetPoint("RIGHT", card, "RIGHT", -(m + 18), 0)
-		if card.name.SetWordWrap then card.name:SetWordWrap(false) end
+		-- (two lines each at most, as wide as the card leaves them: card:Fill)
 		card.now = Skin.Text(card, "GameTooltipTextSmall", "muted")
 		card.now:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -4)
-		card.now:SetPoint("RIGHT", card, "RIGHT", -m, 0)
-		if card.now.SetWordWrap then card.now:SetWordWrap(false) end
+		for _, text in ipairs({ card.name, card.now }) do
+			text:SetWordWrap(true)
+			if text.SetMaxLines then text:SetMaxLines(2) end
+		end
 		Skin.CloseButton(card)
 		card.tiles, card.rows, card.specs = {}, {}, {}
 		card.rule = Skin.Rule(card, false, 0.14)
@@ -3506,7 +3714,16 @@ do
 				self.name:SetTextColor(color[1], color[2], color[3])
 			end
 			self.now:SetText(spec.now or "")
-			local y = m + (self.icon and ICON_SIZE or HEAD_HEIGHT) + 12
+			local perRow = spec.perRow or 5
+			local columns = math.max(1, math.min(#(spec.tiles or {}), perRow))
+			local width = math.max(columns * TileWidth() + (columns - 1) * TILE_GAP, spec.minWidth or 0)
+			-- (the heading as tall as its words: a long name, a long line under it)
+			local beside = self.icon and ICON_SIZE + 10 or 0
+			self.name:SetWidth(width - beside - 18)
+			self.now:SetWidth(width - beside)
+			local heading = (self.icon and 1 or 0) + U.Measure(self.name, "GetStringHeight", 14)
+				+ ((spec.now or "") ~= "" and 4 + U.Measure(self.now, "GetStringHeight", 12) or 0)
+			local y = m + math.max(self.icon and ICON_SIZE or HEAD_HEIGHT, math.ceil(heading)) + 12
 			-- (a block of its own under the heading, when it has one: placed by the card, drawn by its maker; under
 			-- the tiles with spec.bodyBelow)
 			if self.body and self.body ~= spec.body then self.body:Hide() end
@@ -3521,7 +3738,6 @@ do
 			-- The tiles, in rows of five.
 			self.specs = spec.tiles or {}
 			self.onKey = spec.onKey
-			local perRow = spec.perRow or 5
 			local count = #self.specs
 			for index, tileSpec in ipairs(self.specs) do
 				local tile = self.tiles[index] or MakeTile(self, index)
@@ -3530,10 +3746,11 @@ do
 				SetSign(tile, tileSpec.sign)
 				tile.word:SetText(tileSpec.label or "")
 				-- (the number keys mean nothing on a controller)
-				tile.key:SetShown(not (U.UsingPad and U.UsingPad()))
+				tile.key:SetShown(not U.UsingPad())
 				tile:ClearAllPoints()
 				local column, line = (index - 1) % perRow, math.floor((index - 1) / perRow)
-				tile:SetPoint("TOPLEFT", self, "TOPLEFT", m + column * (TILE_WIDTH + TILE_GAP), -(y + line * (TILE_HEIGHT + TILE_GAP)))
+				tile:SetWidth(TileWidth())
+				tile:SetPoint("TOPLEFT", self, "TOPLEFT", m + column * (TileWidth() + TILE_GAP), -(y + line * (TILE_HEIGHT + TILE_GAP)))
 				PaintTile(tile)
 				tile:Show()
 			end
@@ -3545,8 +3762,6 @@ do
 				PlaceBody()
 				y = y - 12
 			end
-			local columns = math.max(1, math.min(count, perRow))
-			local width = math.max(columns * TILE_WIDTH + (columns - 1) * TILE_GAP, spec.minWidth or 0)
 			-- The list, under a rule.
 			local entries = spec.rows or {}
 			self.rule:SetShown(entries[1] ~= nil)
@@ -3583,7 +3798,11 @@ do
 			-- (the keys' line as wide as the card, as tall as its words: long in some languages, it wraps inside)
 			-- (under the controller, its own keys instead of the keyboard's: choose and back)
 			local keys = spec.keys
-			if (keys or "") ~= "" and U.UsingPad and U.UsingPad() then keys = Skin.PadKeys and Skin.PadKeys({ { "PAD1", "CHOOSE" }, { "PAD2", "BACK" } }) or "" end
+			if (keys or "") ~= "" and U.UsingPad() then keys = Skin.PadKeys({ { "PAD1", "CHOOSE" }, { "PAD2", "BACK" } }) or "" end
+			if spec.note then
+				keys = U.UsingPad() and (keys or Skin.PadKeys({ { "PAD1", "CHOOSE" }, { "PAD2", "BACK" } })) or ""
+				keys = keys ~= "" and (spec.note .. "\n" .. keys) or spec.note
+			end
 			self.keys:SetText(keys or "")
 			self.keys:SetWidth(width)
 			self.keys:ClearAllPoints()
@@ -3640,8 +3859,7 @@ end
 local function HelpLink(window, label, text, anchor)
 	local help = Skin.CreateLink(window, label, nil, nil)
 	help.wandererHelpTitle = function() return HelpTitle(window) end
-	help:HookScript("OnEnter", function(self) Skin.ShowHelp(self, text, anchor, HelpTitle(window)) end)
-	help:HookScript("OnLeave", function(self) Skin.HideHelp(self) end)
+	Skin.HelpTip(help, text, anchor, help.wandererHelpTitle)
 	return help
 end
 function Skin.Help(window, text, corner)
@@ -3676,12 +3894,12 @@ Skin.HELP_HEADING = true
 
 -- A row's quiet "⋯" button (three dots, gold under the mouse), seen while the mouse is on the row: what its
 -- right click does, for those who do not know it. It stands in its own column at the row's right end, or left
--- of a piece there (before): Skin.ROW_MORE wide, which the row keeps free for it. paper: on parchment (ink colors).
+-- of a piece there (before): Skin.ROW_MORE wide, which the row keeps free for it. (The fourth argument is not used.)
 -- opts: { manual (its owner shows and hides it: a row chosen keeps it), below (its tooltip under it), tip (other
 -- words for its tooltip), tipPad (its words under a controller; else tip) }: a "⋯" that is not on a row says its own.
 Skin.ROW_MORE = 26
 local MORE_SIZE, MORE_DOTS = 20, { -6, 0, 6 }
-function Skin.RowMore(row, onClick, before, paper, opts)
+function Skin.RowMore(row, onClick, before, _, opts)
 	opts = opts or {}
 	local more = CreateFrame("Button", nil, row)
 	more:SetSize(MORE_SIZE, MORE_SIZE)
@@ -3693,8 +3911,7 @@ function Skin.RowMore(row, onClick, before, paper, opts)
 		more.dots[index] = dot
 	end
 	local function Tint(role)
-		local r, g, b = Skin.InkColor(role, paper)
-		for _, dot in ipairs(more.dots) do dot:SetVertexColor(r, g, b) end
+		for _, dot in ipairs(more.dots) do dot:SetVertexColor(Skin.RGB(role)) end
 	end
 	Tint("label")
 	if before then more:SetPoint("RIGHT", before, "LEFT", -4, 0) else more:SetPoint("RIGHT", row, "RIGHT", -3, 0) end
@@ -3705,13 +3922,13 @@ function Skin.RowMore(row, onClick, before, paper, opts)
 	end
 	more:SetScript("OnEnter", function(self)
 		Tint("gold")
-		local pad = U.UsingPad and U.UsingPad()
+		local pad = U.UsingPad()
 		local words = pad and (opts.tipPad or opts.tip or ns.L.ROW_MORE_PAD) or opts.tip or ns.L.ROW_MORE
 		Skin.ShowTip(self, words, opts.below and "ANCHOR_BOTTOM" or "ANCHOR_RIGHT")
 	end)
 	more:SetScript("OnLeave", function()
 		Tint("label")
-		GameTooltip:Hide()
+		Skin.HideTip(more, true)
 		Hover()
 	end)
 	more:SetScript("OnClick", function()

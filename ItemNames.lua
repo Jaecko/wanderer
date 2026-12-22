@@ -7,6 +7,7 @@ local U = ns.Util
 -- GET_ITEM_INFO_RECEIVED comes, remembers the name and calls redraw() (the same function from a line drawn
 -- again is called once, not once per drawing). Second value: whether the name is the game's, known now.
 -- (API 24 and later: an extension checks W.Util.ItemLabel before using it.)
+-- Util.ItemIDByName(name) (API 38): the other way round, from the names kept.
 
 local WAITING = "..."
 local RETRY_AFTER = 60 -- seconds before an item the game could not give is asked for again
@@ -16,6 +17,7 @@ local asked = {} -- item id -> when it was asked (an answer still to come, for a
 local failed = {} -- item id -> when the game said it has none
 local waiting = {} -- item id -> { [redraw] = true }
 local watcher
+local byName -- name -> item id, from the names kept (made when first asked for)
 
 local function Kept(create)
 	local root = ns.root
@@ -30,6 +32,7 @@ local function Remember(id, name)
 	local entry = kept[id]
 	if type(entry) == "table" and entry.name == name then return end
 	kept[id] = { name = name, at = time() }
+	if byName then byName[name] = id end
 	local total = 0
 	for _ in pairs(kept) do total = total + 1 end
 	if total > KEPT_MOST then
@@ -66,6 +69,20 @@ function U.KeptItemName(id)
 	local kept = Kept()
 	local entry = kept and kept[id]
 	return type(entry) == "table" and type(entry.name) == "string" and entry.name or nil
+end
+
+-- The item of this name: the game's answer when it has the item at hand, else one of the names kept; nil: unknown.
+function U.ItemIDByName(name)
+	if type(name) ~= "string" or name == "" then return nil end
+	local id = tonumber(U.Clean((U.ItemInstant(name))))
+	if id then return id end
+	if not byName then
+		byName = {}
+		for kept, entry in pairs(Kept() or {}) do
+			if type(entry) == "table" and type(entry.name) == "string" then byName[entry.name] = kept end
+		end
+	end
+	return byName[name]
 end
 
 function U.ItemLabel(id, redraw)

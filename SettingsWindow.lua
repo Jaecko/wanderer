@@ -18,6 +18,7 @@ local INDENT = 22
 local CONTROL = 190 -- the room of a row's control, at its right
 local NARROW_PAGE = 460 -- under it, a small control takes only its own room
 local MIN_WORDS = 150 -- the room a row's words keep before its control goes under them
+local KEY_CLEAR = 26 -- what the cross that lets an action's keys go takes, at their right
 local DROPDOWN_MOST = 300 -- a list's choice may take more of it when the page is wide
 local WHEEL = 54 -- scrolled by a notch of the wheel
 local FLASH_TIME = 1.6
@@ -26,6 +27,7 @@ local HEADING_GAP = 18
 local NAV_ICON = 16 -- a page's icon in the sidebar
 local HEAD_ICON = 34 -- and beside its title
 local PANE_WIDTH = 282 -- the live preview's column, at the page's right
+local PAGE_MOST = 860 -- the page goes no wider: a control stays near its words, as on the pages with a preview
 local PANE_LEAST_PAGE = 420 -- the page keeps this much beside it, else the preview stands beside the window
 local TILE_LEAST = 190 -- a tile of the home page, at least this wide
 local SEPARATOR = 0.06 -- the line between two rows of a section's card
@@ -58,119 +60,15 @@ function ns.SettingsPageIcon(key)
 	if PAGE_ICONS[key] then return ICONS .. PAGE_ICONS[key] end
 	local page = pageByKey[key]
 	local addon = page and (page.offer and page.offer.addon or page.addon)
-	for _, offer in ipairs(addon and ns.EXTENSION_OFFERS or {}) do
-		if offer.addon == addon then return offer.icon end
-	end
-	return page and page.icon or nil
+	return addon and U.ExtensionIcon(addon) or nil
 end
 
 -- Pieces ------------------------------------------------------------------------------------------------------
-
--- An area that scrolls: the frame it holds (box:Hold(canvas)) moves under it, the kit's scroll bar beside it,
--- the wheel scrolls it. In pixels.
-local function Scroller(parent)
-	local box = CreateFrame("Frame", nil, parent)
-	if box.SetClipsChildren then box:SetClipsChildren(true) end
-	box:EnableMouseWheel(true)
-	box.offset, box.total = 0, 0
-	box.bar = Skin.ScrollBar(parent, function(offset) box:ScrollTo(offset) end)
-	box.bar:SetPoint("TOPLEFT", box, "TOPRIGHT", 4, 0)
-	box.bar:SetPoint("BOTTOMLEFT", box, "BOTTOMRIGHT", 4, 0)
-	function box:Hold(canvas)
-		if self.canvas and self.canvas ~= canvas then self.canvas:Hide() end
-		self.canvas = canvas
-		self.offset = 0
-		canvas:Show()
-	end
-	function box:SetTotal(total)
-		self.total = total or 0
-		if self.canvas then self.canvas:SetHeight(math.max(1, self.total)) end
-		self:ScrollTo(self.offset)
-	end
-	function box:ScrollTo(offset)
-		local room = math.max(0, self.total - self:GetHeight())
-		self.offset = math.floor(math.max(0, math.min(room, offset or 0)) + 0.5)
-		if self.canvas then
-			self.canvas:ClearAllPoints()
-			self.canvas:SetPoint("TOPLEFT", self, "TOPLEFT", 0, self.offset)
-			self.canvas:SetWidth(self:GetWidth())
-		end
-		self.bar:Set(self.total, self:GetHeight(), self.offset)
-	end
-	box:SetScript("OnMouseWheel", function(self, delta) self:ScrollTo(self.offset - delta * WHEEL) end)
-	return box
-end
 
 local function Height(text, fallback)
 	if not text:IsShown() or (text:GetText() or "") == "" then return 0 end
 	return U.Measure(text, "GetStringHeight", fallback or 14)
 end
-
--- A value on the slider's steps (and no 1.2999999).
-local function Snap(row, value)
-	local step = row.step or 1
-	value = row.min + math.floor((value - row.min) / step + 0.5) * step
-	return tonumber(("%.4f"):format(math.max(row.min, math.min(row.max, value))))
-end
-
--- A slider: its value written beside it, in gold; onValue(value) when moved by the player.
-local function Slider(parent, row, onValue)
-	-- (the welcome asks for one before the settings window was ever built)
-	Skin = ns.Skin
-	local holder = CreateFrame("Frame", nil, parent)
-	holder:SetSize(CONTROL, 20)
-	local slider = CreateFrame("Slider", nil, holder)
-	slider:SetSize(126, 16)
-	slider:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
-	slider:SetOrientation("HORIZONTAL")
-	slider:SetMinMaxValues(row.min, row.max)
-	slider:SetValueStep(row.step or 1)
-	if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
-	local track = slider:CreateTexture(nil, "BACKGROUND")
-	track:SetHeight(4)
-	track:SetPoint("LEFT")
-	track:SetPoint("RIGHT")
-	track:SetColorTexture(1, 1, 1, 0.12)
-	local thumb = slider:CreateTexture(nil, "OVERLAY")
-	thumb:SetSize(8, 16)
-	thumb:SetColorTexture(ns.Skin.RGB("gold", 1))
-	slider:SetThumbTexture(thumb)
-	local fill = slider:CreateTexture(nil, "ARTWORK")
-	fill:SetHeight(4)
-	fill:SetPoint("LEFT", track, "LEFT")
-	fill:SetPoint("RIGHT", thumb, "CENTER")
-	fill:SetColorTexture(ns.Skin.RGB("gold", 0.9))
-	-- (the game look: the game's thin slider, its bar and its knob, no fill)
-	if Skin.GameWindows() and Skin.GameAtlas(track, "_Minimal_SliderBar_Middle", true) then
-		Skin.GameAtlas(thumb, "Minimal_SliderBar_Button", true)
-		fill:Hide()
-	end
-	holder.value = Skin.Text(holder, "GameTooltipText", "gold")
-	holder.value:SetJustifyH("RIGHT")
-	holder.value:SetWidth(54)
-	holder.value:SetPoint("RIGHT", slider, "LEFT", -10, 0)
-	slider:SetScript("OnValueChanged", function(_, value)
-		value = Snap(row, value)
-		holder.value:SetText(row.text(value))
-		if holder.filling then return end
-		if math.abs(value - (tonumber(row.get()) or value)) > 0.0001 then onValue(value) end
-	end)
-	function holder:Set(value)
-		self.filling = true
-		slider:SetValue(value)
-		self.value:SetText(row.text(value))
-		self.filling = false
-	end
-	function holder:SetUsable(on)
-		if on then slider:Enable() else slider:Disable() end
-		slider:EnableMouse(on)
-	end
-	holder.slider = slider
-	return holder
-end
-
--- (the welcome's picture step draws the same one)
-ns.SettingSlider = Slider
 
 -- Who does a row's job now (its muted words), nil when nobody.
 function ns.SettingsRowNote(row)
@@ -427,7 +325,7 @@ local function ChangeMarks(frame)
 		if self.changes and self.changes.back then
 			self.changes.back()
 			Skin.Play("confirm")
-			if ns.RefreshSettingsWindow then ns.RefreshSettingsWindow() end
+			ns.RefreshSettingsWindow()
 			return
 		end
 		local paths = {}
@@ -435,7 +333,7 @@ local function ChangeMarks(frame)
 			for _, path in ipairs(changed.paths) do paths[#paths + 1] = path end
 		end
 		if paths[1] and ns.ResetSettings(paths) then Skin.Play("confirm") end
-		if ns.RefreshSettingsWindow then ns.RefreshSettingsWindow() end
+		ns.RefreshSettingsWindow()
 	end)
 	frame.reset:SetPoint("RIGHT", frame, "RIGHT", -(10 + CONTROL + 2), 0)
 	frame.reset:SetFrameLevel(frame:GetFrameLevel() + 3)
@@ -463,13 +361,13 @@ local function PlaceRow(frame, canvas, y, width, depth)
 			wanted:SetAlpha(frame.usable == false and 0.45 or 1)
 		end
 	end
-	-- (a list's long choice takes more than the usual room, up to under half the page)
+	-- (a list's long choice takes more than the usual room, up to under half the page; an action's keys what they need)
 	local room = CONTROL
 	local control = frame.control
 	local segmented = control and control.segmented
 	local narrow = width < NARROW_PAGE
 	local wanted
-	if control and control.Fit and frame.row and frame.row.kind == "dropdown" then
+	if control and control.Fit and (frame.command or frame.row.kind == "dropdown") then
 		control:Fit()
 		wanted = control:GetWidth()
 		room = math.max(CONTROL, wanted)
@@ -481,7 +379,10 @@ local function PlaceRow(frame, canvas, y, width, depth)
 	local under = control and not segmented and width - indent - room - 44 < MIN_WORDS
 	if under then
 		room = 0
-		if wanted then control:SetWidth(math.min(wanted, width - indent - 30)) end
+		if wanted then
+			control:SetWidth(math.min(wanted, width - indent - 30))
+			if control.key then control.key:SetWidth(control:GetWidth() - KEY_CLEAR) end
+		end
 	elseif wanted then
 		control:SetWidth(math.min(wanted, room))
 	end
@@ -572,7 +473,7 @@ end
 local SHORT_LIST = 34 -- the letters of all its choices, at most
 local function ShortList(row)
 	if row.segmented then return true end
-	if row.list or type(row.choices) ~= "table" or #row.choices < 2 or #row.choices > 3 then return false end
+	if type(row.choices) ~= "table" or #row.choices < 2 or #row.choices > 3 then return false end
 	local letters = 0
 	-- (letters, not bytes)
 	for _, choice in ipairs(row.choices) do letters = letters + select(2, tostring(choice[2]):gsub("[^\128-\191]", "")) end
@@ -628,6 +529,8 @@ local function StyleCards(frame, row, onPick)
 		-- (larger words: larger cards, their sample whole)
 		local scale = math.max(1, Skin.TextScale())
 		local columns = Skin.Within(math.floor((width + gap) / (STYLE_CARD.least * scale + gap)), 1, 4)
+		-- (its lines even: six cards are three and three, never four and two)
+		columns = math.ceil(#self.cards / math.ceil(#self.cards / columns))
 		local cardWidth = math.floor((width - (columns - 1) * gap) / columns)
 		-- (a long name on two lines: every card as tall as the tallest)
 		local words = 0
@@ -669,7 +572,7 @@ end
 
 -- A value changed: the page drawn again (the options under it, their state).
 local function Changed()
-	if ns.RefreshSettingsWindow then ns.RefreshSettingsWindow() end
+	ns.RefreshSettingsWindow()
 end
 
 -- A list of choices, opened by a click.
@@ -694,7 +597,7 @@ local function Control(frame, row)
 		-- (the row's words switch it too)
 		frame:SetScript("OnClick", Toggle)
 	elseif row.kind == "slider" then
-		frame.control = Slider(frame, row, function(value)
+		frame.control = Skin.Slider(frame, row, function(value)
 			row.set(value)
 			Changed()
 		end)
@@ -828,7 +731,7 @@ local function FoldFrame(canvas, count, onClick)
 	local frame = CreateFrame("Button", nil, canvas)
 	frame.rule = GameRule(Skin.Rule(frame, false, 0.1))
 	frame.rule:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
-	frame.rule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -6, 0)
+	frame.rule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
 	frame.hover = frame:CreateTexture(nil, "BACKGROUND")
 	frame.hover:SetAllPoints()
 	Skin.HoverTint(frame.hover)
@@ -989,10 +892,8 @@ local function PageView(page)
 		-- (the intro: the words of its main switch, when it stands in the heading)
 		Heading(self, ns.SettingsPageTitle(page), "", ns.SettingsPageIcon(page.key))
 		if page.addon then
-			local get = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
-			local version = get and U.Safe(get, page.addon, "Version")
-			self.chip:Set(version, "grey")
-			self.version = version
+			self.version = U.AddonMeta(page.addon, "Version")
+			self.chip:Set(self.version, "grey")
 		end
 		-- At the title's right: the page back to its defaults (asked first), then its undo for a while.
 		self.resetLink = Skin.CreateLink(self.canvas, "", function()
@@ -1064,17 +965,22 @@ local function PageView(page)
 		self.intro:SetShown((self.intro:GetText() or "") ~= "")
 		local linkWidth = self.resetLink:IsShown() and (self.resetLink:GetWidth() or 0) or 0
 		local right = math.max(mainWidth, linkWidth > 0 and linkWidth + 12 or 0)
-		local least = main and main.inHead and (34 + (linkWidth > 0 and 22 or 0)) or 0
-		local y = LayoutHeading(self, width, right, least)
 		local left = HEAD_ICON + 12
-		self.title:SetWidth(math.max(60, width - 12 - left - right))
+		local inHead = main and main.inHead
+		-- (a title the link would cut: the link goes under it)
+		local under = not inHead and linkWidth > 0 and U.Measure(self.title, "GetStringWidth", 120) > width - 12 - left - right
+		local linkTop = inHead and 38 or under and 2 + Height(self.title, 18) + 4 or 2
+		local least = inHead and 34 + (linkWidth > 0 and 22 or 0) or under and linkTop + 22 or 0
+		local y = LayoutHeading(self, width, right, least)
+		local titleRoom = width - 12 - left - (under and 0 or right)
+		self.title:SetWidth(math.max(60, titleRoom))
 		self.resetLink:ClearAllPoints()
-		self.resetLink:SetPoint("TOPRIGHT", self.canvas, "TOPRIGHT", -6, -((main and main.inHead) and 38 or 2))
-		if main and main.inHead then PlaceMain(main, self.canvas, mainWidth) end
+		self.resetLink:SetPoint("TOPRIGHT", self.canvas, "TOPRIGHT", -6, -linkTop)
+		if inHead then PlaceMain(main, self.canvas, mainWidth) end
 		self.linkWidth = linkWidth
 		-- (a title cut there: no version chip after it)
 		if self.version then
-			self.chip:SetShown(U.Measure(self.title, "GetStringWidth", 120) + 10 + (self.chip:GetWidth() or 0) <= width - 12 - left - right)
+			self.chip:SetShown(U.Measure(self.title, "GetStringWidth", 120) + 10 + (self.chip:GetWidth() or 0) <= titleRoom)
 		end
 		-- (the pad can come or go while the window lives: each row's words, and the fold's count, follow it)
 		self.folded = 0
@@ -1106,7 +1012,7 @@ local function PageView(page)
 			end
 			card:ClearAllPoints()
 			card:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, -y)
-			card:SetWidth(width)
+			card:SetWidth(width - 6)
 			card.top = y
 			card:Show()
 			firstInCard = true
@@ -1127,7 +1033,7 @@ local function PageView(page)
 				y = y + height + 8
 			else
 				if not card then OpenCard() end
-				y = PlaceRow(frame, canvas, y, width, Depth(frame.row))
+				y = PlaceRow(frame, canvas, y, width - 6, Depth(frame.row))
 				frame.sep:SetShown(not firstInCard)
 				firstInCard = false
 			end
@@ -1155,7 +1061,7 @@ local function PageView(page)
 			y = y + (placed > 0 and 14 or 0)
 			self.fold:ClearAllPoints()
 			self.fold:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, -y)
-			self.fold:SetSize(width, 34)
+			self.fold:SetSize(width - 6, 34)
 			Skin.SetGlyph(self.fold.sign, open and "down" or "chevron")
 			self.fold.top = y
 			y = y + 36
@@ -1204,7 +1110,6 @@ local function ThemesView()
 		self.custom = Skin.Text(self.canvas, "GameTooltipTextSmall", "muted")
 		self.custom:SetText(L.THEMES_CUSTOM)
 		self.grid = ns.CreateThemeGrid(self.canvas, {
-			most = 6,
 			onRefresh = function(key) self.custom:SetShown(key == nil) end,
 		})
 	end
@@ -1286,8 +1191,8 @@ end
 -- Every key of Wanderer and of its extensions, set right here: a click, then the key (with Shift, Ctrl or Alt);
 -- Escape keeps the one there was. A key another action uses is asked first. Never in a fight.
 
-local KEYS = { "WANDERER_REVEAL", "WANDERER_MARKERS", "WANDERER_TODO", "WANDERER_PHOTO", "CLICK WandererCampfire:LeftButton",
-	"CLICK WandererFishingButton:LeftButton" }
+local KEYS = { "WANDERER_REVEAL", "WANDERER_MARKERS", "WANDERER_TODO", "WANDERER_PHOTO", "WANDERER_LOOTHISTORY",
+	"WANDERER_SPARKLE_IGNORE", "CLICK WandererCampfire:LeftButton", "CLICK WandererFishingButton:LeftButton" }
 
 -- The game's keys of an action: the first, the second.
 local function KeysOf(command)
@@ -1367,8 +1272,17 @@ local function KeysView()
 	local function Said(text)
 		view.status:SetText(text or "")
 	end
+	-- (its keys changed, or listening: as wide as their words now, the page laid out for them)
+	local function Drawn()
+		if views[current] == view then Relayout() end
+	end
 	local function Take(frame, key)
 		local command = frame.command
+		local function Put()
+			if not ns.SetKey(command, key) then return Said(L.SETTINGS_KEY_COMBAT) end
+			Skin.Play("confirm")
+			Drawn()
+		end
 		-- (a controller's button: never one the game cannot do without; one its bars use too, asked first)
 		if ns.Skin.IsPadKey(key) then
 			local free, shared = ns.PadKeyFree(key)
@@ -1377,25 +1291,17 @@ local function KeysView()
 				return Said(free)
 			end
 			if shared then
-				Skin.Ask(L.KEYS_PAD_BARS:format(ns.Skin.KeyText(key), ns.Skin.BindingName(command)), function()
-					if not ns.SetKey(command, key) then return Said(L.SETTINGS_KEY_COMBAT) end
-					Skin.Play("confirm")
-					view:Refresh()
-				end)
+				Skin.Ask(L.KEYS_PAD_BARS:format(ns.Skin.KeyText(key), ns.Skin.BindingName(command)), Put)
 				return
 			end
 		end
 		local action = GetBindingAction and GetBindingAction(key)
 		if type(action) == "string" and action ~= "" and action ~= command then
 			-- (another action's key: asked first)
-			Skin.Ask(L.SETTINGS_KEY_TAKEN:format(ns.Skin.KeyText(key), ns.Skin.BindingName(action), ns.Skin.BindingName(command)), function()
-				if not ns.SetKey(command, key) then return Said(L.SETTINGS_KEY_COMBAT) end
-				Skin.Play("confirm")
-				view:Refresh()
-			end)
+			Skin.Ask(L.SETTINGS_KEY_TAKEN:format(ns.Skin.KeyText(key), ns.Skin.BindingName(action), ns.Skin.BindingName(command)), Put)
 			return
 		end
-		if ns.SetKey(command, key) then Skin.Play("confirm") else Said(L.SETTINGS_KEY_COMBAT) end
+		Put()
 	end
 	local function KeyRow(command)
 		local frame = RowFrame(view.canvas, ns.Skin.BindingName(command))
@@ -1413,33 +1319,29 @@ local function KeysView()
 			frame.listener:Set(not listening)
 		end, nil, 130)
 		holder.key:SetHeight(26)
-		holder.key:SetPoint("RIGHT", holder, "RIGHT", -26, 0)
+		holder.key:SetPoint("RIGHT", holder, "RIGHT", -KEY_CLEAR, 0)
+		function holder:Fit()
+			self.key:Fit()
+			self:SetWidth(self.key:GetWidth() + KEY_CLEAR)
+		end
 		-- (the kit's listening: Escape, the modifiers, a fight, one row at a time)
 		frame.listener = Skin.KeyListener(holder.key, {
 			onChange = function(listening)
-				frame:Refresh()
+				Drawn()
 				-- (a controller in use: which of its buttons may be pressed, and the one that gives up)
-				if U.UsingPad and U.UsingPad() then Said(listening and L.KEYS_PAD_PRESS or nil) end
+				if U.UsingPad() then Said(listening and L.KEYS_PAD_PRESS or nil) end
 			end,
-			onKey = function(full)
-				Take(frame, full)
-				view:Refresh()
-			end,
+			onKey = function(full) Take(frame, full) end,
 		})
-		holder.clear = CreateFrame("Button", nil, holder)
-		holder.clear:SetSize(20, 20)
-		holder.clear:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
-		holder.clear.glyph = Skin.Glyph(holder.clear, "close", 9)
-		holder.clear.glyph:SetPoint("CENTER")
-		holder.clear:SetScript("OnClick", function()
+		holder.clear = Skin.GlyphButton(holder, "close", 9, L.SETTINGS_KEY_CLEAR, function()
 			if not ns.ClearKeys(command) then
 				Skin.Play("refuse")
 				return Said(L.SETTINGS_KEY_COMBAT)
 			end
-			Skin.Play("click")
-			view:Refresh()
+			Drawn()
 		end)
-		Skin.Tooltip(holder.clear, L.SETTINGS_KEY_CLEAR)
+		holder.clear:SetSize(20, 20)
+		holder.clear:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
 		frame.control = holder
 		function frame:Refresh()
 			local first, second = KeysOf(command)
@@ -1447,7 +1349,6 @@ local function KeysView()
 			if second then words = words .. ", " .. ns.Skin.KeyText(second) end
 			local listening = self.listener and self.listener:Listening()
 			holder.key:SetText(listening and L.WELCOME_REVEAL_PRESS or words)
-			holder.key:Fit()
 			holder.key.caption:SetTextColor(unpack(listening and Skin.COLORS.gold or (first and Skin.COLORS.text or Skin.COLORS.muted)))
 			holder.clear:SetShown(first ~= nil and not listening)
 		end
@@ -1472,7 +1373,13 @@ local function KeysView()
 		self.status:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -(y - HEADING_GAP + 6))
 		self.status:SetWidth(width)
 		for index, frame in ipairs(self.frames) do
-			if frame.command then y = PlaceRow(frame, self.canvas, y, width, 0) else y = PlaceSection(frame, self.canvas, y, width, index == 1) end
+			if frame.command then
+				-- (its words first: the row is laid out for them)
+				frame:Refresh()
+				y = PlaceRow(frame, self.canvas, y, width - 6, 0)
+			else
+				y = PlaceSection(frame, self.canvas, y, width, index == 1)
+			end
 		end
 		return y + 20
 	end
@@ -1493,7 +1400,7 @@ local function ChangesView()
 		Heading(self, L.CHANGES_TITLE, L.CHANGES_DESC, ns.SettingsPageIcon("changes"))
 		self.undo = Skin.Button(self.canvas, L.CHANGES_UNDO, function()
 			ns.UndoReset()
-			self:Refresh()
+			Changed()
 		end, nil, 80)
 		self.undo:SetHeight(24)
 		Skin.Tooltip(self.undo, L.CHANGES_UNDO_DESC)
@@ -1508,11 +1415,15 @@ local function ChangesView()
 			local changed = all[offset + index]
 			if changed then
 				local words = changed.words
-				row:Fill({ name = words.label or changed.path, icon = false, tip = { words.label or changed.path, words.page or "", changed.path } },
-					false, { value = ns.SettingText(words, changed.value), default = ns.SettingText(words, changed.default) },
+				local label = words.label or changed.path
+				local value, default = ns.SettingText(words, changed.value), ns.SettingText(words, changed.default)
+				-- (a narrow page has no room for the columns: your value beside the name, both values in the tooltip)
+				row:Fill({ name = self.columns[1].gone and label .. "  " .. Skin.Colorize(value, "gold") or label, icon = false,
+					tip = { label, words.page or "", L.CHANGES_COL_YOURS .. ": " .. value, L.CHANGES_COL_DEFAULT .. ": " .. default, changed.path } },
+					false, { value = value, default = default },
 					words.page, "grey", L.CHANGES_RESET, function()
 						ns.ResetSettings(changed.paths)
-						self:Refresh()
+						Changed()
 					end)
 			else
 				row:Fill(nil)
@@ -1520,27 +1431,41 @@ local function ChangesView()
 		end
 		list.empty:SetShown(#all == 0)
 		self.count:SetText(#all > 0 and U.Plural(#all, L.CHANGES_COUNT_ONE, L.CHANGES_COUNT) or "")
-		self.undo:SetShown(ns.CanUndoReset())
 	end
 	function view:Layout(width)
-		local y = LayoutHeading(self, width)
+		-- (the undo at the title's right: the title and its words leave it its room)
+		-- (or under the title, when it would cut it)
+		self.undo:SetShown(ns.CanUndoReset())
+		local right = self.undo:IsShown() and self.undo:GetWidth() + 12 or 0
+		local titleRoom = width - 12 - HEAD_ICON - 12
+		local under = right > 0 and U.Measure(self.title, "GetStringWidth", 120) > titleRoom - right
+		local undoTop = under and 2 + Height(self.title, 18) + 4 or 2
+		local y = LayoutHeading(self, width, right, right > 0 and undoTop + 26 or 0)
+		self.title:SetWidth(math.max(60, titleRoom - (under and 0 or right)))
 		if not self.list then
+			-- (its columns laid out by the first Resize, for the page's own width)
+			self.columns = {
+				{ key = "value", title = L.CHANGES_COL_YOURS, width = 120, grow = 1, drop = 1 },
+				{ key = "default", title = L.CHANGES_COL_DEFAULT, width = 120, drop = 2 },
+			}
 			self.list = Skin.Table(self.canvas, {
-				width = width, rows = ROWS, icon = false, action = 70, nameTitle = L.CHANGES_COL_OPTION,
-				columns = {
-					{ key = "value", title = L.CHANGES_COL_YOURS, width = 120 },
-					{ key = "default", title = L.CHANGES_COL_DEFAULT, width = 120 },
-				},
-				onClick = function() end,
-				onDraw = function() self:Draw() end,
+				width = 100, rows = ROWS, rowHeight = Skin.ROW.rich, icon = false, action = 70, nameTitle = L.CHANGES_COL_OPTION,
+				nameLeast = 200, columns = self.columns, onDraw = function() self:Draw() end,
 			})
+			-- (a setting's whole name and its values, on two lines when they are long)
+			self.list:EachRow(function(row)
+				for _, text in ipairs({ row.name, row.cells.value, row.cells.default }) do
+					text:SetWordWrap(true)
+					text:SetMaxLines(2)
+				end
+			end)
 			self.list.empty:SetText(L.CHANGES_NONE)
 		end
 		self.list:ClearAllPoints()
 		self.list:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -y)
-		self.list:Fit(contentBox:GetHeight() - y - 30)
+		self.list:Resize(width - 6, contentBox:GetHeight() - y - 30)
 		self.undo:ClearAllPoints()
-		self.undo:SetPoint("TOPRIGHT", self.canvas, "TOPRIGHT", -Skin.SCROLL_WIDTH, -2)
+		self.undo:SetPoint("TOPRIGHT", self.canvas, "TOPRIGHT", -6, -undoTop)
 		self.count:ClearAllPoints()
 		self.count:SetPoint("TOPLEFT", self.list, "BOTTOMLEFT", 6, -8)
 		return contentBox:GetHeight()
@@ -1576,13 +1501,9 @@ end
 local function OfferView(offer)
 	local view = {}
 	function view:Build()
-		Heading(self, (offer.name:gsub("^Wanderer%s+", "")))
+		Heading(self, offer.name:gsub("^Wanderer%s+", ""), nil, U.ExtensionIcon(offer.addon))
 		self.chip:Set(L.EXT_NOT_INSTALLED, "grey")
 		self.card = Skin.Panel(self.canvas)
-		self.icon = self.card:CreateTexture(nil, "ARTWORK")
-		self.icon:SetSize(40, 40)
-		self.icon:SetTexture(offer.icon)
-		self.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 		self.name = Skin.CreateText(self.card, "GameTooltipHeaderText", ns.Skin.RGB("gold"))
 		self.name:SetText(offer.name)
 		self.text = Skin.Text(self.card, "GameTooltipText", "text")
@@ -1599,13 +1520,11 @@ local function OfferView(offer)
 	end
 	function view:Layout(width)
 		local y = LayoutHeading(self, width)
-		local inner = width - 16 - 40 - 14 - 16
+		local inner = width - 6 - 16 - 16
 		self.card:ClearAllPoints()
 		self.card:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -y)
-		self.icon:ClearAllPoints()
-		self.icon:SetPoint("TOPLEFT", self.card, "TOPLEFT", 16, -16)
 		self.name:ClearAllPoints()
-		self.name:SetPoint("TOPLEFT", self.icon, "TOPRIGHT", 14, 0)
+		self.name:SetPoint("TOPLEFT", self.card, "TOPLEFT", 16, -16)
 		for _, text in ipairs({ self.text, self.how }) do text:SetWidth(inner) end
 		self.text:ClearAllPoints()
 		self.text:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -8)
@@ -1623,7 +1542,7 @@ local function OfferView(offer)
 	function view:Refresh()
 		-- (seen here: no more "new" for it in Wanderer's card)
 		if ns.root then
-			ns.root.offersSeen = ns.root.offersSeen or {}
+			ns.root.offersSeen = type(ns.root.offersSeen) == "table" and ns.root.offersSeen or {}
 			ns.root.offersSeen[offer.addon] = true
 		end
 	end
@@ -1636,6 +1555,8 @@ local function NewsView()
 	local view = { blocks = {} }
 	function view:Build()
 		Heading(self, L.NEWS_SHOW, nil, ns.SettingsPageIcon("news"))
+		-- (read here: seen, as the card closed)
+		self.canvas:HookScript("OnShow", ns.NewsSeen)
 		for _, section in ipairs(ns.NewsSections(false)) do
 			local block = { lines = {} }
 			block.name = Skin.CreateText(self.canvas, "GameTooltipHeaderText", ns.Skin.RGB("gold"))
@@ -1793,7 +1714,7 @@ local function ResultsView()
 			local button = self.buttons[index]
 			button:ClearAllPoints()
 			button:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -y)
-			button:SetWidth(width)
+			button:SetWidth(width - 6)
 			y = y + 44
 		end
 		return y + 20
@@ -1830,7 +1751,7 @@ end
 -- The extensions in their fixed order (ns.EXTENSION_OFFERS), installed or offered; one unknown there after them.
 local function FamilyRank(page)
 	local addon = page.offer and page.offer.addon or page.addon
-	for index, offer in ipairs(ns.EXTENSION_OFFERS or {}) do
+	for index, offer in ipairs(ns.EXTENSION_OFFERS) do
 		if offer.addon == addon then return index end
 	end
 	return 100
@@ -1844,7 +1765,7 @@ local function NavEntries()
 		local group = groups[page.group] or groups.wanderer
 		-- (the extensions not installed: not after "stop suggesting them")
 		if not page.offer or ns.OffersWanted() then
-			group[#group + 1] = { key = page.key, name = ns.SettingsPageTitle(page), page = page, muted = page.offer ~= nil,
+			group[#group + 1] = { key = page.key, name = ns.SettingsPageTitle(page), muted = page.offer ~= nil,
 				rank = page.group == "extensions" and FamilyRank(page) * 1000 + index or index }
 		end
 	end
@@ -1861,6 +1782,17 @@ local function NavEntries()
 	return list
 end
 
+-- The page shown brought in view in the sidebar, another one beside it (opened by a tile, a search, a command).
+local function NavInView()
+	for _, button in ipairs(navButtons) do
+		if button:IsShown() and button.key == lastPage then
+			local shown = navBox:GetHeight()
+			if button.top < navBox.offset then navBox:ScrollTo(button.top - NAV_ROW)
+			elseif button.top + NAV_ROW > navBox.offset + shown then navBox:ScrollTo(button.top + 2 * NAV_ROW - shown) end
+		end
+	end
+end
+
 local function SelectNav(key)
 	for _, button in ipairs(navButtons) do
 		local on = button.key == key
@@ -1871,6 +1803,7 @@ local function SelectNav(key)
 		if Skin.GameWindows() then c = on and Skin.COLORS.text or (button.muted and Skin.COLORS.muted or Skin.COLORS.gold) end
 		button.text:SetTextColor(c[1], c[2], c[3])
 	end
+	NavInView()
 end
 
 -- Each page's count of changed settings, quiet at the right of its name in the sidebar.
@@ -1966,7 +1899,7 @@ function BuildNav()
 		else
 			used = used + 1
 			local button = NavButton(used)
-			button.key, button.muted = entry.key, entry.muted
+			button.key, button.muted, button.top = entry.key, entry.muted, y
 			button.text:SetText(entry.name)
 			local icon = ns.SettingsPageIcon(entry.key)
 			button.icon:SetTexture(icon or ICONS .. "INV_Misc_QuestionMark")
@@ -1982,7 +1915,7 @@ function BuildNav()
 	end
 	for index = used + 1, #navButtons do navButtons[index]:Hide() end
 	navBox:Hold(navCanvas)
-	navBox:SetTotal(y + 8)
+	navBox:SetTotal(y + 8, navBox:GetHeight())
 	-- (the sidebar made to its names: the window laid out again if they need more room)
 	local need = 0
 	for index = 1, used do need = math.max(need, math.ceil(U.Measure(navButtons[index].text, "GetStringWidth", 0))) end
@@ -1990,6 +1923,7 @@ function BuildNav()
 		navNeed = need
 		if window and window.Adapt then window.Adapt() end
 	end
+	SelectNav(lastPage)
 end
 
 -- The view drawn again in place (its rows' heights may change: a value, the size of the words).
@@ -1997,7 +1931,7 @@ function Relayout()
 	local view = views[current]
 	if not view then return end
 	local offset = contentBox.offset
-	contentBox:SetTotal(view:Layout(contentBox:GetWidth()))
+	contentBox:SetTotal(view:Layout(contentBox:GetWidth()), contentBox:GetHeight())
 	contentBox:ScrollTo(view.fixed and 0 or offset)
 end
 
@@ -2015,7 +1949,7 @@ function ShowView(key, row)
 	-- (a page with a live preview: its column)
 	FitContent()
 	contentBox:Hold(view.canvas)
-	contentBox:SetTotal(view:Layout(contentBox:GetWidth()))
+	contentBox:SetTotal(view:Layout(contentBox:GetWidth()), contentBox:GetHeight())
 	view:Refresh()
 	if key ~= "results" then SelectNav(key) end
 	NavCounts()
@@ -2052,7 +1986,7 @@ function FitContent()
 	local full = geometry.width - geometry.left - geometry.margin - Skin.SCROLL_WIDTH - 6
 	local page = current and pageByKey[current]
 	local pane = page and page.preview and full - PANE_WIDTH - 24 >= PANE_LEAST_PAGE or false
-	local width = pane and full - PANE_WIDTH - 24 or full
+	local width = pane and full - PANE_WIDTH - 24 or math.min(full, PAGE_MOST)
 	contentBox:SetSize(width, geometry.height - geometry.top - geometry.margin)
 	previewPane:SetShown(pane)
 	if pane then
@@ -2075,7 +2009,8 @@ local function Arrange(width, height)
 	navBox:ClearAllPoints()
 	navBox:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -(top + 26 + 12))
 	navBox:SetSize(side - Skin.SCROLL_WIDTH - 4, height - top - 38 - margin)
-	navBox:ScrollTo(navBox.offset)
+	navBox:SetTotal(nil, navBox:GetHeight())
+	NavInView()
 	window.rule:ClearAllPoints()
 	window.rule:SetPoint("TOPLEFT", window, "TOPLEFT", margin + side + 14, -top)
 	window.rule:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin + side + 14, margin)
@@ -2085,7 +2020,7 @@ local function Arrange(width, height)
 	geometry = { left = left, top = top, width = width, height = height, margin = margin }
 	FitContent()
 	-- (the page shown, drawn again for its new width)
-	if current and views[current] and contentBox.canvas then Relayout() end
+	Relayout()
 end
 
 local target -- the page asked for
@@ -2103,8 +2038,7 @@ local function Build(self)
 	else
 		window.version:SetPoint("TOPRIGHT", window, "TOPRIGHT", -margin - 44, -margin) -- (left of the help's "?")
 	end
-	local get = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
-	window.version:SetText(get and U.Safe(get, "Wanderer", "Version") or "")
+	window.version:SetText(U.AddonMeta("Wanderer", "Version") or "")
 	window.rule = Skin.Rule(window, true, 0.12)
 	-- (the game look: no gold line between the sidebar and the page, as in the game's settings)
 	if Skin.GameWindows() then window.rule:SetAlpha(0) end
@@ -2124,10 +2058,9 @@ local function Build(self)
 		end,
 	})
 	search:SetHeight(26)
-	navBox = Scroller(window)
-	navCanvas = CreateFrame("Frame", nil, navBox)
-	navCanvas:SetSize(1, 1)
-	contentBox = Scroller(window)
+	navBox = Skin.Scroller(window, { step = WHEEL })
+	navCanvas = navBox.canvas
+	contentBox = Skin.Scroller(window, { step = WHEEL })
 	-- (the live preview's column: a card the preview draws in, as tall as it needs)
 	previewPane = Skin.Panel(window)
 	previewPane:SetHeight(1)
@@ -2143,7 +2076,7 @@ local function Build(self)
 		if (search:GetText() or "") ~= "" then search:SetText("") end
 		search:ClearFocus()
 		-- (the settings made: a change waiting for a reload offers it; the welcome open asks at its own end)
-		if ns.OfferReload and not (ns.WelcomeShown and ns.WelcomeShown()) then ns.OfferReload(false) end
+		if not ns.WelcomeShown() then ns.OfferReload(false) end
 	end)
 end
 
@@ -2162,7 +2095,7 @@ function ns.OpenOptions(key)
 	if window:IsShown() then
 		ShowView(key or lastPage)
 		-- (asked from another window, a cog: in front of it)
-		if Skin.Front then Skin.Front(window) end
+		Skin.Front(window)
 	else
 		target = key
 		window:Show()

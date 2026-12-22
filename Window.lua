@@ -47,7 +47,7 @@ function Window:Head(spec)
 	self.kicker, self.title, self.margin = kicker, title, margin
 	-- (where the content may begin, under the heading; in the game's look the heading is in the bar above)
 	self.bodyTop = Skin.GameWindows() and margin + 14 or margin + 10 + math.floor(34 * math.max(1, Skin.TextScale()) + 0.5)
-	if not (spec.help and Skin.Help) then return end
+	if not spec.help then return end
 	local help = Skin.Help(self, spec.help, "HEADING")
 	if help and spec.helpPad then
 		help:HookScript("OnEnter", function(frame)
@@ -83,7 +83,7 @@ function Window:Resized() end -- (its grip let go)
 function Window:Open()
 	if self:IsShown() then
 		local parent = self:GetParent()
-		if Skin.Front and (parent == nil or parent == UIParent) then Skin.Front(self) end
+		if parent == nil or parent == UIParent then Skin.Front(self) end
 	else
 		self:Show()
 	end
@@ -110,11 +110,9 @@ function Sheet:Frame(spec)
 	-- (the game look: the game's frame as its window's, the title in its bar)
 	if Skin.GameLook() then Skin.GameFrame(self) end
 	Skin.CloseButton(self, spec.onClose and function() spec.onClose(self) end or function() self:Close() end)
-	if Skin.PadWindow then
-		local pad = { side = true }
-		for key, value in pairs(spec.pad or {}) do pad[key] = value end
-		Skin.PadWindow(self, pad)
-	end
+	local pad = { side = true }
+	for key, value in pairs(spec.pad or {}) do pad[key] = value end
+	Skin.PadWindow(self, pad)
 end
 
 -- Put beside that window (kept: the same again). spec.gap, spec.tall (its own height), spec.beside (Skin.Beside's opts).
@@ -163,7 +161,7 @@ function Skin.Window(spec)
 		Skin.Sounds(window, spec.sounds and spec.sounds[1] or Skin.SOUNDS.open, spec.sounds and spec.sounds[2] or Skin.SOUNDS.close)
 	end
 	window:Frame(spec)
-	if spec.pad and window.kind ~= "sheet" and Skin.PadWindow then Skin.PadWindow(window, spec.pad) end
+	if spec.pad and window.kind ~= "sheet" then Skin.PadWindow(window, spec.pad) end
 	window:Head(spec)
 	window:Build()
 	window:Fit(spec)

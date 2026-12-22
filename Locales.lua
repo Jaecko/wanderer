@@ -354,7 +354,7 @@ local L = {
 	DEBUG_API = "API:",
 
 	-- Slash
-	SLASH_HELP = "Commands: /wanderer (options), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <name>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer ignore, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news.",
+	SLASH_HELP = "Commands: /wanderer (options), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <name>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer ignore, /wanderer enemies near | always | never | names, /wanderer reveal, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news, /wanderer loot, /wanderer clear.",
 	MSG_ENABLED = "enabled.",
 	MSG_DISABLED = "disabled, your name settings have been restored.",
 	MSG_PRESET = "preset: %s",
@@ -528,8 +528,8 @@ local L = {
 	SECTION_SLOTS = "Slots",
 	BARS_BORDER = "Frame of the slots",
 	BARS_BACKGROUND = "Background of the slots",
-	BARS_HIDE_TOTEMS = "Hide the totem bar",
-	BARS_HIDE_TOTEMS_DESC = "The game's totem bar leaves the screen (its Edit Mode cannot hide it). Your totems' times stay under your portrait. Changed out of combat.",
+	BARS_HIDE_TOTEMS = "Hide the totem shortcut bar",
+	BARS_HIDE_TOTEMS_DESC = "The game's bar of totem shortcuts leaves the screen (its Edit Mode cannot hide it). The totems you put down stay shown under your portrait: right-click one to dismiss it. Changed out of combat.",
 
 
 
@@ -582,8 +582,6 @@ local L = {
 	BRANCH_DESTRUCTION = "Destruction",
 	BRANCH_BALANCE = "Balance",
 	BRANCH_FERAL = "Feral Combat",
-	BRANCH_BLOOD = "Blood",
-	BRANCH_UNHOLY = "Unholy",
 	LABEL_STICKY_TARGET = "The label stays on your target",
 	LABEL_STICKY_TARGET_DESC = "Once you have selected someone, the label keeps describing them above their head while you hover nothing else; it follows the mouse again as soon as you hover another character or object. In a fight, it shows only what you hover.",
 	TODO_TITLE = "Reminders",
@@ -840,7 +838,7 @@ local L = {
 	LAYER_TIP_JOINED = "In %s's group, waiting for the move.",
 	LAYER_TIP_NOW = "Click: move now.",
 	LAYER_TIP_MOVES = "Changes this hour in this zone: %d (the game allows about ten).",
-	LAYER_CHANGED_AGO = "Layer changed %d min ago",
+	LAYER_CHANGED_AGO = "Layer changed %s ago",
 	LAYER_DONE = "You are on another layer.",
 	LAYER_NOBODY = "Nobody to take you in right now. Try again in a moment.",
 	LAYER_ALL_SAME = "%d invitations received, all from your own layer (no use: declined). There may be only one layer here: try another zone, or a little later.",
@@ -993,10 +991,7 @@ local L = {
 	CHARACTERS_CEILING = "at its ceiling: a trainer teaches the next rank",
 	CHARACTERS_COOLDOWN_READY = "%s: ready",
 	CHARACTERS_COOLDOWN_IN = "%s: ready in %s",
-	CHARACTERS_LETTER_ONE = "A letter with something inside leaves the mailbox in %s.",
-	CHARACTERS_LETTERS = "Letters with something inside: the first leaves the mailbox in %s.",
 	CHARACTERS_CHIP_READY = "Ready",
-	CHARACTERS_CHIP_LETTERS = "Letters leaving",
 	CHANGES_TITLE = "What you changed",
 	CHANGES_DESC = "Every setting of the active profile that differs from your way to play (or from Wanderer's defaults when you chose none), your value beside it, with a reset for each line and an undo for the last reset.",
 	CHANGES_ON = "On",
@@ -1120,7 +1115,7 @@ local L = {
 	TOAST_MUTE_ALWAYS = "No more notices of this kind",
 	TOAST_MUTE_SESSION = "Not for this session",
 	TOAST_MUTE_WHERE = "Bring them back in Settings > Every day.",
-	TOAST_COUNT = "x%d",
+	TOAST_COUNT = "×%d",
 	TOAST_RECENT_COUNT = "Recent notices (%d)",
 	NOTICES_SILENCED = "Silenced notices",
 	NOTICES_SILENCED_DESC = "The kinds of notices you silenced for good on this character (Shift + right click on a notice). Bring one back here.",
@@ -1320,7 +1315,7 @@ local L = {
 	PLAY_TOLD_CHAT_NAMECARD = "A card on players' names",
 	UF_TEXTURE_CLEAN = "Clean",
 	UF_THICKNESS = "Bar thickness",
-	UF_THICKNESS_DESC = "How tall the health and power block is with Ink lines.",
+	UF_THICKNESS_DESC = "With Ink lines: how tall the small frames' block is. On the large frames, which keep the portrait's height, only the power bar changes.",
 	UF_THICKNESS_FINE = "Fine",
 	UF_THICKNESS_MEDIUM = "Medium",
 	UF_THICKNESS_THICK = "Thick",
@@ -1580,7 +1575,7 @@ local L = {
 
 	ASSIST_SECTION = "Class assistant",
 	ASSIST_ENABLE = "Show the class assistant",
-	ASSIST_ENABLE_DESC = "Under your portrait, a row of your class's own icons, drawn like an action bar. In a fight: what lasts (a buff, a poison, a totem, your ammunition). Out of a fight: only what is missing, ending soon or running low; nothing when all is well. It never casts anything for you.",
+	ASSIST_ENABLE_DESC = "Under your portrait, a row of your class's own icons, drawn like an action bar. In a fight: what lasts (a buff, a poison, your ammunition). Out of a fight: only what is missing, ending soon or running low; nothing when all is well. It never casts anything for you.",
 	ASSIST_SPARKS = "Sparks on the power bar",
 	ASSIST_SPARKS_DESC = "A fine spark runs along your power bar: the next energy tick (rogues, druids in cat form); for mana, the five seconds after a spell, then the next tick of regeneration.",
 	ASSIST_DRUID_MANA = "A druid's mana in forms",
@@ -2013,6 +2008,20 @@ local L = {
 	RELOAD_LATER = "Later",
 	RELOAD_FOR_GAME_SKINS = "the game's windows back in their own look",
 	RELOAD_FOR_WINDOW_LOOK = "the new look of the windows",
+
+	WANDERER_TURNED_OFF = "Wanderer is turned off, and its extensions with it: turn it back on with the switch of its menu, or with /wanderer on.",
+
+
+	QUEST_MORE_SHIFT_ONE = "+%d more (Shift: all)",
+	QUEST_MORE_SHIFT_PAD_ONE = "+%d more (the controller's Shift: all)",
+	MERCHANT_LEFT_ONE = "%d left",
+	WEIGHTS_FORGET_ASK = "Forget the imported scale \"%s\"? Wanderer's weights come back.",
+	UPGRADE_IMPORT_OTHER_CLASS = "This Pawn scale is made for another class.",
+	MSG_REPAIR_GUILD_REFUSED = "The guild bank did not pay for the repair.",
+	VERDICT_KEY_UNNAMED = "a key: opens a locked chest",
+
+
+	MERCHANT_REFUSES = "Nothing sold: this merchant does not buy items, or the buyback tab is open.",
 }
 
 

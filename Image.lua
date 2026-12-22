@@ -344,7 +344,7 @@ end
 local function NumberSpecs()
 	local list = {}
 	for _, section in ipairs(SECTIONS) do
-		if section.numbers or section[1] == "CTEXT_SECTION_FINE" then
+		if section[1] == "CTEXT_SECTION_FINE" then
 			for _, spec in ipairs(section[2]) do
 				if Exists(spec) then list[#list + 1] = spec end
 			end

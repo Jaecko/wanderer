@@ -12,7 +12,6 @@ local Safe, Clean = U.Safe, U.Clean
 
 local GAP = 2 -- seconds between two questions
 local GIVE_UP = 15 -- seconds without an answer: given up
-local BRANCHES = 3
 local KEYS_MOST = 3 -- the talents named in a branch
 
 -- (a game function this client may lack: nil then)
@@ -113,29 +112,16 @@ end
 -- A player's talents branch by branch: { { name, points, keys = { the deepest talents taken, by name } } x3 }; nil
 -- when nothing is known. Yourself read live; another player from the game's last inspection (INSPECT_READY told).
 function ns.UnitTalents(unit)
-	local inspect = ns.Inspect
-	if not (unit and inspect and inspect.Tree) then return nil end
-	local config
-	if Clean(Safe(UnitIsUnit, unit, "player")) then
-		config = C_ClassTalents and Clean(Safe(C_ClassTalents.GetActiveConfigID))
-	else
-		-- (the game's last inspection must be this player's)
-		if inspect.LastIsOf and not inspect.LastIsOf(unit) then return nil end
-		config = Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
-	end
-	local nodes = config and inspect.Tree(config)
-	if not nodes then return nil end
-	local names = inspect.BranchNames(unit)
-	local branches, total = {}, 0
-	for index = 1, BRANCHES do branches[index] = { name = names[index] or tostring(index), points = 0, keys = {}, taken = {} } end
-	for _, node in ipairs(nodes) do
-		local branch = branches[node.branch]
-		if branch and node.ranks > 0 then
-			branch.points, total = branch.points + node.ranks, total + node.ranks
-			branch.taken[#branch.taken + 1] = node
+	local tree = ns.UnitTalentTree(unit)
+	if not tree then return nil end
+	local branches = {}
+	for index, points in ipairs(tree.points) do branches[index] = { name = tree.names[index] or tostring(index), points = points, keys = {}, taken = {} } end
+	for _, node in ipairs(tree.nodes) do
+		if node.ranks > 0 then
+			local taken = branches[node.branch].taken
+			taken[#taken + 1] = node
 		end
 	end
-	if total == 0 then return nil end
 	for _, branch in ipairs(branches) do
 		table.sort(branch.taken, function(a, b)
 			if a.tier ~= b.tier then return a.tier > b.tier end

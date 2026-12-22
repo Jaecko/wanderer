@@ -77,7 +77,7 @@ local TALENT_NAMES = {
 -- points in each branch.
 local function ReadTalents()
 	local ranks, counted, points = {}, {}, { 0, 0, 0 }
-	local tree = ns.TalentTree and ns.TalentTree()
+	local tree = ns.TalentTree()
 	for _, node in ipairs(tree and tree.nodes or {}) do
 		local bought = tonumber(node.ranks) or 0
 		if node.branch and points[node.branch] then points[node.branch] = points[node.branch] + bought end
@@ -264,7 +264,7 @@ local function Weapon(low, high, percent, speed, ap)
 end
 
 -- Your state, from the game; nil when it does not say enough.
-function Model.Read(class, branch)
+function Model.Read(class)
 	local info = CLASSES[class or ""]
 	if not info then return nil end
 	local level = Number(Safe(UnitLevel, "player")) or 60
@@ -275,11 +275,11 @@ function Model.Read(class, branch)
 	str, agi = Number(str), Number(agi)
 	if not (str and agi and Number(apBase)) then return nil end
 	local s = {
-		class = class, level = level, main = info.main, talents = talents, counted = counted,
+		class = class, main = info.main, talents = talents, counted = counted,
 		target = Target(level), rate = 1, pct = 1, flatScale = math.max(0.2, math.min(1, level / 60)),
 		strMult = 1 + 0.02 * (talents.divineStrength or 0), agiMult = 1 + 0.03 * (talents.reflexes or 0),
 		agiCrit = info.agiCrit * math.max(10, math.min(60, level)) / 60,
-		str = str, agi = agi, ap = Sum(apBase, apPlus, apMinus), rap = 0,
+		ap = Sum(apBase, apPlus, apMinus), rap = 0,
 	}
 	if info.ranged then
 		s.ranged, s.spec = true, "hunter"
@@ -335,7 +335,6 @@ function Model.Read(class, branch)
 	else
 		s.spec = "melee"
 	end
-	s.branch = branch
 	return s
 end
 
@@ -379,7 +378,7 @@ function Model.For(class, branch, key, id, fixed)
 	if result ~= nil then return result or nil end
 	-- (in a fight the game hides your numbers: nothing read nor kept then, the fixed weights speak meanwhile)
 	if InCombatLockdown() then return nil end
-	local s = Model.Read(class, branch)
+	local s = Model.Read(class)
 	local weights = s and Model.Weights(s)
 	if not weights then
 		known[id] = false
@@ -423,7 +422,7 @@ end
 -- Set from the weights window (Options.lua sets it as every option): in every profile of this character.
 function ns.SetUseCalculatedWeights(value)
 	local function Set() ns.db.tooltips.calculatedWeights = value and true or false end
-	if ns.ChangeEverywhere then ns.ChangeEverywhere(Set) else Set() end
+	ns.ChangeEverywhere(Set)
 	ns.ComparisonChanged()
 	if ns.RefreshWeights then ns.RefreshWeights() end
 	if ns.RefreshOptions then ns.RefreshOptions() end

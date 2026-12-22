@@ -21,11 +21,11 @@ local KEEP_PREFIXES = { "Minimap", "MiniMap", "GameTime", "TimeManager", "QueueS
 local SetPoint, ClearAllPoints = UIParent.SetPoint, UIParent.ClearAllPoints
 local function Mute() end
 
-local drawer, kicker, empty
+local drawer, empty
 local saved = {} -- button -> { parent, points, setPoint, clear, level, strata }
 local hooked = setmetatable({}, { __mode = "k" }) -- buttons whose showing and hiding lay the drawer out again
 local order = {} -- gathered buttons, by name
-local outside = 0
+local told = 0 -- how many the bar was last told
 
 local function Kept(name)
 	for _, prefix in ipairs(KEEP_PREFIXES) do
@@ -40,17 +40,10 @@ end
 -- too, and the map places them again as you move: gathered, they flew out of it.
 local BUTTON_RING = 136430 -- InterfaceMinimapMiniMap-TrackingBorder
 
-local function Library(name)
-	local stub = _G.LibStub
-	if type(stub) ~= "table" and type(stub) ~= "function" then return nil end
-	local ok, lib = pcall(stub, name, true)
-	return ok and type(lib) == "table" and lib or nil
-end
-
 -- A pin the map draws (HereBeDragons, whichever version the addons carry).
 local function MapPin(frame)
 	for _, name in ipairs({ "HereBeDragons-Pins-2.0", "HereBeDragons-Pins-1.0" }) do
-		local pins = Library(name)
+		local pins = U.Library(name)
 		if pins and ((type(pins.minimapPins) == "table" and pins.minimapPins[frame]) or (type(pins.activeMinimapPins) == "table" and pins.activeMinimapPins[frame])) then
 			return true
 		end
@@ -59,7 +52,7 @@ local function MapPin(frame)
 end
 
 local function Registered(frame)
-	local icons = Library("LibDBIcon-1.0")
+	local icons = U.Library("LibDBIcon-1.0")
 	if not (icons and type(icons.objects) == "table") then return false end
 	for _, button in pairs(icons.objects) do
 		if button == frame then return true end
@@ -87,7 +80,9 @@ end
 -- The buttons of other addons around the minimap.
 local function Candidates()
 	local list = {}
-	for _, holder in ipairs({ Minimap, _G.MinimapBackdrop, MinimapCluster }) do
+	-- (by name: one that is not there in this game does not end the list)
+	for _, holderName in ipairs({ "Minimap", "MinimapBackdrop", "MinimapCluster" }) do
+		local holder = _G[holderName]
 		if holder and holder.GetChildren then
 			for _, child in ipairs({ holder:GetChildren() }) do
 				-- (a frame of the game an addon may not read: none of ours to move)
@@ -119,10 +114,17 @@ local function Layout()
 	end
 	local rows = math.max(1, math.ceil(#shown / COLUMNS))
 	local columns = math.max(1, math.min(#shown, COLUMNS))
-	drawer:SetSize(math.max(margin * 2 + columns * CELL + (columns - 1) * GAP, 120),
-		margin * 2 + 18 + rows * CELL + (rows - 1) * GAP)
+	local width = math.max(margin * 2 + columns * CELL + (columns - 1) * GAP, 120)
+	-- (none: as wide as the words saying so)
+	if not shown[1] then width = math.max(width, margin * 2 + math.ceil(U.Measure(empty, "GetStringWidth", 160))) end
+	drawer:SetSize(width, margin * 2 + 18 + rows * CELL + (rows - 1) * GAP)
 	empty:SetShown(not shown[1])
 	ns.Skin.Get(drawer):Layout()
+	-- (the bar's word and its count follow what is shown)
+	if #shown ~= told then
+		told = #shown
+		ns.RefreshBar()
+	end
 end
 
 -- (many buttons shown or hidden at once, the drawer opening or closing: one layout, a moment after the last)
@@ -181,7 +183,6 @@ end
 function ns.GatherIcons()
 	if not drawer or InCombatLockdown() then return end
 	if not ns.IconsGathered() then return end
-	local before = #order
 	-- (one taken before this rule, or made a map's pin since: back where the map wants it)
 	for index = #order, 1, -1 do
 		local button = order[index]
@@ -192,12 +193,48 @@ function ns.GatherIcons()
 	end
 	for _, button in ipairs(Candidates()) do Gather(button) end
 	Layout()
-	if #order ~= before then ns.RefreshBar() end
 end
 
-function ns.CountIcons() return #order end
+-- Those the drawer shows (one its addon hid is not counted).
+function ns.CountIcons()
+	local count = 0
+	for _, button in ipairs(order) do if button:IsShown() then count = count + 1 end end
+	return count
+end
 
--- below: under its owner (a word of Wanderer's bar), else on its left (the minimap).
+-- A drawer of Wanderer's bar (this one, and "More", BarMore.lua): its small title, closed by Escape, or once the mouse
+-- has left it and the word that opened it a moment (never with a controller).
+-- drawer:OpenBy(owner, below): under its owner (a word of the bar), else on its left (the minimap).
+function ns.BarDrawer(name, title)
+	local Skin = ns.Skin
+	local made = Skin.CreateWindow(name, "DIALOG")
+	made:EnableMouse(true)
+	made:SetClampedToScreen(true)
+	made.kicker = Skin.CreateKicker(made, title)
+	made.kicker:SetPoint("TOPLEFT", made, "TOPLEFT", Skin.Margin() + 6, -(Skin.Margin() + 4))
+	if UISpecialFrames then table.insert(UISpecialFrames, name) end
+	Skin.PadWindow(made)
+	made.away = 0
+	made:SetScript("OnUpdate", function(self, elapsed)
+		if U.IsMouseOver(self) or (self.owner and U.IsMouseOver(self.owner)) or U.UsingPad() then
+			self.away = 0
+			return
+		end
+		self.away = self.away + elapsed
+		if self.away > Skin.DRAWER_CLOSE_AFTER then self:Hide() end
+	end)
+	function made:OpenBy(owner, below)
+		-- (the whole screen, or the minimap by default, holds nothing open)
+		self.owner, self.away = owner ~= UIParent and owner or nil, 0
+		self:SetScale(Skin.Scale())
+		self:ClearAllPoints()
+		owner = owner or not below and MinimapCluster or UIParent
+		if below then self:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", -8, -4) else self:SetPoint("TOPRIGHT", owner, "TOPLEFT", -6, 0) end
+		self:Show()
+	end
+	return made
+end
+
 function ns.IconDrawerShown() return drawer ~= nil and drawer:IsShown() end
 function ns.HideIconDrawer() if drawer then drawer:Hide() end end
 
@@ -208,16 +245,7 @@ function ns.ToggleIconDrawer(owner, below)
 	if ns.HideMenu then ns.HideMenu() end
 	if ns.HideBarMore then ns.HideBarMore() end
 	ns.GatherIcons()
-	drawer:ClearAllPoints()
-	local anchor = owner or MinimapCluster or UIParent
-	if below then
-		drawer:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", -8, -4)
-	else
-		drawer:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -6, 0)
-	end
-	drawer:SetScale(ns.Skin.Scale())
-	outside = 0
-	drawer:Show()
+	drawer:OpenBy(owner, below)
 	-- (its level may have moved since they came: each button put back over its background)
 	local strata, level = drawer:GetFrameStrata(), drawer:GetFrameLevel() + 5
 	for _, button in ipairs(order) do
@@ -233,33 +261,19 @@ function ns.RefreshIcons()
 	else
 		for button in pairs(saved) do Release(button) end
 		wipe(order)
+		told = 0
 		drawer:Hide()
 		ns.RefreshBar()
 	end
 end
 
 function ns.InitIcons()
-	drawer = ns.Skin.CreateWindow("WandererIconDrawer", "DIALOG")
+	drawer = ns.BarDrawer("WandererIconDrawer", L.ICONS_TITLE)
 	drawer:SetPoint("TOPRIGHT", MinimapCluster or UIParent, "TOPLEFT", -6, 0)
 	drawer:SetSize(120, 60)
-	drawer:EnableMouse(true)
-	drawer:SetClampedToScreen(true)
-	kicker = ns.Skin.CreateKicker(drawer, L.ICONS_TITLE)
-	kicker:SetPoint("TOPLEFT", drawer, "TOPLEFT", ns.Skin.Margin() + 6, -(ns.Skin.Margin() + 4))
 	empty = ns.Skin.Text(drawer, "GameTooltipTextSmall", "muted")
-	empty:SetPoint("TOPLEFT", kicker, "BOTTOMLEFT", 0, -8)
+	empty:SetPoint("TOPLEFT", drawer.kicker, "BOTTOMLEFT", 0, -8)
 	empty:SetText(L.ICONS_EMPTY)
-	if UISpecialFrames then table.insert(UISpecialFrames, "WandererIconDrawer") end
-	ns.Skin.PadWindow(drawer)
-	-- Closes by itself once the mouse has left it a moment (never while a controller is in it).
-	drawer:SetScript("OnUpdate", function(self, elapsed)
-		if U.IsMouseOver(self) or ns.Skin.PadHolds(self) then
-			outside = 0
-		else
-			outside = outside + elapsed
-			if outside > ns.Skin.DRAWER_CLOSE_AFTER then self:Hide() end
-		end
-	end)
 	local events = CreateFrame("Frame")
 	events:RegisterEvent("PLAYER_ENTERING_WORLD")
 	events:RegisterEvent("PLAYER_REGEN_ENABLED")

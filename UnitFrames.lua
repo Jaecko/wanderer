@@ -26,9 +26,7 @@ local Bands = ns.HealthBands
 
 -- Colours ----------------------------------------------------------------------------------------------------
 
-local function Hex(hex)
-	return { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255 }
-end
+local function Hex(hex) return { U.HexRGB(hex) } end
 
 -- A colour's hue (degrees) and saturation; the distance between two hues.
 local function HueOf(r, g, b)
@@ -232,7 +230,6 @@ function ns.UnitFramesCastColor(kind, look)
 end
 
 local function TexturePath(look) return TEXTURES[look.texture] or TEXTURES.smooth end
-ns.UnitFramesTexturePath = TexturePath
 
 -- The missing part's ground: r, g, b, a (faded: the bar's colour, dimmed).
 local function GroundColor(look, r, g, b, plain)
@@ -251,10 +248,7 @@ end
 local Level = Bands.Level
 
 -- The part of a bar the eye sees (DotBars.lua knows the game's masked bars).
-local function Visible(bar)
-	local parts = ns.HealthBands
-	return parts and parts.GameVisible and parts.GameVisible(bar) or bar
-end
+local Visible = Bands.GameVisible
 
 local Pixel = U.Pixel
 
@@ -265,12 +259,11 @@ local Pixel = U.Pixel
 local function InkLine(bar, parent, lower)
 	local line = CreateFrame("Frame", nil, parent or bar)
 	line:SetFrameLevel(Level(bar) + 1)
-	line.edges = {}
-	for index = 1, 5 do
-		local edge = line:CreateTexture(nil, "OVERLAY")
-		edge:Hide()
-		line.edges[index] = edge
-	end
+	-- (the four strips around, then the rule)
+	local around = ns.Skin.Edges(line, unpack(INK))
+	local rule = line:CreateTexture(nil, "BORDER")
+	line.edges = { around[1], around[2], around[3], around[4], rule }
+	for _, edge in ipairs(line.edges) do edge:Hide() end
 	line.marks = {}
 	for index = 1, 3 do
 		local mark = line:CreateTexture(nil, "OVERLAY", nil, 1)
@@ -280,7 +273,8 @@ local function InkLine(bar, parent, lower)
 	end
 	line.lower = lower
 	function line.Color(r, g, b, a)
-		for _, edge in ipairs(line.edges) do edge:SetColorTexture(r, g, b, a or 1) end
+		around.Color(r, g, b, a)
+		rule:SetColorTexture(r, g, b, a or 1)
 	end
 	function line.Place(edged)
 		local upper, px = line.upper or Visible(bar), Pixel(bar)
@@ -289,23 +283,7 @@ local function InkLine(bar, parent, lower)
 		line:ClearAllPoints()
 		line:SetPoint("TOPLEFT", upper, "TOPLEFT", -px, px)
 		line:SetPoint("BOTTOMRIGHT", low, "BOTTOMRIGHT", px, -px)
-		local top, bottom, left, right, rule = unpack(line.edges)
-		top:ClearAllPoints()
-		top:SetPoint("TOPLEFT", line, "TOPLEFT")
-		top:SetPoint("TOPRIGHT", line, "TOPRIGHT")
-		top:SetHeight(px)
-		bottom:ClearAllPoints()
-		bottom:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT")
-		bottom:SetPoint("BOTTOMRIGHT", line, "BOTTOMRIGHT")
-		bottom:SetHeight(px)
-		left:ClearAllPoints()
-		left:SetPoint("TOPLEFT", line, "TOPLEFT")
-		left:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT")
-		left:SetWidth(px)
-		right:ClearAllPoints()
-		right:SetPoint("TOPRIGHT", line, "TOPRIGHT")
-		right:SetPoint("BOTTOMRIGHT", line, "BOTTOMRIGHT")
-		right:SetWidth(px)
+		around.Size(px)
 		rule:ClearAllPoints()
 		rule:SetPoint("TOPLEFT", upper, "BOTTOMLEFT")
 		rule:SetPoint("TOPRIGHT", upper, "BOTTOMRIGHT")
@@ -388,17 +366,7 @@ ns.UnitFramesLines = Lines
 
 -- The game's frames ----------------------------------------------------------------------------------------
 
-local function Walk(node, ...)
-	for index = 1, select("#", ...) do
-		if type(node) ~= "table" or IsSecret(node) then return nil end
-		local key = select(index, ...)
-		local value = rawget(node, key)
-		if value == nil then value = Safe(function() return node[key] end) end
-		node = value
-	end
-	return node
-end
-ns.UnitFramesWalk = Walk
+local Walk = Bands.Walk
 
 -- The values given, the missing ones left out (a list with a hole stops ipairs there).
 function ns.UnitFramesPresent(...)
@@ -536,7 +504,9 @@ local function Dress(text, path, size, r, g, b, shadow)
 		local sx, sy = Safe(text.GetShadowOffset, text)
 		local sr, sg, sb, sa = Safe(text.GetShadowColor, text)
 		texts[text] = { object = Safe(text.GetFontObject, text), file = file, size = height, flags = flags, color = { tr or 1, tg or 1, tb or 1, ta or 1 },
-			shadow = { sx or 0, sy or 0, sr or 0, sg or 0, sb or 0, sa or 0 }, alpha = Clean(Safe(text.GetAlpha, text)) or 1 }
+			shadow = { sx or 0, sy or 0, sr or 0, sg or 0, sb or 0, sa or 0 },
+			-- (a name kept unseen by Wanderer now: the opacity it had before)
+			alpha = hiddenArt[text] or Clean(Safe(text.GetAlpha, text)) or 1 }
 	end
 	local saved = texts[text]
 	if path then pcall(text.SetFont, text, path, size or saved.size or 11, saved.flags or "") end
@@ -573,7 +543,7 @@ local function HideArt(region)
 	if not region then return end
 	if hiddenArt[region] == nil then hiddenArt[region] = Clean(Safe(region.GetAlpha, region)) or 1 end
 	region:SetAlpha(0)
-	if not artHooked[region] and hooksecurefunc then
+	if not artHooked[region] then
 		artHooked[region] = true
 		for _, method in ipairs({ "SetAlpha", "Show", "SetShown" }) do
 			if region[method] then hooksecurefunc(region, method, KeepHidden) end
@@ -884,8 +854,16 @@ end
 -- The values and the name in the look's fonts (the game's choice of what they say).
 local function DressTexts(bar, look)
 	for _, text in ipairs(BarTexts(bar)) do
-		if IsText(text) then
-			if look.texts == "game" then Undress(text) else Dress(text, NARROW, ValueSize(bar), VALUE_COLOR[1], VALUE_COLOR[2], VALUE_COLOR[3], true) end
+		if IsText(text) and look.texts ~= "game" then
+			Dress(text, NARROW, ValueSize(bar), VALUE_COLOR[1], VALUE_COLOR[2], VALUE_COLOR[3], true)
+		elseif texts[text] then
+			-- (kept unseen behind Wanderer's own copy, OwnText: its font and colours given back, not its opacity)
+			local unseen = Clean(Safe(text.GetAlpha, text)) == 0
+			Undress(text)
+			if unseen then
+				Dress(text)
+				text:SetAlpha(0)
+			end
 		end
 	end
 	WatchTexts(bar)
@@ -977,7 +955,7 @@ local function LowColor(unit, r, g, b, value, most)
 		v, m = Clean(Safe(UnitHealth, unit)), Clean(Safe(UnitHealthMax, unit))
 	end
 	if type(v) == "number" and type(m) == "number" and m > 0 then
-		lowStatus.path, lowStatus.share = "readable", v / m
+		lowStatus.path = "readable"
 		local share = v / m
 		if share >= LOW_FROM then return r, g, b end
 		local t = share <= LOW_FULL and 1 or (LOW_FROM - share) / (LOW_FROM - LOW_FULL)
@@ -1083,7 +1061,6 @@ local SIZES = {
 }
 local LARGE = { player = true, target = true, boss = true }
 local function Sizes() return SIZES[UF().thickness] or SIZES.medium end
-ns.UnitFramesSizes = Sizes
 local function HealthHeight(entry) local size = Sizes() return LARGE[entry.kind] and size.health or size.small end
 local function PowerHeight(entry) local size = Sizes() return LARGE[entry.kind] and size.power or size.smallPower end
 
@@ -1140,10 +1117,9 @@ local function Absorb(mirror, unit)
 		edge:SetWidth(1)
 		edge:SetPoint("TOPLEFT", fill:GetStatusBarTexture(), "TOPLEFT")
 		edge:SetPoint("BOTTOMLEFT", fill:GetStatusBarTexture(), "BOTTOMLEFT")
-		band = { clip = clip, fill = fill, unit = unit }
+		band = { clip = clip, fill = fill }
 		absorbs[mirror] = band
 	end
-	band.unit = unit
 	if type(width) == "number" and width > 0 then band.fill:SetWidth(width) end
 	local most, amount = Safe(UnitHealthMax, unit), Safe(api, unit)
 	local shown = (IsSecret(amount) or (type(amount) == "number" and amount > 0))
@@ -1276,7 +1252,7 @@ ns.UnitFramesHoldUnseen = (function()
 	local alphaHeld = setmetatable({}, { __mode = "k" })
 	local putting = false -- (our own write: another addon answering it is not answered back)
 	return function(bar, state)
-		if alphaHeld[bar] or not hooksecurefunc then return end
+		if alphaHeld[bar] then return end
 		alphaHeld[bar] = true
 		hooksecurefunc(bar, "SetAlpha", function(self, value)
 			if putting or not state.powerHidden or (self.IsForbidden and self:IsForbidden()) then return end
@@ -1293,6 +1269,9 @@ local function StylePower(entry, bar, unit, look, above)
 	local state = State(bar)
 	state.health = nil
 	ns.UnitFramesHoldUnseen(bar, state)
+	local _, token = Safe(UnitPowerType, unit)
+	-- (your power as drawn: a later change of it, with no event of a form, draws again: pointsWatch)
+	if entry.key == "player" then ns.UnitFramesDrawnToken = Clean(token) end
 	if above and NoPower(unit) then
 		-- (its mirror made now, out of a fight, so that a character with a power met in a fight finds it ready:
 		-- a frame of the game cannot take new pieces then)
@@ -1304,10 +1283,7 @@ local function StylePower(entry, bar, unit, look, above)
 		ns.UnitFramesMouse(bar, state, false)
 		return nil
 	end
-	local _, token = Safe(UnitPowerType, unit)
 	local r, g, b = ns.UnitFramesPowerColor(Clean(token), look)
-	-- (your power as drawn: a later change of it, with no event of a form, draws again: UnitFramesPoints)
-	if entry.key == "player" then ns.UnitFramesDrawnToken = Clean(token) end
 	state.on = true
 	state.token, state.powerColor = Clean(token), nil
 	-- (the resource in its own full colour, always: the ink rule between the two bars tells them apart)
@@ -1413,39 +1389,30 @@ local function CastArt(bar)
 	return ns.UnitFramesPresent(Walk(bar, "Border"), Walk(bar, "TextBorder"))
 end
 
+-- A thin ink frame (1 px) around a region of ours or a bar's icon, its own frame one level up.
+local function InkBox(parent, region)
+	local box = CreateFrame("Frame", nil, parent)
+	box:SetFrameLevel(Level(parent) + 1)
+	local edges = ns.Skin.Edges(box, unpack(INK))
+	function box.Place()
+		local px = Pixel(parent)
+		box:ClearAllPoints()
+		box:SetPoint("TOPLEFT", region, "TOPLEFT", -px, px)
+		box:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", px, -px)
+		edges.Size(px)
+	end
+	return box
+end
+
 -- A cast bar's icon in Ink lines: cropped to its square, a 1 px ink frame around it; given back otherwise.
 local function IconFrame(bar, state, edged)
 	local icon = Walk(bar, "Icon")
 	if type(icon) ~= "table" or IsSecret(icon) or not icon.SetTexCoord then return end
-	if edged and not state.icon and CanMake(bar) then
-		local frame = CreateFrame("Frame", nil, bar)
-		frame:SetFrameLevel(Level(bar) + 1)
-		frame.edges = {}
-		for index = 1, 4 do frame.edges[index] = frame:CreateTexture(nil, "OVERLAY") end
-		state.icon = frame
-	end
+	if edged and not state.icon and CanMake(bar) then state.icon = InkBox(bar, icon) end
 	local frame = state.icon
 	if not frame then return end
 	if edged then
-		local px = Pixel(bar)
-		frame:ClearAllPoints()
-		frame:SetPoint("TOPLEFT", icon, "TOPLEFT", -px, px)
-		frame:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", px, -px)
-		local top, bottom, left, right = unpack(frame.edges)
-		for _, edge in ipairs(frame.edges) do edge:ClearAllPoints() end
-		top:SetPoint("TOPLEFT", frame, "TOPLEFT")
-		top:SetPoint("TOPRIGHT", frame, "TOPRIGHT")
-		top:SetHeight(px)
-		bottom:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT")
-		bottom:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT")
-		bottom:SetHeight(px)
-		left:SetPoint("TOPLEFT", frame, "TOPLEFT")
-		left:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT")
-		left:SetWidth(px)
-		right:SetPoint("TOPRIGHT", frame, "TOPRIGHT")
-		right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT")
-		right:SetWidth(px)
-		for _, edge in ipairs(frame.edges) do edge:SetColorTexture(unpack(INK)) end
+		frame.Place()
 		pcall(icon.SetTexCoord, icon, 0.08, 0.92, 0.08, 0.92)
 		state.iconCropped = true
 		frame:Show()
@@ -1517,39 +1484,6 @@ local PIP_GAP = 2
 local POINT_COLOR = { 0.85, 0.33, 0.17 } -- combo points: the classic red-orange, apart from any health or power
 local CAST_NEUTRAL = { 0.75, 0.72, 0.66 } -- a cast whose kind is hidden: no colour that could be wrong
 local extras = setmetatable({}, { __mode = "k" }) -- a unit frame -> its points and cast
-
--- A thin ink frame (1 px) around a region of ours, its own frame one level up.
-local function InkBox(parent, region)
-	local box = CreateFrame("Frame", nil, parent)
-	box:SetFrameLevel(Level(parent) + 1)
-	box.edges = {}
-	for index = 1, 4 do
-		local edge = box:CreateTexture(nil, "OVERLAY")
-		edge:SetColorTexture(unpack(INK))
-		box.edges[index] = edge
-	end
-	function box.Place()
-		local px = Pixel(parent)
-		box:ClearAllPoints()
-		box:SetPoint("TOPLEFT", region, "TOPLEFT", -px, px)
-		box:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", px, -px)
-		local top, bottom, left, right = unpack(box.edges)
-		for _, edge in ipairs(box.edges) do edge:ClearAllPoints() end
-		top:SetPoint("TOPLEFT", box, "TOPLEFT")
-		top:SetPoint("TOPRIGHT", box, "TOPRIGHT")
-		top:SetHeight(px)
-		bottom:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT")
-		bottom:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT")
-		bottom:SetHeight(px)
-		left:SetPoint("TOPLEFT", box, "TOPLEFT")
-		left:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT")
-		left:SetWidth(px)
-		right:SetPoint("TOPRIGHT", box, "TOPRIGHT")
-		right:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT")
-		right:SetWidth(px)
-	end
-	return box
-end
 
 -- Your class points now (the game's count, maybe hidden) and how many there can be; nil: none for you now.
 local function Points()
@@ -1874,23 +1808,27 @@ pointsWatch:SetScript("OnEvent", function(_, event, unit, power)
 	if (event == "UNIT_POWER_FREQUENT" or event == "UNIT_POWER_UPDATE" or event == "UNIT_DISPLAYPOWER") and Clean(unit) ~= "player" then
 		return
 	end
-	-- (your power no longer the one drawn, a form changed with no event of it: the block drawn again)
-	if ns.UnitFramesSoon and ns.UnitFramesDrawnToken and On() then
-		local _, now = Safe(UnitPowerType, "player")
+	-- (your own frame left to the game: nothing of it to draw)
+	if not FrameOn("player") then return end
+	local frame = _G.PlayerFrame
+	-- (your power no longer the one drawn, a form changed with no event of it: the block drawn again; the power of the
+	-- unit your frame shows, a vehicle's in one)
+	if ns.UnitFramesDrawnToken then
+		local shows = type(frame) == "table" and Clean(rawget(frame, "unit"))
+		local _, now = Safe(UnitPowerType, type(shows) == "string" and shows or "player")
 		now = Clean(now)
 		if now and now ~= ns.UnitFramesDrawnToken then return ns.UnitFramesSoon() end
 	end
 	-- (energy, many times a second, changes no point: the pips are not laid again for it)
 	if event == "UNIT_POWER_FREQUENT" and type(Clean(power)) == "string" and Clean(power) ~= "COMBO_POINTS" then return end
 	if not Lines() then return end
-	local frame = _G.PlayerFrame
 	local mine = type(frame) == "table" and extras[frame]
 	local row = mine and mine.points
 	local count, most = Points()
 	local shown = row and row:IsShown() or false
 	local worth = PointsWorth(count)
 	if row and shown and worth then return FillPoints(row, UF(), count, most) end
-	if shown ~= worth and ns.UnitFramesSoon then ns.UnitFramesSoon() end
+	if shown ~= worth then ns.UnitFramesSoon() end
 end)
 
 -- The name a size up from the game's own (kept to come back), 12 at most.
@@ -1972,20 +1910,22 @@ local function Rearrange(frame)
 	if last and Lines() then Arrange(last.entry, last.parts, last.upper, last.lower, last.portrait, last.size, "power shown/hidden") end
 end
 
--- (a short log of your own frame's arrangements, kept through a /reload in WandererDB.framesLog: what a form
--- change did, read after it; the last LOG_KEPT only)
-function ns.UnitFramesLog(entry, why, lower, health, withPower)
-	local LOG_KEPT = 40
-	if entry.key ~= "player" or not ns.root then return end
-	local log = type(ns.root.framesLog) == "table" and ns.root.framesLog or {}
-	ns.root.framesLog = log
-	local _, token = Safe(UnitPowerType, "player")
-	log[#log + 1] = ("%.2f %s | form=%s token=%s max=%s noPower=%s | lower=%s shown=%s height=%s | health=%s withPower=%s"):format(
-		GetTime(), why, tostring(Clean(Safe(_G.GetShapeshiftForm))), tostring(Clean(token)), tostring(Clean(Safe(UnitPowerMax, "player"))),
-		tostring(NoPower("player")), tostring(lower ~= nil), tostring(lower and lower:IsShown()), tostring(lower and Height(lower)),
-		tostring(health), tostring(withPower))
-	while #log > LOG_KEPT do table.remove(log, 1) end
-end
+-- (your own frame's arrangements, one line each time one differs from the last, kept through a /reload in
+-- WandererDB.framesLog: what a form change did, read after it)
+ns.UnitFramesLog = (function()
+	local trace, last = U.TraceTo("framesLog"), nil
+	return function(entry, why, lower, health, withPower)
+		if entry.key ~= "player" then return end
+		local _, token = Safe(UnitPowerType, "player")
+		local now = ("form=%s token=%s max=%s noPower=%s | lower=%s shown=%s height=%s | health=%s withPower=%s"):format(
+			tostring(Clean(Safe(_G.GetShapeshiftForm))), tostring(Clean(token)), tostring(Clean(Safe(UnitPowerMax, "player"))),
+			tostring(NoPower("player")), tostring(lower ~= nil), tostring(lower and lower:IsShown()), tostring(lower and Height(lower)),
+			tostring(health), tostring(withPower))
+		if now == last then return end
+		last = now
+		trace("%s | %s", why, now)
+	end
+end)()
 
 function Arrange(entry, parts, upper, lower, portrait, size, why)
 	local flip = entry.kind ~= "player"
@@ -2230,7 +2170,7 @@ end
 
 local function StyleUnits()
 	for _, entry in ipairs(Entries()) do StyleEntry(entry) end
-	if ns.ApplyPortraits then ns.ApplyPortraits() end
+	ns.ApplyPortraits()
 end
 
 -- The game's group and raid frames (raid style): only their texture, their ground and their names' font; their
@@ -2301,7 +2241,7 @@ local function FollowOwn() return On() and UF().wanderer ~= false end
 local function DressOwn()
 	local follow = FollowOwn()
 	local look = UF()
-	for bar, ground in pairs(U.ownBars or {}) do
+	for bar, ground in pairs(U.ownBars) do
 		if follow then
 			bar:SetStatusBarTexture(TexturePath(look))
 			ground:SetColorTexture(GroundColor(look))
@@ -2398,10 +2338,10 @@ function ns.ApplyUnitFrames()
 		StyleCompacts()
 	else
 		RestoreAll()
-		if ns.ApplyPortraits then ns.ApplyPortraits() end
+		ns.ApplyPortraits()
 	end
 	DressOwn()
-	if ns.RefreshUnitFramesCards then ns.RefreshUnitFramesCards() end
+	ns.RefreshUnitFramesCards()
 end
 
 -- A preset chosen: its values written, the module on.
@@ -2457,7 +2397,7 @@ local function SampleRing(parent, size)
 	local ring = parent:CreateTexture(nil, "OVERLAY")
 	ring:SetSize(size, size)
 	ring:SetPoint("CENTER", face, "CENTER")
-	ring:SetTexture(MEDIA .. "PortraitRing")
+	ring:SetTexture(ns.PORTRAIT_RING)
 	face.ring = ring
 	return face
 end
@@ -2538,7 +2478,7 @@ local function Sample(parent, height)
 			-- (as Portraits.lua: your quiet gold, the others' colour a little toward grey)
 			local rr, rg, rb = r, g, b
 			if look.ring == "gold" and who.you then
-				rr, rg, rb = 0.78, 0.68, 0.42
+				rr, rg, rb = unpack(ns.PORTRAIT_GOLD)
 			else
 				if who.class then rr, rg, rb = U.ClassColor(who.class) end
 				rr, rg, rb = (rr or 0.5) * 0.75 + 0.12, (rg or 0.5) * 0.75 + 0.12, (rb or 0.5) * 0.75 + 0.12
@@ -2579,7 +2519,7 @@ local CARD_MIN_WIDTH = 140 -- the narrowest a look's card goes before one falls 
 -- The cards: options.withGame (the game's frames as a fourth card), options.cardHeight, options.onPick(key).
 function ns.UnitFramesCards(parent, options)
 	options = options or {}
-	local grid = { cards = {}, cardHeight = options.cardHeight or 92, parent = parent }
+	local grid = { cards = {}, cardHeight = options.cardHeight or 92 }
 	local list = {}
 	for _, preset in ipairs(ns.UF_PRESETS) do list[#list + 1] = preset.key end
 	if options.withGame then list[#list + 1] = "game" end
@@ -2593,7 +2533,7 @@ function ns.UnitFramesCards(parent, options)
 		card.background:SetAllPoints()
 		card.hover = card:CreateTexture(nil, "BACKGROUND", nil, 1)
 		card.hover:SetAllPoints()
-		card.hover:SetColorTexture(1, 1, 1, ns.Skin.HOVER)
+		ns.Skin.HoverTint(card.hover)
 		card.hover:Hide()
 		card.edges = ns.Skin.Edges(card, 1, 1, 1, 0.07)
 		card.sample = Sample(card, math.max(20, grid.cardHeight - 50))
@@ -2603,7 +2543,7 @@ function ns.UnitFramesCards(parent, options)
 		card.check:SetSize(16, 16)
 		card.check:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -8, 8)
 		ns.Skin.GlyphOn(card.check, "check")
-		card.title = ns.Skin.ScreenText(card, "GameTooltipText", "text")
+		card.title = ns.Skin.Text(card, "GameTooltipText", "text")
 		card.title:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 10, 10)
 		card.title:SetPoint("RIGHT", card.check, "LEFT", -4, 0)
 		if card.title.SetWordWrap then card.title:SetWordWrap(false) end
@@ -2655,11 +2595,10 @@ function ns.UnitFramesCards(parent, options)
 		local current = uf and (uf.enabled and ns.UnitFramesPreset() or (options.withGame and "game")) or nil
 		for _, card in ipairs(self.cards) do
 			local chosen = card.key == current
-			if chosen then card.background:SetColorTexture(ns.Skin.ScreenRGB("gold", ns.Skin.CHOSEN)) else card.background:SetColorTexture(1, 1, 1, 0.04) end
-			card.title:SetTextColor(unpack(chosen and ns.Skin.SCREEN_COLORS.gold or ns.Skin.SCREEN_COLORS.text))
+			if chosen then ns.Skin.ChosenTint(card.background) else card.background:SetColorTexture(1, 1, 1, 0.04) end
+			card.title:SetTextColor(ns.Skin.RGB(chosen and "gold" or "text"))
 			card.check:SetShown(chosen)
 		end
-		self.current = current
 	end
 	cardGrids[#cardGrids + 1] = grid
 	grid:Refresh()
@@ -2707,6 +2646,7 @@ end
 
 -- The card "The game decides": a block of the settings page (frame:Layout(width) -> height, frame:Refresh()).
 function ns.UnitFramesGameCard(canvas)
+	local GAME_CARD_BESIDE = 420 -- the narrowest its lines and its button stand side by side
 	local card = ns.Skin.Panel(canvas)
 	card.kicker = ns.Skin.Caps(card, L.UF_GAME_DECIDES, "kicker")
 	card.kicker:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -10)
@@ -2720,19 +2660,28 @@ function ns.UnitFramesGameCard(canvas)
 	end
 	card.button = ns.Skin.Button(card, L.UF_GAME_OPTIONS, function() OpenGameOptions() end, nil, 120)
 	card.button:SetHeight(24)
-	card.button:SetPoint("RIGHT", card, "RIGHT", -12, 0)
 	ns.Skin.Tooltip(card, L.UF_GAME_DECIDES_DESC)
 	function card:Layout(width)
 		self:Refresh() -- (the words first: the height follows them)
 		local previous = self.kicker
-		-- (its lines wrap beside the button: the card is as tall as they are)
+		-- (its lines wrap beside the button, the card as tall as they are; a narrow page: the button under them; with a
+		-- controller, no button)
+		local button = self.button:IsShown()
+		local beside = button and width >= GAME_CARD_BESIDE
 		local tall = 10 + math.ceil(self.kicker:GetStringHeight() or 14)
 		for _, line in ipairs(self.lines) do
 			line:ClearAllPoints()
 			line:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -6)
-			line:SetWidth(math.max(80, width - 180))
+			line:SetWidth(math.max(80, width - (beside and 180 or 24)))
 			tall = tall + 6 + math.ceil(line:GetStringHeight() or 14)
 			previous = line
+		end
+		self.button:ClearAllPoints()
+		if beside then
+			self.button:SetPoint("RIGHT", self, "RIGHT", -12, 0)
+		else
+			self.button:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -8)
+			if button then tall = tall + 8 + 24 end
 		end
 		return math.max(96, tall + 12)
 	end
@@ -2755,7 +2704,7 @@ function ns.UnitFramesPresetBlock(canvas)
 	block.custom:SetPoint("LEFT", block.caption, "RIGHT", 10, 0)
 	block.grid = ns.UnitFramesCards(block, { cardHeight = 96 })
 	function block:Layout(width)
-		self.grid:Layout(self.caption, width - 6, 10)
+		self.grid:Layout(self.caption, width, 10)
 		return 18 + 10 + self.grid:Height() + 6
 	end
 	function block:Refresh()
@@ -2849,7 +2798,9 @@ function ns.UnitFramesPreview(holder)
 		local look = UF() or {}
 		local words = {}
 		for _, field in ipairs(ns.UF_FIELDS) do words[#words + 1] = tostring(look[field]) end
-		words[#words + 1] = tostring(look.colourBlind) .. ns.Skin.ColorMode()
+		-- (and all else Draw reads)
+		for _, value in ipairs({ tostring(look.thickness), tostring(look.quarterMarks), tostring(look.colourBlind), ns.Skin.ColorMode(),
+			tostring(ns.db.label.font) }) do words[#words + 1] = value end
 		return table.concat(words, "|")
 	end
 	return card
@@ -2863,12 +2814,7 @@ end
 
 local DUMP_DEPTH, DUMP_CAP = 7, 2500
 
-local function Word(value)
-	if IsSecret(value) then return "<secret>" end
-	if value == nil then return "nil" end
-	if type(value) == "number" then return (("%.3f"):format(value):gsub("%.?0+$", "")) end
-	return tostring(value)
-end
+local Word = U.Word
 
 function ns.DumpUnitFrames()
 	if not ns.root then return false end
@@ -3056,10 +3002,7 @@ end
 -- with a dark edge, the heals band keeps its green and takes a light edge where it meets the health; a grey
 -- health (tapped, offline): the damage band stronger.
 
-local BANDS = {
-	dot = { band = { 1, 0.42, 0.18, 0.55 }, edge = { 1, 0.78, 0.45, 0.9 } },
-	hot = { band = { 0.2, 0.6, 0.35, 0.5 }, edge = { 0.56, 0.88, 0.64, 0.95 } },
-}
+local BANDS = Bands.COLORS
 local LIGHT_BAND, DARK_EDGE, LIGHT_EDGE = { 0.95, 0.93, 0.88, 0.42 }, { 0.04, 0.04, 0.05, 0.95 }, { 0.97, 0.96, 0.92, 0.95 }
 local GREY_DOT = { 1, 0.42, 0.18, 0.75 }
 local HUE_GAP = 45 -- degrees: closer than this, a band of that hue is lost on the health

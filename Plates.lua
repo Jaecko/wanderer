@@ -41,10 +41,8 @@ local seen = setmetatable({}, { __mode = "k" }) -- plate -> true once looked at 
 local count = 0 -- plates shown
 local quiet = setmetatable({}, { __mode = "k" }) -- plate -> true while kept invisible
 local marks = setmetatable({}, { __mode = "k" }) -- plate -> its group mark (a name)
-local MARK_SIZE = 11
 local GUILD_MARK_ALPHA = 0.5 -- a guild member's name: there, never loud
 local KNOWN_MARK_ALPHA = 0.6 -- a player you have met: the same
-local KNOWN_COLOR = { 0.92, 0.88, 0.78 } -- a warm parchment white, apart from the group's and the guild's colors
 
 -- Whether a plate is kept invisible (the label then stands lower, on the head).
 function ns.IsPlateQuiet(plate) return quiet[plate] == true end
@@ -155,11 +153,7 @@ end
 local function Mark(plate)
 	local mark = marks[plate]
 	if mark then return mark end
-	mark = plate:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	local font, _, flags = mark:GetFont()
-	if font then mark:SetFont(font, MARK_SIZE, flags) end
-	mark:SetShadowOffset(1, -1)
-	mark:SetShadowColor(0, 0, 0, 0.9)
+	mark = ns.Skin.ScreenText(plate, "GameTooltipTextSmall", "text")
 	mark:SetPoint("BOTTOM", plate, "BOTTOM", 0, 2)
 	mark:SetAlpha(0)
 	mark.tween = U.Tween(0)
@@ -213,7 +207,7 @@ end
 
 local function UpdatePlate(plate, elapsed, on)
 	local drawn = not (plate.IsForbidden and plate:IsForbidden()) and Drawn(plate)
-	local unit = plate.namePlateUnitToken or (drawn and drawn.unit)
+	local unit = U.PlateUnit(plate) or (drawn and drawn.unit)
 	if not (drawn and unit) then
 		active[plate] = nil
 		return false
@@ -227,12 +221,9 @@ local function UpdatePlate(plate, elapsed, on)
 	if wanted ~= 0 then held[drawn] = nil end -- (shown: never held, whatever it carried before)
 	local still = false
 	local tween = tweens[plate]
-	-- A plate to show, left at nothing (an ally's hold met the game's own reset as it was handed to an enemy):
-	-- Wanderer is the only one to set this part's opacity, so it is given back at once.
-	if wanted == 1 and not tween then
-		local now = Clean(Safe(drawn.GetAlpha, drawn))
-		if type(now) == "number" and now < 1 then drawn:SetAlpha(1) end
-	end
+	-- A plate to show, left at nothing (an ally's hold met the game's own reset as it was handed to an enemy): given back
+	-- at once. (only a plate Wanderer once held, and only from nothing: another addon's own fading is never written over)
+	if wanted == 1 and not tween and holding[drawn] and Clean(Safe(drawn.GetAlpha, drawn)) == 0 then drawn:SetAlpha(1) end
 	if tween or wanted ~= 1 then
 		if not tween then
 			-- A plate appearing for a quiet character never flashes first; one already seen fades from where it is.
@@ -268,7 +259,8 @@ local function UpdatePlate(plate, elapsed, on)
 				mark:SetTextColor(GuildColor())
 				full = GUILD_MARK_ALPHA
 			elseif ns.db.knownMarks and f.known then
-				mark:SetTextColor(KNOWN_COLOR[1], KNOWN_COLOR[2], KNOWN_COLOR[3])
+				-- (a warm white, apart from the group's and the guild's colors)
+				mark:SetTextColor(ns.Skin.ScreenRGB("text"))
 				full = KNOWN_MARK_ALPHA
 			else
 				mark:SetTextColor(ns.UnitColor(unit, f.player))
@@ -346,7 +338,7 @@ function ns.DumpPlates()
 		out[#out + 1] = ("t=%d v=%s fight=%s on=%s count=%d | %s"):format(at, tostring(C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("Wanderer", "Version")), tostring(ns.inCombat), tostring(On()), count, table.concat(cvars, " "))
 		for _, plate in ipairs(C_NamePlate and Safe(C_NamePlate.GetNamePlates) or {}) do
 			local drawn = Drawn(plate)
-			local unit = plate.namePlateUnitToken or (drawn and drawn.unit)
+			local unit = U.PlateUnit(plate) or (drawn and drawn.unit)
 			local f = facts[plate]
 			out[#out + 1] = ("  %s %s | hostile=%s secret=%s canAttack=%s reaction=%s | quiet=%s held=%s tween=%s | drawn=%s plate=%s shown=%s forbidden=%s"):format(
 				tostring(unit), tostring(Clean(Safe(UnitName, unit))), tostring(f and f.hostile), tostring(f and f.secretHostile),

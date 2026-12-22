@@ -340,7 +340,7 @@ for key, text in pairs({
 	DEBUG_HIDDEN = "Wanderer가 숨김",
 	DEBUG_API = "API:",
 
-	SLASH_HELP = "명령어: /wanderer (설정), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <이름>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer ignore, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news.",
+	SLASH_HELP = "명령어: /wanderer (설정), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <이름>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer ignore, /wanderer enemies near | always | never | names, /wanderer reveal, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news, /wanderer loot, /wanderer clear.",
 	MSG_ENABLED = "켜짐.",
 	MSG_DISABLED = "꺼짐, 이름 설정이 복원되었습니다.",
 	MSG_PRESET = "프리셋: %s",
@@ -514,8 +514,8 @@ for key, text in pairs({
 	SECTION_SLOTS = "칸",
 	BARS_BORDER = "칸 테두리",
 	BARS_BACKGROUND = "칸 배경",
-	BARS_HIDE_TOTEMS = "토템 바 숨기기",
-	BARS_HIDE_TOTEMS_DESC = "게임의 토템 바가 화면에서 사라집니다(편집 모드로는 숨길 수 없습니다). 토템 시간은 초상화 아래에 그대로 표시됩니다. 전투 중이 아닐 때 바뀝니다.",
+	BARS_HIDE_TOTEMS = "토템 단축 바 숨기기",
+	BARS_HIDE_TOTEMS_DESC = "게임의 토템 단축 바가 화면에서 사라집니다(편집 모드로는 숨길 수 없습니다). 설치한 토템은 초상화 아래에 그대로 표시되며, 오른쪽 클릭하면 제거됩니다. 전투 중이 아닐 때 바뀝니다.",
 
 
 
@@ -568,8 +568,6 @@ for key, text in pairs({
 	BRANCH_DESTRUCTION = "파괴",
 	BRANCH_BALANCE = "조화",
 	BRANCH_FERAL = "야성",
-	BRANCH_BLOOD = "혈기",
-	BRANCH_UNHOLY = "부정",
 	LABEL_STICKY_TARGET = "라벨이 대상에 머무름",
 	LABEL_STICKY_TARGET_DESC = "누군가를 대상으로 지정하면 다른 것에 마우스를 올리지 않는 동안 라벨이 그의 머리 위에서 계속 설명합니다. 다른 캐릭터나 사물에 마우스를 올리면 다시 마우스를 따라갑니다. 전투 중에는 마우스를 올린 대상만 보여 줍니다.",
 	TODO_TITLE = "비망록",
@@ -826,7 +824,7 @@ for key, text in pairs({
 	LAYER_TIP_JOINED = "%s의 파티에서 이동을 기다리는 중.",
 	LAYER_TIP_NOW = "클릭: 지금 이동.",
 	LAYER_TIP_MOVES = "이번 시간 이 지역의 변경 횟수: %d (게임은 약 열 번까지 허용합니다).",
-	LAYER_CHANGED_AGO = "%d분 전에 레이어 변경",
+	LAYER_CHANGED_AGO = "%s 전에 레이어 변경",
 	LAYER_DONE = "다른 레이어에 있습니다.",
 	LAYER_NOBODY = "지금은 받아 줄 사람이 없습니다. 잠시 후 다시 시도하세요.",
 	LAYER_ALL_SAME = "초대 %d개를 받았지만 모두 같은 레이어에서 왔습니다 (쓸모없어 거절함). 여기는 레이어가 하나뿐일 수 있습니다: 다른 지역에서 또는 잠시 후에 시도하세요.",
@@ -979,10 +977,7 @@ for key, text in pairs({
 	CHARACTERS_CEILING = "한계 도달: 전문가가 다음 단계를 가르쳐 줍니다",
 	CHARACTERS_COOLDOWN_READY = "%s: 준비됨",
 	CHARACTERS_COOLDOWN_IN = "%s: %s 후 준비",
-	CHARACTERS_LETTER_ONE = "무언가 담긴 우편이 %s 후 우편함을 떠납니다.",
-	CHARACTERS_LETTERS = "무언가 담긴 우편들: 첫 번째가 %s 후 우편함을 떠납니다.",
 	CHARACTERS_CHIP_READY = "준비됨",
-	CHARACTERS_CHIP_LETTERS = "우편 만료 임박",
 	CHANGES_TITLE = "변경한 설정",
 	CHANGES_DESC = "활성 프로필에서 플레이 방식(선택하지 않았다면 Wanderer 기본값)과 다른 모든 설정, 그 옆에 내 값, 줄마다 초기화, 마지막 초기화 되돌리기.",
 	CHANGES_ON = "켜짐",
@@ -1106,7 +1101,7 @@ for key, text in pairs({
 	TOAST_MUTE_ALWAYS = "이런 알림 더 이상 보지 않기",
 	TOAST_MUTE_SESSION = "이번 세션만 끄기",
 	TOAST_MUTE_WHERE = "설정 > 일상에서 다시 켤 수 있습니다.",
-	TOAST_COUNT = "x%d",
+	TOAST_COUNT = "×%d",
 	TOAST_RECENT_COUNT = "최근 알림 (%d)",
 	NOTICES_SILENCED = "꺼 둔 알림",
 	NOTICES_SILENCED_DESC = "이 캐릭터에서 영구히 꺼 둔 알림 종류입니다 (알림을 Shift + 오른쪽 클릭). 여기서 다시 켤 수 있습니다.",
@@ -1306,7 +1301,7 @@ for key, text in pairs({
 	PLAY_TOLD_CHAT_NAMECARD = "플레이어 이름 위 카드",
 	UF_TEXTURE_CLEAN = "깔끔",
 	UF_THICKNESS = "바 두께",
-	UF_THICKNESS_DESC = "먹선 스타일에서 생명력과 자원 블록의 높이.",
+	UF_THICKNESS_DESC = "먹선 스타일에서 작은 창의 블록 높이입니다. 초상화 높이를 유지하는 큰 창에서는 자원 바만 달라집니다.",
 	UF_THICKNESS_FINE = "얇게",
 	UF_THICKNESS_MEDIUM = "중간",
 	UF_THICKNESS_THICK = "두껍게",
@@ -1566,7 +1561,7 @@ for key, text in pairs({
 
 	ASSIST_SECTION = "직업 도우미",
 	ASSIST_ENABLE = "직업 도우미 표시",
-	ASSIST_ENABLE_DESC = "초상화 아래에 직업 아이콘 한 줄을 행동 단축바처럼 그립니다. 전투 중: 지속되는 것(강화 효과, 독, 토템, 탄약). 전투 밖: 빠졌거나 곧 끝나거나 부족한 것만, 모두 괜찮으면 아무것도 없습니다. 대신 무언가를 시전하지 않습니다.",
+	ASSIST_ENABLE_DESC = "초상화 아래에 직업 아이콘 한 줄을 행동 단축바처럼 그립니다. 전투 중: 지속되는 것(강화 효과, 독, 탄약). 전투 밖: 빠졌거나 곧 끝나거나 부족한 것만, 모두 괜찮으면 아무것도 없습니다. 대신 무언가를 시전하지 않습니다.",
 	ASSIST_SPARKS = "자원 바의 불꽃",
 	ASSIST_SPARKS_DESC = "가는 불꽃이 자원 바 위를 달립니다: 다음 기력 틱(도적, 표범 변신 드루이드). 마나는 주문 후 5초, 그다음 재생 틱.",
 	ASSIST_DRUID_MANA = "변신 중 드루이드 마나",
@@ -1999,4 +1994,18 @@ for key, text in pairs({
 	RELOAD_LATER = "나중에",
 	RELOAD_FOR_GAME_SKINS = "게임 창의 원래 모습",
 	RELOAD_FOR_WINDOW_LOOK = "창의 새로운 모습",
+
+	WANDERER_TURNED_OFF = "Wanderer가 꺼져 있어 확장 기능도 함께 꺼졌습니다: Wanderer 메뉴의 스위치나 /wanderer on 명령으로 다시 켜세요.",
+
+
+	QUEST_MORE_SHIFT_ONE = "+%d개 더 (Shift: 모두)",
+	QUEST_MORE_SHIFT_PAD_ONE = "+%d개 더 (컨트롤러의 Shift: 모두)",
+	MERCHANT_LEFT_ONE = "%d개 남음",
+	WEIGHTS_FORGET_ASK = "가져온 척도 \"%s\"을(를) 지울까요? Wanderer의 가중치로 돌아갑니다.",
+	UPGRADE_IMPORT_OTHER_CLASS = "이 Pawn 척도는 다른 직업용입니다.",
+	MSG_REPAIR_GUILD_REFUSED = "길드 은행이 수리비를 내지 않았습니다.",
+	VERDICT_KEY_UNNAMED = "열쇠: 잠긴 상자를 엽니다",
+
+
+	MERCHANT_REFUSES = "판매하지 못했습니다. 이 상인은 아이템을 사지 않거나 재매입 탭이 열려 있습니다.",
 }) do L[key] = text end

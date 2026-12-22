@@ -24,7 +24,6 @@ local RESTED_RATE = 0.05 / (8 * 3600) -- of a level, each second resting
 local RESTED_OUTSIDE = 0.25
 local RESTED_MOST = 1.5
 local CEILING_TOP = 300 -- the last rank of a profession: no trainer above it
-local LETTERS_SOON = 3 * 86400 -- letters leaving within three days: said on the row
 
 -- The cooldowns of professions worth a look from another character: the transmutes (one cooldown for all),
 -- the mooncloth, the salt shaker (an item's).
@@ -66,7 +65,7 @@ local function Cooldowns()
 		else
 			for _, id in ipairs(cooldown.spells) do
 				if Clean(Safe(IsPlayerSpell, id)) then
-					local name = Clean(Safe(C_Spell and C_Spell.GetSpellName, id))
+					local name = U.SpellName(id)
 					-- ("Transmute: Arcanite": the words before the colon name them all)
 					if name and cooldown.cut then name = name:match("^(.-)%s*:") or name:match("^(.-)\239\188\154") or name end
 					local ready = SpellReadyAt(id)
@@ -82,10 +81,9 @@ end
 -- This character's professions: { { name, rank, max } }.
 local function Crafts()
 	local list = {}
-	for _, index in pairs({ Safe(GetProfessions) }) do
-		local name, _, rank, max = Safe(GetProfessionInfo, index)
-		name, rank, max = Clean(name), Clean(rank), Clean(max)
-		if name and rank then list[#list + 1] = { name = name, rank = rank, max = max or 0 } end
+	for _, craft in ipairs(U.Professions()) do
+		-- (a rank the game does not give: left out)
+		if craft.rank > 0 or craft.max then list[#list + 1] = { name = craft.name, rank = craft.rank, max = craft.max or 0 } end
 	end
 	return list
 end
@@ -115,22 +113,6 @@ end
 local providers = {}
 
 function ns.CharacterLine(fn, key) U.Provide(providers, fn, key) end
-
-local function Provided(key)
-	for _, known in ipairs(providers) do
-		if known.key == key then return true end
-	end
-	return false
-end
-
--- (until Wanderer Mail gives its own line: its letters leaving, read as it kept them; gone once it does)
-local function Letters(key)
-	local account = rawget(_G, "WandererMailAccountDB")
-	local letters = type(account) == "table" and type(account.letters) == "table" and account.letters
-	local entry = letters and letters[key]
-	local leaves = type(entry) == "table" and tonumber(entry.leaves)
-	if leaves and leaves > time() then return leaves, tonumber(entry.count) or 1 end
-end
 
 -- The extensions' lines of a character, in their order (one failing: left out).
 function ns.CharacterLines(key)
@@ -277,7 +259,8 @@ end
 
 function ns.ForgetCharacter(key)
 	local root = ns.root
-	if not (root and key) then return end
+	-- (never the one you play)
+	if not (root and key) or key == ns.CharacterKey() then return end
 	local profiles = OwnProfiles(root, key)
 	for _, name in ipairs(ns.BY_CHARACTER) do
 		if type(root[name]) == "table" then root[name][key] = nil end
@@ -304,7 +287,7 @@ local function ClassColor(class)
 end
 
 -- A character's lines on hover: its realm, rested experience, professions (at their ceiling in gold), cooldowns,
--- letters leaving; then what a click does. Also what its row says at once (a chip), if anything.
+-- the extensions' lines (its letters leaving); then what a click does. Also what its row says at once (a chip), if anything.
 local function Overview(who)
 	local L, Skin, entry, now = ns.L, ns.Skin, who.entry or {}, time()
 	local tip, chip = { who.realm or who.name }, nil
@@ -330,13 +313,6 @@ local function Overview(who)
 		local r, g, b = tonumber(line.r), tonumber(line.g), tonumber(line.b)
 		tip[#tip + 1] = r and g and b and U.Colorize(line.text, r, g, b) or line.text
 		if type(line.chip) == "string" and line.chip ~= "" then chip = line.chip end
-	end
-	local leaves, count
-	if not Provided("mail") then leaves, count = Letters(who.key) end
-	if leaves then
-		local words = (count == 1 and L.CHARACTERS_LETTER_ONE or L.CHARACTERS_LETTERS):format(U.Ago(leaves - now))
-		tip[#tip + 1] = Skin.Colorize(words, "warn")
-		if leaves - now <= LETTERS_SOON then chip = L.CHARACTERS_CHIP_LETTERS end
 	end
 	tip[#tip + 1] = Skin.Colorize(U.UsingPad() and L.CHARACTERS_MAIN_TIP_PAD or L.CHARACTERS_MAIN_TIP, "muted")
 	return tip, chip
@@ -399,17 +375,19 @@ local function Build(self)
 	local Skin = ns.Skin
 	window = self
 	local margin, title = self.margin, self.title
+	-- (a narrow window drops the last seen, then the rested share, then the level; a wide one gives the gold the room)
+	local columns = {
+		{ key = "level", title = ns.L.CHARACTERS_COL_LEVEL, width = 50, drop = 1 },
+		{ key = "rested", title = ns.L.CHARACTERS_COL_RESTED, width = 60, drop = 2 },
+		{ key = "money", title = ns.L.CHARACTERS_COL_GOLD, width = 110, grow = 1 },
+		{ key = "seen", title = ns.L.CHARACTERS_COL_SEEN, width = 80, drop = 3 },
+		-- (the room of the row's "⋯")
+		{ key = "more", title = "", width = Skin.ROW_MORE - 10 },
+	}
+	self.moneyColumn = columns[3]
 	list = Skin.Table(window, {
 		width = WIDTH - margin * 2, rows = ROWS, most = MOST_ROWS, icon = false, nameTitle = ns.L.CHARACTERS_COL_NAME,
-		-- (a narrow window drops the last seen, then the rested share, then the level; a wide one gives the gold the room)
-		columns = {
-			{ key = "level", title = ns.L.CHARACTERS_COL_LEVEL, width = 50, drop = 1 },
-			{ key = "rested", title = ns.L.CHARACTERS_COL_RESTED, width = 60, drop = 2 },
-			{ key = "money", title = ns.L.CHARACTERS_COL_GOLD, width = 110, grow = 1 },
-			{ key = "seen", title = ns.L.CHARACTERS_COL_SEEN, width = 80, drop = 3 },
-			-- (the room of the row's "⋯")
-			{ key = "more", title = "", width = Skin.ROW_MORE - 10 },
-		},
+		columns = columns,
 		onClick = function(entry, mouse)
 			local row
 			for _, shown in ipairs(list.rows) do
@@ -426,8 +404,10 @@ local function Build(self)
 	end)
 	list:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
 	list.empty:SetText(ns.L.CHARACTERS_EMPTY)
+	-- (said when you are alone: under your own row)
+	list.PlaceEmpty = function() list.empty:SetPoint("TOP", list.rows[1], "BOTTOM", 0, -14) end
+	list.PlaceEmpty()
 	window.total = Skin.Text(window, "GameTooltipText", "gold")
-	window.total:SetPoint("TOPRIGHT", list, "BOTTOMRIGHT", -Skin.SCROLL_WIDTH, -8)
 	window.total:SetJustifyH("RIGHT")
 	-- (the heading's room: its kicker and title; in the game look they stand in the game's title bar, the
 	-- invisible title's foot about 20 under the window's top)
@@ -448,6 +428,8 @@ end
 -- The table takes the height and the width the window has: more rows, columns coming and going.
 local function Layout(self, width, height)
 	list:Resize(width - self.margin * 2, height - self.headRoom - 12 - self.footRoom)
+	-- (the total under the column it adds up)
+	self.total:SetPoint("TOPRIGHT", list, "BOTTOMRIGHT", self.moneyColumn.right, -8)
 end
 
 local function Create()

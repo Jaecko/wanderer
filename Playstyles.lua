@@ -247,7 +247,7 @@ function ns.WayValue(path, profile)
 	profile = profile or ns.db
 	local way = type(profile) == "table" and ns.PLAYSTYLES[profile.playstyle or ""]
 	if not way then return nil end
-	local place = ns.PlaceValue and ns.PlaceValue(path, profile)
+	local place = ns.PlaceValue(path, profile)
 	if place ~= nil and (way.places == "make" or path == "meter.show") then return place end
 	if path == "preset" then return way.names end
 	if path == "label.enabled" then return way.names ~= "all" end
@@ -342,7 +342,7 @@ local function ChangeWords(path, value)
 			any = any or L[line[3]]
 		end
 	end
-	local option = ns.OPTION_WORDS and ns.OPTION_WORDS.paths[path]
+	local option = ns.OPTION_WORDS.paths[path]
 	if option and option.label then return option.label end
 	if TOLD_WORDS[path] then return L[TOLD_WORDS[path]] end
 	return any
@@ -352,7 +352,7 @@ end
 -- counted nor named.
 local function Silent(path)
 	local addon = EXTENSION_ADDON[U.SplitPath(path) or ""]
-	return addon ~= nil and ns.ExtensionInstalled ~= nil and not ns.ExtensionInstalled(addon)
+	return addon ~= nil and not ns.ExtensionInstalled(addon)
 end
 
 -- What a way would change for this character: { { path, words } } (names and places included; words nil for a
@@ -475,7 +475,7 @@ local function ExtState(section)
 end
 
 local function ExtName(section)
-	for _, offer in ipairs(ns.EXTENSION_OFFERS or {}) do
+	for _, offer in ipairs(ns.EXTENSION_OFFERS) do
 		if offer.addon == EXTENSION_ADDON[section] then return offer.name, offer end
 	end
 	return EXTENSION_ADDON[section] or section
@@ -513,7 +513,7 @@ function ns.PlaystyleTold(key)
 	local words = {}
 	if not (way and ns.db) then return words end
 	-- (the newcomer's one hint: the unit frames' look, when the module is on)
-	if key == "newcomer" and type(ns.db.unitFrames) == "table" and ns.db.unitFrames.enabled and ns.UnitFramesPreset then
+	if key == "newcomer" and type(ns.db.unitFrames) == "table" and ns.db.unitFrames.enabled then
 		local preset = ns.UnitFramesPreset()
 		words[#words + 1] = L.PAGE_UNIT_FRAMES .. (preset and (" : " .. L["UF_PRESET_" .. preset:upper()]) or "")
 	end
@@ -599,7 +599,7 @@ local function CreateCard(grid, index, key)
 	card.keyHint = Skin.Text(card, "GameTooltipTextSmall", "muted")
 	card.keyHint:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -10)
 	card.keyHint:SetText(tostring(index))
-	card.keyHint:SetShown(grid.options.keys and not (U.UsingPad and U.UsingPad()) and true or false)
+	card.keyHint:SetShown(grid.options.keys and not U.UsingPad() and true or false)
 	card.chip = Skin.Chip(card)
 	card.chip:SetPoint("TOPRIGHT", card, "TOPRIGHT", -30, -9)
 	card.chip:EnableMouse(true)
@@ -670,12 +670,13 @@ function GridMixin:Pick(key)
 	if self.options.onPick then self.options.onPick(key) end
 end
 
--- The most lines any way shows in the panel's two blocks (stacked: the blocks are as tall as the longest way needs).
+-- The most lines any way shows in the panel's two blocks, each on one column (stacked: the blocks are as tall as the
+-- longest way needs).
 local function MostLines()
 	local shows, other = 1, 0
 	for _, key in ipairs(ns.PLAYSTYLE_ORDER) do
 		local lines = ns.PlaystyleLines(key)
-		shows = math.max(shows, 1 + math.min(ROWS, math.ceil(#lines.shows / 2)))
+		shows = math.max(shows, 1 + math.min(2 * ROWS, #lines.shows))
 		local count = (lines.done[1] and 1 + #lines.done or 0) + (lines.left[1] and 1 + #lines.left or 0)
 		other = math.max(other, math.min(ROWS + 1, count))
 	end
@@ -720,7 +721,8 @@ function GridMixin:Layout(anchor, width, offsetY)
 	panel:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -(offsetY + gridHeight + 10))
 	panel:SetWidth(width)
 	local leftWidth = stacked and inner or math.floor(inner * 0.58)
-	local columnWidth = math.floor((leftWidth - COLUMN_GAP) / 2)
+	-- (stacked: one column the width of the panel, its lines whole)
+	local columnWidth = stacked and leftWidth or math.floor((leftWidth - COLUMN_GAP) / 2)
 	local rightWidth = stacked and inner or inner - leftWidth - COLUMN_GAP
 	local top = PAD + TITLE_ROW + head + 8
 	panel.count:ClearAllPoints()
@@ -741,7 +743,8 @@ function GridMixin:Layout(anchor, width, offsetY)
 			slot:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -top)
 			slot:SetWidth(leftWidth)
 		else
-			local column, row = math.floor((index - 2) / ROWS), (index - 2) % ROWS
+			local perColumn = stacked and 2 * ROWS or ROWS
+			local column, row = math.floor((index - 2) / perColumn), (index - 2) % perColumn
 			slot:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD + column * (columnWidth + COLUMN_GAP), -(top + (row + 1) * LINE))
 			slot:SetWidth(columnWidth)
 		end
@@ -799,7 +802,7 @@ function GridMixin:Refresh()
 			card.title:SetTextColor(unpack(ns.Skin.COLORS.text))
 		end
 		card.check:SetShown(chosen)
-		card.keyHint:SetShown(self.options.keys and not chosen and not (U.UsingPad and U.UsingPad()) and true or false)
+		card.keyHint:SetShown(self.options.keys and not chosen and not U.UsingPad() and true or false)
 		if current == "custom" and card.key == base then
 			card.chip:Set(L.PLAY_CUSTOMISED, "grey")
 			card.chip.tip = nil
@@ -869,7 +872,7 @@ function GridMixin:Tell()
 	local lines, on, waiting = ns.PlaystyleLines(key)
 	panel.title:SetText(L["PLAYSTYLE_" .. key:upper()])
 	local count = L.PLAY_TURNS_ON:format(on) .. (waiting > 0 and (" " .. L.PLAY_WITH_EXT_COUNT:format(waiting)) or "")
-	if ns.PLAYSTYLES[key].places == "clear" then count = count .. "  ·  " .. L.PLAY_LINE_PLACES_CLEAR end
+	if ns.PLAYSTYLES[key].places == "clear" then count = count .. ns.Util.SEPARATOR .. L.PLAY_LINE_PLACES_CLEAR end
 	panel.count:SetText(count)
 	for _, slot in ipairs(panel.left) do slot:SetText("") end
 	for _, slot in ipairs(panel.right) do slot:SetText("") end
@@ -897,7 +900,7 @@ function GridMixin:Tell()
 		parts[#parts + 1] = L.PLAY_EXT_MISSING:format(table.concat(names, ", "))
 	end
 	for _, name in ipairs(off) do parts[#parts + 1] = name .. " " .. L.PLAY_SWITCHED_OFF end
-	panel.ext:SetText(table.concat(parts, "  ·  "))
+	panel.ext:SetText(table.concat(parts, ns.Util.SEPARATOR))
 	panel.get:SetShown(missing[1] ~= nil and self.options.onGet ~= nil)
 	-- This character only, or a profile others share.
 	local shared = ns.PlaystyleShared()

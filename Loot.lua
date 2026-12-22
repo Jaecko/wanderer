@@ -2,8 +2,7 @@ local _, ns = ...
 
 -- Instant loot: when the game loots automatically (its own "Auto Loot"
 -- option, or the modifier key that reverses it), every item is taken at
--- once instead of waiting for the loot window to fill. Another addon looting
--- as fast does it alone (Compat.lua).
+-- once instead of waiting for the loot window to fill.
 
 local Safe = ns.Util.Safe
 

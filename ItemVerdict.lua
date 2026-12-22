@@ -15,9 +15,9 @@ local Safe, Clean = U.Safe, U.Clean
 
 local MORE = 2 -- reasons shown under the verdict without Shift
 local FOOD_GAP = 30 -- a pet leaves food this many levels below its own
-local KEEP_RGB = { 0.56, 0.88, 0.64 }
-local SPARE_RGB = { 0.88, 0.63, 0.25 }
-local FRESH_RGB = { 0.36, 0.62, 0.95 }
+-- The colour of what is new to Forever (its line, its ring), by the colour vision chosen.
+local FRESH = { normal = { 0.36, 0.62, 0.95 }, redgreen = { 0.8, 0.82, 1 }, blueyellow = { 0.84, 0.72, 0.98 } }
+local function FreshRGB() return unpack(ns.Skin.ModeSet(FRESH)) end
 local CLASS_BITS = { WARRIOR = 1, PALADIN = 2, HUNTER = 4, ROGUE = 8, PRIEST = 16, SHAMAN = 64, MAGE = 128, WARLOCK = 256, DRUID = 1024 }
 -- The professions' skill lines, each with a spell carrying its name in the game's language.
 local LINE_SPELLS = { [164] = 2018, [165] = 2108, [171] = 2259, [182] = 2366, [185] = 2550, [186] = 2575, [197] = 3908,
@@ -63,8 +63,7 @@ local function Has(mask, class) local bit = CLASS_BITS[class or ""] return bit ~
 local lineNames = {}
 local function LineName(line)
 	if lineNames[line] == nil then
-		local spell = LINE_SPELLS[line]
-		lineNames[line] = spell and C_Spell and C_Spell.GetSpellName and Clean(Safe(C_Spell.GetSpellName, spell)) or false
+		lineNames[line] = U.SpellName(LINE_SPELLS[line]) or false
 	end
 	return lineNames[line] or nil
 end
@@ -143,13 +142,8 @@ end
 -- Your lockpicking rank (nil: not a rogue, or the game does not say).
 local function Lockpicking()
 	if MyClass() ~= "ROGUE" then return nil end
-	local name = C_Spell and C_Spell.GetSpellName and Clean(Safe(C_Spell.GetSpellName, LOCKPICKING))
-	if not (name and GetNumSkillLines and GetSkillLineInfo) then return nil end
-	for index = 1, tonumber(Clean(Safe(GetNumSkillLines))) or 0 do
-		local skill, _, _, rank = Safe(GetSkillLineInfo, index)
-		if Clean(skill) == name then return tonumber(Clean(rank)) end
-	end
-	return nil
+	local name = U.SpellName(LOCKPICKING)
+	return name and U.SkillRank(name)
 end
 
 local function Locked(item)
@@ -164,8 +158,10 @@ local function Locked(item)
 	end
 	local opens = D.keys[item.id]
 	if opens then
-		local name = U.ItemName(opens[1]) or ("#" .. opens[1])
-		return Keep(L.VERDICT_KEY:format(name), 65)
+		local name = U.ItemName(opens[1])
+		-- (a box the game has not told yet: asked for, its name there the next time)
+		if not name then U.LoadItem(opens[1]) end
+		return Keep(name and L.VERDICT_KEY:format(name) or L.VERDICT_KEY_UNNAMED, 65)
 	end
 	return nil
 end
@@ -264,12 +260,13 @@ end
 -- The verdict: true (a use left), false (none left for you, with a reason), nil (nothing known); its reasons.
 -- An item new to Forever is never "no use left".
 function ns.ItemUseful(item)
+	-- (a table of its own: ItemReasons writes the id of a bare link in it)
+	if type(item) ~= "table" then item = { id = item } end
 	local reasons = ns.ItemReasons(item)
 	local first = reasons[1]
 	if not first then return nil, reasons end
 	if first.keep then return true, reasons end
-	local id = type(item) == "table" and item.id or item
-	if D and D.fresh[tonumber(id) or 0] then return nil, reasons end
+	if D and D.fresh[item.id or 0] then return nil, reasons end
 	return false, reasons
 end
 
@@ -287,7 +284,7 @@ local function AddLines(tooltip, id, data)
 	local added = false
 	if ns.ItemFresh(id) then
 		U.TooltipBlock(tooltip)
-		tooltip:AddLine(L.VERDICT_FRESH, FRESH_RGB[1], FRESH_RGB[2], FRESH_RGB[3])
+		tooltip:AddLine(L.VERDICT_FRESH, FreshRGB())
 		added = true
 	end
 	if not VerdictOn() then return added end
@@ -296,20 +293,21 @@ local function AddLines(tooltip, id, data)
 	if useful == nil then return added end
 	-- (only what the tooltip does not say already: the game's own words, another line of Wanderer's; the verdict's
 	-- side only, Shift adding the other side's)
-	local all = IsShiftKeyDown and IsShiftKeyDown()
+	local all = U.PadShiftDown()
 	local said = {}
 	for _, reason in ipairs(reasons) do
 		if not reason.quiet and (reason.keep == useful or all) then said[#said + 1] = reason end
 	end
 	local first = said[1]
 	if not first or first.keep ~= useful then return added end
-	local rgb = useful and KEEP_RGB or SPARE_RGB
+	local r, g, b = ns.Skin.RGB(useful and "good" or "warn")
 	-- (one block with the Forever line above, when there is one)
 	if not added then U.TooltipBlock(tooltip) end
-	tooltip:AddLine((useful and L.VERDICT_KEEP or L.VERDICT_SPARE):format(first.text), rgb[1], rgb[2], rgb[3], true)
+	tooltip:AddLine((useful and L.VERDICT_KEEP or L.VERDICT_SPARE):format(first.text), r, g, b, true)
 	local most = all and #said or math.min(#said, MORE + 1)
-	for index = 2, most do tooltip:AddLine("  " .. said[index].text, 0.75, 0.72, 0.64, true) end
-	if not all and #said > most then tooltip:AddLine("  " .. L.VERDICT_MORE, 0.55, 0.52, 0.46) end
+	r, g, b = ns.Skin.RGB("soft")
+	for index = 2, most do tooltip:AddLine("  " .. said[index].text, r, g, b, true) end
+	if not all and #said > most then tooltip:AddLine("  " .. L.VERDICT_MORE, ns.Skin.RGB("muted")) end
 	return true
 end
 
@@ -347,11 +345,14 @@ function ns.Skin.FreshMark(square, item)
 				edge:SetPoint(points[2], square, points[2], points[3] * INSET, INSET)
 				edge:SetWidth(RING)
 			end
-			edge:SetColorTexture(FRESH_RGB[1], FRESH_RGB[2], FRESH_RGB[3], 0.95)
 			ring[index] = edge
 		end
 		square.freshRing = ring
 	end
-	for _, edge in ipairs(square.freshRing) do edge:SetShown(fresh) end
+	local r, g, b = FreshRGB()
+	for _, edge in ipairs(square.freshRing) do
+		edge:SetColorTexture(r, g, b, 0.95)
+		edge:SetShown(fresh)
+	end
 	return fresh
 end

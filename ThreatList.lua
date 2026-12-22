@@ -11,10 +11,10 @@ local L = ns.L
 local U = ns.Util
 local Safe, Clean, IsSecret = U.Safe, U.Clean, U.IsSecret
 
-local WIDTH = 270
+local WIDTH = 270 -- (times the size of the words, as the next one)
 local ROW = 16
 local PAD = 6
-local STATE_WIDTH = 150
+local STATE_WIDTH = 150 -- at most: as wide as the widest of the lines shown, the names take the rest
 local MAX_ROWS = 8
 local CHECK_EVERY = 0.3
 local INK = { 0.035, 0.035, 0.045 }
@@ -23,16 +23,20 @@ local EXTRA_UNITS = { "target", "focus", "boss1", "boss2", "boss3", "boss4", "bo
 
 local frame, rows, more, listener, ticker
 
-local function On()
+local function Asked()
 	local db = ns.db
-	return db and db.enabled and db.threat and db.threat.list and not ns.sceneActive and true or false
+	return db and db.enabled and db.threat and db.threat.list and true or false
 end
+-- (put away for a conversation scene, its events still heard)
+local function On() return Asked() and not ns.sceneActive end
+
+local function Width() return math.floor(WIDTH * ns.Skin.TextScale() + 0.5) end
 
 -- The units to look at, each once: the plates shown (always different enemies), then the target, the focus and the bosses
 -- when none of those already there is the same one. A comparison the game hides counts as "the same one": nothing is said twice.
 local function Units()
 	local tokens = {}
-	for token in pairs(U.ShownPlates or {}) do
+	for token in pairs(U.ShownPlates) do
 		if type(token) == "string" then tokens[#tokens + 1] = token end
 	end
 	table.sort(tokens)
@@ -56,7 +60,7 @@ local function Entries()
 	local tank = Clean(Safe(UnitGroupRolesAssigned, "player")) == "TANK"
 	local entries = {}
 	for index, unit in ipairs(Units()) do
-		local state = ns.ThreatReading and ns.ThreatReading(unit)
+		local state = ns.ThreatReading(unit)
 		if state then
 			local status = type(state.status) == "number" and state.status or nil
 			local percent = type(state.percent) == "number" and not IsSecret(state.percent) and state.percent or 0
@@ -78,12 +82,10 @@ local function Row(index)
 	local row = {}
 	row.name = ns.Skin.CreateText(frame, "GameTooltipTextSmall", 1, 1, 1)
 	row.name:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -(PAD + (index - 1) * ROW))
-	row.name:SetWidth(WIDTH - PAD * 2 - STATE_WIDTH - 6)
 	row.name:SetHeight(ROW)
 	row.name:SetWordWrap(false)
 	row.state = ns.Skin.CreateText(frame, "GameTooltipTextSmall", CALM[1], CALM[2], CALM[3])
 	row.state:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -(PAD + (index - 1) * ROW))
-	row.state:SetWidth(STATE_WIDTH)
 	row.state:SetHeight(ROW)
 	row.state:SetWordWrap(false)
 	row.state:SetJustifyH("RIGHT")
@@ -94,7 +96,7 @@ end
 -- Your place with one monster, in words: "On you 128 %", or "62 % of its holder". A hidden number is handed to the
 -- text as it is; refused, the line stays empty.
 local function Say(row, state)
-	local kind = ns.ThreatKind and ns.ThreatKind(state)
+	local kind = ns.ThreatKind(state)
 	local r, g, b = CALM[1], CALM[2], CALM[3]
 	if kind then r, g, b = ns.Skin.BarRGB(kind) end
 	row.state:SetTextColor(r, g, b)
@@ -131,6 +133,14 @@ local function Update()
 			row.state:Hide()
 		end
 	end
+	-- (a share the game hides has no width to read: the most it may take)
+	local width, most, state = Width(), math.floor(STATE_WIDTH * ns.Skin.TextScale() + 0.5), 0
+	for index = 1, shown do state = math.max(state, U.Measure(rows[index].state, "GetStringWidth", most)) end
+	state = math.min(most, math.ceil(state) + 1)
+	for index = 1, shown do
+		rows[index].state:SetWidth(state)
+		rows[index].name:SetWidth(width - PAD * 2 - state - 6)
+	end
 	local extra = #entries - shown
 	if extra > 0 then
 		more:SetText(("+%d"):format(extra))
@@ -140,7 +150,7 @@ local function Update()
 	else
 		more:Hide()
 	end
-	frame:SetSize(WIDTH, PAD * 2 + (shown + (extra > 0 and 1 or 0)) * ROW)
+	frame:SetSize(width, PAD * 2 + (shown + (extra > 0 and 1 or 0)) * ROW)
 	if not frame:IsShown() then
 		frame:SetScale(ns.Skin.Scale())
 		ns.PlaceApply("threatList", frame)
@@ -151,7 +161,7 @@ end
 
 function ns.RefreshThreatList()
 	if not frame then return end
-	local on = On()
+	local on = Asked()
 	for _, event in ipairs({ "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
 		"PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "INSTANCE_ENCOUNTER_ENGAGE_UNIT" }) do
 		if on then pcall(listener.RegisterEvent, listener, event) else pcall(listener.UnregisterEvent, listener, event) end
@@ -178,7 +188,8 @@ function ns.InitThreatList()
 	more:SetHeight(ROW)
 	more:Hide()
 	ns.Placeable({
-		key = "threatList", label = function() return L.PLACING_THREAT_LIST end, frame = frame, size = { WIDTH, PAD * 2 + ROW * 3 }, live = false,
+		key = "threatList", label = function() return L.PLACING_THREAT_LIST end, frame = frame,
+		size = function() return { Width(), PAD * 2 + ROW * 3 } end, live = false,
 		scale = function() return ns.db and ns.Skin.Scale() or 1 end, enabled = On,
 		default = { "LEFT", "LEFT", 20, -120 },
 	})

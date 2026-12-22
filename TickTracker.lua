@@ -56,7 +56,6 @@ function ns.NewTickTracker(spec)
 	-- When tick number n lands (from 1), and how late it may come.
 	local function TickAt(entry, n) return entry.start + n * entry.period + entry.drift end
 	local function Late(entry, n) return TICK_WINDOW + (spec.late and spec.late(entry, n) or 0) end
-	T.TickAt = TickAt
 
 	local function Over(entry, now) return TickAt(entry, entry.count) + Late(entry, entry.count) < now end
 

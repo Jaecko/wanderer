@@ -83,7 +83,7 @@ end
 ns.TownLine(function()
 	local db = ns.db
 	if not (db and db.merchant.repairReminder) then return nil end
-	local wear = ns.Wear and ns.Wear()
+	local wear = ns.Wear()
 	if not wear or wear >= WORN then return nil end
 	return { text = L.TOWN_REPAIR:format(wear), alone = { title = L.REPAIR_TITLE, text = L.REPAIR_TEXT:format(wear) } }
 end, "repair")
@@ -97,7 +97,7 @@ local function OnRest()
 	local db = ns.db
 	if not (db and db.enabled and db.merchant.repairReminder) or not Rested() then return end
 	if ns.TownCardOn() then return end
-	local wear = ns.Wear and ns.Wear()
+	local wear = ns.Wear()
 	if not wear or wear >= VERY_WORN or GetTime() - lastRepair < REPAIR_AGAIN then return end
 	lastRepair = GetTime()
 	ns.Toast(L.REPAIR_TITLE, L.REPAIR_TEXT:format(wear), { duration = 5, corner = true, latest = true })

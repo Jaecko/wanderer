@@ -284,7 +284,7 @@ end
 -- An option changed (the bars are DotBars.lua's, loaded later).
 function ns.RefreshDots()
 	if tracker then tracker.Sync() end
-	if ns.DotBarsRefresh then ns.DotBarsRefresh() end
+	ns.DotBarsRefresh()
 end
 
 -- (for the tests)
@@ -298,7 +298,7 @@ function ns.InitDots()
 		-- (a finisher's combo points are not known afterwards: never started from an aura)
 		fromAura = function(data) return not Finisher(data) end,
 		fallback = function() return Clean(Safe(UnitCanAttack, "player", "target")) and KeyOf("target") or nil end,
-		wake = function() if ns.DotBarsWake then ns.DotBarsWake() end end,
+		wake = function() ns.DotBarsWake() end,
 	})
 	tracker.Listen({
 		combat = Landed, sent = Sent, cast = Cast,
@@ -322,7 +322,7 @@ function ns.InitDots()
 			if not (unit == "target" or unit == "focus" or U.ShownPlates[unit]) then return end
 			local key = KeyOf(unit)
 			if key then tracker.Changed(key) end
-			if ns.DotBarsWake then ns.DotBarsWake(true) end
+			ns.DotBarsWake(true)
 		end,
 	})
 end

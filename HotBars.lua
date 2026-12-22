@@ -20,9 +20,7 @@ local Safe, Clean = U.Safe, U.Clean
 -- (the health bands' pieces, DotBars.lua's: the bars found, the bands laid and tinted, the driver)
 local Parts = ns.HealthBands
 local Walk, IsBar, Level, Hide = Parts.Walk, Parts.IsBar, Parts.Level, Parts.Hide
-local BAND_COLOR = { 0.2, 0.6, 0.35, 0.5 } -- a deep green, darker and quieter than the game's incoming heals
-local EDGE_COLOR = { 0.56, 0.88, 0.64, 0.95 } -- the kit's green, where the band ends
-local MARK_COLOR = EDGE_COLOR -- the plus: the same green as that line
+local MARK_COLOR = Parts.COLORS.hot.edge -- the plus: the same green as the line where the band ends
 local WHITE = Parts.WHITE
 
 -- The unit frames, by unit: the setting that shows them.
@@ -77,17 +75,14 @@ local function Band(bar)
 	local fill = CreateFrame("StatusBar", nil, band)
 	fill:SetWidth(width)
 	fill:SetStatusBarTexture(WHITE)
-	fill:SetStatusBarColor(unpack(BAND_COLOR))
 	local edge = fill:CreateTexture(nil, "OVERLAY")
 	edge:SetTexture(WHITE)
-	edge:SetVertexColor(unpack(EDGE_COLOR))
 	edge:SetWidth(1)
 	edge:SetPoint("TOPRIGHT", fill:GetStatusBarTexture(), "TOPRIGHT")
 	edge:SetPoint("BOTTOMRIGHT", fill:GetStatusBarTexture(), "BOTTOMRIGHT")
 	band:Hide()
 	return { bar = bar, band = band, lead = lead, fill = fill, health = health, edge = edge, width = kept }
 end
-
 
 -- Where the band starts: after the health, or after the game's incoming heals.
 local function StartAfter(overlay, texture)
@@ -190,7 +185,7 @@ local function Paint(overlay, unit, predicts)
 		after = overlay.lead:GetStatusBarTexture()
 	end
 	StartAfter(overlay, after)
-	Parts.Tint(overlay, unit, "hot", BAND_COLOR, EDGE_COLOR)
+	Parts.Tint(overlay, unit, "hot")
 	overlay.band:Show()
 	Mark(overlay, unit, left)
 	return true
@@ -255,11 +250,11 @@ local function PortraitPlace(entry, portrait)
 	-- (Ink lines: the medallion's level tab sits in the bottom corner towards the bars, the plus in the other one:
 	-- bottom left on your frame, bottom right on the others, which are in mirror; down with the medallion when the
 	-- target's auras stand above it)
-	local lines = ns.UnitFramesLines and ns.UnitFramesLines()
+	local lines = ns.UnitFramesLines()
 	local right = lines and entry.unit ~= "player"
 	local frame = _G[entry.frame]
 	-- (the target's and the focus's frames are both "target" kinds for the unit frames)
-	local drop = lines and ns.UnitFramesDrop and ns.UnitFramesDrop({ kind = entry.unit == "player" and "player" or "target", frame = frame }) or 0
+	local drop = lines and ns.UnitFramesDrop({ kind = entry.unit == "player" and "player" or "target", frame = frame }) or 0
 	local place = entry.place or { size = 13, point = "CENTER" }
 	entry.place = place
 	place.parent, place.to = frame, portrait

@@ -18,6 +18,7 @@ local MOST = 8 -- items offered on the card
 local AGAIN = 60 -- seconds between two cards
 local KEEP_ABOVE = 75 -- worth keeping this much or more: never offered
 local GUARD_WEIGHT = 55 -- a use this strong makes the guard speak
+local HOME = { "TOPLEFT", UIParent, "BOTTOMRIGHT", -720, 550 } -- the card's first place: beside the loot feed, over the conversation scene
 
 local function World() local db = ns.db return db and db.enabled and db.world or nil end
 local function CardOn() local w = World() return w ~= nil and w.bagsFull ~= false end
@@ -40,7 +41,7 @@ function ns.RoomCandidates()
 		if worth >= KEEP_ABOVE then return end
 		local first = reasons[1]
 		list[#list + 1] = { bag = bag, slot = slot, id = id, link = link, count = Clean(info.stackCount) or 1, worth = worth,
-			reason = first and first.text or L.ROOM_NO_USE_KNOWN, keep = first and first.keep, icon = Clean(info.iconFileID),
+			reason = first and first.text or L.ROOM_NO_USE_KNOWN, icon = Clean(info.iconFileID),
 			name = U.ItemName(id) or link or ("#" .. id), quality = Clean(info.quality) or 1,
 			price = U.SellPrice(id) or 0 }
 	end)
@@ -52,18 +53,23 @@ function ns.RoomCandidates()
 	return list
 end
 
+-- An open merchant that buys (some only repair, or sell).
+local function Buyer() return ns.IsMerchantOpen() and ns.MerchantBuys() end
+
 -- Sold at an open merchant, else the game's own question to destroy it (the item taken in hand).
 local function LetGo(entry)
 	if InCombatLockdown() then return end
-	if ns.IsMerchantOpen and ns.IsMerchantOpen() and entry.price > 0 then
-		ns.SellItems({ entry })
-		return
-	end
+	if entry.price > 0 and Buyer() and ns.SellItems({ entry }) then return end
 	local container = C_Container or {}
 	if ClearCursor then ClearCursor() end
 	Safe(container.PickupContainerItem, entry.bag, entry.slot)
-	local kind = Clean(Safe(GetCursorInfo))
-	if kind ~= "item" then return end
+	local kind, id = Safe(GetCursorInfo)
+	if Clean(kind) ~= "item" then return end
+	if Clean(id) ~= entry.id then
+		-- (the bags moved since the card was shown: never another item; the list made again)
+		if ClearCursor then ClearCursor() end
+		return ns.ShowRoom(true)
+	end
 	if StaticPopup_Show then
 		-- (the game's own question, its own word to type when the item is worth it)
 		local which = (entry.quality or 1) >= 2 and "DELETE_GOOD_ITEM" or "DELETE_ITEM"
@@ -75,7 +81,7 @@ local function Anchor()
 	if anchor then return anchor end
 	anchor = CreateFrame("Frame", nil, UIParent)
 	anchor:SetSize(1, 1)
-	anchor:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", -380, 460)
+	anchor:SetPoint(unpack(HOME))
 	-- (where this character put it: the placing mode, Place.lua)
 	if ns.PlaceApply then ns.PlaceApply("roomCard", anchor) end
 	return anchor
@@ -90,11 +96,11 @@ function ns.ShowRoom(asked)
 		if asked then ns.Toast(L.ROOM_TITLE, L.ROOM_NOTHING) end
 		return
 	end
-	local merchant = ns.IsMerchantOpen and ns.IsMerchantOpen()
+	local merchant = Buyer()
 	local rows = {}
 	for index = 1, math.min(MOST, #list) do
 		local entry = list[index]
-		local count = entry.count > 1 and (" x" .. entry.count) or ""
+		local count = entry.count > 1 and (" ×" .. entry.count) or ""
 		local icon = entry.icon and ("|T%s:16:16:0:0|t "):format(entry.icon) or ""
 		local r, g, b = U.QualityColor(entry.quality)
 		local name = r and U.Colorize(entry.name, r, g, b) or entry.name
@@ -103,13 +109,13 @@ function ns.ShowRoom(asked)
 			onClick = function() LetGo(entry) end }
 	end
 	rows[#rows + 1] = { text = L.ROOM_OFF, role = "muted", onClick = function()
-		local w = World()
-		if w then w.bagsFull = false end
+		ns.ChangeEverywhere(function() ns.db.world.bagsFull = false end)
 		ns.Toast(L.ROOM_TITLE, L.ROOM_OFF_DONE)
 	end }
 	lastCard = GetTime()
-	ns.Skin.ActionCard(Anchor(), { title = L.ROOM_TITLE, rows = rows, width = 360,
-		foot = merchant and L.ROOM_FOOT_MERCHANT or L.ROOM_FOOT })
+	local foot, more = merchant and L.ROOM_FOOT_MERCHANT or L.ROOM_FOOT, #list - MOST
+	if more > 0 then foot = foot .. "  " .. L.PLAY_MORE:format(more) end
+	ns.Skin.ActionCard(Anchor(), { title = L.ROOM_TITLE, rows = rows, width = 360, foot = foot })
 end
 
 local function Full(message)
@@ -129,13 +135,23 @@ function ns.StillUseful(item)
 	return nil
 end
 
--- A sale: the buyback list grew; its newest line still useful (and not Wanderer's own junk sale): said, a click buys it back.
-local buybacks
+-- What the merchant would give back: how many, and which (once full, the oldest leaves as another comes).
+local buybacks, bought
+local function ReadBuybacks()
+	local links = {}
+	buybacks = tonumber(Clean(Safe(_G.GetNumBuybackItems))) or 0
+	for index = 1, buybacks do links[index] = Clean(Safe(_G.GetBuybackItemLink, index)) or "?" end
+	bought = table.concat(links)
+end
+
+-- A sale: the buyback list grew, or changed while full; its newest line still useful (and not Wanderer's own junk sale):
+-- said, a click buys it back.
 local function Sold()
-	local count = tonumber(Clean(Safe(_G.GetNumBuybackItems))) or 0
-	local before = buybacks
-	buybacks = count
-	if not (GuardOn() and before and count > before) then return end
+	local before, was = buybacks, bought
+	ReadBuybacks()
+	local count = buybacks
+	local sold = before and (count > before or (count == before and count >= (_G.BUYBACK_ITEMS_PER_PAGE or 12) and bought ~= was))
+	if not (sold and GuardOn()) then return end
 	if ns.IsSellingJunk and ns.IsSellingJunk() then return end
 	local link = Clean(Safe(_G.GetBuybackItemLink, count))
 	local id = link and U.ItemID(link)
@@ -167,22 +183,20 @@ end
 
 function ns.InitRoom()
 	-- (the card hangs from its anchor: placed with the other pieces of the screen, its usual size shown)
-	if ns.Placeable then
-		ns.Placeable({ key = "roomCard", label = function() return L.PLACING_ROOM end, frame = function() return anchor end,
-			size = { 360, 240 }, live = false, scale = function() return ns.db and ns.Skin.Scale() or 1 end,
-			default = { "TOPLEFT", "BOTTOMRIGHT", -380, 460 }, enabled = CardOn })
-	end
+	ns.Placeable({ key = "roomCard", label = function() return L.PLACING_ROOM end, frame = function() return anchor end,
+		size = { 360, 240 }, live = false, scale = function() return ns.db and ns.Skin.Scale() or 1 end,
+		default = { HOME[1], HOME[3], HOME[4], HOME[5] }, enabled = CardOn })
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "UI_ERROR_MESSAGE", "MERCHANT_SHOW", "MERCHANT_UPDATE", "MERCHANT_CLOSED" }) do pcall(events.RegisterEvent, events, event) end
 	events:SetScript("OnEvent", function(_, event, a, b)
 		if event == "UI_ERROR_MESSAGE" then
 			Full(Clean(b) or Clean(a))
 		elseif event == "MERCHANT_SHOW" then
-			buybacks = tonumber(Clean(Safe(_G.GetNumBuybackItems))) or 0
+			ReadBuybacks()
 		elseif event == "MERCHANT_UPDATE" then
 			Sold()
 		else
-			buybacks = nil
+			buybacks, bought = nil, nil
 		end
 	end)
 	if StaticPopup_Show then

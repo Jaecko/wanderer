@@ -92,7 +92,7 @@ local function Fill()
 	local minutes = math.floor((GetTime() - since) / 60)
 	local text = minutes < 1 and L.AWAY_MOMENT or L.AWAY_SINCE:format(minutes)
 	local place = Place()
-	if place then text = text .. "  ·  " .. place end
+	if place then text = text .. U.SEPARATOR .. place end
 	line:SetText(text)
 	local margin = ns.Skin.Margin() + 14
 	local width = math.max(U.Measure(nameText, "GetStringWidth", 200), U.Measure(line, "GetStringWidth", 160),
@@ -196,9 +196,22 @@ end
 
 -- The ambiance ------------------------------------------------------------------------------
 
+-- Away, but not now: the driver tries again after a quiet while.
+local function Wait()
+	paused, lastSign = true, GetTime()
+	since = since or lastSign
+	keys:Show()
+	driver:Show()
+end
+
 local function Begin()
 	local settings = Settings()
-	if style or not settings or not IsAway() or not Peaceful() then return end
+	if style or not settings or not IsAway() then return end
+	if not Peaceful() then
+		-- (marked away on a flight, in a group: tried again once it is quiet)
+		if not paused then Wait() end
+		return
+	end
 	style = settings.style
 	paused = false
 	since = since or GetTime()
@@ -224,12 +237,9 @@ local function Finish(pause)
 		CameraBack()
 		ns.SetCurtainReason("away", false)
 	end
-	paused = pause and IsAway() and Settings() ~= nil or false
-	lastSign = GetTime()
-	if not paused then
-		since = nil
-		keys:Hide()
-	end
+	if pause and IsAway() and Settings() then return Wait() end
+	paused, since = false, nil
+	keys:Hide()
 end
 
 -- A sign of you: the ambiance steps aside, the camera back behind you.
@@ -240,7 +250,7 @@ end
 
 function ns.RefreshAway()
 	if not driver then return end
-	if style and (not Settings() or not IsAway()) then Finish(false) end
+	if (style or paused) and (not Settings() or not IsAway()) then Finish(false) end
 	if not style and not paused and IsAway() then Begin() end
 end
 
@@ -325,10 +335,9 @@ function ns.InitAway()
 	events:RegisterEvent("PLAYER_ENTERING_WORLD")
 	events:RegisterEvent("PLAYER_DEAD")
 	events:SetScript("OnEvent", function(_, event, unit)
-		if event == "PLAYER_DEAD" then return Finish(false) end
 		if event == "PLAYER_FLAGS_CHANGED" and unit ~= "player" then return end
-		if event == "PLAYER_REGEN_DISABLED" then return Finish(true) end
-		if event == "PLAYER_ENTERING_WORLD" then return Finish(false) end
+		-- (dead, a fight, a loading screen: it ends at once, and comes back after a quiet while if you are still away)
+		if event ~= "PLAYER_FLAGS_CHANGED" and event ~= "PLAYER_REGEN_ENABLED" then return Finish(true) end
 		if IsAway() then
 			if not paused then Begin() end
 		else
@@ -344,10 +353,7 @@ local campfire, lastLit = nil, 0
 
 local function CampfireReady()
 	if not campfire or InCombatLockdown() then return end
-	local known = (C_SpellBook and C_SpellBook.IsSpellKnown and Clean(Safe(C_SpellBook.IsSpellKnown, CAMPFIRE)))
-		or (IsSpellKnown and Clean(Safe(IsSpellKnown, CAMPFIRE)))
-	local name = known and ((C_Spell and C_Spell.GetSpellName and Clean(Safe(C_Spell.GetSpellName, CAMPFIRE)))
-		or (GetSpellInfo and Clean((Safe(GetSpellInfo, CAMPFIRE)))))
+	local name = U.SpellKnown(CAMPFIRE) and U.SpellName(CAMPFIRE) or nil
 	campfire:SetAttribute("type", name and "spell" or nil)
 	campfire:SetAttribute("spell", name)
 	campfire.lights = name ~= nil

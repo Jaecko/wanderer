@@ -21,23 +21,14 @@ local U = ns.Util
 local Safe, Clean, IsSecret = U.Safe, U.Clean, U.IsSecret
 
 local SPARK = "Interface\\CastingBar\\UI-CastingBar-Spark"
-local WHITE = "Interface\\Buttons\\WHITE8X8"
 local GAP = 4 -- (the composition's own gap, UnitFrames.lua's ARRANGE_GAP)
 local ICON_SIZES = { fine = 20, medium = 22, thick = 26 }
 local THIRD_SIZES = { fine = 4, medium = 5, thick = 6 }
-local POOL = 6 -- icons at most (a shaman: four totems, the shield, the imbue)
+local POOL = 6 -- icons at most
 local BUFF_SOON, ENCHANT_SOON = 60, 300 -- seconds: a buff, a weapon's enchant ending soon
 local AMMO_LOW, WATER_LOW = 200, 4
 local TICK, FIVE = 2, 5 -- seconds between two ticks (energy, mana); the mana's five-second rule
 local INK = { 0, 0, 0, 0.9 }
-local MANA = { 0.231, 0.490, 0.847 } -- #3B7DD8
-local function Hex(hex) return { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, 1 } end
--- (the totems by the game's slots: fire, earth, water, air)
-local ELEMENTS = { Hex("c0532a"), Hex("8a6a3a"), Hex("3a7ab0"), Hex("7aa0b0") }
-local function Warn()
-	local c = ns.Skin.SCREEN_COLORS.warn
-	return c[1], c[2], c[3], 1
-end
 
 -- Spell families: every rank of a spell (the game's own tables, WoW Forever 1.60.1.70658: SpellName and
 -- SkillLineAbility), and its larger form for a group where it has one. An aura of any of them is the family's.
@@ -379,13 +370,12 @@ local function Enchant(which)
 	return nil
 end
 
-local function ItemCount(id) return U.ItemCount(id) end
 -- The count of a list of items in your bags, the icon and name of the first you hold (else the first's).
 local function Count(list)
 	local total, icon, name = 0, nil, nil
 	for _, id in ipairs(list) do
-		local count = ItemCount(id)
-		if type(count) == "number" and count > 0 then
+		local count = U.ItemCount(id)
+		if count > 0 then
 			total = total + count
 			if not icon then icon, name = U.ItemIcon(id), U.ItemName(id) end
 		end
@@ -398,8 +388,7 @@ end
 local function Ammo()
 	local ranged = Clean(Safe(GetInventoryItemID, "player", 18))
 	if not ranged then return nil end
-	local info = C_Item and C_Item.GetItemInfoInstant or _G.GetItemInfoInstant
-	local _, _, _, _, _, class, sub = Safe(info, ranged)
+	local _, _, _, _, _, class, sub = U.ItemInstant(ranged)
 	class, sub = Clean(class), Clean(sub)
 	local kind = (sub == 2 or sub == 18) and 2 or (sub == 3 and 3) or nil
 	if class ~= 2 or not kind then return nil end
@@ -407,14 +396,14 @@ local function Ammo()
 	local equipped = Clean(Safe(GetInventoryItemID, "player", 0))
 	if equipped then
 		local slotCount = Clean(Safe(_G.GetInventoryItemCount, "player", 0))
-		local count = math.max(type(slotCount) == "number" and slotCount or 0, ItemCount(equipped) or 0)
+		local count = math.max(type(slotCount) == "number" and slotCount or 0, U.ItemCount(equipped))
 		return count, U.ItemIcon(equipped) or fallback, U.ItemName(equipped)
 	end
 	local best, bestCount = nil, 0
 	U.EachBagItem(function(_, _, item)
-		local _, _, _, _, _, itemClass, itemSub = Safe(info, item.itemID)
+		local _, _, _, _, _, itemClass, itemSub = U.ItemInstant(item.itemID)
 		if Clean(itemClass) == 6 and Clean(itemSub) == kind then
-			local count = ItemCount(item.itemID) or 0
+			local count = U.ItemCount(item.itemID)
 			if count > bestCount then best, bestCount = item.itemID, count end
 		end
 	end)
@@ -422,23 +411,7 @@ local function Ammo()
 	return 0, fallback, nil
 end
 
--- A totem slot (1 fire, 2 earth, 3 water, 4 air): present (nil: hidden and never seen), name, start, length,
--- icon (each maybe hidden: passed on as they come), and the game's own answer when it is hidden (the icon's
--- alpha takes it: a totem destroyed or replaced in a fight leaves, one put down in it comes).
-local totemSeen = {}
 local row, pool -- our frame under your portrait, its icons (made in Build below)
-local function BoolAlpha() return pool and pool[1] and type(pool[1].SetAlphaFromBoolean) == "function" or false end
-local function Totem(slot)
-	if not _G.GetTotemInfo then return nil end
-	local have, name, start, length, icon = Safe(_G.GetTotemInfo, slot)
-	if IsSecret(have) then
-		local present = totemSeen[slot]
-		if BoolAlpha() then present = true end
-		return present, name, start, length, icon, have
-	end
-	totemSeen[slot] = have and true or false
-	return have and true or false, name, start, length, icon
-end
 
 -- Your stance or form now (warriors): icon, spell; nil without one.
 local function Stance()
@@ -601,15 +574,7 @@ CLASSES.PALADIN = function(list, fight, found)
 end
 
 CLASSES.SHAMAN = function(list, fight, found)
-	-- (in a fight only: what lasts; the game's own totem timers under your frame stay unseen, out of a fight too, a
-	-- totem gone too far away never left on screen)
-	for slot = 1, 4 do
-		local have, name, start, length, icon, hidden = Totem(slot)
-		if have then
-			Add(list, { key = "totem" .. slot, icon = icon, state = "ok", title = name, totem = slot, element = ELEMENTS[slot],
-				start = start, length = length, present = hidden })
-		end
-	end
+	-- (the totems: the game's own buttons under your frame show them, and a right click there takes one down)
 	AuraItem(list, fight, found, "lightningShield", { fight = true, count = true })
 	EnchantItem(list, fight, 1, {})
 end
@@ -668,7 +633,6 @@ local function Collect()
 	while #list > POOL do table.remove(list) end
 	return list
 end
-ns.ClassAssistItems = Collect -- (tests, the dump)
 
 -- The row ---------------------------------------------------------------------------------------------------------
 
@@ -684,30 +648,10 @@ local function Thickness()
 	return uf and uf.thickness or "medium"
 end
 
--- An edge of four ink strips inside a square (2 px), its colour changed at will.
+-- An edge of four ink strips inside a square (2 px), its colour changed at will: white strips tinted, the game's
+-- hidden colours (CurveTint) taken as they come.
 local function Edges(frame)
-	frame.edges = {}
-	for index = 1, 4 do
-		local edge = frame.top:CreateTexture(nil, "OVERLAY")
-		edge:SetTexture(WHITE)
-		frame.edges[index] = edge
-	end
-	function frame.PlaceEdges(width)
-		local up, down, left, right = unpack(frame.edges)
-		for _, edge in ipairs(frame.edges) do edge:ClearAllPoints() end
-		up:SetPoint("TOPLEFT", frame, "TOPLEFT")
-		up:SetPoint("TOPRIGHT", frame, "TOPRIGHT")
-		up:SetHeight(width)
-		down:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT")
-		down:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT")
-		down:SetHeight(width)
-		left:SetPoint("TOPLEFT", frame, "TOPLEFT")
-		left:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT")
-		left:SetWidth(width)
-		right:SetPoint("TOPRIGHT", frame, "TOPRIGHT")
-		right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT")
-		right:SetWidth(width)
-	end
+	frame.edges = ns.Skin.Edges(frame.top, 1, 1, 1, 1)
 	function frame.Tint(r, g, b, a)
 		for _, edge in ipairs(frame.edges) do pcall(edge.SetVertexColor, edge, r, g, b, a or 1) end
 		-- (kept in one table: drawn again every second)
@@ -787,21 +731,10 @@ local function SetTime(icon, item)
 			return true
 		end
 	end
-	if item.totem and _G.GetTotemDuration and cooldown.SetCooldownFromDurationObject then
-		local object = Safe(_G.GetTotemDuration, item.totem)
-		if (IsSecret(object) or object ~= nil) and pcall(cooldown.SetCooldownFromDurationObject, cooldown, object, true) then
-			icon.durationObject = object
-			return true
-		end
-	end
 	local expires, duration = Clean(item.expires), Clean(item.duration)
 	if type(expires) == "number" and type(duration) == "number" and duration > 0 then
 		return pcall(cooldown.SetCooldown, cooldown, expires - duration, duration)
 	end
-	-- (a totem's times as the game gives them, maybe hidden: the widget takes them)
-	local start, length = item.start, item.length
-	if IsSecret(start) or IsSecret(length) then return pcall(cooldown.SetCooldown, cooldown, start, length) end
-	if type(start) == "number" and type(length) == "number" and length > 0 then return pcall(cooldown.SetCooldown, cooldown, start, length) end
 	pcall(cooldown.Clear, cooldown)
 	return false
 end
@@ -819,7 +752,7 @@ local function EndCurve(threshold)
 	if not ok or IsSecret(curve) or (type(curve) ~= "table" and type(curve) ~= "userdata") then return nil end
 	local kinds = Enum and Enum.LuaCurveType
 	if kinds and kinds.Step then pcall(function() curve:SetType(kinds.Step) end) end
-	local r, g, b = Warn()
+	local r, g, b = ns.Skin.ScreenRGB("warn")
 	local orange, ink = CreateColor(r, g, b, 1), CreateColor(INK[1], INK[2], INK[3], INK[4])
 	for _, point in ipairs({ { 0, orange }, { threshold - 0.01, orange }, { threshold, ink }, { 86400, ink } }) do
 		if not pcall(function() curve:AddPoint(point[1], point[2]) end) then return nil end
@@ -855,13 +788,11 @@ local function Draw(icon, item, size, px)
 	local missing = item.state == "missing"
 	if icon.art.SetDesaturated then icon.art:SetDesaturated(missing) end
 	icon.art:SetAlpha(missing and 0.55 or 1)
-	icon.PlaceEdges(inner)
-	if item.element then
-		icon.Tint(unpack(item.element))
-	elseif item.state == "ok" then
+	icon.edges.Size(inner)
+	if item.state == "ok" then
 		icon.Tint(unpack(INK))
 	else
-		icon.Tint(Warn())
+		icon.Tint(ns.Skin.ScreenRGB("warn", 1))
 	end
 	icon.count:ClearAllPoints()
 	icon.count:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -1, 1)
@@ -887,11 +818,7 @@ local function Draw(icon, item, size, px)
 		SetTime(icon, item)
 	end
 	-- (an aura's hidden time: its ending edge from the game's curve)
-	if item.state == "ok" and not item.element and item.soon and Clean(item.expires) == nil then CurveTint(icon, item.soon) end
-	-- (a totem's presence hidden: the game's answer as the icon's alpha, never read)
-	if not (IsSecret(item.present) and icon.SetAlphaFromBoolean and pcall(icon.SetAlphaFromBoolean, icon, item.present, 1, 0)) then
-		icon:SetAlpha(1)
-	end
+	if item.state == "ok" and item.soon and Clean(item.expires) == nil then CurveTint(icon, item.soon) end
 	icon:Show()
 end
 
@@ -923,13 +850,13 @@ local function Build()
 	sparkFrame.spark = sparkFrame:CreateTexture(nil, "OVERLAY")
 	sparkFrame.spark:SetTexture(SPARK)
 	if sparkFrame.spark.SetBlendMode then sparkFrame.spark:SetBlendMode("ADD") end
-	local soft = ns.Skin.SCREEN_COLORS.onGold
-	sparkFrame.spark:SetVertexColor(soft[1], soft[2], soft[3], 1)
+	sparkFrame.spark:SetVertexColor(ns.Skin.ScreenRGB("onGold", 1))
 	sparkFrame:Hide()
 	-- The pet's mood, beside its portrait.
 	local pet = _G.PetFrame
 	if type(pet) == "table" then
 		petIcon = MakeIcon(pet)
+		ns.Skin.PadPiece(petIcon)
 		petIcon:Hide()
 	end
 	return true
@@ -1019,6 +946,9 @@ local function Place()
 		local px = block.px or 1
 		-- (a cast bar under the block, ours or the game's: below that bar itself, never over it)
 		local under = block.castRow or ((block.cast or 0) <= 0 and attached) or nil
+		-- (the game's totem buttons, while they reach lower: under them, never over what you click)
+		local totems = _G.TotemFrame or false
+		if Lowest({ under or block.portrait, totems }, under or block.portrait) == totems then under = totems or under end
 		if under then
 			row:SetPoint("TOP", under, "BOTTOM", 0, -GAP)
 			row:SetPoint("LEFT", block.portrait, "LEFT", 0, 0)
@@ -1030,10 +960,7 @@ local function Place()
 	end
 	-- (the game's frame: below the lowest of its own pieces under it, at its portrait's left)
 	local x = PortraitX(player)
-	-- (the game's totem timers unseen for a shaman, GameTotems: their place never leaves a hole above the row)
-	local _, class = UnitClass("player")
-	local totems = class ~= "SHAMAN" and _G.TotemFrame or false
-	local candidates = { attached or false, totems, _G.ComboPointPlayerFrame or false, rawget(player, "classPowerBar") or false }
+	local candidates = { attached or false, _G.TotemFrame or false, _G.ComboPointPlayerFrame or false, rawget(player, "classPowerBar") or false }
 	local under = Lowest(candidates, attached)
 	if under then
 		row:SetPoint("TOP", under, "BOTTOM", 0, -GAP)
@@ -1056,8 +983,7 @@ end
 local function PowerBar()
 	local block = ns.UnitFramesPlayerBlock
 	if block and block.lower and ns.UnitFramesLines and ns.UnitFramesLines() then return block.lower, block.width end
-	local walk = ns.UnitFramesWalk
-	local bar = walk and walk(_G.PlayerFrame, "PlayerFrameContent", "PlayerFrameContentMain", "ManaBarArea", "ManaBar")
+	local bar = ns.HealthBands.Walk(_G.PlayerFrame, "PlayerFrameContent", "PlayerFrameContentMain", "ManaBarArea", "ManaBar")
 	if type(bar) ~= "table" or IsSecret(bar) then return nil end
 	local width = Clean(Safe(bar.GetWidth, bar))
 	if type(width) == "number" and width > 0 then rawset(bar, "wandererWidth", width) end
@@ -1094,11 +1020,7 @@ local function PlaceThird()
 		return
 	end
 	local look = ns.db.unitFrames
-	local r, g, b = MANA[1], MANA[2], MANA[3]
-	if ns.UnitFramesPowerColor then
-		local cr, cg, cb = ns.UnitFramesPowerColor("MANA", look)
-		if type(cr) == "number" then r, g, b = cr, cg, cb end
-	end
+	local r, g, b = ns.UnitFramesPowerColor("MANA", look)
 	local block = ns.UnitFramesPlayerBlock
 	third:ClearAllPoints()
 	local lines = block and ns.UnitFramesLines and ns.UnitFramesLines()
@@ -1232,8 +1154,10 @@ local function MoveSpark()
 	if not sparkFrame then return end
 	local bar, width = PowerBar()
 	local at = SparksOn() and not Hidden() and bar and type(width) == "number" and width > 0 and SparkAt(GetTime()) or nil
+	-- (nothing to show: no look at every frame, until SyncSpark)
 	if not at then
 		sparkFrame.spark:Hide()
+		sparkFrame:SetScript("OnUpdate", nil)
 		return
 	end
 	local height = rawget(bar, "wandererHeight") or Clean(Safe(bar.GetHeight, bar)) or 8
@@ -1287,7 +1211,7 @@ local function DrawMood()
 	local size = math.max(16, (ICON_SIZES[Thickness()] or ICON_SIZES.medium) - 4)
 	local px = Pixel(pet)
 	Draw(petIcon, item, size, px)
-	if U.HasAtlas and U.HasAtlas(MOOD_ATLAS[level]) then
+	if U.HasAtlas(MOOD_ATLAS[level]) then
 		petIcon.art:SetAtlas(MOOD_ATLAS[level])
 	else
 		petIcon.art:SetTexture("Interface\\PetPaperDollFrame\\UI-PetHappiness")
@@ -1324,17 +1248,7 @@ end
 local shown = {} -- the items drawn last (tests, the dump)
 ns.ClassAssistShown = function() return shown end
 
--- The game's own totem timers under your frame (TotemFrame): unseen for a shaman (the totems show here in a fight), back when
--- the assistant is off (its buttons kept: a right click on that place still takes a totem down, as the game does).
-local function GameTotems(hide)
-	local frame = _G.TotemFrame
-	if type(frame) ~= "table" or not (ns.UnitFramesHideArt and ns.UnitFramesShowArt) then return end
-	if hide then ns.UnitFramesHideArt(frame) else ns.UnitFramesShowArt(frame) end
-end
-
 local function Update()
-	local _, class = UnitClass("player")
-	GameTotems(On() and class == "SHAMAN")
 	if not On() then
 		if row then row:Hide() end
 		if third then third:Hide() end
@@ -1445,12 +1359,7 @@ local function Sample(lines, label)
 			Line(("known %s: rank=%s name=%s byId=%s"):format(family, Word(known), Word(U.SpellName(known)), IsSecret(byId) and "<secret>" or type(byId)))
 		end
 	end
-	-- Totems, weapons, items, ammo, the pet.
-	for slot = 1, 4 do
-		local object = _G.GetTotemDuration and Safe(_G.GetTotemDuration, slot)
-		Line(("totem %d: %s left=%s durationObject=%s"):format(slot, Joined(Safe(_G.GetTotemInfo, slot)), Word(Safe(_G.GetTotemTimeLeft, slot)),
-			type(object)))
-	end
+	-- Weapons, items, ammo, the pet.
 	Line("GetWeaponEnchantInfo: " .. Joined(Safe(_G.GetWeaponEnchantInfo)))
 	for which = 1, 2 do
 		local slot = WeaponSlot(which)
@@ -1482,7 +1391,7 @@ local function Sample(lines, label)
 	end
 	-- (the client's pieces the hidden readings lean on, and the game's own pieces under its frame)
 	local cast, alt = _G.PlayerCastingBarFrame, _G.AlternatePowerBar or _G.PlayerFrameAlternateManaBar
-	Line("apis: alphaFromBoolean=" .. tostring(BoolAlpha()) .. " displayCount=" .. type(C_UnitAuras and C_UnitAuras.GetAuraApplicationDisplayCount)
+	Line("apis: displayCount=" .. type(C_UnitAuras and C_UnitAuras.GetAuraApplicationDisplayCount)
 		.. " castAttached=" .. Word(type(cast) == "table" and (rawget(cast, "attachedToPlayerFrame") or Safe(cast.IsAttachedToPlayerFrame, cast)) or nil)
 		.. " altManaShown=" .. Word(type(alt) == "table" and Safe(alt.IsShown, alt) or nil))
 	local bar, width = PowerBar()
@@ -1511,23 +1420,32 @@ end
 
 -- Events ---------------------------------------------------------------------------------------------------------
 
-local EVENTS = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "UNIT_AURA", "UNIT_INVENTORY_CHANGED",
-	"BAG_UPDATE_DELAYED", "PLAYER_TOTEM_UPDATE", "UPDATE_SHAPESHIFT_FORM", "UPDATE_SHAPESHIFT_FORMS", "UNIT_PET", "UNIT_HAPPINESS",
-	"PET_UI_UPDATE", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_POWER_FREQUENT", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "WEAPON_ENCHANT_CHANGED",
-	"PLAYER_EQUIPMENT_CHANGED", "UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE", "GROUP_ROSTER_UPDATE", "SPELLS_CHANGED",
-	"PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "EDIT_MODE_LAYOUTS_UPDATED" }
+local EVENTS = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "UNIT_AURA", "BAG_UPDATE_DELAYED",
+	"PLAYER_TOTEM_UPDATE", "UPDATE_SHAPESHIFT_FORM", "UPDATE_SHAPESHIFT_FORMS", "PET_UI_UPDATE", "WEAPON_ENCHANT_CHANGED",
+	"PLAYER_EQUIPMENT_CHANGED", "GROUP_ROSTER_UPDATE", "SPELLS_CHANGED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
+	"EDIT_MODE_LAYOUTS_UPDATED" }
+-- (asked for you and your pet only: a raid's weapons, pets, forms and spells ask for nothing here. UNIT_AURA stays wide:
+-- the one carrying your soulstone may be anyone)
+local OWN_EVENTS = { UNIT_INVENTORY_CHANGED = true, UNIT_PET = true, UNIT_HAPPINESS = true, UNIT_SPELLCAST_SUCCEEDED = true,
+	UNIT_POWER_FREQUENT = true, UNIT_MAXPOWER = true, UNIT_DISPLAYPOWER = true, UNIT_ENTERED_VEHICLE = true, UNIT_EXITED_VEHICLE = true }
 
 function ns.InitClassAssist()
 	local frame = CreateFrame("Frame")
-	for _, event in ipairs(EVENTS) do pcall(frame.RegisterEvent, frame, event) end
+	U.Hear(frame, EVENTS)
+	for event in pairs(OWN_EVENTS) do pcall(frame.RegisterUnitEvent, frame, event, "player", "pet") end
 	frame:SetScript("OnEvent", function(_, event, unit, ...)
 		if not On() then
 			if event == "PLAYER_ENTERING_WORLD" then Update() end
 			return
 		end
+		if OWN_EVENTS[event] then
+			local who = Clean(unit)
+			if who ~= "player" and who ~= "pet" then return end
+		end
 		if event == "UNIT_POWER_FREQUENT" or event == "UNIT_MAXPOWER" then
 			if Clean(unit) ~= "player" then return end
 			PowerChanged(Clean((...)))
+			SyncSpark()
 			if third and third:IsShown() then FillThird() end
 			return
 		end

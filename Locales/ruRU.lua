@@ -340,7 +340,7 @@ for key, text in pairs({
 	DEBUG_HIDDEN = "скрыто Wanderer",
 	DEBUG_API = "API:",
 
-	SLASH_HELP = "Команды: /wanderer (настройки), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <имя>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer ignore, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news.",
+	SLASH_HELP = "Команды: /wanderer (настройки), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <имя>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer ignore, /wanderer enemies near | always | never | names, /wanderer reveal, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news, /wanderer loot, /wanderer clear.",
 	MSG_ENABLED = "включён.",
 	MSG_DISABLED = "выключен, ваши настройки имён восстановлены.",
 	MSG_PRESET = "набор: %s",
@@ -514,8 +514,8 @@ for key, text in pairs({
 	SECTION_SLOTS = "Ячейки",
 	BARS_BORDER = "Рамка ячеек",
 	BARS_BACKGROUND = "Фон ячеек",
-	BARS_HIDE_TOTEMS = "Скрыть панель тотемов",
-	BARS_HIDE_TOTEMS_DESC = "Панель тотемов игры убирается с экрана (режим редактирования не умеет её скрывать). Время ваших тотемов остаётся под портретом. Меняется вне боя.",
+	BARS_HIDE_TOTEMS = "Скрыть панель быстрого вызова тотемов",
+	BARS_HIDE_TOTEMS_DESC = "Панель быстрого вызова тотемов убирается с экрана (режим редактирования не умеет её скрывать). Поставленные тотемы остаются под портретом: щёлкните правой кнопкой, чтобы убрать тотем. Меняется вне боя.",
 
 
 
@@ -568,8 +568,6 @@ for key, text in pairs({
 	BRANCH_DESTRUCTION = "Разрушение",
 	BRANCH_BALANCE = "Баланс",
 	BRANCH_FERAL = "Сила зверя",
-	BRANCH_BLOOD = "Кровь",
-	BRANCH_UNHOLY = "Нечестивость",
 	LABEL_STICKY_TARGET = "Метка остаётся на вашей цели",
 	LABEL_STICKY_TARGET_DESC = "Когда вы выбрали кого-то, метка продолжает описывать его над головой, пока вы не наводите курсор на что-то другое; она снова следует за курсором, как только вы наводите его на другого персонажа или предмет. В бою показывает только то, на что вы наводите курсор.",
 	TODO_TITLE = "Памятка",
@@ -826,7 +824,7 @@ for key, text in pairs({
 	LAYER_TIP_JOINED = "В группе %s, ждём переноса.",
 	LAYER_TIP_NOW = "Щелчок: перейти сейчас.",
 	LAYER_TIP_MOVES = "Смен за этот час в зоне: %d (игра позволяет около десяти).",
-	LAYER_CHANGED_AGO = "Слой сменён %d мин. назад",
+	LAYER_CHANGED_AGO = "Слой сменён %s назад",
 	LAYER_DONE = "Вы на другом слое.",
 	LAYER_NOBODY = "Сейчас вас некому принять. Попробуйте чуть позже.",
 	LAYER_ALL_SAME = "Получено приглашений: %d, все с вашего же слоя (бесполезны: отклонены). Здесь, возможно, только один слой: попробуйте в другой зоне или чуть позже.",
@@ -979,10 +977,7 @@ for key, text in pairs({
 	CHARACTERS_CEILING = "на пределе: учитель обучит следующему рангу",
 	CHARACTERS_COOLDOWN_READY = "%s: готово",
 	CHARACTERS_COOLDOWN_IN = "%s: готово через %s",
-	CHARACTERS_LETTER_ONE = "Письмо с вложением покинет почтовый ящик через %s.",
-	CHARACTERS_LETTERS = "Письма с вложениями: первое покинет почтовый ящик через %s.",
 	CHARACTERS_CHIP_READY = "Готово",
-	CHARACTERS_CHIP_LETTERS = "Письма уходят",
 	CHANGES_TITLE = "Что вы изменили",
 	CHANGES_DESC = "Каждая настройка активного профиля, отличающаяся от вашего стиля игры (или от стандартной в Wanderer, если стиль не выбран): ваше значение рядом, сброс для каждой строки и отмена последнего сброса.",
 	CHANGES_ON = "Вкл.",
@@ -1106,7 +1101,7 @@ for key, text in pairs({
 	TOAST_MUTE_ALWAYS = "Больше не показывать такие уведомления",
 	TOAST_MUTE_SESSION = "Не в этом сеансе",
 	TOAST_MUTE_WHERE = "Вернуть их можно в Настройки > На каждый день.",
-	TOAST_COUNT = "x%d",
+	TOAST_COUNT = "×%d",
 	TOAST_RECENT_COUNT = "Недавние уведомления (%d)",
 	NOTICES_SILENCED = "Заглушённые уведомления",
 	NOTICES_SILENCED_DESC = "Виды уведомлений, заглушённые навсегда на этом персонаже (Shift + правый клик по уведомлению). Верните любой из них здесь.",
@@ -1306,7 +1301,7 @@ for key, text in pairs({
 	PLAY_TOLD_CHAT_NAMECARD = "Карточка на имени игрока",
 	UF_TEXTURE_CLEAN = "Чистая",
 	UF_THICKNESS = "Толщина полос",
-	UF_THICKNESS_DESC = "Высота блока здоровья и ресурса при чернильных линиях.",
+	UF_THICKNESS_DESC = "При чернильных линиях: высота блока у малых рамок. У больших, которые остаются в высоту портрета, меняется только полоса ресурса.",
 	UF_THICKNESS_FINE = "Тонкая",
 	UF_THICKNESS_MEDIUM = "Средняя",
 	UF_THICKNESS_THICK = "Толстая",
@@ -1566,7 +1561,7 @@ for key, text in pairs({
 
 	ASSIST_SECTION = "Помощник класса",
 	ASSIST_ENABLE = "Показывать помощника класса",
-	ASSIST_ENABLE_DESC = "Под вашим портретом ряд значков вашего класса, нарисованных как панель команд. В бою: то, что длится (эффект, яд, тотем, ваши боеприпасы). Вне боя: только то, чего не хватает, что скоро закончится или на исходе; ничего, когда всё в порядке. Он никогда ничего не применяет за вас.",
+	ASSIST_ENABLE_DESC = "Под вашим портретом ряд значков вашего класса, нарисованных как панель команд. В бою: то, что длится (эффект, яд, ваши боеприпасы). Вне боя: только то, чего не хватает, что скоро закончится или на исходе; ничего, когда всё в порядке. Он никогда ничего не применяет за вас.",
 	ASSIST_SPARKS = "Искры на полосе ресурса",
 	ASSIST_SPARKS_DESC = "Тонкая искра бежит по полосе вашего ресурса: следующий прирост энергии (разбойники, друиды в облике кошки); для маны пять секунд после заклинания, затем следующий прирост восстановления.",
 	ASSIST_DRUID_MANA = "Мана друида в облике",
@@ -1999,4 +1994,18 @@ for key, text in pairs({
 	RELOAD_LATER = "Позже",
 	RELOAD_FOR_GAME_SKINS = "окна игры в их собственном виде",
 	RELOAD_FOR_WINDOW_LOOK = "новый вид окон",
+
+	WANDERER_TURNED_OFF = "Wanderer выключен, и его расширения вместе с ним: включите его снова переключателем в его меню или командой /wanderer on.",
+
+
+	QUEST_MORE_SHIFT_ONE = "+%d ещё (Shift: все)",
+	QUEST_MORE_SHIFT_PAD_ONE = "+%d ещё (Shift контроллера: все)",
+	MERCHANT_LEFT_ONE = "осталось: %d",
+	WEIGHTS_FORGET_ASK = "Забыть импортированную шкалу «%s»? Вернутся веса Wanderer.",
+	UPGRADE_IMPORT_OTHER_CLASS = "Эта шкала Pawn предназначена для другого класса.",
+	MSG_REPAIR_GUILD_REFUSED = "Банк гильдии не оплатил ремонт.",
+	VERDICT_KEY_UNNAMED = "ключ: открывает запертый сундук",
+
+
+	MERCHANT_REFUSES = "Ничего не продано: этот торговец ничего не покупает или открыта вкладка выкупа.",
 }) do L[key] = text end

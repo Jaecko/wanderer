@@ -13,15 +13,22 @@ local MAX_ID = 99999999
 
 local muted = {} -- file ID -> true, what Wanderer has muted
 
--- Numbers of the list, in order, without doubles. Anything else is ignored.
+-- Numbers of the list, in order, without doubles; anything else is ignored. An entry with a name ("Bell 2 567463")
+-- holds its longest number only: a digit of the name is no sound.
 function ns.ParseSoundList(text)
 	local ids, seen = {}, {}
-	for number in tostring(text or ""):gmatch("%d+") do
-		local id = tonumber(number)
-		if id and id > 0 and id <= MAX_ID and not seen[id] then
-			seen[id] = true
-			ids[#ids + 1] = id
-			if #ids >= MAX_SOUNDS then break end
+	for entry in U.PlainText(tostring(text or "")):gmatch("[^,;\r\n]+") do
+		local least = 1
+		if entry:find("[^%d%s]") then
+			for number in entry:gmatch("%d+") do least = math.max(least, #number) end
+		end
+		for number in entry:gmatch("%d+") do
+			local id = tonumber(number)
+			if #number >= least and id > 0 and id <= MAX_ID and not seen[id] then
+				seen[id] = true
+				ids[#ids + 1] = id
+				if #ids >= MAX_SOUNDS then return ids end
+			end
 		end
 	end
 	return ids

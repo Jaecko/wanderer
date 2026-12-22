@@ -36,7 +36,6 @@ local buttonsAlpha -- the opacity the minimap buttons were given last
 local bordersHidden, buttonsFaded, headersHidden, trackerFaded = false, false, false, false
 local trackerAlpha -- the opacity the tracker was given last
 local BUTTONS_AGAIN = 2 -- seconds: buttons added by other addons meanwhile take the opacity too
-local hoverMinimap, hoverTracker = 0, 1 -- current opacities of the faded parts
 local minimapTween, trackerTween = U.Tween(0), U.Tween(1)
 local pendingLayout = false
 
@@ -77,7 +76,7 @@ end
 
 -- The tracker's look taken by another (Wanderer Quests' own list, Kaliel's Tracker): the game's list's opacity is
 -- theirs (Wanderer Quests holds it at 0 in a fight, out of sight).
-local function TrackerTaken() return ns.Yields and ns.Yields("trackerLook") ~= nil end
+local function TrackerTaken() return ns.Yields("trackerLook") ~= nil end
 
 -- Motion -------------------------------------------------------------------------------
 
@@ -89,20 +88,20 @@ local function OnUpdate(_, elapsed)
 	if world and world.cleanMinimap and MinimapCluster then
 		-- (the names key held: shown too, as under the mouse)
 		local over = ns.revealing or ns.Util.IsMouseOver(MinimapCluster)
-		hoverMinimap = minimapTween:Step(over and 1 or 0, elapsed, FADE_IN, FADE_OUT)
+		local alpha = minimapTween:Step(over and 1 or 0, elapsed, FADE_IN, FADE_OUT)
 		sinceButtons = sinceButtons + elapsed
-		if hoverMinimap ~= buttonsAlpha or sinceButtons >= BUTTONS_AGAIN then
-			sinceButtons, buttonsAlpha = 0, hoverMinimap
-			SetAlphas(MinimapButtons(), hoverMinimap)
+		if alpha ~= buttonsAlpha or sinceButtons >= BUTTONS_AGAIN then
+			sinceButtons, buttonsAlpha = 0, alpha
+			SetAlphas(MinimapButtons(), alpha)
 			buttonsFaded = true
 		end
 	end
 	if world and world.cleanTracker and ObjectiveTrackerFrame and not TrackerTaken() then
 		local over = ns.revealing or (ObjectiveTrackerFrame:IsShown() and ns.Util.IsMouseOver(ObjectiveTrackerFrame)) or false
-		hoverTracker = trackerTween:Step(over and 1 or TRACKER_REST, elapsed, FADE_IN, FADE_OUT)
-		if hoverTracker ~= trackerAlpha then
-			trackerAlpha = hoverTracker
-			ObjectiveTrackerFrame:SetAlpha(hoverTracker)
+		local alpha = trackerTween:Step(over and 1 or TRACKER_REST, elapsed, FADE_IN, FADE_OUT)
+		if alpha ~= trackerAlpha then
+			trackerAlpha = alpha
+			ObjectiveTrackerFrame:SetAlpha(alpha)
 			trackerFaded = true
 		end
 	else
@@ -398,32 +397,13 @@ local function OtherBars(layout, visible, mainY, fourth)
 	BarAt(layout, "ExtraBar3", visible, BLOCK, "BOTTOMLEFT", "BOTTOM", BLOCK_X, mainY)
 end
 
--- The swing timer, the game's own: small (70 %, no title, its time kept),
--- shown in fights only. The game keeps its scale as a step of its slider
--- (50 % to 200 %, by 10: step 2 is 70 %).
-local SWING_SCALE_STEP = 2
-local function SmallSwing(entry)
-	local settings = Enum.EditModeSwingTimerSetting or {}
-	if settings.Scale then SetSetting(entry, settings.Scale, SWING_SCALE_STEP) end
-	if settings.ShowBarTitle then SetSetting(entry, settings.ShowBarTitle, 0) end
-	local visibility = Enum.EditModeSwingTimerVisibility
-	if settings.Visibility and visibility and visibility.InCombat then SetSetting(entry, settings.Visibility, visibility.InCombat) end
-end
-
 -- What the game stacks over the bottom bars by itself (extra button...): it
 -- measures the bars left in their default place, and Wanderer's bars are all
 -- moved, so these would fall on them. Placed here over the stack instead: the
--- extra and encounter buttons; the swing timers made small (the look places
--- them, with the cast bar, the vehicle exit and the totems: Finish).
+-- extra and encounter buttons (the swing timers, the cast bar, the vehicle
+-- exit and the totems: Finish).
 local function OverTheBars(layout, top)
 	local system = Enum.EditModeSystem
-	local swing = Enum.EditModeSwingTimerSystemIndices
-	if system.SwingTimer and swing then
-		for _, index in ipairs({ swing.MainHand, swing.OffHand, swing.Ranged }) do
-			local entry = SystemEntry(layout, system.SwingTimer, index)
-			if entry then SmallSwing(entry) end
-		end
-	end
 	if system.ExtraAbilities then Place(SystemEntry(layout, system.ExtraAbilities, nil), "BOTTOM", "BOTTOM", 0, top + 160) end
 	if system.EncounterBar then Place(SystemEntry(layout, system.EncounterBar, nil), "BOTTOM", "BOTTOM", 0, top + 300) end
 end
@@ -432,7 +412,10 @@ local function Settings(entry, list)
 	if not entry then return end
 	for _, pair in ipairs(list) do SetSetting(entry, pair[1], pair[2]) end
 end
-local SWING_LOOK = { { 0, 2 }, { 1, 50 }, { 2, 1 }, { 3, 60 }, { 5, 0 }, { 6, 1 } } -- (as the player set them)
+-- The swing timers as the player set them: { the game's setting, its value }: 0 the scale (a step of its slider, 50 % to
+-- 200 % by 10: 2 is 70 %), 1 the opacity, 2 when it is shown (1: in fights), 3 the width, 5 its title, 6 its time (4, the
+-- height, by hand: Finish).
+local SWING_LOOK = { { 0, 2 }, { 1, 50 }, { 2, 1 }, { 3, 60 }, { 5, 0 }, { 6, 1 } }
 
 -- The look of Wanderer's layouts, as the player shaped it in Edit Mode (2026-10, the stacked one), kept for
 -- every one of them, each around its own stack (top: the frame of the stack's highest bar). Over that bar:
@@ -518,11 +501,18 @@ local LAYOUTS = {
 }
 
 function ns.LayoutName(key)
-	return L["LAYOUT_" .. key:upper()]
+	local name = L["LAYOUT_" .. key:upper()]
+	local made = key == "blizzard" and ns.Util.Sub(ns.root, "layoutsMade") or nil
+	return made and made["Wanderer · " .. name] and "Wanderer · " .. name or name
 end
 
--- The game said its layouts again: read from them.
+-- The game said its layouts again: read from them (one Wanderer made and you deleted: its name is yours to take).
 function ns.LayoutsUpdated()
+	local names = ns.EditModeLayouts()
+	if names[1] then
+		local made = ns.Util.Sub(ns.root, "layoutsMade")
+		for name in pairs(made) do if not tContains(names, name) then made[name] = nil end end
+	end
 	ns.RefreshOptions()
 	ns.RefreshWelcome()
 end
@@ -566,7 +556,13 @@ function ns.MakeLayout(key)
 	local presets = Safe(manager.GetCopyOfPresetLayouts, manager)
 	local info = Safe(edit.GetLayouts)
 	if type(presets) ~= "table" or not presets[1] or type(info) ~= "table" then return false end
-	local name = ns.LayoutName(key)
+	local name, mineToo = ns.LayoutName(key), ns.Util.Sub(ns.root, "layoutsMade")
+	-- (one of yours of that name, never made by Wanderer: left as it is, Wanderer's beside it under a name of its own)
+	if key == "blizzard" and not mineToo[name] then
+		for _, saved in ipairs(info.layouts or {}) do
+			if saved.layoutName == name then name = "Wanderer · " .. L.LAYOUT_BLIZZARD end
+		end
+	end
 	local layout = presets[1] -- the game's "Modern" preset
 	build(layout)
 	for _, saved in ipairs(info.layouts or {}) do
@@ -598,6 +594,7 @@ function ns.MakeLayout(key)
 		table.insert(all, index, layout)
 	end
 	if not pcall(edit.SaveLayouts, { layouts = all, activeLayout = info.activeLayout }) then return false end
+	mineToo[name] = true
 	if not existing and edit.OnLayoutAdded then pcall(edit.OnLayoutAdded, index, true, false) end
 	-- (as any setting you change: in every profile of this character, else the next place put the old one back)
 	ns.ChangeEverywhere(function() ns.db.world.editLayout = name end)
@@ -639,7 +636,6 @@ function ns.RefreshClean()
 		bordersHidden = false
 		if buttonsFaded then SetAlphas(MinimapButtons(), 1) end
 		buttonsFaded, buttonsAlpha = false, nil
-		hoverMinimap = 0
 		minimapTween:Set(0)
 	end
 	if world.cleanTracker then
@@ -651,7 +647,6 @@ function ns.RefreshClean()
 		if ObjectiveTrackerFrame then
 			if trackerFaded and not TrackerTaken() then ObjectiveTrackerFrame:SetAlpha(1) end
 			trackerFaded = false
-			hoverTracker = 1
 			trackerTween:Set(1)
 		end
 	end
@@ -678,12 +673,12 @@ function ns.TrackerLook(profile) return LookOf("tracker", profile) end
 function ns.SetMinimapLook(value, profile)
 	SetLookOf("minimap", value, profile)
 	ns.RefreshClean()
-	if ns.RefreshMinimapLook then ns.RefreshMinimapLook() end
+	ns.RefreshMinimapLook()
 end
 function ns.SetTrackerLook(value, profile)
 	SetLookOf("tracker", value, profile)
 	ns.RefreshClean()
-	if ns.RefreshTrackerLook then ns.RefreshTrackerLook() end
+	ns.RefreshTrackerLook()
 end
 ns.LOOK_CHOICES = { "game", "discreet", "wanderer" }
 

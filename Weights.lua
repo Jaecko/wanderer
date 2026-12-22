@@ -5,7 +5,8 @@ local L = ns.L
 -- scale (your branch, or the bear and the cat; the Pawn scales imported).
 -- One line each, a quiet gauge for its weight next to the others; the wheel
 -- or the - and + set it (Shift: finer). Wanderer's own weights become yours
--- as soon as one moves, and come back with Restore. Every change speaks at
+-- as soon as one moves, and come back with Restore (an imported scale is
+-- let go by it). Every change speaks at
 -- once in the items' tooltips. Above the lines, for those who strike with a
 -- weapon: the weights calculated for you (a check to turn them off), and what
 -- changed lately (hit capped, critical strike worth more...).
@@ -13,8 +14,9 @@ local L = ns.L
 local U = ns.Util
 
 local WIDTH, MIN_WIDTH, MAX_WIDTH = 440, 360, 800
-local NAME_WIDTH = 150 -- the room of a characteristic's name, before its gauge
-local ROW_HEIGHT = ns.Skin.ROW.compact
+local NAME_WIDTH, GAUGE_LEAST = 150, 60 -- the room of a characteristic's name (more for longer ones), its gauge's at least
+local BUTTONS_WIDTH = 84 -- the - value + of a line
+local ROW_HEIGHT -- (read as the window is made: it follows the size of the words)
 local STEP, FINE = 0.1, 0.01 -- a point of a characteristic
 local STEP_PERCENT, FINE_PERCENT = 1, 0.1 -- a percent
 local GOLD = ns.Skin.COLORS.gold
@@ -70,6 +72,8 @@ local function Row(index)
 	row:EnableMouseWheel(true)
 	row.name = ns.Skin.Text(row, "GameTooltipText", "text")
 	row.name:SetPoint("LEFT", row, "LEFT", 0, 0)
+	row.name:SetJustifyH("LEFT")
+	if row.name.SetWordWrap then row.name:SetWordWrap(false) end
 	row.gauge = row:CreateTexture(nil, "ARTWORK")
 	row.gauge:SetHeight(6)
 	row.gauge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.6)
@@ -86,7 +90,6 @@ local function Row(index)
 	row.minus = ns.Skin.SmallButton(row, "-", function() Change(row.stat, -1) end)
 	row.minus:SetSize(20, 18)
 	row.minus:SetPoint("RIGHT", row.value, "LEFT", 0, 0)
-	row.track:SetPoint("LEFT", row, "LEFT", NAME_WIDTH, 0)
 	row.track:SetPoint("RIGHT", row.minus, "LEFT", -8, 0)
 	row.gauge:SetPoint("LEFT", row.track, "LEFT", 0, 0)
 	row.highlight = row:CreateTexture(nil, "BACKGROUND")
@@ -99,6 +102,7 @@ local function Row(index)
 	row.padTip = true -- (a plain frame: reached all the same)
 	row:SetScript("OnEnter", function(self) self.highlight:Show() end)
 	row:SetScript("OnLeave", function(self) self.highlight:Hide() end)
+	ns.Skin.Tooltip(row, function(self) return ns.Skin.WholeTip(self.name) end)
 	rows[index] = row
 	return row
 end
@@ -217,6 +221,9 @@ local function LayoutCalculated(scale, margin, y)
 	return y
 end
 
+-- Restore: only when the weights are yours, or imported (let go then, Wanderer's back).
+local function Restorable(scale) return scale ~= nil and (scale.imported ~= nil or ns.IsScaleChanged(scale.id)) end
+
 Refresh = function()
 	if not (window and window:IsShown()) then return end
 	local margin = ns.Skin.Margin() + 6
@@ -224,7 +231,7 @@ Refresh = function()
 	local scale = Selected()
 	title:SetText(L.WEIGHTS_TITLE)
 	local className = class and LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[class] or ""
-	hint:SetText((ns.Pad and ns.Pad.On() and L.WEIGHTS_HINT_PAD or L.WEIGHTS_HINT):format(className))
+	hint:SetText((ns.Pad.On() and L.WEIGHTS_HINT_PAD or L.WEIGHTS_HINT):format(className))
 	-- The scales, as tabs.
 	local game = ns.Skin.GameWindows()
 	local y = margin + U.Measure(kicker, "GetStringHeight", 10) + 3 + U.Measure(title, "GetStringHeight", 16) + 4
@@ -237,6 +244,11 @@ Refresh = function()
 	bar:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -y)
 	bar:Select(scale and scale.id)
 	bar:Show()
+	-- (several imported scales: on as many lines as they need, never out of the window)
+	bar:SetHeight(30)
+	bar:Layout()
+	local room = window:GetWidth() - margin * 2
+	if bar:GetWidth() > room then bar:SetSize(room, ns.Skin.Flow(bar, bar.order, 0, 0, room, game and 4 or 18, game and 6 or 2)) end
 	y = y + bar:GetHeight() + 6
 	-- (the game look: the tabs standing on the divider, what you play under it)
 	if game then
@@ -277,20 +289,29 @@ Refresh = function()
 	local order = {}
 	for _, stat in ipairs(ns.STAT_ORDER) do if (weights[stat] or 0) > 0 then order[#order + 1] = stat end end
 	for _, stat in ipairs(ns.STAT_ORDER) do if (weights[stat] or 0) <= 0 then order[#order + 1] = stat end end
+	-- (the names' room: their longest one's, the gauges keeping enough to be read)
+	local lineWidth, widest = window:GetWidth() - margin * 2, 0
+	for index, stat in ipairs(order) do
+		local name = Row(index).name
+		name:SetWidth(0)
+		name:SetText(ns.StatLabel(stat))
+		widest = math.max(widest, U.Measure(name, "GetStringWidth", 100))
+	end
+	local nameWidth = math.min(math.max(NAME_WIDTH, math.ceil(widest) + 10), lineWidth - BUTTONS_WIDTH - 8 - GAUGE_LEAST)
 	for index, stat in ipairs(order) do
 		local row = Row(index)
 		row.stat = stat
 		local weight = weights[stat] or 0
 		local percent = ns.STAT_PERCENT[stat]
-		row.name:SetText(ns.StatLabel(stat))
+		row.name:SetWidth(nameWidth - 6)
+		row.track:SetPoint("LEFT", row, "LEFT", nameWidth, 0)
 		local color = weight > 0 and ns.Skin.COLORS.text or QUIET
 		row.name:SetTextColor(color[1], color[2], color[3])
 		row.value:SetText(Format(weight, percent))
 		row.value:SetTextColor(weight > 0 and 1 or QUIET[1], weight > 0 and 1 or QUIET[2], weight > 0 and 1 or QUIET[3])
 		local share = most > 0 and math.min(1, PerPoint(stat, weight) / most) or 0
 		-- (the gauge's track: what the width leaves after the name and the - value + buttons)
-		local trackWidth = math.max(1, window:GetWidth() - margin * 2 - NAME_WIDTH - 8 - 84)
-		row.gauge:SetWidth(math.max(0.01, trackWidth * share))
+		row.gauge:SetWidth(math.max(0.01, (lineWidth - nameWidth - 8 - BUTTONS_WIDTH) * share))
 		row.gauge:SetShown(share > 0)
 		row:ClearAllPoints()
 		row:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -y)
@@ -308,8 +329,7 @@ Refresh = function()
 	footer:ClearAllPoints()
 	footer:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -y)
 	local right = -margin
-	-- (Restore only when the weights are yours)
-	links[3]:SetEnabled(scale ~= nil and not scale.imported and ns.IsScaleChanged(scale.id) and true or false)
+	links[3]:SetEnabled(Restorable(scale))
 	-- (a narrow window: the links go under the words, as wide as they are)
 	local linksWidth = 0
 	for _, link in ipairs(links) do linksWidth = linksWidth + link:GetWidth() + 6 end
@@ -330,8 +350,18 @@ Refresh = function()
 end
 ns.RefreshWeights = function() Refresh() end
 
+-- A Pawn scale to paste (the settings' button too): kept for this character, or refused with its reason.
+function ns.AskImportScale()
+	ns.Skin.AskText(L.UPGRADE_IMPORT_PROMPT, "", function(text)
+		local ok, result = ns.ImportPawnScale(text)
+		ns.Tell(ok and L.UPGRADE_IMPORT_DONE:format(result.name) or result)
+		Refresh()
+	end, 0)
+end
+
 local function Build(self)
 	window = self
+	ROW_HEIGHT = ns.Skin.ROW.compact
 	local margin = self.margin
 	kicker, title = self.kicker, self.title
 	hint = ns.Skin.Text(window, "GameTooltipTextSmall", "muted")
@@ -345,16 +375,10 @@ local function Build(self)
 	end
 	hint:SetJustifyH("LEFT")
 	if hint.SetWordWrap then hint:SetWordWrap(true) end
-	rule = window:CreateTexture(nil, "ARTWORK")
-	rule:SetColorTexture(ns.Skin.RGB("gold", 0.2))
-	rule:SetHeight(1)
-	-- (the game look: the game's settings divider)
-	if ns.Skin.GameWindows() then ns.Skin.GameAtlas(rule, "Options_HorizontalDivider", true) end
+	rule = ns.Skin.Rule(window)
 	footer = ns.Skin.Text(window, "GameTooltipTextSmall", "muted")
 	calcCheck = ns.Skin.Check(window, L.CALC_USE, ns.UseCalculatedWeights, ns.SetUseCalculatedWeights, CalculatedTip)
-	calcRule = window:CreateTexture(nil, "ARTWORK")
-	calcRule:SetColorTexture(1, 1, 1, 0.06)
-	calcRule:SetHeight(1)
+	calcRule = ns.Skin.Rule(window, nil, 0.1)
 	roles = ns.Skin.Dropdown(window, ns.PlayChoices, function() return ns.PlayChoice() end, function(id) ns.PlayChoice(id) end,
 		L.PLAY_CHOICE_PICK, nil, nil, L.PLAY_CHOICE_DESC)
 	roles:SetHeight(24)
@@ -366,18 +390,12 @@ local function Build(self)
 		local text = scale and ns.ExportScale(scale.id)
 		if text then ns.Skin.ShowCopy(L.WEIGHTS_EXPORT_PROMPT, text) end
 	end)
-	links[2] = ns.Skin.SmallButton(window, L.WEIGHTS_IMPORT, function()
-		ns.Skin.AskText(L.UPGRADE_IMPORT_PROMPT, "", function(text)
-			local ok, result = ns.ImportPawnScale(text)
-			ns.Tell(ok and L.UPGRADE_IMPORT_DONE:format(result.name) or result)
-			Refresh()
-		end, 0)
-	end)
+	links[2] = ns.Skin.SmallButton(window, L.WEIGHTS_IMPORT, function() ns.AskImportScale() end)
 	links[3] = ns.Skin.SmallButton(window, L.WEIGHTS_RESET, function()
 		local scale = Selected()
-		if not (scale and ns.IsScaleChanged(scale.id)) then return end
-		-- (your weights are lost: asked first)
-		ns.Skin.Ask(L.WEIGHTS_RESET_ASK:format(scale.label or ""), function()
+		if not Restorable(scale) then return end
+		-- (your weights, or the scale imported, are lost: asked first)
+		ns.Skin.Ask((scale.imported and L.WEIGHTS_FORGET_ASK or L.WEIGHTS_RESET_ASK):format(scale.label or ""), function()
 			ns.ResetScale(scale.id)
 			Refresh()
 		end)

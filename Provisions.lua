@@ -102,34 +102,28 @@ local function State()
 	local cost = 0
 	for _, item in ipairs(list) do cost = cost + item.cost end
 	-- (not while the junk is sold: its gain is counted from your money)
-	local ready = not filling and not next(pending) and not ns.IsSellingJunk() and (Clean(Safe(GetMoney)) or 0) >= cost
+	local ready = not filling and not next(pending) and not ns.IsSellingJunk() and U.Money() >= cost
 	return { list = list, cost = cost, ready = ready }
 end
 ns.ProvisionsState = State
 
 local function Refresh()
-	if ns.DrawMerchantSoon then ns.DrawMerchantSoon() end
-	if not line then return end
-	local shown = On() and open and (not MerchantFrame.selectedTab or MerchantFrame.selectedTab == 1)
-	local list = shown and Lacking() or {}
-	if not list[1] then
+	ns.DrawMerchantSoon()
+	if not (line and MerchantFrame) then return end
+	local state = (MerchantFrame.selectedTab or 1) == 1 and State()
+	if not (state and state.list[1]) then
 		line:Hide()
 		button:Hide()
 		return
 	end
-	local parts, cost = {}, 0
-	for _, item in ipairs(list) do
-		parts[#parts + 1] = L.PROVISIONS_ITEM:format(item.name, item.have, item.usual)
-		cost = cost + item.cost
-	end
+	local parts = {}
+	for _, item in ipairs(state.list) do parts[#parts + 1] = L.PROVISIONS_ITEM:format(item.name, item.have, item.usual) end
 	line.text:SetText(L.PROVISIONS_LINE:format(table.concat(parts, U.SEPARATOR)))
 	line:SetHeight(math.max(16, U.Measure(line.text, "GetStringHeight", 14)))
 	line:Show()
-	button:SetText(L.PROVISIONS_FILL:format(U.Coins(cost)))
-	button:SetWidth(math.max(90, U.Measure(button:GetFontString() or button, "GetStringWidth", 80) + 28))
-	button.cost = cost
-	-- (not while the junk is sold: its gain is counted from your money)
-	button:SetEnabled(not filling and not next(pending) and not ns.IsSellingJunk() and (Clean(Safe(GetMoney)) or 0) >= cost)
+	button:SetText(L.PROVISIONS_FILL:format(U.Coins(state.cost)))
+	button:Fit()
+	button:SetEnabled(state.ready)
 	button:Show()
 end
 ns.RefreshProvisions = Refresh
@@ -137,7 +131,7 @@ ns.RefreshProvisions = Refresh
 -- What is missing bought (Wanderer's purchases: whole lots, as the price shown), one item after the other.
 -- Once at a time: a second click buys nothing more.
 function Fill()
-	if filling or ns.IsSellingJunk() then return end
+	if filling or not On() or ns.IsSellingJunk() then return end
 	local queue = {}
 	for _, item in ipairs(Lacking()) do queue[#queue + 1] = { index = item.index, count = item.need, id = item.id } end
 	if not queue[1] then return end

@@ -340,7 +340,7 @@ for key, text in pairs({
 	DEBUG_HIDDEN = "masquée par Wanderer",
 	DEBUG_API = "API :",
 
-	SLASH_HELP = "Commandes : /wanderer (options), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <nom>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer ignore, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news.",
+	SLASH_HELP = "Commandes : /wanderer (options), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <nom>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer ignore, /wanderer ennemis proche | toujours | jamais | noms, /wanderer reveler, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news, /wanderer loot, /wanderer clear.",
 	MSG_ENABLED = "activé.",
 	MSG_DISABLED = "désactivé, vos réglages de noms sont restaurés.",
 	MSG_PRESET = "préréglage : %s",
@@ -514,8 +514,8 @@ for key, text in pairs({
 	SECTION_SLOTS = "Emplacements",
 	BARS_BORDER = "Cadre des emplacements",
 	BARS_BACKGROUND = "Fond des emplacements",
-	BARS_HIDE_TOTEMS = "Cacher la barre des totems",
-	BARS_HIDE_TOTEMS_DESC = "La barre des totems du jeu quitte l'écran (son mode d'édition ne sait pas la cacher). Le temps de vos totems reste sous votre portrait. Changé hors combat.",
+	BARS_HIDE_TOTEMS = "Cacher la barre de raccourcis des totems",
+	BARS_HIDE_TOTEMS_DESC = "La barre de raccourcis des totems du jeu quitte l'écran (son mode d'édition ne sait pas la cacher). Les totems posés restent affichés sous votre portrait : clic droit sur l'un d'eux pour le retirer. Changé hors combat.",
 
 
 
@@ -568,8 +568,6 @@ for key, text in pairs({
 	BRANCH_DESTRUCTION = "Destruction",
 	BRANCH_BALANCE = "Équilibre",
 	BRANCH_FERAL = "Combat farouche",
-	BRANCH_BLOOD = "Sang",
-	BRANCH_UNHOLY = "Impie",
 	LABEL_STICKY_TARGET = "L'étiquette reste sur votre cible",
 	LABEL_STICKY_TARGET_DESC = "Une fois quelqu'un ciblé, l'étiquette continue de le décrire au-dessus de sa tête tant que vous ne survolez rien d'autre ; elle suit de nouveau la souris dès que vous survolez un autre personnage ou objet. En combat, elle ne montre que ce que vous survolez.",
 	TODO_TITLE = "Pense-bête",
@@ -826,7 +824,7 @@ for key, text in pairs({
 	LAYER_TIP_JOINED = "Dans le groupe de %s, en attente du changement.",
 	LAYER_TIP_NOW = "Clic : changer maintenant.",
 	LAYER_TIP_MOVES = "Changements cette heure dans la zone : %d (le jeu en permet une dizaine).",
-	LAYER_CHANGED_AGO = "Couche changée il y a %d min",
+	LAYER_CHANGED_AGO = "Couche changée il y a %s",
 	LAYER_DONE = "Vous êtes sur une autre couche.",
 	LAYER_NOBODY = "Personne pour vous accueillir pour l'instant. Réessayez dans un moment.",
 	LAYER_ALL_SAME = "%d invitations reçues, toutes de votre propre couche (inutiles : refusées). Il n'y a peut-être qu'une couche ici : essayez dans une autre zone ou un peu plus tard.",
@@ -979,10 +977,7 @@ for key, text in pairs({
 	CHARACTERS_CEILING = "à son plafond : un maître enseigne le rang suivant",
 	CHARACTERS_COOLDOWN_READY = "%s : prêt",
 	CHARACTERS_COOLDOWN_IN = "%s : prêt dans %s",
-	CHARACTERS_LETTER_ONE = "Une lettre avec quelque chose dedans quitte la boîte aux lettres dans %s.",
-	CHARACTERS_LETTERS = "Des lettres avec quelque chose dedans : la première quitte la boîte aux lettres dans %s.",
 	CHARACTERS_CHIP_READY = "Prêt",
-	CHARACTERS_CHIP_LETTERS = "Lettres sur le départ",
 	CHANGES_TITLE = "Ce que vous avez changé",
 	CHANGES_DESC = "Chaque réglage du profil actif qui diffère de votre façon de jouer (ou des réglages par défaut de Wanderer si vous n'en avez choisi aucune), votre valeur à côté, avec une réinitialisation par ligne et une annulation de la dernière.",
 	CHANGES_ON = "Activé",
@@ -1106,7 +1101,7 @@ for key, text in pairs({
 	TOAST_MUTE_ALWAYS = "Ne plus montrer ce genre d'avis",
 	TOAST_MUTE_SESSION = "Pas pour cette session",
 	TOAST_MUTE_WHERE = "Retrouvez-les dans Réglages > Au quotidien.",
-	TOAST_COUNT = "x%d",
+	TOAST_COUNT = "×%d",
 	TOAST_RECENT_COUNT = "Avis récents (%d)",
 	NOTICES_SILENCED = "Avis silencieux",
 	NOTICES_SILENCED_DESC = "Les genres d'avis que vous avez fait taire pour de bon sur ce personnage (Maj + clic droit sur un avis). Rétablissez-en un ici.",
@@ -1306,7 +1301,7 @@ for key, text in pairs({
 	PLAY_TOLD_CHAT_NAMECARD = "Une carte sur le nom des joueurs",
 	UF_TEXTURE_CLEAN = "Nette",
 	UF_THICKNESS = "Épaisseur des barres",
-	UF_THICKNESS_DESC = "La hauteur du bloc de vie et de ressource avec les traits d'encre.",
+	UF_THICKNESS_DESC = "Avec les traits d'encre : la hauteur du bloc des petits cadres. Sur les grands, qui gardent la hauteur du portrait, seule la barre de ressource change.",
 	UF_THICKNESS_FINE = "Fine",
 	UF_THICKNESS_MEDIUM = "Moyenne",
 	UF_THICKNESS_THICK = "Épaisse",
@@ -1322,7 +1317,7 @@ for key, text in pairs({
 	RELOAD_AFTER_FIGHT = "Après le combat : le jeu ne permet aucun rechargement pendant.",
 	CHARACTERS_FORGET_ASK = "Oublier %s ? Tout ce que Wanderer gardait pour ce personnage s'en va.",
 	CHARACTERS_MAIN_MARK = "En faire votre personnage principal",
-	CHARACTERS_MAIN_UNMARK = "Ne plus en faire votre personnage principal",
+	CHARACTERS_MAIN_UNMARK = "Ne plus en faire le principal",
 	CHARACTERS_CHIP_YOU = "Vous",
 	CINEMA_MODE = "Estomper portraits et barres",
 	CINEMA_MODE_DESC = "Au calme : sans combat, sans cible et la souris sur le monde, portraits, barres, menu et sacs s'estompent doucement, et reviennent dès qu'il se passe quelque chose. Hors combat : plus strict, ils s'estompent même avec une cible, et reviennent en combat, sous la souris ou avec une fenêtre ouverte.",
@@ -1469,7 +1464,7 @@ for key, text in pairs({
 	MERCHANT_FILTER_TIP = "Ce que le marchand montre : ce qui convient à votre classe, ce qui se lie quand on l'équipe, ou tout.",
 	MERCHANT_COL_STOCK = "Stock",
 	MERCHANT_COL_PRICE = "Prix",
-	MERCHANT_LEFT = "%d restant(s)",
+	MERCHANT_LEFT = "%d restants",
 	MERCHANT_SOLD_OUT = "Épuisé",
 	MERCHANT_CANNOT_USE = "Vous ne pouvez pas l'utiliser",
 	MERCHANT_NOT_YET = "Pas encore en vente pour vous",
@@ -1566,7 +1561,7 @@ for key, text in pairs({
 
 	ASSIST_SECTION = "Assistant de classe",
 	ASSIST_ENABLE = "Afficher l'assistant de classe",
-	ASSIST_ENABLE_DESC = "Sous votre portrait, une rangée d'icônes de votre classe, dessinées comme une barre d'action. En combat : ce qui dure (un buff, un poison, un totem, vos munitions). Hors combat : seulement ce qui manque, finit bientôt ou s'épuise ; rien quand tout va bien. Il ne lance jamais rien à votre place.",
+	ASSIST_ENABLE_DESC = "Sous votre portrait, une rangée d'icônes de votre classe, dessinées comme une barre d'action. En combat : ce qui dure (un buff, un poison, vos munitions). Hors combat : seulement ce qui manque, finit bientôt ou s'épuise ; rien quand tout va bien. Il ne lance jamais rien à votre place.",
 	ASSIST_SPARKS = "Étincelles sur la barre de ressource",
 	ASSIST_SPARKS_DESC = "Une fine étincelle court sur votre barre de ressource : le prochain tic d'énergie (voleurs, druides en félin) ; pour le mana, les cinq secondes après un sort, puis le prochain tic de régénération.",
 	ASSIST_DRUID_MANA = "Le mana du druide en forme",
@@ -1999,4 +1994,18 @@ for key, text in pairs({
 	RELOAD_LATER = "Plus tard",
 	RELOAD_FOR_GAME_SKINS = "les fenêtres du jeu dans leur propre allure",
 	RELOAD_FOR_WINDOW_LOOK = "la nouvelle allure des fenêtres",
+
+	WANDERER_TURNED_OFF = "Wanderer est éteint, et ses extensions avec lui : rallumez-le par l'interrupteur de son menu, ou par /wanderer on.",
+
+
+	QUEST_MORE_SHIFT_ONE = "+%d autre (Maj : tout voir)",
+	QUEST_MORE_SHIFT_PAD_ONE = "+%d autre (Maj de la manette : tout voir)",
+	MERCHANT_LEFT_ONE = "%d restant",
+	WEIGHTS_FORGET_ASK = "Oublier l'échelle importée « %s » ? Les poids de Wanderer reviennent.",
+	UPGRADE_IMPORT_OTHER_CLASS = "Cette échelle Pawn est faite pour une autre classe.",
+	MSG_REPAIR_GUILD_REFUSED = "La banque de guilde n'a pas payé la réparation.",
+	VERDICT_KEY_UNNAMED = "une clé : elle ouvre un coffre verrouillé",
+
+
+	MERCHANT_REFUSES = "Rien vendu : ce marchand n'achète rien, ou l'onglet de rachat est ouvert.",
 }) do L[key] = text end

@@ -34,7 +34,6 @@ local function Side(unit)
 	if side == Clean(Safe(UnitFactionGroup, "player")) then return false end
 	return side
 end
-ns.PvpSide = Side
 
 local function Hide(plate)
 	local sign = signs[plate]
@@ -85,15 +84,11 @@ function ns.DrawPvpSign(plate, unit)
 	sign:Show()
 end
 
-local function UnitOf(plate)
-	return plate.namePlateUnitToken or (type(plate.UnitFrame) == "table" and plate.UnitFrame.unit) or nil
-end
-
 -- Every plate read again (an option, a zone, a raid symbol, a fight).
 function ns.RefreshPvpSigns()
 	wipe(sides)
 	for _, plate in ipairs(C_NamePlate and Safe(C_NamePlate.GetNamePlates) or {}) do
-		local unit = UnitOf(plate)
+		local unit = U.PlateUnit(plate)
 		if unit then ns.DrawPvpSign(plate, unit) else Hide(plate) end
 	end
 end
@@ -104,7 +99,7 @@ function ns.InitPvpSigns()
 		"PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
 		pcall(events.RegisterEvent, events, event)
 	end
-	local soon = false
+	local soon, forget = false, false
 	events:SetScript("OnEvent", function(_, event, unit)
 		if event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" or event == "UNIT_FACTION" then
 			unit = Clean(unit)
@@ -125,13 +120,16 @@ function ns.InitPvpSigns()
 			end
 		end
 		-- (a fight, a symbol: once the plates have changed)
+		-- (your own side changed while such a look was already waiting: every side read again by that look)
+		if unit == "player" then forget = true end
 		if soon then return end
 		soon = true
 		C_Timer.After(0.3, function()
-			soon = false
+			local all = forget
+			soon, forget = false, false
 			for _, plate in ipairs(C_NamePlate and Safe(C_NamePlate.GetNamePlates) or {}) do
-				local shown = UnitOf(plate)
-				if unit == "player" then sides[plate] = nil end
+				local shown = U.PlateUnit(plate)
+				if all then sides[plate] = nil end
 				if shown then ns.DrawPvpSign(plate, shown) end
 			end
 		end)

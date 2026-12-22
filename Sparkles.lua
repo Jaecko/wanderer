@@ -58,7 +58,8 @@ local function Settings()
 	local db = ns.db
 	local own = db and db.sparkles
 	if not (db and db.enabled and type(own) == "table") then return nil end
-	if not (own.nodes or own.questObjects or own.chests) then return nil end
+	-- (the quest objects go with the herbs and veins, their row under theirs)
+	if not (own.nodes or own.chests) then return nil end
 	return own
 end
 
@@ -255,7 +256,7 @@ end
 local TRADES = { [182] = "herb", [186] = "ore" }
 local function YourTrades()
 	local yours = {}
-	for _, trade in ipairs(U.Professions and U.Professions() or {}) do
+	for _, trade in ipairs(U.Professions()) do
 		local kind = TRADES[tonumber(trade.line)]
 		if kind then yours[kind] = true end
 	end
@@ -291,7 +292,7 @@ function ns.SparkleIgnore()
 		ns.db.sparkles.ignore[name] = now
 	end)
 	lastGuid = nil
-	if ns.RefreshSparkles then ns.RefreshSparkles() end
+	ns.RefreshSparkles()
 	return name, now == true
 end
 
@@ -454,18 +455,6 @@ end
 -- (for the tests: the glints' frame, nil until wanted once)
 function ns.SparkleGlints() return glints end
 
--- The plate the game gives the interaction target (the look sits under it).
-local function SoftPlate()
-	if not C_NamePlate then return nil end
-	local plate = Safe(C_NamePlate.GetNamePlateForUnit, SOFT)
-	if plate then return plate end
-	for _, candidate in ipairs(Safe(C_NamePlate.GetNamePlates) or {}) do
-		local token = type(candidate) == "table" and candidate.namePlateUnitToken
-		if token and Clean(Safe(UnitIsUnit, token, SOFT)) == true then return candidate end
-	end
-	return nil
-end
-
 local function HideGlints()
 	if not (glints and glints:IsShown()) then return end
 	for _, look in pairs(glints.looks) do
@@ -482,8 +471,9 @@ end
 local function PlaceGlints()
 	local own = Settings()
 	local style = own and own.style or "stars"
-	local plate = glintWanted and BUILD[style] and SoftPlate()
-	if not plate or (plate.IsForbidden and plate:IsForbidden()) then return HideGlints() end
+	-- (the plate the game gives the interaction target: the look sits under it)
+	local plate = glintWanted and BUILD[style] and (U.NameplateFor(SOFT))
+	if not plate then return HideGlints() end
 	local frame, look = MakeGlints(), Look(style)
 	local scale = math.max(0.6, math.min(1.6, (tonumber(own.size) or 100) / 100))
 	frame:SetScale(scale)
@@ -527,7 +517,7 @@ local function Evaluate()
 	if guid ~= stateGuid then lastState, stateGuid = nil, guid end
 	local kind, _, state, sort = ns.SparkleKind(SOFT)
 	if kind and (Ignored(own) or own.hideInInstance and Clean(Safe(IsInInstance)) == true) then kind = nil end
-	local wanted = kind == "node" and own.nodes or kind == "quest" and own.questObjects or kind == "chest" and own.chests
+	local wanted = kind == "node" and own.nodes or kind == "quest" and own.nodes and own.questObjects or kind == "chest" and own.chests
 	wanted = wanted and true or false
 	SetGate(wanted)
 	local came = wanted and state == "near" and lastState ~= nil and lastState ~= "near"
@@ -541,7 +531,6 @@ local function Poll(_, elapsed)
 	poller.wait = (poller.wait or 0) - elapsed
 	if poller.wait > 0 then return end
 	poller.wait = POLL
-	if glintWanted then PlaceGlints() end
 	local guid = Clean(Safe(UnitGUID, SOFT)) or false
 	if guid == lastGuid then
 		-- (the same object: its reach looked at again, walking closer changes no target)
@@ -599,7 +588,7 @@ function ns.InitSparkles()
 		end
 	end)
 	-- Settings changed, profile switched: brought in line.
-	if ns.RefreshAll then hooksecurefunc(ns, "RefreshAll", ns.RefreshSparkles) end
+	hooksecurefunc(ns, "RefreshAll", ns.RefreshSparkles)
 	ns.RefreshSparkles()
 end
 

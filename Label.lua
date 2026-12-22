@@ -43,10 +43,9 @@ local MAX_QUEST_LINES = 3 -- (shown, Shift shows all; all are read, so the quest
 -- it looks at, a monster not yet yours, your quest objectives. A Shift look
 -- stays yours to ask.
 local COMBAT_CONTENT = { showLevel = true, showDifficulty = true, showClassification = true, showHealth = true,
-	showPower = true, showCasts = true, showTarget = true, untagged = true, shiftDetails = true, showQuests = true }
+	showPower = true, showCasts = true, showTarget = true, showQuests = true }
 local contentKeys = {}
 for _, key in ipairs(ns.LABEL_CONTENT_KEYS) do contentKeys[key] = true end
-contentKeys.showPower = true
 local combatView = setmetatable({}, { __index = function(_, key)
 	if contentKeys[key] and not COMBAT_CONTENT[key] then return false end
 	return ns.db.label[key]
@@ -93,9 +92,9 @@ REACTION_COLORS.modes = {
 
 -- Quest visuals, using the game's own markers (atlas when available).
 local QUEST_STYLES = {
-	turnin = { atlas = "QuestTurnin", texture = "Interface\\GossipFrame\\ActiveQuestIcon", text = "QUEST_TURNIN", color = "ffffd100" },
-	giver = { atlas = "QuestNormal", texture = "Interface\\GossipFrame\\AvailableQuestIcon", text = "QUEST_GIVER", color = "ffffd100" },
-	objective = { atlas = nil, texture = "Interface\\TargetingFrame\\PortraitQuestBadge", text = "QUEST_OBJECTIVE", role = "gold" },
+	turnin = { atlas = "QuestTurnin", texture = "Interface\\GossipFrame\\ActiveQuestIcon", text = "QUEST_TURNIN" },
+	giver = { atlas = "QuestNormal", texture = "Interface\\GossipFrame\\AvailableQuestIcon", text = "QUEST_GIVER" },
+	objective = { atlas = nil, texture = "Interface\\TargetingFrame\\PortraitQuestBadge", text = "QUEST_OBJECTIVE" },
 }
 
 local FACTIONS = {
@@ -104,15 +103,15 @@ local FACTIONS = {
 }
 
 -- Rank: dragon icon before the name (as on the game's nameplates), a capital
--- tag and a colored border.
+-- tag and a colored border (one color, the highlight's).
 local CLASSIFICATIONS = {
-	worldboss = { key = "CLASSIF_BOSS", highlight = "boss", color = "ffff4de6",
+	worldboss = { key = "CLASSIF_BOSS", highlight = "boss",
 		atlas = nil, texture = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull" },
-	rareelite = { key = "CLASSIF_RAREELITE", highlight = "rare", color = "ffd9e6ff",
+	rareelite = { key = "CLASSIF_RAREELITE", highlight = "rare",
 		atlas = "nameplates-icon-elite-silver", texture = "Interface\\Tooltips\\EliteNameplateIcon" },
-	elite = { key = "CLASSIF_ELITE", highlight = "elite", color = "ffffb826",
+	elite = { key = "CLASSIF_ELITE", highlight = "elite",
 		atlas = "nameplates-icon-elite-gold", texture = "Interface\\Tooltips\\EliteNameplateIcon" },
-	rare = { key = "CLASSIF_RARE", highlight = "rare", color = "ffd9e6ff",
+	rare = { key = "CLASSIF_RARE", highlight = "rare",
 		atlas = "nameplates-icon-elite-silver", texture = "Interface\\Tooltips\\EliteNameplateIcon" },
 }
 
@@ -312,7 +311,7 @@ end
 -- The items your quests ask for that this creature drops (the game says nothing of them here): their
 -- objectives' lines added after the tooltip's own, once each. (a new list: the remembered one stays as read)
 local function WithDrops(guid, quests)
-	local drops = ns.QuestDrops and ns.QuestDrops(guid)
+	local drops = ns.QuestDrops(guid)
 	if not drops then return quests end
 	local list, seen = {}, {}
 	for _, quest in ipairs(quests or {}) do
@@ -411,21 +410,18 @@ end
 
 ns.UnitColor = GetUnitColor
 
--- A member of your group, by the name the game gives: their class's color.
-local function MemberColorCode(name)
-	local raid = Clean(Safe(IsInRaid))
-	local units = { "player" }
-	for index = 1, raid and 40 or 4 do units[#units + 1] = (raid and "raid" or "party") .. index end
-	for _, unit in ipairs(units) do
-		local unitName = Clean(Safe(UnitName, unit))
-		if unitName and unitName == name then
-			local _, classFile = Safe(UnitClass, unit)
-			return ClassColorCode(Clean(classFile))
-		end
-	end
-	return "ffc8b896"
+-- A member of your group, by the name the game gives, in their class's color.
+local function MemberName(name)
+	local unit = U.UnitOf(name, { group = true })
+	local class = unit and Clean((select(2, Safe(UnitClass, unit))))
+	return class and U.ClassName(name, class, true) or Paint(name, "label")
 end
 local ColorCode = U.ColorCode
+-- Words in a highlight's color, as the label's border then.
+local function Lit(text, highlight)
+	local color = ns.Skin.HIGHLIGHTS[highlight].color
+	return ColorCode(color[1], color[2], color[3]) .. text .. "|r"
+end
 
 -- Without real specializations (WoW Forever), the only "spec" is the class
 -- name itself, often in the other gender: not worth repeating.
@@ -463,7 +459,7 @@ local function BuildIdentityLine(a)
 		parts[#parts + 1] = Clean(Safe(UnitCreatureType, UNIT))
 	end
 	if db.showClassification and a.rank then
-		parts[#parts + 1] = ("|c%s%s|r"):format(a.rank.color, L[a.rank.key .. "_TAG"])
+		parts[#parts + 1] = Lit(L[a.rank.key .. "_TAG"], a.rank.highlight)
 	end
 	if a.tameable then
 		parts[#parts + 1] = ("|T%s:14:14:0:0|t %s"):format(TAME_ICON, Paint(L.TAMEABLE, "good"))
@@ -488,8 +484,7 @@ local function BuildStatus(isPlayer, rpPlayer, relation)
 	end
 	if isPlayer then
 		if relation then
-			local color = ns.Skin.HIGHLIGHTS[relation].color
-			parts[#parts + 1] = ColorCode(color[1], color[2], color[3]) .. L["RELATION_" .. relation:upper()] .. "|r"
+			parts[#parts + 1] = Lit(L["RELATION_" .. relation:upper()], relation)
 		end
 		if Clean(Safe(UnitIsAFK, UNIT)) then
 			parts[#parts + 1] = Paint(L.STATUS_AFK, "gold")
@@ -548,14 +543,7 @@ end
 -- The mouse on a unit frame (the frame itself or its portrait, never its
 -- auras: their tooltips stay the game's).
 local function Over(unitFrame)
-	local focus = unitFrame and U.MouseFocus()
-	for _ = 1, 4 do
-		if not focus then return false end
-		if focus == unitFrame then return true end
-		local ok, parent = pcall(focus.GetParent, focus)
-		focus = ok and parent or nil
-	end
-	return false
+	return unitFrame ~= nil and U.Above(U.MouseFocus(), unitFrame, 4) ~= nil
 end
 
 -- Your own portrait: the label shows you there, the closer look included.
@@ -980,7 +968,7 @@ local function AnalyzeUnit()
 		-- Only what can be done right now: a body is skinned (or gathered) once
 		-- its loot is taken.
 		if a.loot and a.action and a.action.corpse then a.action = nil end
-		if db.showQuests and ns.GetQuestStatus then
+		if db.showQuests then
 			local pending = false
 			for _, quest in ipairs(a.quests or {}) do if not quest.complete then pending = true end end
 			a.questStatus = ns.GetQuestStatus(UNIT, guid, pending)
@@ -998,7 +986,7 @@ local function RenderActions(a)
 	if profession then parts[#parts + 1] = profession end
 	if a.loot then parts[#parts + 1] = ("|T%s:14:14:0:0|t "):format(LOOT_ICON) .. Paint(L.ACTION_LOOT, "gold") end
 	if a.interactable and not profession then
-		parts[#parts + 1] = ("|T%s:16:16:0:0|t |cff8cd1ff%s|r"):format(INTERACT_ICON, L.ACTION_INTERACT)
+		parts[#parts + 1] = ("|T%s:16:16:0:0|t "):format(INTERACT_ICON) .. Lit(L.ACTION_INTERACT, "interact")
 	end
 	actionText:SetText(table.concat(parts, "\n"))
 
@@ -1006,7 +994,7 @@ local function RenderActions(a)
 	local style = a.questStatus and QUEST_STYLES[a.questStatus]
 	if style then
 		skin:SetTopBadge(style.texture, style.atlas, false)
-		questStatusText:SetText(style.role and Paint(L[style.text], style.role) or ("|c%s%s|r"):format(style.color, L[style.text]))
+		questStatusText:SetText(Paint(L[style.text], "gold"))
 	end
 	local quests = {}
 	-- (what is still to do first, then the done ones; three lines, all while Shift is held)
@@ -1028,15 +1016,16 @@ local function RenderActions(a)
 	end
 	local icon = IconMarkup(nil, QUEST_STYLES.objective.texture, 12)
 	for _, who in ipairs(members) do
-		if who then quests[#quests + 1] = ("%s |c%s%s|r"):format(icon, MemberColorCode(who), who) end
+		if who then quests[#quests + 1] = icon .. " " .. MemberName(who) end
 		for _, quest in ipairs(byMember[who]) do
 			local color = quest.complete and U.ColorCode(ns.Skin.ScreenRGB("muted")) or U.ColorCode(ns.Skin.ScreenRGB("gold"))
 			quests[#quests + 1] = ("%s%s%s|r"):format(who and "      " or (icon .. " "), color, quest.text)
 		end
 	end
 	if #order > most then
-		local more = U.UsingPad() and L.QUEST_MORE_SHIFT_PAD or L.QUEST_MORE_SHIFT
-		quests[#quests + 1] = Paint(more:format(#order - most), "muted")
+		local one, many = L.QUEST_MORE_SHIFT_ONE, L.QUEST_MORE_SHIFT
+		if U.UsingPad() then one, many = L.QUEST_MORE_SHIFT_PAD_ONE, L.QUEST_MORE_SHIFT_PAD end
+		quests[#quests + 1] = Paint(U.Plural(#order - most, one, many), "muted")
 	end
 	questText:SetText(table.concat(quests, "\n"))
 end
@@ -1547,7 +1536,8 @@ local function LabelHandlesWorld()
 	if not LabelAllowed() then return false end
 	-- (not your kept target: it says nothing of what the mouse is on)
 	if Clean(Safe(UnitExists, "mouseover")) or IsSoft(UNIT) and Clean(Safe(UnitExists, UNIT)) then return true end
-	return ns.db.label.showObjects and true or false
+	-- (what the label says now: in a fight kept light, it steps back from the objects, the game's tooltip stays)
+	return Content().showObjects and true or false
 end
 
 -- Either the label or the game's tooltips, never one then the other.
@@ -1560,8 +1550,6 @@ local function UnitFrameTooltip(tooltip)
 	if OverOwnPortrait() and db.label.enabled then return true end
 	return db.hideTargetTooltip and Over(TargetFrame) or false
 end
-
-local decided = setmetatable({}, { __mode = "k" }) -- tooltip -> hidden or not, as last decided
 
 local function TooltipWanted(tooltip)
 	-- (the button the controller has chosen: its tooltip, wherever the game believes the cursor is)
@@ -1593,11 +1581,9 @@ end
 local function UpdateTooltipVisibility(tooltip)
 	local hide = TooltipWanted(tooltip)
 	if not hide and Stale(tooltip) then
-		decided[tooltip] = nil
 		tooltip:Hide()
 		return
 	end
-	decided[tooltip] = hide
 	SetTooltipHidden(tooltip, hide)
 end
 
@@ -1607,7 +1593,6 @@ function ns.WatchTooltip(tooltip)
 	tooltip:HookScript("OnShow", UpdateTooltipVisibility)
 	tooltip:HookScript("OnUpdate", UpdateTooltipVisibility)
 	tooltip:HookScript("OnHide", function(self)
-		decided[self] = nil
 		SetTooltipHidden(self, false)
 	end)
 end
@@ -1687,7 +1672,7 @@ end
 -- Called whenever the game tooltip shows something that is not a character.
 -- data: the tooltip data when called while the game fills the tooltip.
 local function OnWorldTooltip(data)
-	if not LabelAllowed() or not (ns.db.label.showProfessions or ns.db.label.showObjects) then return end
+	if not LabelAllowed() or not (Content().showProfessions or Content().showObjects) then return end
 	if Clean(Safe(UnitExists, "mouseover")) or not IsOverWorld() then return end
 	if not data and not GameTooltip:IsShown() then return end
 	-- (your kept target, or the one the game points at, gives way to the object: nothing of its place is kept)
@@ -1806,9 +1791,7 @@ function ns.RefreshLabel()
 	end
 end
 
-local function CreateLine(template, r, g, b)
-	return ns.Skin.CreateText(frame, template, r, g, b)
-end
+local function CreateLine(template, role) return ns.Skin.ScreenText(frame, template, role) end
 
 function ns.InitLabel()
 	-- Background, border, badges and highlights: the shared engine.
@@ -1825,16 +1808,16 @@ function ns.InitLabel()
 	rankIcon:SetSize(RANK_ICON_SIZE, RANK_ICON_SIZE)
 	rankIcon:Hide()
 
-	nameText = CreateLine("GameTooltipHeaderText", ns.Skin.ScreenRGB("gold"))
+	nameText = CreateLine("GameTooltipHeaderText", "gold")
 	rankIcon:SetPoint("RIGHT", nameText, "LEFT", -4, 0)
 	alertText = CreateLine("GameTooltipText")
 	titleText = CreateLine("GameTooltipText")
 	questStatusText = CreateLine("GameTooltipText")
-	identityText = CreateLine("GameTooltipText", 1, 1, 1)
-	actionText = CreateLine("GameTooltipText", 1, 1, 1)
-	questText = CreateLine("GameTooltipText", 1, 1, 1)
-	detailText = CreateLine("GameTooltipText", 0.8, 0.8, 0.8)
-	moreText = CreateLine("GameTooltipText", 0.8, 0.8, 0.8)
+	identityText = CreateLine("GameTooltipText")
+	actionText = CreateLine("GameTooltipText")
+	questText = CreateLine("GameTooltipText")
+	detailText = CreateLine("GameTooltipText", "soft")
+	moreText = CreateLine("GameTooltipText", "soft")
 	-- The quest objectives come right after the level and the status; the
 	-- closer look (Shift) right under the level.
 	LINES = { alertText, titleText, questStatusText, identityText, actionText, detailText, moreText, questText }
@@ -1852,8 +1835,8 @@ function ns.InitLabel()
 	target.line:SetHeight(1)
 	target.line:SetColorTexture(ns.Skin.ScreenRGB("gold", 0.25))
 	target.portrait = ns.Skin.RoundPortrait(frame, TARGET_PORTRAIT)
-	targetText = CreateLine("GameTooltipTextSmall", 0.8, 0.8, 0.8)
-	target.info = CreateLine("GameTooltipTextSmall", 0.65, 0.65, 0.65)
+	targetText = CreateLine("GameTooltipTextSmall", "soft")
+	target.info = CreateLine("GameTooltipTextSmall", "muted")
 	target.bar = U.NewBar(frame, TARGET_BAR_HEIGHT)
 	target.power = U.NewBar(frame, TARGET_POWER_HEIGHT)
 	for _, part in ipairs({ target.line, target.portrait, target.portrait.ring, targetText, target.info, target.bar }) do part:Hide() end

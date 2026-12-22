@@ -340,7 +340,7 @@ for key, text in pairs({
 	DEBUG_HIDDEN = "已被 Wanderer 隱藏",
 	DEBUG_API = "API：",
 
-	SLASH_HELP = "指令：/wanderer（選項）、/wanderer on | off、/wanderer reset、/wanderer immersion | balanced | all、/wanderer style <名稱>、/wanderer weights、/wanderer characters、/wanderer welcome、/wanderer level、/wanderer room、/wanderer photo, /wanderer place, /wanderer ignore、/wanderer away、/wanderer messages、/wanderer todo、/wanderer copy、/wanderer news。",
+	SLASH_HELP = "指令：/wanderer（選項）、/wanderer on | off、/wanderer reset、/wanderer immersion | balanced | all、/wanderer style <名稱>、/wanderer weights、/wanderer characters、/wanderer welcome、/wanderer level、/wanderer room、/wanderer photo、/wanderer place、/wanderer ignore、/wanderer enemies near | always | never | names、/wanderer reveal、/wanderer away、/wanderer messages、/wanderer todo、/wanderer copy、/wanderer news、/wanderer loot、/wanderer clear。",
 	MSG_ENABLED = "已啟用。",
 	MSG_DISABLED = "已停用，你的名稱顯示設定已恢復。",
 	MSG_PRESET = "預設組合：%s",
@@ -514,8 +514,8 @@ for key, text in pairs({
 	SECTION_SLOTS = "格子",
 	BARS_BORDER = "格子邊框",
 	BARS_BACKGROUND = "格子背景",
-	BARS_HIDE_TOTEMS = "隱藏圖騰條",
-	BARS_HIDE_TOTEMS_DESC = "遊戲的圖騰條從畫面上移除（編輯模式無法隱藏它）。圖騰的時間仍顯示在頭像下方。在戰鬥外更改。",
+	BARS_HIDE_TOTEMS = "隱藏圖騰快捷列",
+	BARS_HIDE_TOTEMS_DESC = "遊戲的圖騰快捷列從畫面上移除（編輯模式無法隱藏它）。已放置的圖騰仍顯示在頭像下方：右鍵點擊即可移除。在戰鬥外更改。",
 
 
 
@@ -568,8 +568,6 @@ for key, text in pairs({
 	BRANCH_DESTRUCTION = "毀滅",
 	BRANCH_BALANCE = "平衡",
 	BRANCH_FERAL = "野性戰鬥",
-	BRANCH_BLOOD = "血魄",
-	BRANCH_UNHOLY = "穢邪",
 	LABEL_STICKY_TARGET = "標籤停留在你的目標上",
 	LABEL_STICKY_TARGET_DESC = "選取某人後，只要你沒有指向其他東西，標籤會繼續在其頭頂描述他；一旦指向其他角色或物體，標籤便重新跟隨滑鼠。戰鬥中只顯示你指向的對象。",
 	TODO_TITLE = "備忘",
@@ -826,7 +824,7 @@ for key, text in pairs({
 	LAYER_TIP_JOINED = "在 %s 的隊伍中，等待切換。",
 	LAYER_TIP_NOW = "點擊：立即切換。",
 	LAYER_TIP_MOVES = "本小時在此區域的切換次數：%d（遊戲大約允許十次）。",
-	LAYER_CHANGED_AGO = "%d 分鐘前切換了位面",
+	LAYER_CHANGED_AGO = "%s前切換了位面",
 	LAYER_DONE = "你已在另一個位面。",
 	LAYER_NOBODY = "暫時沒有人能接納你。請稍後再試。",
 	LAYER_ALL_SAME = "收到 %d 個邀請，都來自你所在的位面（無用：已拒絕）。這裡可能只有一個位面：請換個區域或稍後再試。",
@@ -979,10 +977,7 @@ for key, text in pairs({
 	CHARACTERS_CEILING = "已達上限：訓練師可傳授下一等級",
 	CHARACTERS_COOLDOWN_READY = "%s：已就緒",
 	CHARACTERS_COOLDOWN_IN = "%s：%s後就緒",
-	CHARACTERS_LETTER_ONE = "一封帶有物品的信件將在%s後離開信箱。",
-	CHARACTERS_LETTERS = "帶有物品的信件：第一封將在%s後離開信箱。",
 	CHARACTERS_CHIP_READY = "已就緒",
-	CHARACTERS_CHIP_LETTERS = "信件即將退回",
 	CHANGES_TITLE = "你更改的設定",
 	CHANGES_DESC = "目前設定檔中與你的遊玩方式（未選擇時為 Wanderer 預設值）不同的每項設定，你的值並列顯示，每行可重設，並可復原上一次重設。",
 	CHANGES_ON = "開",
@@ -1106,7 +1101,7 @@ for key, text in pairs({
 	TOAST_MUTE_ALWAYS = "不再顯示此類提示",
 	TOAST_MUTE_SESSION = "本次登入不顯示",
 	TOAST_MUTE_WHERE = "可在 設定 > 日常 中恢復。",
-	TOAST_COUNT = "x%d",
+	TOAST_COUNT = "×%d",
 	TOAST_RECENT_COUNT = "最近的提示（%d）",
 	NOTICES_SILENCED = "已靜音的提示",
 	NOTICES_SILENCED_DESC = "你在此角色上永久靜音的提示類型（Shift + 右鍵點擊提示）。可在此恢復。",
@@ -1306,7 +1301,7 @@ for key, text in pairs({
 	PLAY_TOLD_CHAT_NAMECARD = "玩家名字上的卡片",
 	UF_TEXTURE_CLEAN = "簡潔",
 	UF_THICKNESS = "條的厚度",
-	UF_THICKNESS_DESC = "墨線風格下生命和能量條塊的高度。",
+	UF_THICKNESS_DESC = "墨線風格下小型框架條塊的高度。大型框架保持與頭像同高，只有能量條會改變。",
 	UF_THICKNESS_FINE = "細",
 	UF_THICKNESS_MEDIUM = "中",
 	UF_THICKNESS_THICK = "粗",
@@ -1566,7 +1561,7 @@ for key, text in pairs({
 
 	ASSIST_SECTION = "職業助手",
 	ASSIST_ENABLE = "顯示職業助手",
-	ASSIST_ENABLE_DESC = "在你的頭像下方，一排你職業的圖示，樣子像快捷列。戰鬥中：持續的東西（增益、毒藥、圖騰、彈藥）。戰鬥外：只顯示缺少、即將結束或快用完的東西；一切正常時什麼都不顯示。它從不替你施放任何法術。",
+	ASSIST_ENABLE_DESC = "在你的頭像下方，一排你職業的圖示，樣子像快捷列。戰鬥中：持續的東西（增益、毒藥、彈藥）。戰鬥外：只顯示缺少、即將結束或快用完的東西；一切正常時什麼都不顯示。它從不替你施放任何法術。",
 	ASSIST_SPARKS = "資源條上的火花",
 	ASSIST_SPARKS_DESC = "一道細細的火花在你的資源條上移動：下一次能量跳（盜賊、獵豹形態的德魯伊）；法力則是施法後的五秒，然後是下一次回復跳。",
 	ASSIST_DRUID_MANA = "德魯伊變形時的法力",
@@ -1999,4 +1994,18 @@ for key, text in pairs({
 	RELOAD_LATER = "稍後",
 	RELOAD_FOR_GAME_SKINS = "遊戲視窗恢復原本外觀",
 	RELOAD_FOR_WINDOW_LOOK = "視窗的新外觀",
+
+	WANDERER_TURNED_OFF = "Wanderer 已關閉，它的擴充功能也隨之關閉：請用其選單中的開關或 /wanderer on 重新開啟。",
+
+
+	QUEST_MORE_SHIFT_ONE = "另外%d個（Shift：全部）",
+	QUEST_MORE_SHIFT_PAD_ONE = "另外%d個（手把的Shift：全部）",
+	MERCHANT_LEFT_ONE = "剩 %d",
+	WEIGHTS_FORGET_ASK = "忘記匯入的權重「%s」？將恢復 Wanderer 的權重。",
+	UPGRADE_IMPORT_OTHER_CLASS = "這個 Pawn 權重是給其他職業用的。",
+	MSG_REPAIR_GUILD_REFUSED = "公會銀行沒有支付修理費用。",
+	VERDICT_KEY_UNNAMED = "鑰匙：可打開一個上鎖的箱子",
+
+
+	MERCHANT_REFUSES = "未出售任何物品：該商人不收購物品，或買回分頁已開啟。",
 }) do L[key] = text end

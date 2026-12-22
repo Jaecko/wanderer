@@ -8,13 +8,14 @@ local L = ns.L
 -- takes); at its foot the time the past level took, in played time.
 -- Never in a fight: it waits for the end of it, and levels gained meanwhile are one card. It never takes the
 -- controller, never plays a sound of its own (the game's fanfare is enough) and paints nothing over the world: a
--- breath to come, a breath to go. Left alone, it goes after a while; once the mouse has been over it, it stays until
+-- breath to come, a breath to go. Left alone, it goes after a while; once the mouse or the controller has been in it, it stays until
 -- closed (its cross, a right click, Escape). Dragged, it keeps its place. Option world.levelCard, on by default.
 -- The played time: asked once at arrival, the game's answer kept out of the chat (only that one), then counted here.
 
 local U = ns.Util
 
 local WIDTH = 380
+local DOWN = 210 -- its first place, from the top of the screen: under the notices' (Place.lua, toastTop)
 local PORTRAIT = 64
 local NUMERAL = 40
 local ICON = 30
@@ -23,7 +24,6 @@ local SHOW_DELAY = 1.5 -- (the game's numbers settled after the level)
 local STAY = 25 -- seconds on screen when never looked at
 local GO = 1.2 -- its fade when it goes by itself
 local ASK_DELAY = 4
-local RING = "Interface\\AddOns\\Wanderer\\Media\\PortraitRing"
 local ARROW = "Interface\\ChatFrame\\ChatFrameExpandArrow"
 local STATS = { -- the game's own names (UnitStat's order)
 	{ "ITEM_MOD_STRENGTH_SHORT", "SPELL_STAT1_NAME" }, { "ITEM_MOD_AGILITY_SHORT", "SPELL_STAT2_NAME" },
@@ -178,12 +178,23 @@ local function HideFrom(list, first)
 	end
 end
 
--- What the extensions add for this level (one failing: left out).
+local function Text(value) return not U.IsSecret(value) and type(value) == "string" and value or nil end
+
+-- What the extensions add for this level (one failing: left out; a piece of the wrong kind too, never the card).
 local function Parts(level, from)
 	local found = {}
 	for _, provider in ipairs(providers) do
-		local ok, part = pcall(provider.fn, level, from)
-		if ok and type(part) == "table" and (part.text or (part.icons and part.icons[1])) then found[#found + 1] = part end
+		local ok, given = pcall(provider.fn, level, from)
+		if ok and type(given) == "table" then
+			local part = { title = Text(given.title), text = Text(given.text), icons = {}, buttons = {} }
+			for _, icon in ipairs(type(given.icons) == "table" and given.icons or {}) do
+				if type(icon) == "table" then part.icons[#part.icons + 1] = icon end
+			end
+			for _, button in ipairs(type(given.buttons) == "table" and given.buttons or {}) do
+				if type(button) == "table" and Text(button.text) and type(button.onClick) == "function" then part.buttons[#part.buttons + 1] = button end
+			end
+			if (part.text and part.text ~= "") or part.icons[1] then found[#found + 1] = part end
+		end
 	end
 	return found
 end
@@ -233,7 +244,7 @@ local function Layout(self)
 	self.kicker:SetPoint("TOP", self, "TOP", 0, -y)
 	y = y + U.Measure(self.kicker, "GetStringHeight", 10) + 10
 	-- The medallion: the portrait in its ring, the level, the name and class.
-	pcall(SetPortraitTexture, self.portrait, "player")
+	ns.SetPortrait(self.portrait, "player", "label")
 	self.levelWord:SetText(U.Upper(type(LEVEL) == "string" and LEVEL or L.LEVEL_CARD_LEVEL))
 	self.numeral:SetText(told.level)
 	local name = U.Clean(U.Safe(UnitName, "player")) or ""
@@ -293,7 +304,7 @@ local function Layout(self)
 		row.old:SetPoint("TOPRIGHT", self, "TOPLEFT", oldX, -y)
 		row.old:SetShown(both)
 		row.arrow:ClearAllPoints()
-		row.arrow:SetPoint("CENTER", self, "TOPLEFT", oldX + 10, -(y + 6))
+		row.arrow:SetPoint("LEFT", row.old, "RIGHT", 5, 0) -- (on the figures' middle, whatever the size of the words)
 		row.arrow:SetShown(both)
 		row.new:SetText(both and line.new or "")
 		row.new:ClearAllPoints()
@@ -394,10 +405,10 @@ local function Build(self)
 	self.portrait:SetSize(PORTRAIT, PORTRAIT)
 	local round = Skin.RoundMask(self, self.portrait)
 	self.ring = self:CreateTexture(nil, "OVERLAY")
-	self.ring:SetTexture(RING)
+	self.ring:SetTexture(ns.PORTRAIT_RING)
 	self.ring:SetPoint("TOPLEFT", self.portrait, "TOPLEFT", -3, 3)
 	self.ring:SetPoint("BOTTOMRIGHT", self.portrait, "BOTTOMRIGHT", 3, -3)
-	self.ring:SetVertexColor(0.78, 0.68, 0.42)
+	self.ring:SetVertexColor(unpack(ns.PORTRAIT_GOLD))
 	self.ring:SetShown(round ~= false)
 	self.levelWord = Skin.Caps(self, "", "kicker")
 	self.numeral = Skin.CreateText(self, "GameFontNormalHuge", Skin.RGB("gold"))
@@ -416,7 +427,7 @@ local function Build(self)
 	self:HookScript("OnShow", function(frame)
 		frame.shownFor, frame.kept, frame.going = 0, false, false
 		frame:SetScript("OnUpdate", function(card, elapsed)
-			if card:IsMouseOver() then card.kept = true end
+			if U.IsMouseOver(card) or ns.Skin.PadHolds(card) then card.kept = true end
 			if card.kept then
 				if card.going then card.going = false card:SetAlpha(1) end
 				return card:SetScript("OnUpdate", nil)
@@ -433,7 +444,7 @@ local function Build(self)
 end
 
 local function CreateWindow()
-	ns.Skin.Window({ name = "WandererLevelCard", point = { "TOP", UIParent, "TOP", 0, -150 }, save = "levelCard",
+	ns.Skin.Window({ name = "WandererLevelCard", point = { "TOP", UIParent, "TOP", 0, -DOWN }, save = "levelCard",
 		head = false, sounds = false, Build = Build, Layout = Layout })
 end
 
@@ -528,11 +539,9 @@ end
 
 function ns.InitLevelCard()
 	-- (placed with the other pieces of the screen too, Place.lua: the same place as when it is dragged)
-	if ns.Placeable then
-		ns.Placeable({ key = "levelCard", spot = "levelCard", label = function() return L.PLACING_LEVEL_CARD end,
-			frame = function() return window end, size = { 420, 300 }, default = { "TOP", "TOP", 0, -150 },
-			enabled = Settings })
-	end
+	ns.Placeable({ key = "levelCard", spot = "levelCard", label = function() return L.PLACING_LEVEL_CARD end,
+		frame = function() return window end, size = { 420, 300 }, default = { "TOP", "TOP", 0, -DOWN },
+		enabled = Settings })
 	local events = CreateFrame("Frame")
 	ns.levelCardEvents = events -- (tests: its events told to it alone)
 	for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "TIME_PLAYED_MSG", "PLAYER_EQUIPMENT_CHANGED" }) do

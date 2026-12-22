@@ -76,15 +76,15 @@ function ns.InitBarSlots()
 	end)
 end
 
--- The shaman's totem bar (the game's MultiCastActionBarFrame) hidden when you ask (bars.hideTotems): the game gives
+-- The shaman's bar of totem shortcuts (the game's MultiCastActionBarFrame) hidden (bars.hideTotems): the game gives
 -- no way to (its Edit Mode has no setting for it). Out of a fight only, the bar being protected: put under a hidden
--- frame of ours, given back to its own parent when shown again. Its totems' times stay under your portrait (ClassAssist).
+-- frame of ours, given back to its own parent when shown again. The totems down stay in the game's own buttons under your frame (TotemFrame).
 local totemHolder, totemParent
 function ns.RefreshTotemBar()
 	local bar = _G.MultiCastActionBarFrame
 	if not (bar and bar.SetParent) then return end
 	if InCombatLockdown() then return ns.Util.AfterFight("totemBar", ns.RefreshTotemBar) end
-	local hide = ns.db and ns.db.bars and ns.db.bars.hideTotems
+	local hide = ns.db and ns.db.enabled and ns.db.bars and ns.db.bars.hideTotems
 	if hide then
 		if not totemHolder then
 			totemHolder = CreateFrame("Frame")

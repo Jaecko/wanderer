@@ -12,17 +12,19 @@ local U = ns.Util
 local Safe, Clean, IsSecret = U.Safe, U.Clean, U.IsSecret
 
 local RING = "Interface\\AddOns\\Wanderer\\Media\\PortraitRing"
+ns.PORTRAIT_RING = RING -- (the level card, the samples)
 local DISC = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local CIRCLES = "Interface\\TargetingFrame\\UI-Classes-Circles"
 local INK_TINT = ns.Skin.COLORS.kicker -- the kit's kicker: an icon engraved on the dark look
 local GOLD = { 0.78, 0.68, 0.42 } -- your ring: a quiet, desaturated gold
+ns.PORTRAIT_GOLD = GOLD
 local RING_ALPHA, DIM_ALPHA = 0.8, 0.3
 local GREY = 0.6
 -- Which row of "what each shows" a frame follows.
 local ROWS = { player = "player", target = "target", focus = "target", boss = "target", party = "party", tot = "tot", pet = "tot" }
 
 local function Look()
-	return ns.UnitFramesOn and ns.UnitFramesOn() and ns.db.unitFrames or nil
+	return ns.UnitFramesOn() and ns.db.unitFrames or nil
 end
 
 -- A class icon in a style ("game", "classic", "ink") on a texture: true when drawn.
@@ -89,7 +91,7 @@ local overlays = setmetatable({}, { __mode = "k" }) -- a unit frame -> its ring 
 local byFrame = setmetatable({}, { __mode = "k" }) -- a unit frame -> its entry
 
 local function PortraitOf(frame)
-	local walk = ns.UnitFramesWalk
+	local walk = ns.HealthBands.Walk
 	local portrait = walk(frame, "portrait") or walk(frame, "TargetFrameContainer", "Portrait") or walk(frame, "PlayerFrameContainer", "PlayerPortrait")
 		or walk(frame, "Portrait")
 	return type(portrait) == "table" and not IsSecret(portrait) and type(portrait.SetTexture) == "function" and portrait or nil
@@ -247,7 +249,7 @@ end
 
 -- The game's pieces the medallion stands in for.
 local function GameRegions(entry, portrait)
-	local walk = ns.UnitFramesWalk
+	local walk = ns.HealthBands.Walk
 	local frame = entry.frame
 	-- (each frame has only some of these: the list keeps those it has, no gap for a missing one)
 	local list = {}
@@ -281,7 +283,7 @@ end
 
 local function MakeMedallion(entry, portrait)
 	local small = SMALL[entry.kind]
-	local bar = ns.UnitFramesWalk(entry.frame, "healthbar")
+	local bar = ns.HealthBands.Walk(entry.frame, "healthbar")
 	local medal = CreateFrame("Frame", nil, entry.frame)
 	local level = type(bar) == "table" and bar.GetFrameLevel and Clean(Safe(bar.GetFrameLevel, bar))
 	medal:SetFrameLevel((type(level) == "number" and level or 5) + 3)
@@ -428,7 +430,7 @@ local function Medallion(entry, portrait, unit, look)
 	end
 	for _, region in ipairs(GameRegions(entry, portrait)) do ns.UnitFramesHideArt(region) end
 	-- (the target's auras above it: the medallion comes down with the whole composition, UnitFrames.lua)
-	local drop = ns.UnitFramesDrop and ns.UnitFramesDrop(entry) or 0
+	local drop = ns.UnitFramesDrop(entry)
 	medal:ClearAllPoints()
 	medal:SetPoint("TOPLEFT", portrait, "TOPLEFT", 0, -drop)
 	medal:SetPoint("BOTTOMRIGHT", portrait, "BOTTOMRIGHT", 0, -drop)
@@ -459,14 +461,12 @@ local function Medallion(entry, portrait, unit, look)
 	elseif classification == "rare" or classification == "rareelite" then edge = RARE_EDGE end
 	if edge then
 		medal.border:SetVertexColor(edge[1], edge[2], edge[3], edge[4])
-	elseif ns.UnitFramesEdgeColor then
-		medal.border:SetVertexColor(ns.UnitFramesEdgeColor(entry, unit))
 	else
-		medal.border:SetVertexColor(0, 0, 0, 0.9)
+		medal.border:SetVertexColor(ns.UnitFramesEdgeColor(entry, unit))
 	end
-	-- The badge on another player's face (never an icon on an icon).
-	local badge = class and not medal.icon and Clean(Safe(UnitIsPlayer, unit)) and not Clean(Safe(UnitIsUnit, unit, "player"))
-		and (look.badge == "all" or (look.badge == "others" and entry.key ~= "player"))
+	-- The badge on a player's face (never an icon on an icon): the others', yours too when asked.
+	local mine = entry.key == "player" or Clean(Safe(UnitIsUnit, unit, "player"))
+	local badge = class and not medal.icon and Clean(Safe(UnitIsPlayer, unit)) and (look.badge == "all" or (look.badge == "others" and not mine))
 	badge = badge and ns.DrawClassIcon(medal.badge, class, look.iconStyle)
 	medal.badge:SetShown(badge and true or false)
 	medal.rim:SetShown(badge and true or false)
@@ -515,7 +515,7 @@ local function Restyle(entry)
 		return HideOverlay(frame)
 	end
 	-- Ink lines: the medallion in the portrait's place (the ring is Fine's and Classic's).
-	if ns.UnitFramesLines and ns.UnitFramesLines() then
+	if ns.UnitFramesLines() then
 		HideOverlay(frame)
 		GameDraw(frame, portrait, unit)
 		return Medallion(entry, portrait, unit, look)
@@ -564,7 +564,6 @@ end
 
 -- Every portrait drawn again (UnitFrames.lua calls it with the bars).
 function ns.ApplyPortraits()
-	if not ns.UnitFrameEntries then return end
 	for _, entry in ipairs(ns.UnitFrameEntries()) do
 		byFrame[entry.frame] = entry
 		Restyle(entry)
@@ -619,7 +618,7 @@ function ns.InitPortraits()
 		-- (another unit may be shown now: its dead or tapped state is read again at its next health)
 		for _, entry in pairs(byFrame) do entry.healthMark = nil end
 		-- (the unit frames' look on: it draws the portraits with the bars on its own events)
-		if ns.UF_EVENTS and ns.UF_EVENTS[event] and ns.UnitFramesOn() then return end
+		if ns.UF_EVENTS[event] then return end
 		Soon()
 	end)
 end

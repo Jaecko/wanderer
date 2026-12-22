@@ -104,9 +104,11 @@ function ns.IsPhotoMode() return reasons.photo == true end -- (tests)
 
 function ns.TogglePhotoMode()
 	if InCombatLockdown() then return end
+	-- (Wanderer switched off: nothing of it hides the interface; an open photo may always be closed)
+	if not reasons.photo and not (ns.db and ns.db.enabled) then return end
 	SetReason("photo", not reasons.photo)
 	-- (a controller: its menu button opens the game menu, which brings everything back)
-	if reasons.photo then ns.Tell((U.UsingPad and U.UsingPad()) and L.MSG_PHOTO_ON_PAD or L.MSG_PHOTO_ON) end
+	if reasons.photo then ns.Tell(U.UsingPad() and L.MSG_PHOTO_ON_PAD or L.MSG_PHOTO_ON) end
 end
 
 function Wanderer_TogglePhoto() ns.TogglePhotoMode() end
@@ -261,7 +263,7 @@ function ns.InitCurtain()
 
 	card = ns.Skin.CreateWindow("WandererTravelCard", "DIALOG")
 	ns.Placeable({ key = "travelCard", label = function() return L.PLACING_TRAVEL end, frame = card, size = { 300, 70 },
-		scale = function() return ns.Skin.Scale() end, default = { "TOP", "TOP", 0, -150 },
+		scale = function() return ns.Skin.Scale() end, default = { "TOP", "TOP", 0, -210 }, -- (under the notices', Place.lua)
 		enabled = function() return ns.db and ns.db.enabled and ns.db.travel.enabled and true or false end })
 	ns.PlaceApply("travelCard", card)
 	card:EnableMouse(false)

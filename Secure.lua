@@ -102,13 +102,11 @@ function Skin.SecureCarrier(window, opts)
 	-- (made while the window is already open: shown with it at once)
 	carrier:Sync()
 	-- (the controller: its buttons are the window's too)
-	if Skin.PadWindow then
-		Skin.PadWindow(window, { outside = function()
-			local pieces = { carrier }
-			if opts.outside then for _, piece in ipairs(opts.outside()) do pieces[#pieces + 1] = piece end end
-			return pieces
-		end })
-	end
+	Skin.PadWindow(window, { outside = function()
+		local pieces = { carrier }
+		if opts.outside then for _, piece in ipairs(opts.outside()) do pieces[#pieces + 1] = piece end end
+		return pieces
+	end })
 	return carrier
 end
 

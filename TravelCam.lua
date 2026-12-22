@@ -42,6 +42,7 @@ local SHOTS = {
 local ARRIVAL = { name = "arrival", yaw = 0, zoom = 39, zoomDrift = 0.1 } -- far behind, the new zone ahead
 
 local yawAxis
+local ShowButton
 local flight = false -- a flight is followed (the shots running, or left to the player)
 local running = false -- the shots go on
 local token = 0 -- the shots' own: a late timer of shots ended (the player's hand, the end) does nothing
@@ -96,9 +97,8 @@ ns.CinemaTrace = Trace
 
 -- (asked by its button for this flight only: every take-off starts with the usual camera)
 local wanted = false
-local function On()
-	return wanted and ns.db and ns.db.enabled and ns.db.travel.enabled and true or false
-end
+local function Allowed() return ns.db and ns.db.enabled and ns.db.travel.enabled and true or false end
+local function On() return wanted and Allowed() end
 
 -- Wanderer's own move: the hooks watching the player's hand let it pass.
 local function Mine(fn, ...)
@@ -127,14 +127,9 @@ local function ZoomTo(distance, free)
 	if not free then distance = math.max(ZOOM_MIN, math.min(Farthest(), distance)) end
 	if not dest then return distance end
 	local delta = distance - dest
-	if math.abs(delta) < 0.05 then return distance end
-	if delta > 0 and CameraZoomOut then
-		Mine(CameraZoomOut, delta)
-		dest = distance
-	elseif delta < 0 and CameraZoomIn then
-		Mine(CameraZoomIn, -delta)
-		dest = distance
-	end
+	if math.abs(delta) < 0.01 then return distance end
+	if delta > 0 then Mine(CameraZoomOut, delta) else Mine(CameraZoomIn, -delta) end
+	dest = distance
 	return distance
 end
 
@@ -241,11 +236,14 @@ local function Finish(reason, handed)
 	end
 	Trace("end (%s): yaw %.0f undone, distance %s", reason, yaw, zoom and string.format("%.1f", zoom) or "yours")
 	dest = nil
-	given = zoom
+	-- (only a landing the travel mode has not seen yet: any later one reads the camera as it is then)
+	given = reason == "landing" and zoom or nil
+	wanted = false
+	ShowButton()
 	return zoom
 end
 
--- The player's hand on the camera: it stops, and what it did waits for the landing (still watched).
+-- The player's hand on the camera: it stops, its button dim, and what it did waits for the landing (still watched).
 local function Taken(what)
 	if not running then return end
 	running = false
@@ -253,6 +251,8 @@ local function Taken(what)
 	Axes()
 	StopMoves()
 	Trace("stopped: the camera is yours (%s)", tostring(what))
+	wanted = false
+	ShowButton()
 end
 
 -- The camera home: gliding back to where it stood when the view began, its distance too; no more views this flight.
@@ -302,7 +302,7 @@ end
 local function Begin()
 	if flight or not On() or not (Clean(Safe(UnitOnTaxi, "player"))) then return false end
 	if InCombatLockdown() or ns.sceneActive then return false end
-	if not (ns.CameraAxis and CameraZoomIn and CameraZoomOut) then
+	if not (CameraZoomIn and CameraZoomOut) then
 		Trace("no camera moves: nothing started")
 		return false
 	end
@@ -337,32 +337,30 @@ local function Begin()
 	return true
 end
 
-local ShowButton
 -- Called by the travel mode once the flight is on: the usual camera, the button shown to ask for the view.
 function ns.TravelCamStart()
-	wanted = false
-	if ShowButton then ShowButton() end
+	wanted, given = false, nil
+	ShowButton()
 end
 
 -- The view asked or put away by its button, for this flight (true: on, false: off, nil: the other one).
 function ns.TravelCamToggle(on)
 	if on == nil then on = not wanted end
+	Trace("button: %s", on and "on" or "off")
+	if on and running then return end
+	-- (stopped by your hand before: its turns undone first, the distance left yours)
+	if flight then Finish("button off", not running) end
 	wanted = on and true or false
-	Trace("button: %s", wanted and "on" or "off")
-	if wanted then
-		-- (not started: the button stays as it was, never gold over nothing)
-		if not Begin() then wanted = false end
-	elseif flight then
-		Finish("button off")
-	end
-	if ShowButton then ShowButton() end
+	-- (not started: the button stays as it was, never gold over nothing)
+	if on and not Begin() then wanted = false end
+	ShowButton()
 end
 
 -- The flight ends (or something calls for the camera): everything put back; where the camera was sent is returned
 -- (also when the view saw the landing first, given once).
 function ns.TravelCamStop(reason)
 	wanted = false
-	if ShowButton then ShowButton() end
+	ShowButton()
 	if not flight then
 		local back = given
 		given = nil
@@ -386,7 +384,8 @@ function ShowButton()
 	if not button then return end
 	local on = On()
 	button.role = on and "gold" or "label"
-	button:Tint(button.role)
+	-- (alone on the screen: Wanderer's own colors in either look, the game's two are the same yellow)
+	button.glyph:SetVertexColor(ns.Skin.ScreenRGB(button.role))
 	holder:SetAlpha(on and 0.85 or 0.5)
 	holder:SetShown(ButtonWanted())
 end
@@ -412,12 +411,12 @@ local function MakeButton()
 	if not ns.PlaceApply("travelCinema", holder) then holder:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -40, 40) end
 	button = ns.Skin.GlyphButton(holder, "camera", 18, ButtonLines, function(self)
 		ns.TravelCamToggle()
-		if self:IsMouseOver() then ns.Skin.ShowTip(self, ButtonLines()) end
+		if self:IsMouseOver() then ns.Skin.ShowTip(self, ButtonLines(), "ANCHOR_BOTTOM") end
 	end)
 	button:SetAllPoints(holder)
 	button:HookScript("OnEnter", function() holder:SetAlpha(1) end)
 	button:HookScript("OnLeave", function() ShowButton() end)
-	if ns.Skin.PadLone then ns.Skin.PadLone(button) end
+	ns.Skin.PadLone(button)
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
 		"PLAYER_ENTERING_WORLD" }) do
@@ -432,7 +431,7 @@ end
 
 -- (a setting changed: the button shown or not; the travel mode off ends the view)
 function ns.RefreshTravelCam()
-	if flight and (not On() or ns.db.travel.cinemaButton == false) then Finish("setting off") end
+	if flight and (not Allowed() or ns.db.travel.cinemaButton == false) then Finish("setting off", not running) end
 	ShowButton()
 end
 
@@ -440,39 +439,34 @@ function ns.InitTravelCam()
 	MakeButton()
 	-- (a view cut short by a crash: the player's farthest back)
 	Reach(false)
-	-- A move started before a /reload: stopped (the pitch; Away stops the yaw).
-	Safe(MoveViewUpStop)
-	Safe(MoveViewDownStop)
 	-- The player's hand: the wheel, a dragged click, the keys of the view. Wanderer's own calls are let through.
 	-- A click on the world alone is no hand on the camera (the game calls the same function for any click, a target, a
 	-- look around): only a click held and dragged, the game then looking with the mouse, is.
-	if hooksecurefunc then
-		local held = 0
-		local function Watch(name)
-			held = held + 1
-			local mine, checks = held, 0
-			local function Look()
-				if mine ~= held or not (flight and running) then return end
-				if Clean(Safe(IsMouselooking)) then return Taken(name) end
-				checks = checks + 1
-				if checks < 50 then C_Timer.After(0.1, Look) end
-			end
-			Look()
+	local held = 0
+	local function Watch(name)
+		held = held + 1
+		local mine, checks = held, 0
+		local function Look()
+			if mine ~= held or not (flight and running) then return end
+			if Clean(Safe(IsMouselooking)) then return Taken(name) end
+			checks = checks + 1
+			if checks < 50 then C_Timer.After(0.1, Look) end
 		end
-		for _, name in ipairs({ "CameraOrSelectOrMoveStart", "TurnOrActionStart" }) do
-			if type(_G[name]) == "function" then
-				hooksecurefunc(name, function() if flight and running and not ours then Watch(name) end end)
-			end
+		Look()
+	end
+	for _, name in ipairs({ "CameraOrSelectOrMoveStart", "TurnOrActionStart" }) do
+		if type(_G[name]) == "function" then
+			hooksecurefunc(name, function() if flight and running and not ours then Watch(name) end end)
 		end
-		for _, name in ipairs({ "CameraOrSelectOrMoveStop", "TurnOrActionStop" }) do
-			if type(_G[name]) == "function" then hooksecurefunc(name, function() held = held + 1 end) end
-		end
-		for _, name in ipairs({ "CameraZoomIn", "CameraZoomOut",
-			"MoveViewLeftStart", "MoveViewRightStart", "MoveViewUpStart", "MoveViewDownStart", "MoveViewInStart",
-			"MoveViewOutStart", "ResetView", "SetView", "NextView", "PrevView" }) do
-			if type(_G[name]) == "function" then
-				hooksecurefunc(name, function() if flight and running and not ours then Taken(name) end end)
-			end
+	end
+	for _, name in ipairs({ "CameraOrSelectOrMoveStop", "TurnOrActionStop" }) do
+		if type(_G[name]) == "function" then hooksecurefunc(name, function() held = held + 1 end) end
+	end
+	for _, name in ipairs({ "CameraZoomIn", "CameraZoomOut",
+		"MoveViewLeftStart", "MoveViewRightStart", "MoveViewUpStart", "MoveViewDownStart", "MoveViewInStart",
+		"MoveViewOutStart", "ResetView", "SetView", "NextView", "PrevView" }) do
+		if type(_G[name]) == "function" then
+			hooksecurefunc(name, function() if flight and running and not ours then Taken(name) end end)
 		end
 	end
 	local events = CreateFrame("Frame")
@@ -483,7 +477,8 @@ function ns.InitTravelCam()
 	local zones = CreateFrame("Frame")
 	zones:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 	zones:SetScript("OnEvent", function()
-		if not (flight and running) or last == "arrival" or GetTime() - shotStarted < 3 then return end
+		-- (gliding home before the landing: no more views)
+		if not (flight and running) or homing or last == "arrival" or GetTime() - shotStarted < 3 then return end
 		Trace("a new zone: %s", tostring(Clean(Safe(GetZoneText)) or "?"))
 		NextShot(ARRIVAL)
 	end)

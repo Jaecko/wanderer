@@ -10,8 +10,7 @@ local L = ns.L
 --   themselves, one by one, and the gain is written in the chat. Better items
 --   go by themselves only when you marked them junk yourself (Wanderer Bags);
 --   one an addon made junk (Wanderer Auction) waits for your click.
--- Holding Shift while opening the merchant does nothing automatically. Another
--- addon repairing or selling the junk itself does it alone (Compat.lua).
+-- Holding Shift while opening the merchant does nothing automatically.
 
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
@@ -21,7 +20,8 @@ local MAX_ITEMS = 120 -- safety: never more than the bags can hold
 local POOR = (Enum and Enum.ItemQuality and Enum.ItemQuality.Poor) or 0
 
 local frame
-local queue, sinceSell, startMoney = {}, 0, nil
+local queue, sinceSell, startMoney = {}, 0, nil -- { bag, slot, id, count, group, item }
+local groups = {} -- the sales asked with opts (ns.SellItems): { opts, count, gain }
 local earned = 0 -- what the items sold are worth (the money itself may come later than the last sale)
 local soldCount = 0 -- how many items went (said with the gold)
 local repairAfterSale = false -- the repair waits for the junk's gold
@@ -84,11 +84,18 @@ local Repair
 local function Stop()
 	wipe(queue)
 	frame:SetScript("OnUpdate", nil)
+	-- (what a caller says itself: out of the junk's words and of its gain)
+	local over, apart = groups, 0
+	groups = {}
+	for _, group in ipairs(over) do apart = apart + group.gain end
 	if startMoney then
-		local gain = math.max((Clean(Safe(GetMoney)) or startMoney) - startMoney, earned)
-		if gain > 0 then ns.Tell((soldCount == 1 and L.MSG_JUNK_SOLD_ONE or L.MSG_JUNK_SOLD):format(soldCount, Coins(gain))) end
+		local gain = math.max(U.Money() - startMoney - apart, earned)
+		if gain > 0 and soldCount > 0 then ns.Tell((soldCount == 1 and L.MSG_JUNK_SOLD_ONE or L.MSG_JUNK_SOLD):format(soldCount, Coins(gain))) end
 	end
 	startMoney, earned, soldCount = nil, 0, 0
+	for _, group in ipairs(over) do
+		if group.opts.done then U.Try(group.opts.done, group.count, group.gain) end
+	end
 	-- (Fill up waited for the sale to be counted)
 	ns.RefreshProvisions()
 	if repairAfterSale then
@@ -106,10 +113,16 @@ local function OnUpdate(_, elapsed)
 	if not item then return Stop() end
 	-- The slot is checked again: the bags may have changed in between.
 	local info = Safe(Container.GetContainerItemInfo, item.bag, item.slot)
-	if type(info) == "table" and Clean(info.itemID) == item.id and not Clean(info.isLocked) then
+	local stack = type(info) == "table" and (Clean(info.stackCount) or 1)
+	if stack and Clean(info.itemID) == item.id and not Clean(info.isLocked) and (not item.count or item.count == stack) then
 		Safe(Container.UseContainerItem, item.bag, item.slot)
-		earned = earned + (U.SellPrice(Clean(info.hyperlink)) or 0) * (Clean(info.stackCount) or 1)
-		soldCount = soldCount + (Clean(info.stackCount) or 1)
+		local gain, group = (U.SellPrice(Clean(info.hyperlink)) or 0) * stack, item.group
+		if group then
+			group.count, group.gain = group.count + stack, group.gain + gain
+			if group.opts.each then U.Try(group.opts.each, item.item, stack) end
+		else
+			earned, soldCount = earned + gain, soldCount + stack
+		end
 	end
 	if not queue[1] then
 		-- The last sale needs a moment before the money is counted.
@@ -125,7 +138,7 @@ local function RepairCost()
 end
 
 local function RepairWithGold(cost)
-	if (Clean(Safe(GetMoney)) or 0) < cost then
+	if U.Money() < cost then
 		ns.Tell(L.MSG_REPAIR_NO_MONEY:format(Coins(cost)))
 		return
 	end
@@ -133,16 +146,32 @@ local function RepairWithGold(cost)
 	ns.Tell(L.MSG_REPAIRED:format(Coins(cost)))
 end
 
--- The guild's repair asked for (cost): judged once, when the server answers (your durability told
+-- The guild's repair asked for ({ cost, byHand }): judged once, when the server answers (your durability told
 -- again) or after 1.5 s at the latest (a slow server: never your gold paying what the guild was about to).
 local guildAsked
 local function JudgeGuildRepair()
-	local cost = guildAsked
+	local asked = guildAsked
 	guildAsked = nil
-	if not (cost and open) then return end
+	if not (asked and open) then return end
 	local left = RepairCost()
-	if not left then return ns.Tell(L.MSG_REPAIRED_GUILD:format(Coins(cost))) end
-	RepairWithGold(left)
+	if not left then return ns.Tell(L.MSG_REPAIRED_GUILD:format(Coins(asked.cost))) end
+	if not asked.byHand then return RepairWithGold(left) end
+	-- (the guild's own button: only what the guild really paid is said, your gold never pays the rest unasked)
+	if left < asked.cost then return ns.Tell(L.MSG_REPAIRED_GUILD:format(Coins(asked.cost - left))) end
+	ns.Tell(L.MSG_REPAIR_GUILD_REFUSED)
+end
+local function AskGuildRepair(cost, byHand)
+	local asked = { cost = cost, byHand = byHand }
+	guildAsked = asked
+	Safe(RepairAllItems, true)
+	C_Timer.After(1.5, function() if guildAsked == asked then JudgeGuildRepair() end end)
+end
+
+-- Everything repaired by a click: your gold, or the guild's.
+function ns.RepairNow(guild)
+	local cost = Clean(Safe(CanMerchantRepair)) and RepairCost()
+	if not cost then return end
+	if guild then AskGuildRepair(cost, true) else RepairWithGold(cost) end
 end
 
 -- Repairs with the guild bank when allowed and chosen, else with your gold. The guild bank may hold less
@@ -155,29 +184,38 @@ function Repair()
 	if db.guildRepair and Clean(Safe(CanGuildBankRepair)) then
 		local allowance = Clean(Safe(GetGuildBankWithdrawMoney)) or 0
 		-- -1: no limit (guild master).
-		if allowance == -1 or allowance >= cost then
-			guildAsked = cost
-			Safe(RepairAllItems, true)
-			C_Timer.After(1.5, JudgeGuildRepair)
-			return
-		end
+		if allowance == -1 or allowance >= cost then return AskGuildRepair(cost) end
 	end
 	RepairWithGold(cost)
 end
 
 ns.FindJunk = FindJunk
 
--- Items to sell, chosen elsewhere ({ bag, slot, id }): sold one by one, the gain said. False when no merchant buys.
-function ns.SellItems(items)
-	if not (open and frame and MerchantBuys()) or type(items) ~= "table" or not items[1] then return false end
+-- Items to sell, chosen elsewhere ({ bag, slot, id }): sold one by one, the gain said. How many were taken (MAX_ITEMS
+-- waiting at most); false when none was: no merchant, one who buys nothing, too many waiting. opts (API 38), for a
+-- caller who says the sale itself (it is left out of the junk's words): each(item, stack) after each lot sold,
+-- done(count, gain) once all is over (the merchant gone too); an item's count, when given, is then the stack it must
+-- still be.
+function ns.SellItems(items, opts)
+	if not (open and frame) or type(items) ~= "table" or not items[1] then return false end
+	-- (said here, for every caller)
+	if not MerchantBuys() then
+		ns.Tell(L.MERCHANT_REFUSES)
+		return false
+	end
+	local group = type(opts) == "table" and { opts = opts, count = 0, gain = 0 } or nil
+	local taken = 0
 	for _, item in ipairs(items) do
 		if #queue >= MAX_ITEMS then break end
-		queue[#queue + 1] = { bag = item.bag, slot = item.slot, id = item.id }
+		queue[#queue + 1] = { bag = item.bag, slot = item.slot, id = item.id, count = group and item.count, group = group, item = item }
+		taken = taken + 1
 	end
+	if taken == 0 then return false end
+	if group then groups[#groups + 1] = group end
 	startMoney = startMoney or Clean(Safe(GetMoney))
 	sinceSell = SELL_DELAY
 	frame:SetScript("OnUpdate", OnUpdate)
-	return true
+	return taken
 end
 
 function ns.IsMerchantOpen() return open end

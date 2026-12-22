@@ -98,7 +98,7 @@ local function Lay(unit, piece)
 	local shown = ns.UnitFrameAnchor(unit)
 	if not shown then return false end
 	-- (a unit frames addon's: the top of its own frame)
-	local region = ns.UnitFramesThreatSpot and ns.UnitFramesThreatSpot(shown) or shown
+	local region = ns.UnitFramesThreatSpot(shown) or shown
 	frame:ClearAllPoints()
 	-- (its size against the bar's own scale: the two edges meet to the pixel)
 	local of = region.GetEffectiveScale and region or (region.GetParent and region:GetParent())
@@ -147,9 +147,7 @@ local function Update(unit)
 	local piece = pieces[unit]
 	if not piece then return end
 	local state = Read(unit)
-	local was = piece.frame:IsShown()
 	if state then Show(unit, piece, state) else Hide(piece) end
-	if was ~= piece.frame:IsShown() and unit == "target" and ns.RefreshTargetInfo then ns.RefreshTargetInfo() end
 	if ticker then ticker:SetShown(Anyone()) end
 end
 
@@ -224,7 +222,7 @@ local function Make(unit)
 		default = function()
 			-- (against the screen: where the frame stands now when there is one)
 			local shown = ns.UnitFrameAnchor(unit)
-			local region = shown and ns.UnitFramesThreatSpot and ns.UnitFramesThreatSpot(shown) or shown
+			local region = shown and ns.UnitFramesThreatSpot(shown) or shown
 			local top = region and tonumber(Clean(Safe(region.GetTop, region)))
 			local middle = region and tonumber(Clean((Safe(region.GetCenter, region))))
 			if top and middle then return { "TOP", "BOTTOMLEFT", middle, top } end

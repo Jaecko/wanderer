@@ -215,14 +215,13 @@ do
 end
 
 -- A comparison changed (a weight, a scale, what you play, your talents): those who listen judge again.
-local listeners = {}
-function ns.OnComparisonChanged(fn) listeners[#listeners + 1] = fn end
+local changed = U.Signal()
+ns.OnComparisonChanged = changed.On
 local ForgetWorn
-local function Changed()
-	if ForgetWorn then ForgetWorn() end
-	for _, fn in ipairs(listeners) do pcall(fn) end
-end
-ns.ComparisonChanged = U.Debounce(0.2, Changed)
+ns.ComparisonChanged = U.Debounce(0.2, function()
+	ForgetWorn()
+	changed.Fire()
+end)
 
 -- Gear your class can wear. best: only its best kind of armor (what it is compared on: cloth is never "better"
 -- for one who wears leather, whatever its stats); wornKind: the kind worn there (a hunter of level 40 still in
@@ -232,7 +231,7 @@ local function Wearable(class, itemClass, subclass, equip, best, wornKind)
 		if subclass == SHIELD_KIND then return SHIELD[class] or false end
 		if subclass and subclass >= 1 and subclass <= 4 and equip ~= "INVTYPE_CLOAK" then
 			local most = ARMOR[class] or 1
-			local level = Clean(Safe(UnitLevel, "player")) or 60
+			local level = YourLevel()
 			if level < 40 and most >= 3 then most = most - 1 end
 			-- (from level 40, still in the kind below until the mail or plate comes: that kind too, only it)
 			if best then return subclass == most or (level >= 40 and most >= 3 and wornKind == most - 1 and subclass == wornKind) end
@@ -421,14 +420,16 @@ local PAWN_CLASSES = { warrior = "WARRIOR", paladin = "PALADIN", hunter = "HUNTE
 	shaman = "SHAMAN", mage = "MAGE", warlock = "WARLOCK", druid = "DRUID" }
 
 -- "( Pawn: v1: "Bear": Class=Druid, Stamina=1, Agility=0.6, ... )" -> its name,
--- class and weights; nil and the reason when it cannot be read.
+-- class (yours when it says none, false for one Wanderer does not know) and weights; nil and the reason when it
+-- cannot be read.
 function ns.ParsePawnScale(text)
 	if type(text) ~= "string" or not text:find("Pawn:", 1, true) then return nil, L.UPGRADE_IMPORT_BAD end
 	local name = text:match('Pawn:%s*v%d+:%s*"([^"]+)"') or L.UPGRADE_IMPORTED_NAME
 	local classText = text:match("Class=([%a ]+)")
-	local class = classText and PAWN_CLASSES[classText:gsub("%s", ""):lower()] or ClassFile()
+	local class = ClassFile()
+	if classText then class = PAWN_CLASSES[classText:gsub("%s", ""):lower()] or false end
 	local weights, count = {}, 0
-	for key, value in text:gmatch("(%a+)=(%-?[%d%.]+)") do
+	for key, value in text:gmatch("(%a[%a%d]*)=(%-?[%d%.]+)") do
 		local stat = PAWN_STATS[key:lower()]
 		value = tonumber(value)
 		if stat and value then
@@ -452,6 +453,8 @@ local choicesOf = {} -- class -> its choices, made once (again when a scale is i
 function ns.ImportPawnScale(text)
 	local scale, problem = ns.ParsePawnScale(text)
 	if not scale then return false, problem end
+	-- (the scales are this character's: another class's would be kept for nothing, said imported and never seen)
+	if scale.class ~= ClassFile() then return false, L.UPGRADE_IMPORT_OTHER_CLASS end
 	local mine = ns.Mine()
 	mine.scales = type(mine.scales) == "table" and mine.scales or {}
 	local list = mine.scales[scale.class] or {}
@@ -689,10 +692,11 @@ ns.ComparisonOn = ComparisonOn
 
 -- THE judgment of an item against what you wear, the one every display asks (tooltips, quest rewards in the scene
 -- and in Wanderer Quests, loot, rolls, merchants, bags, the auction house): same link normalized, same scales, same
--- rounding, same threshold. Returns nil when it is not gear you wear (or the comparison is off), else
+-- rounding, same threshold. Returns nil when it is not gear you wear, when what you wear there cannot be weighed (a
+-- ring or a trinket of its "Use:" alone), or when the comparison is off, else
 -- { state, percent, results }: state "better", "same" (under MIN_GAIN either way), "worse", "new" (a place you leave
 -- empty), "useful" (nothing you wear there counts), or "unknown" (the game has not told the item's characteristics
--- yet: asked of it, nothing said until they come); percent: the best scale's change, signed (100 for "new", 50 for
+-- yet, or those of what you wear there: asked of it, nothing said until they come); percent: the best scale's change, signed (100 for "new", 50 for
 -- "useful"); results: one { name, change, value } per scale, the best first.
 local function Judge(link)
 	if not link or not ComparisonOn() then return nil end
@@ -706,15 +710,16 @@ local function Judge(link)
 	if Unloaded(link) then return { state = "unknown", results = {} } end
 	-- What you wear where it goes must be known too (a two-hander also takes the off-hand): else it would be judged
 	-- against nothing, and be "useful" or better by mistake.
-	local pending
+	local pending, blank
 	for _, slot in ipairs(equip == "INVTYPE_2HWEAPON" and { slots[1], 17 } or slots) do
 		local worn = Clean(Safe(GetInventoryItemLink, "player", slot))
-		if worn and Unloaded(worn) then pending = true end
 		-- (a piece worn that the game gives no characteristics, a ring or a trinket of its "Use:" alone: nothing
-		-- to weigh it by, so never judged against, never "useful" or better by mistake)
-		if worn and not pending and not next(U.ItemStats(worn)) then pending = true end
+		-- to weigh it by, so never judged against, never "useful" or better by mistake; nothing to wait for either)
+		if worn and Unloaded(worn) then pending = true
+		elseif worn and not next(U.ItemStats(worn)) then blank = true end
 	end
 	if pending then return { state = "unknown", results = {} } end
+	if blank then return nil end
 	local results = {}
 	for _, scale in ipairs(Scales(class)) do
 		local change = Compare(link, equip, slots, scale.weights)
@@ -739,7 +744,8 @@ local function Judge(link)
 end
 
 -- Public: how an item compares for you. state ("better", "same", "worse", "new", "useful", "unknown", see Judge)
--- and percent (signed, rounded to a tenth, nil while unknown); nil when it is not gear you wear.
+-- and percent (signed, rounded to a tenth, nil while unknown); nil when it is not gear you wear, or when what you wear
+-- there cannot be weighed.
 function ns.UpgradeVerdict(link)
 	local verdict = Judge(link)
 	if verdict then return verdict.state, verdict.percent end
@@ -752,19 +758,14 @@ ns.UpgradePercent = Percent
 function ns.UpgradeLines(link)
 	local lines = {}
 	local verdict = Judge(link)
+	local function Add(role, text) lines[#lines + 1] = { text, ns.Skin.RGB(role) } end
 	for _, result in ipairs(verdict and verdict.results or lines) do
 		local name, change = result.name, result.change
-		if change == "new" then
-			lines[#lines + 1] = { L.UPGRADE_NEW:format(name), 0.25, 1, 0.25 }
-		elseif change == "useful" then
-			lines[#lines + 1] = { L.UPGRADE_USEFUL:format(name), 0.25, 1, 0.25 }
-		elseif math.abs(change) < MIN_GAIN then
-			lines[#lines + 1] = { L.UPGRADE_SAME:format(name), 0.75, 0.75, 0.75 }
-		elseif change > 0 then
-			lines[#lines + 1] = { L.UPGRADE_BETTER:format(name, Percent(change)), 0.25, 1, 0.25 }
-		else
-			lines[#lines + 1] = { L.UPGRADE_WORSE:format(name, Percent(change)), 1, 0.35, 0.35 }
-		end
+		if change == "new" then Add("good", L.UPGRADE_NEW:format(name))
+		elseif change == "useful" then Add("good", L.UPGRADE_USEFUL:format(name))
+		elseif math.abs(change) < MIN_GAIN then Add("muted", L.UPGRADE_SAME:format(name))
+		elseif change > 0 then Add("good", L.UPGRADE_BETTER:format(name, Percent(change)))
+		else Add("bad", L.UPGRADE_WORSE:format(name, Percent(change))) end
 	end
 	return lines
 end
@@ -840,8 +841,7 @@ end
 -- An item's square in a window (Skin.Icon): a bright green arrow on its corner when the item is better for you
 -- (as the bags show it), nothing otherwise. True when it is better.
 local UP_ARROW = "Interface\\Buttons\\Arrow-Up-Up"
--- (the arrow is its own cue, a shape; its color follows the player's colour vision)
-local UP_COLORS = { normal = { 0.25, 1, 0.3 }, redgreen = { 0.4, 0.8, 1 }, blueyellow = { 0.3, 1, 0.4 } }
+-- (the arrow is its own cue, a shape; its color follows the player's colour vision, Scene.lua)
 function ns.MarkUpgrade(square, link)
 	if not square then return false end
 	local better = link and ns.IsUpgrade(link) or false
@@ -854,10 +854,7 @@ function ns.MarkUpgrade(square, link)
 		square.upgrade:SetTexture(UP_ARROW)
 		square.upgrade:SetDesaturated(true)
 	end
-	if better then
-		local c = ns.Skin.ModeSet(UP_COLORS)
-		square.upgrade:SetVertexColor(c[1], c[2], c[3])
-	end
+	if better then square.upgrade:SetVertexColor(ns.UpgradeRGB(true)) end
 	square.upgrade:SetShown(better)
 	return better
 end

@@ -33,30 +33,18 @@ local switching = false -- Wanderer's window hidden to show the game's (the merc
 local page = "goods" -- "goods" or "buyback"
 local query = ""
 local entries = {}
+local columns -- the list's shape (Skin.Table's spec)
+local asked -- the question open about one of his goods (Skin.Ask's), put away with the visit
 local known = {} -- this visit: "index:id" -> known (read once from its tooltip)
 
 -- Reading the merchant ------------------------------------------------------------------------------------------
 
--- An item he sells: { index, id, link, name, icon, quality, price, lot, available, maxStack, purchasable, usable,
--- extended, refundable, quest, costs = { { icon, value, link, currency } }, afford } or nil.
+-- An item he sells: U.MerchantInfo's (name, icon, price, lot, available, purchasable, usable, extended, quest) with
+-- { index, id, link, quality, maxStack, refundable, costs = { { icon, value, link, currency } }, afford }; or nil.
 local function Offer(index)
-	local api = C_MerchantFrame and C_MerchantFrame.GetItemInfo
-	local info = api and Safe(api, index)
-	local o
-	if type(info) == "table" then
-		o = { name = Clean(info.name), icon = Clean(info.texture), price = Clean(info.price) or 0,
-			lot = math.max(1, Clean(info.stackCount) or 1), available = Clean(info.numAvailable),
-			purchasable = Clean(info.isPurchasable) ~= false, usable = Clean(info.isUsable) ~= false,
-			extended = Clean(info.hasExtendedCost) and true or false, quest = Clean(info.isQuestStartItem) and true or false }
-	else
-		local name, icon, price, lot, available, purchasable, usable, extended = Safe(G("GetMerchantItemInfo"), index)
-		if not Clean(name) then return nil end
-		o = { name = Clean(name), icon = Clean(icon), price = Clean(price) or 0, lot = math.max(1, Clean(lot) or 1),
-			available = Clean(available), purchasable = Clean(purchasable) ~= false, usable = Clean(usable) ~= false,
-			extended = Clean(extended) and true or false, quest = false }
-	end
+	local o = U.MerchantInfo(index)
 	if not o.name then return nil end
-	o.index = index
+	o.index, o.price = index, o.price or 0
 	o.id = Clean(Safe(GetMerchantItemID, index))
 	o.link = Clean(Safe(G("GetMerchantItemLink"), index))
 	o.quality = o.id and U.ItemQuality(o.id) or nil
@@ -77,7 +65,7 @@ local function Offer(index)
 	if afford then
 		o.afford = Clean(Safe(afford, index)) ~= false
 	else
-		o.afford = (Clean(Safe(GetMoney)) or 0) >= o.price
+		o.afford = U.Money() >= o.price
 	end
 	return o
 end
@@ -115,15 +103,20 @@ local function Known(o)
 	return found
 end
 
--- How many your shopping list (Wanderer Auction) still lacks of it, or nil.
+-- How many your shopping list (Wanderer Auction) still lacks of it (your bags alone counted, as the list does), or nil.
 local function ShoppingLack(id)
 	local auction = rawget(_G, "WandererAuction")
-	if not (id and type(auction) == "table" and type(auction.InShopping) == "function") then return nil end
-	local ok, listed = pcall(auction.InShopping, id)
-	if not (ok and listed) then return nil end
-	local want = type(auction.ShoppingCount) == "function" and select(2, pcall(auction.ShoppingCount, id))
-	local lack = (tonumber(want) or 0) - U.ItemCount(id, true)
-	return lack > 0 and lack or nil
+	if not (id and type(auction) == "table") then return nil end
+	local lack
+	if type(auction.Lacking) == "function" then
+		lack = tonumber((select(2, pcall(auction.Lacking, id))))
+	elseif type(auction.InShopping) == "function" and type(auction.ShoppingCount) == "function" then
+		-- (an older Wanderer Auction)
+		local ok, listed = pcall(auction.InShopping, id)
+		if not (ok and listed) then return nil end
+		lack = (tonumber((select(2, pcall(auction.ShoppingCount, id)))) or 0) - U.ItemCount(id)
+	end
+	return lack and lack > 0 and lack or nil
 end
 
 -- The mark under its name (one, the most useful): words and a tone.
@@ -132,7 +125,7 @@ local function Mark(o)
 	if not o.purchasable then return L.MERCHANT_NOT_YET, "red" end
 	if Known(o) then return L.MERCHANT_KNOWN, "grey" end
 	if o.available == 0 then return L.MERCHANT_SOLD_OUT, "grey" end
-	local gain = o.link and ns.UpgradeGain and ns.UpgradeGain(o.link)
+	local gain = o.link and ns.UpgradeGain(o.link)
 	if gain then return L.ITEM_BETTER:format(gain), "green" end
 	local lack = ShoppingLack(o.id)
 	if lack then return L.MERCHANT_SHOPPING:format(lack), "blue" end
@@ -163,6 +156,13 @@ local function Proxy(o)
 	return proxy
 end
 
+-- Asked here first, then bought.
+local function AskBuy(o, quantity)
+	asked = Skin.Ask(L.MERCHANT_ASK_BUY:format(quantity, o.name, PriceText(o, quantity)), function()
+		if Still(o) then Safe(G("BuyMerchantItem"), o.index, quantity) end
+	end)
+end
+
 -- count of it bought (whole lots), the game's way: what costs tokens or cannot be returned through its
 -- confirmation, an expensive lot through its own; a larger amount above the expensive line asked here first.
 -- Nothing bought when the merchant changed meanwhile.
@@ -174,39 +174,34 @@ local function Buy(o, count)
 	local single = quantity == o.lot
 	if o.extended or not o.refundable then
 		if confirmExtended then return Safe(confirmExtended, Proxy(o), not single and quantity or nil) end
-		return Skin.Ask(L.MERCHANT_ASK_BUY:format(quantity, o.name, PriceText(o, quantity)), function()
-			if Still(o) then Safe(buy, o.index, quantity) end
-		end)
+		return AskBuy(o, quantity)
 	end
 	if o.price * Lots(o, quantity) >= HIGH_PRICE then
 		if single and confirmHigh then return Safe(confirmHigh, Proxy(o)) end
-		return Skin.Ask(L.MERCHANT_ASK_BUY:format(quantity, o.name, PriceText(o, quantity)), function()
-			if Still(o) then Safe(buy, o.index, quantity) end
-		end)
+		return AskBuy(o, quantity)
 	end
 	if single then Safe(buy, o.index) else Safe(buy, o.index, quantity) end
 end
 ns.MerchantBuy = Buy -- (tests)
 
--- The most of it one purchase may take: a stack (as the game's split), what he has left, what you can pay.
+-- The most of it one purchase may take: a stack (as the game's split), what he has left, what you can pay; true when
+-- your purse is what stops it.
 local function Most(o)
-	local most = o.maxStack
+	local most, poor = o.maxStack, false
 	if o.available and o.available >= 0 then most = math.min(most, o.available * o.lot) end
-	if o.price > 0 then
-		local money = Clean(Safe(GetMoney)) or 0
-		most = math.min(most, math.floor(money / o.price) * o.lot)
-	end
+	local function Pay(lots) if lots * o.lot < most then most, poor = lots * o.lot, true end end
+	if o.price > 0 then Pay(math.floor(U.Money() / o.price)) end
 	for _, cost in ipairs(o.costs) do
 		if cost.link and not cost.currency and cost.value > 0 then
-			most = math.min(most, math.floor(U.ItemCount(U.ItemID(cost.link) or 0) / cost.value) * o.lot)
+			Pay(math.floor(U.ItemCount(U.ItemID(cost.link) or 0) / cost.value))
 		end
 	end
-	return math.max(0, most)
+	return math.max(0, most), poor
 end
 
 -- How many: a card of choices beside the row, each with its price.
 local function HowMany(owner, o)
-	local most = Most(o)
+	local most, poor = Most(o)
 	local rows = {}
 	local function Add(count, words)
 		count = Lots(o, count) * o.lot
@@ -214,9 +209,9 @@ local function HowMany(owner, o)
 		rows[#rows + 1] = { text = words:format(count), right = PriceText(o, count), count = count, glyph = "plus",
 			onClick = function() Buy(o, count) end }
 	end
-	Add(o.lot, L.MERCHANT_BUY_COUNT)
+	if o.available ~= 0 then Add(o.lot, L.MERCHANT_BUY_COUNT) end
 	if o.maxStack > o.lot and most >= o.maxStack then Add(o.maxStack, L.MERCHANT_BUY_STACK) end
-	if most > o.lot and most < o.maxStack then Add(most, L.MERCHANT_BUY_AFFORD) end
+	if most > o.lot and most < o.maxStack then Add(most, poor and L.MERCHANT_BUY_AFFORD or L.MERCHANT_BUY_COUNT) end
 	if o.maxStack > o.lot and most > o.lot then
 		rows[#rows + 1] = { text = L.MERCHANT_BUY_OTHER, glyph = "pencil", onClick = function()
 			Skin.AskText(L.MERCHANT_ASK_COUNT:format(o.name, most), "", function(text)
@@ -225,8 +220,8 @@ local function HowMany(owner, o)
 			end, 5)
 		end }
 	end
-	Skin.ActionCard(owner, { title = o.name, rows = rows, foot = most < o.lot and L.MERCHANT_CANNOT_AFFORD or nil, width = 300,
-		atCursor = true })
+	local foot = o.available == 0 and L.MERCHANT_SOLD_OUT or most < o.lot and L.MERCHANT_CANNOT_AFFORD or nil
+	Skin.ActionCard(owner, { title = o.name, rows = rows, foot = foot, width = 300, atCursor = true })
 end
 
 -- Drawing -------------------------------------------------------------------------------------------------------
@@ -246,9 +241,46 @@ local function Buyback()
 	return found
 end
 
+-- How many, in the corner of an item's square (a merchant's lot, a stack looted, an item rolled for): said whole whatever
+-- the room of its name. One or none: nothing.
+function ns.IconCount(icon, count)
+	if not icon.count then
+		icon.count = Skin.Text(icon, "NumberFontNormal", "text")
+		icon.count:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -2, 2)
+	end
+	icon.count:SetText((count or 1) > 1 and count or "")
+end
+
+-- A row's name goes as far as the words of its value (right-justified in a column wider than most of them). beside: the
+-- value stays on the name's line when a chip lifts it (nothing then stands beside the chip, however long its words).
+function ns.NameUpTo(row, cell, beside)
+	local lift = select(5, row.name:GetPoint(1)) or 0
+	if beside then
+		cell:SetPoint("RIGHT", row, "RIGHT", select(4, cell:GetPoint(1)) or 0, lift)
+		lift = 0
+	end
+	local used = cell:GetText() ~= "" and math.min(cell:GetWidth(), math.ceil(U.Measure(cell, "GetStringWidth", 0))) + 10 or 0
+	row.name:SetPoint("RIGHT", cell, "RIGHT", -used, lift)
+end
+
+-- A window's title cut for want of room: whole under the mouse (its clicks left to the window: it is dragged there too).
+function ns.WholeTitle(owner)
+	local over = CreateFrame("Frame", nil, owner)
+	over:SetAllPoints(owner.title)
+	over:EnableMouse(true)
+	over.padHeading = true
+	if over.SetMouseClickEnabled then over:SetMouseClickEnabled(false) end
+	Skin.Tooltip(over, function() return Skin.WholeTip(owner.title) end, "ANCHOR_BOTTOM")
+	-- (its width set: a controller stops on it only when there is more to read)
+	function owner:TitleRoom(width)
+		self.title:SetWidth(math.max(60, width))
+		over.padTip = self.title:IsTruncated() or nil
+	end
+end
+
 local function Gather()
 	wipe(entries)
-	local folded = U.Fold(query or "")
+	local folded = U.Fold(query)
 	if page == "buyback" then
 		for _, entry in ipairs(Buyback()) do
 			if U.Matches(entry.name, folded, true) then entries[#entries + 1] = entry end
@@ -270,26 +302,29 @@ local function Draw()
 		if not entry then
 			row:Fill(nil)
 		elseif entry.buyback then
-			local name = entry.count > 1 and (entry.name .. Skin.Colorize("  x" .. entry.count, "soft")) or entry.name
-			row:Fill({ name = name, icon = entry.icon, quality = entry.quality, link = entry.link, offer = entry }, false,
+			row:Fill({ name = entry.name, icon = entry.icon, quality = entry.quality, link = entry.link, offer = entry }, false,
 				{ stock = "", price = U.Coins(entry.price) }, nil, nil, L.MERCHANT_BUYBACK_DO, function() Safe(G("BuybackItem"), entry.index) end)
-			if row.icon then row.icon.texture:SetVertexColor(1, 1, 1) end
+			row.icon.texture:SetVertexColor(1, 1, 1)
+			ns.NameUpTo(row, row.cells.price)
+			ns.IconCount(row.icon, entry.count)
 			ns.MarkUpgrade(row.icon, nil)
 			ns.Skin.FreshMark(row.icon, nil)
 		else
 			local o = entry
-			local name = o.lot > 1 and (o.name .. Skin.Colorize("  x" .. o.lot, "soft")) or o.name
-			local stock = o.available and o.available >= 0 and L.MERCHANT_LEFT:format(o.available) or ""
 			local chip, tone = Mark(o)
-			row:Fill({ name = name, icon = o.icon, quality = o.quality, link = o.link, offer = o }, false,
+			-- (what he has left; none: said once, by its mark, or here when another mark took its place)
+			local stock = ""
+			if o.available == 0 then stock = chip ~= L.MERCHANT_SOLD_OUT and L.MERCHANT_SOLD_OUT or ""
+			elseif o.available and o.available > 0 then stock = U.Plural(o.available, L.MERCHANT_LEFT_ONE, L.MERCHANT_LEFT) end
+			row:Fill({ name = o.name, icon = o.icon, quality = o.quality, link = o.link, offer = o }, false,
 				{ stock = stock, price = PriceText(o, o.lot, true) }, chip, tone, L.BUY, function() Buy(o) end)
 			-- (the game's tint: red what you cannot use, grey what is sold out)
 			local red = not o.usable or not o.purchasable
-			if row.icon then
-				if red then row.icon.texture:SetVertexColor(0.9, 0.2, 0.2)
-				elseif o.available == 0 then row.icon.texture:SetVertexColor(0.5, 0.5, 0.5)
-				else row.icon.texture:SetVertexColor(1, 1, 1) end
-			end
+			if red then row.icon.texture:SetVertexColor(Skin.BarRGB("bad"))
+			elseif o.available == 0 then row.icon.texture:SetVertexColor(0.5, 0.5, 0.5)
+			else row.icon.texture:SetVertexColor(1, 1, 1) end
+			if stock == "" or not row.cells.stock:IsShown() then ns.NameUpTo(row, row.cells.price) end
+			ns.IconCount(row.icon, o.lot)
 			ns.MarkUpgrade(row.icon, o.link)
 			ns.Skin.FreshMark(row.icon, o.link)
 		end
@@ -307,14 +342,14 @@ end
 local function DrawAll()
 	if not (window and window:IsShown()) then return end
 	window.title:SetText(Clean(Safe(UnitName, "npc")) or L.MERCHANT_KICKER)
-	window.money:SetText(U.Coins(Clean(Safe(GetMoney)) or 0))
+	window.money:SetText(U.Coins(U.Money()))
 	local buyback = Clean(Safe(G("GetNumBuybackItems"))) or 0
 	window.tabs:SetBadge("buyback", buyback > 0 and buyback or nil, "grey")
 	if window.filter then window.filter:Refresh() end
 	ns.DrawMerchantProvisions()
 	Draw()
 end
-ns.DrawMerchantWindow = DrawAll
+ns.DrawMerchantWindow = DrawAll -- (the layout's scenes)
 local drawSoon
 function ns.DrawMerchantSoon() if drawSoon and window and window:IsShown() then drawSoon() end end
 
@@ -322,7 +357,7 @@ function ns.DrawMerchantSoon() if drawSoon and window and window:IsShown() then 
 function ns.DrawMerchantProvisions()
 	if not window then return end
 	local band = window.band
-	local state = page == "goods" and ns.ProvisionsState and ns.ProvisionsState() or nil
+	local state = page == "goods" and ns.ProvisionsState() or nil
 	local shown = state and state.list[1] ~= nil
 	band:SetShown(shown and true or false)
 	if shown then
@@ -339,7 +374,7 @@ end
 function ns.DrawMerchantFoot()
 	if not window then return end
 	local foot = window.foot
-	local junk = ns.FindJunk and ns.FindJunk() or {}
+	local junk = ns.FindJunk()
 	local worth, count = 0, 0
 	for _, item in ipairs(junk) do
 		local info = Safe(C_Container and C_Container.GetContainerItemInfo, item.bag, item.slot)
@@ -349,8 +384,8 @@ function ns.DrawMerchantFoot()
 	end
 	foot.junk:SetLabel(L.MERCHANT_SELL_JUNK_FOR:format(U.Coins(worth)))
 	foot.junk.count, foot.junk.worth = count, worth
-	foot.junk:SetShown(count > 0 and (not ns.MerchantBuys or ns.MerchantBuys()))
-	foot.junk:SetEnabled(not (ns.IsSellingJunk and ns.IsSellingJunk()))
+	foot.junk:SetShown(count > 0 and ns.MerchantBuys())
+	foot.junk:SetEnabled(not ns.IsSellingJunk())
 	local repairs = Clean(Safe(CanMerchantRepair)) and true or false
 	local cost, canRepair = Safe(GetRepairAllCost)
 	cost = Clean(cost) or 0
@@ -359,7 +394,7 @@ function ns.DrawMerchantFoot()
 	-- (one item: the game's hammer on the mouse; with a controller, the list of what is worn and damaged)
 	foot.one:SetShown(repairs and G("ShowRepairCursor") ~= nil and G("InRepairMode") ~= nil)
 	foot.repair:SetLabel(needed and L.MERCHANT_REPAIR_ALL:format(U.Coins(cost)) or L.MERCHANT_REPAIR_NONE)
-	foot.repair:SetEnabled(needed and (Clean(Safe(GetMoney)) or 0) >= cost)
+	foot.repair:SetEnabled(needed and U.Money() >= cost)
 	local guild = repairs and Clean(Safe(CanGuildBankRepair)) and true or false
 	foot.guild:SetShown(guild)
 	-- (-1: no limit; an allowance under the cost would repair nothing)
@@ -405,12 +440,9 @@ local function RepairCard(owner)
 end
 ns.RepairWorn = RepairWorn -- (tests)
 
--- A repair asked by its button (your gold, or the guild's).
+-- A repair asked by its button (your gold, or the guild's): paid and said by Merchant.lua.
 local function Repair(guild)
-	local cost = Clean(Safe(GetRepairAllCost)) or 0
-	if cost <= 0 then return end
-	Safe(G("RepairAllItems"), guild and true or false)
-	ns.Tell((guild and L.MSG_REPAIRED_GUILD or L.MSG_REPAIRED):format(U.Coins(cost)))
+	ns.RepairNow(guild)
 	C_Timer.After(0.5, ns.DrawMerchantSoon)
 end
 
@@ -443,6 +475,13 @@ local function DropSell()
 	if sell then Safe(sell) else Safe(G("PickupMerchantItem"), 0) end
 end
 
+-- Put away while the visit goes on (the game's window takes its place): the visit does not end with it.
+local function HideWindow()
+	if not (window and window:IsShown()) then return end
+	switching = true
+	window:Hide()
+	switching = false
+end
 
 local function Build(made)
 	window = made
@@ -457,6 +496,11 @@ local function Build(made)
 	else window.game:SetPoint("TOPRIGHT", window, "TOPRIGHT", -(margin + 54), -margin + 2) end
 	window.money = Skin.Text(window, "GameTooltipText", "soft")
 	window.money:SetPoint("RIGHT", window.game, "LEFT", -18, 0)
+	if not game then
+		window.title:SetJustifyH("LEFT")
+		if window.title.SetWordWrap then window.title:SetWordWrap(false) end
+		ns.WholeTitle(window)
+	end
 	-- The tabs, over a thin rule.
 	local rule = Skin.Rule(window)
 	-- (the game look: the game's own divider, from its options' list)
@@ -468,7 +512,7 @@ local function Build(made)
 	window.tabs:SetPoint("BOTTOMLEFT", rule, "TOPLEFT", 0, 0)
 	-- The search, and the game's filter on the right.
 	local search = Skin.CreateInput(window, nil, 40, { hint = L.MERCHANT_SEARCH, onChange = function(self)
-		query = self:GetText() or ""
+		query = (self:GetText() or ""):match("^%s*(.-)%s*$")
 		list.offset = 0
 		Draw()
 	end })
@@ -502,24 +546,24 @@ local function Build(made)
 	band:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -10)
 	band:SetPoint("RIGHT", window, "RIGHT", -margin, 0)
 	band:EnableMouse(true)
-	band.fill = Skin.SmallButton(band, "", function() if ns.ProvisionsFill then ns.ProvisionsFill() end end, L.PROVISIONS_FILL_DESC, 26)
+	band.fill = Skin.SmallButton(band, "", function() ns.ProvisionsFill() end, L.PROVISIONS_FILL_DESC, 26)
 	band.fill:SetPoint("RIGHT", band, "RIGHT", -10, 0)
 	band.text = Skin.Text(band, "GameTooltipTextSmall", "text")
 	band.text:SetPoint("LEFT", band, "LEFT", 12, 0)
-	band.text:SetPoint("RIGHT", band.fill, "LEFT", -12, 0)
 	band.text:SetJustifyH("LEFT")
-	band:SetScript("OnMouseUp", function(self) if ns.ProvisionsMenu then ns.ProvisionsMenu(self) end end)
+	band:SetScript("OnMouseUp", function(self) ns.ProvisionsMenu(self) end)
 	band.padTip = true
 	Skin.Tooltip(band, L.PROVISIONS_TIP, "ANCHOR_TOP")
 	band:Hide()
 	window.band = band
 	-- The list.
-	list = Skin.Table(window, {
-		width = WIDTH - margin * 2, rows = MADE_ROWS, rowHeight = ROW, action = 76,
+	columns = {
+		width = WIDTH - margin * 2, rows = MADE_ROWS, rowHeight = ROW, action = math.ceil(84 * math.max(1, Skin.TextScale())),
 		-- (a narrow window drops what is left in stock; a wide one gives the price the room)
 		columns = { { key = "stock", title = L.MERCHANT_COL_STOCK, width = math.ceil(70 * ns.Skin.TextScale()), drop = 1 }, { key = "price", title = L.MERCHANT_COL_PRICE, width = 150, grow = 1 } },
 		onDraw = Draw, onClick = Clicked, padRight = true, padRightWord = L.BUY,
-	})
+	}
+	list = Skin.Table(window, columns)
 	-- (the controller starts on the first of his goods, not on the tabs above them)
 	if list.rows[1] then list.rows[1].padFirst = true end
 	for _, row in ipairs(list.rows) do
@@ -556,8 +600,7 @@ local function Build(made)
 	foot:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin, margin + 16)
 	foot:SetPoint("RIGHT", window, "RIGHT", -margin, 0)
 	foot.junk = Skin.SmallButton(foot, "", function(self)
-		if not ns.SellItems then return end
-		Skin.Ask(L.MERCHANT_SELL_JUNK_ASK:format(self.count or 0, U.Coins(self.worth or 0)), function()
+		asked = Skin.Ask(L.MERCHANT_SELL_JUNK_ASK:format(self.count or 0, U.Coins(self.worth or 0)), function()
 			ns.SellItems(ns.FindJunk())
 			C_Timer.After(0.3, ns.DrawMerchantSoon)
 		end)
@@ -570,9 +613,9 @@ local function Build(made)
 	end, 26)
 	-- (a second click puts the hammer away, as the game's button does)
 	foot.one = Skin.SmallButton(foot, L.MERCHANT_REPAIR_ONE, function(self)
-		if U.UsingPad and U.UsingPad() then return RepairCard(self) end
+		if U.UsingPad() then return RepairCard(self) end
 		if G("InRepairMode") and Clean(Safe(G("InRepairMode"))) then Safe(G("HideRepairCursor")) else Safe(G("ShowRepairCursor")) end
-	end, function() return U.UsingPad and U.UsingPad() and L.MERCHANT_REPAIR_ONE_TIP_PAD or L.MERCHANT_REPAIR_ONE_TIP end, 26)
+	end, function() return U.UsingPad() and L.MERCHANT_REPAIR_ONE_TIP_PAD or L.MERCHANT_REPAIR_ONE_TIP end, 26)
 	window.foot = foot
 	window.hint = Skin.Text(window, "GameTooltipTextSmall", "muted")
 	window.hint:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin, margin - 2)
@@ -602,15 +645,26 @@ local function Layout(self, width, height)
 	width, height = width or self:GetWidth(), height or self:GetHeight()
 	local margin, band = self.margin, self.band
 	-- (the hint at the foot may take a second line when the window is narrow: the foot and the list rise for it)
-	self.hint:SetText(U.UsingPad and U.UsingPad() and L.MERCHANT_HINT_PAD or L.MERCHANT_HINT)
+	self.hint:SetText(U.UsingPad() and L.MERCHANT_HINT_PAD or L.MERCHANT_HINT)
 	self.hint:SetWidth(width - 2 * margin - 16)
 	local hint = math.max(12, math.ceil(U.Measure(self.hint, "GetStringHeight", 12)))
 	self.foot:ClearAllPoints()
 	self.foot:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", margin, margin + hint + 4)
 	self.foot:SetPoint("RIGHT", self, "RIGHT", -margin, 0)
+	-- (your gold and the button beside it first: the title has what they leave)
+	if not Skin.GameWindows() then
+		self:TitleRoom(width - 2 * margin - 54 - self.game:GetWidth() - 18 - U.Measure(self.money, "GetStringWidth", 60) - 12)
+	end
+	-- (the band as tall as its words: many provisions take several lines)
+	if band:IsShown() then
+		band.text:SetWidth(width - 2 * margin - 12 - 12 - band.fill:GetWidth() - 10)
+		band:SetHeight(math.max(44, math.ceil(U.Measure(band.text, "GetStringHeight", 12)) + 16))
+	end
 	list:ClearAllPoints()
 	list:SetPoint("TOPLEFT", band:IsShown() and band or self.search, "BOTTOMLEFT", 0, -12)
-	local top = self.ruleTop + 10 + 24 + 12 + (band:IsShown() and 56 or 0)
+	local top = self.ruleTop + 10 + 24 + 12 + (band:IsShown() and band:GetHeight() + 12 or 0)
+	-- (bought back: no stock to say, its column gives its room to the names)
+	columns.nameLeast = page == "buyback" and math.huge or nil
 	list:Resize(width - margin * 2, height - top - (margin + hint + 4 + 26 + 10))
 end
 
@@ -654,6 +708,9 @@ local function Visit(on)
 		end
 	else
 		Skin.ActionCard(nil)
+		-- (a question left open would buy at the next merchant, or answer nothing)
+		if asked then Skin.CancelAsk(asked) end
+		asked = nil
 		BagsFor(false)
 		swap:End()
 		if window and window:IsShown() then
@@ -662,21 +719,20 @@ local function Visit(on)
 		end
 	end
 end
-ns.MerchantVisit = Visit -- (tests)
 
 -- The settings' row changed (or Wanderer switched off) while at a merchant: the window chosen now is the one shown.
 function ns.RefreshMerchantWindow()
 	if not swap then return end
+	-- (the provisions' line under the game's window: gone with Wanderer)
+	ns.RefreshProvisions()
 	-- (out of a visit: only the game's window kept aside, or given back)
 	if not open then return swap:Place() end
 	swap.game = false
 	swap:Place()
 	if swap:Wanderer() then
 		Open()
-	elseif window and window:IsShown() then
-		switching = true
-		window:Hide()
-		switching = false
+	else
+		HideWindow()
 	end
 end
 
@@ -708,16 +764,14 @@ function ns.InitMerchantWindow()
 		link = L.MERCHANT_WINDOW, linkTip = L.SWAP_BACK_DESC,
 		onGame = function()
 			Skin.ActionCard(nil)
-			if window and window:IsShown() then
-				switching = true
-				window:Hide()
-				switching = false
-			end
+			HideWindow()
 		end,
 		onWanderer = Open,
 	})
 	ns.merchantSwap = swap
 	drawSoon = U.Debounce(0.1, DrawAll)
+	-- (a weight, a scale, what you play, the comparison switched off: "better for you" judged again)
+	ns.OnComparisonChanged(ns.DrawMerchantSoon)
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "MERCHANT_SHOW", "MERCHANT_CLOSED", "MERCHANT_UPDATE", "MERCHANT_FILTER_ITEM_UPDATE", "PLAYER_MONEY",
 		"BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY", "GUILDBANK_UPDATE_MONEY", "GET_ITEM_INFO_RECEIVED", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" }) do
@@ -727,7 +781,7 @@ function ns.InitMerchantWindow()
 		if event == "MERCHANT_SHOW" then
 			if not open then Visit(true) end
 		elseif event == "MERCHANT_CLOSED" then
-				HidePurchaseAsks()
+			HidePurchaseAsks()
 			if open then Visit(false) end
 		elseif event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
 			local merchant = Enum and Enum.PlayerInteractionType and Enum.PlayerInteractionType.Merchant

@@ -340,7 +340,7 @@ for key, text in pairs({
 	DEBUG_HIDDEN = "von Wanderer ausgeblendet",
 	DEBUG_API = "API:",
 
-	SLASH_HELP = "Befehle: /wanderer (Optionen), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <Name>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer ignore, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news.",
+	SLASH_HELP = "Befehle: /wanderer (Optionen), /wanderer on | off, /wanderer reset, /wanderer immersion | balanced | all, /wanderer style <Name>, /wanderer weights, /wanderer characters, /wanderer welcome, /wanderer level, /wanderer room, /wanderer photo, /wanderer place, /wanderer ignore, /wanderer enemies near | always | never | names, /wanderer reveal, /wanderer away, /wanderer messages, /wanderer todo, /wanderer copy, /wanderer news, /wanderer loot, /wanderer clear.",
 	MSG_ENABLED = "aktiviert.",
 	MSG_DISABLED = "deaktiviert, deine Namenseinstellungen wurden wiederhergestellt.",
 	MSG_PRESET = "Voreinstellung: %s",
@@ -514,8 +514,8 @@ for key, text in pairs({
 	SECTION_SLOTS = "Plätze",
 	BARS_BORDER = "Rahmen der Plätze",
 	BARS_BACKGROUND = "Hintergrund der Plätze",
-	BARS_HIDE_TOTEMS = "Totemleiste ausblenden",
-	BARS_HIDE_TOTEMS_DESC = "Die Totemleiste des Spiels verschwindet vom Bildschirm (der Bearbeitungsmodus kann sie nicht ausblenden). Die Zeiten eurer Totems bleiben unter eurem Porträt. Außerhalb des Kampfes geändert.",
+	BARS_HIDE_TOTEMS = "Totem-Schnellleiste ausblenden",
+	BARS_HIDE_TOTEMS_DESC = "Die Leiste mit den Totem-Schnellzugriffen verschwindet vom Bildschirm (der Bearbeitungsmodus kann sie nicht ausblenden). Eure gestellten Totems bleiben unter eurem Porträt sichtbar: Rechtsklick entfernt eines. Außerhalb des Kampfes geändert.",
 
 
 
@@ -568,8 +568,6 @@ for key, text in pairs({
 	BRANCH_DESTRUCTION = "Zerstörung",
 	BRANCH_BALANCE = "Gleichgewicht",
 	BRANCH_FERAL = "Wilder Kampf",
-	BRANCH_BLOOD = "Blut",
-	BRANCH_UNHOLY = "Unheilig",
 	LABEL_STICKY_TARGET = "Das Schildchen bleibt auf deinem Ziel",
 	LABEL_STICKY_TARGET_DESC = "Sobald du jemanden ausgewählt hast, beschreibt ihn das Schildchen weiter über seinem Kopf, solange du nichts anderes überfährst; es folgt wieder der Maus, sobald du einen anderen Charakter oder ein Objekt überfährst. Im Kampf zeigt es nur, was du überfährst.",
 	TODO_TITLE = "Merkzettel",
@@ -826,7 +824,7 @@ for key, text in pairs({
 	LAYER_TIP_JOINED = "In der Gruppe von %s, warte auf den Wechsel.",
 	LAYER_TIP_NOW = "Klick: jetzt wechseln.",
 	LAYER_TIP_MOVES = "Wechsel in dieser Stunde in der Zone: %d (das Spiel erlaubt etwa zehn).",
-	LAYER_CHANGED_AGO = "Ebene vor %d Min. gewechselt",
+	LAYER_CHANGED_AGO = "Ebene vor %s gewechselt",
 	LAYER_DONE = "Du bist auf einer anderen Ebene.",
 	LAYER_NOBODY = "Gerade nimmt dich niemand auf. Versuch es gleich noch einmal.",
 	LAYER_ALL_SAME = "%d Einladungen erhalten, alle von deiner eigenen Ebene (nutzlos: abgelehnt). Hier gibt es vielleicht nur eine Ebene: versuche es in einer anderen Zone oder etwas später.",
@@ -979,10 +977,7 @@ for key, text in pairs({
 	CHARACTERS_CEILING = "an seiner Grenze: ein Lehrer bringt den nächsten Rang bei",
 	CHARACTERS_COOLDOWN_READY = "%s: bereit",
 	CHARACTERS_COOLDOWN_IN = "%s: bereit in %s",
-	CHARACTERS_LETTER_ONE = "Ein Brief mit Inhalt verlässt den Briefkasten in %s.",
-	CHARACTERS_LETTERS = "Briefe mit Inhalt: der erste verlässt den Briefkasten in %s.",
 	CHARACTERS_CHIP_READY = "Bereit",
-	CHARACTERS_CHIP_LETTERS = "Briefe gehen bald",
 	CHANGES_TITLE = "Was du geändert hast",
 	CHANGES_DESC = "Jede Einstellung des aktiven Profils, die von deiner Spielweise abweicht (oder von Wanderers Standard, wenn du keine gewählt hast), dein Wert daneben, mit einem Zurücksetzen pro Zeile und einem Rückgängig für das letzte Zurücksetzen.",
 	CHANGES_ON = "An",
@@ -1106,7 +1101,7 @@ for key, text in pairs({
 	TOAST_MUTE_ALWAYS = "Keine Hinweise dieser Art mehr",
 	TOAST_MUTE_SESSION = "Nicht in dieser Sitzung",
 	TOAST_MUTE_WHERE = "Zurückholen unter Einstellungen > Alltag.",
-	TOAST_COUNT = "x%d",
+	TOAST_COUNT = "×%d",
 	TOAST_RECENT_COUNT = "Letzte Hinweise (%d)",
 	NOTICES_SILENCED = "Stummgeschaltete Hinweise",
 	NOTICES_SILENCED_DESC = "Die Arten von Hinweisen, die du auf diesem Charakter dauerhaft stummgeschaltet hast (Umschalt + Rechtsklick auf einen Hinweis). Hol hier einen zurück.",
@@ -1306,7 +1301,7 @@ for key, text in pairs({
 	PLAY_TOLD_CHAT_NAMECARD = "Eine Karte auf den Namen der Spieler",
 	UF_TEXTURE_CLEAN = "Klar",
 	UF_THICKNESS = "Leistendicke",
-	UF_THICKNESS_DESC = "Wie hoch der Block aus Gesundheit und Ressource mit Tintenlinien ist.",
+	UF_THICKNESS_DESC = "Mit Tintenlinien: wie hoch der Block der kleinen Fenster ist. Bei den großen, die so hoch wie das Porträt bleiben, ändert sich nur die Ressourcenleiste.",
 	UF_THICKNESS_FINE = "Fein",
 	UF_THICKNESS_MEDIUM = "Mittel",
 	UF_THICKNESS_THICK = "Dick",
@@ -1566,7 +1561,7 @@ for key, text in pairs({
 
 	ASSIST_SECTION = "Klassenhelfer",
 	ASSIST_ENABLE = "Klassenhelfer anzeigen",
-	ASSIST_ENABLE_DESC = "Unter deinem Porträt eine Reihe von Symbolen deiner Klasse, gezeichnet wie eine Aktionsleiste. Im Kampf: was andauert (ein Buff, ein Gift, ein Totem, deine Munition). Außerhalb des Kampfes: nur was fehlt, bald endet oder knapp wird; nichts, wenn alles gut ist. Er wirkt nie etwas für dich.",
+	ASSIST_ENABLE_DESC = "Unter deinem Porträt eine Reihe von Symbolen deiner Klasse, gezeichnet wie eine Aktionsleiste. Im Kampf: was andauert (ein Buff, ein Gift, deine Munition). Außerhalb des Kampfes: nur was fehlt, bald endet oder knapp wird; nichts, wenn alles gut ist. Er wirkt nie etwas für dich.",
 	ASSIST_SPARKS = "Funken auf der Ressourcenleiste",
 	ASSIST_SPARKS_DESC = "Ein feiner Funke läuft über deine Ressourcenleiste: der nächste Energietick (Schurken, Druiden in Katzengestalt); bei Mana die fünf Sekunden nach einem Zauber, danach der nächste Regenerationstick.",
 	ASSIST_DRUID_MANA = "Mana des Druiden in Gestalten",
@@ -1999,4 +1994,18 @@ for key, text in pairs({
 	RELOAD_LATER = "Später",
 	RELOAD_FOR_GAME_SKINS = "die Fenster des Spiels wieder im eigenen Aussehen",
 	RELOAD_FOR_WINDOW_LOOK = "das neue Aussehen der Fenster",
+
+	WANDERER_TURNED_OFF = "Wanderer ist ausgeschaltet und seine Erweiterungen mit ihm: Schalte es mit dem Schalter in seinem Menü oder mit /wanderer on wieder ein.",
+
+
+	QUEST_MORE_SHIFT_ONE = "+%d weiteres (Umschalt: alle)",
+	QUEST_MORE_SHIFT_PAD_ONE = "+%d weiteres (Umschalt des Controllers: alle)",
+	MERCHANT_LEFT_ONE = "noch %d",
+	WEIGHTS_FORGET_ASK = "Die importierte Skala „%s“ vergessen? Die Gewichte von Wanderer kommen zurück.",
+	UPGRADE_IMPORT_OTHER_CLASS = "Diese Pawn-Skala ist für eine andere Klasse gedacht.",
+	MSG_REPAIR_GUILD_REFUSED = "Die Gildenbank hat die Reparatur nicht bezahlt.",
+	VERDICT_KEY_UNNAMED = "ein Schlüssel: öffnet eine verschlossene Truhe",
+
+
+	MERCHANT_REFUSES = "Nichts verkauft: Dieser Händler kauft nichts, oder der Rückkauf-Reiter ist offen.",
 }) do L[key] = text end

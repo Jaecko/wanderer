@@ -13,10 +13,11 @@ local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
 
 local WIDTH = 250
-local ROW_HEIGHT = ns.Skin.ROW.normal
+local ROW_HEIGHT = ns.Skin.ROW.normal -- (read again once the size of the words is known: InitLootFeed)
 local ROW_GAP = 4
 local ICON_SIZE = 26
 local MAX_SHOWN = 6 -- lines at most (a newer one sends the oldest away early)
+local size = { WIDTH, MAX_SHOWN * (ROW_HEIGHT + ROW_GAP) } -- the block's, as the placement shows it
 local STAGGER = 0.15 -- seconds between two lines coming
 local FADE_IN = 0.25
 local FADE_OUT = 0.6
@@ -136,7 +137,7 @@ local function Fill(row)
 		row.icon:Set(entry.icon or "Interface\\Icons\\INV_Misc_QuestionMark", entry.quality)
 		row.name:SetText(entry.name)
 		row.name:SetTextColor(r, g, b)
-		row.count:SetText(entry.count > 1 and ("x" .. entry.count) or "")
+		row.count:SetText(entry.count > 1 and L.TOAST_COUNT:format(entry.count) or "")
 	end
 	row.tone:SetColorTexture(r, g, b, 0.75)
 	row.note:SetText(entry.note or "")
@@ -164,8 +165,8 @@ local function Enter(row)
 	local entry = row.entry
 	if not entry then return end
 	row.hovered = true
-	-- (an item: its own tooltip, by Skin.ItemTooltip on the row)
-	if entry.link then return end
+	-- (an item, a currency: its own tooltip, by Skin.ItemTooltip on the row)
+	if entry.kind ~= "money" then return end
 	ns.Skin.ShowTip(row, { L.LOOT_FEED_MONEY_LOOTED, U.Coins(entry.copper) }, "ANCHOR_LEFT")
 end
 
@@ -299,15 +300,20 @@ local function OnUpdate(self, elapsed)
 	if not rows[1] and not queue[1] then self:Hide() end
 end
 
+-- The same thing again: its line's count grows (a grey one's worth too).
+local function Merge(known, entry)
+	known.count = known.count + entry.count
+	if entry.copper then known.copper = known.copper + entry.copper end
+	if known.kind == "item" and known.quality == 0 then known.note = ItemNote(known.link, 0, known.count) or known.note end
+end
+
 -- Something picked up: added to its line if it still shows (or still waits), else queued.
 local function Add(entry)
 	if not entry then return end
 	for _, row in ipairs(rows) do
 		local known = row.entry
 		if not row.leaving and known and known.key == entry.key then
-			known.count = known.count + entry.count
-			if entry.copper then known.copper = known.copper + entry.copper end
-			if known.kind == "item" and known.quality == 0 then known.note = ItemNote(known.link, 0, known.count) end
+			Merge(known, entry)
 			Fill(row)
 			row.age = math.min(row.age, FADE_IN)
 			row.pulsing = 0
@@ -315,11 +321,7 @@ local function Add(entry)
 		end
 	end
 	for _, waiting in ipairs(queue) do
-		if waiting.key == entry.key then
-			waiting.count = waiting.count + entry.count
-			if entry.copper then waiting.copper = waiting.copper + entry.copper end
-			return
-		end
+		if waiting.key == entry.key then return Merge(waiting, entry) end
 	end
 	queue[#queue + 1] = entry
 	while #queue > QUEUE_MAX do table.remove(queue, 1) end
@@ -458,7 +460,7 @@ function ns.LootFeedTry()
 end
 
 holder = CreateFrame("Frame", "WandererLootFeed", UIParent)
-holder:SetSize(WIDTH, MAX_SHOWN * (ROW_HEIGHT + ROW_GAP))
+holder:SetSize(size[1], size[2])
 holder:SetFrameStrata("MEDIUM")
 holder:SetClampedToScreen(true)
 -- (readable while the cinematic mode fades the interface, as Wanderer's windows)
@@ -469,13 +471,16 @@ ns.Skin.PadPiece(holder)
 
 ns.Placeable({
 	key = "lootFeed", label = function() return L.PLACING_LOOT_FEED end, frame = holder, live = false,
-	size = { WIDTH, MAX_SHOWN * (ROW_HEIGHT + ROW_GAP) },
+	size = size,
 	scale = function() return ns.db and ns.Skin.Scale() or 1 end,
 	default = { "BOTTOMRIGHT", "BOTTOMRIGHT", -90, 230 },
 	enabled = function() return On() end,
 })
 
 function ns.InitLootFeed()
+	ROW_HEIGHT = ns.Skin.ROW.normal
+	size[2] = MAX_SHOWN * (ROW_HEIGHT + ROW_GAP)
+	holder:SetHeight(size[2])
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "CHAT_MSG_LOOT", "CHAT_MSG_MONEY", "PLAYER_MONEY", "PLAYER_ENTERING_WORLD", "LOOT_READY",
 		"LOOT_OPENED", "LOOT_CLOSED" }) do

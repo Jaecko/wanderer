@@ -14,8 +14,12 @@ local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
 
 local CHECK_EVERY = 0.1
-local BAND_COLOR = { 1, 0.42, 0.18, 0.55 }
-local EDGE_COLOR = { 1, 0.78, 0.45, 0.9 }
+-- The bands' own colours, by kind (dots, hots): a hot's edge is the kit's green, its band a deeper, quieter one than the
+-- game's incoming heals. UnitFrames.lua's rule turns them against the health shown under them.
+local COLORS = {
+	dot = { band = { 1, 0.42, 0.18, 0.55 }, edge = { 1, 0.78, 0.45, 0.9 } },
+	hot = { band = { 0.2, 0.6, 0.35, 0.5 }, edge = { 0.56, 0.88, 0.64, 0.95 } },
+}
 local SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local FALLBACK_LEVEL = 10
@@ -27,7 +31,7 @@ local FRAMES = {
 	{ unit = "targettarget", setting = "tot" },
 }
 
-local overlays = {} -- unit -> its overlay on the unit frame (false: none to be had)
+local overlays = {} -- unit -> its overlay on the unit frame
 local plateOverlays = setmetatable({}, { __mode = "k" }) -- a plate's health bar -> its overlay
 local plateUnits = U.ShownPlates -- nameplate token -> true while shown (Util.lua keeps it)
 local drawn = {} -- this drawing's plate overlays
@@ -47,11 +51,16 @@ local function Level(frame)
 	return type(level) == "number" and level or FALLBACK_LEVEL
 end
 
--- A part down a path of fields, or nil (each step a table: the frames of other addons vary).
+-- A part down a path of fields, or nil (each step a table: the frames of other addons vary; one the game forbids
+-- answers nothing, without an error).
+local function Get(node, key) return node[key] end
 local function Walk(node, ...)
-	for i = 1, select("#", ...) do
+	for index = 1, select("#", ...) do
 		if type(node) ~= "table" or U.IsSecret(node) then return nil end
-		node = node[select(i, ...)]
+		local key = select(index, ...)
+		local value = rawget(node, key)
+		if value == nil then value = Safe(Get, node, key) end
+		node = value
 	end
 	return node
 end
@@ -121,7 +130,7 @@ local function Cover(band, bar)
 	end
 end
 
--- The band: from where the health ends, back over what your damage will take; cut at the bar's ends.
+-- The band: from where the health ends, back over what your damage will take; cut at the bar's ends (Tint colours it).
 local function Band(bar)
 	local band = CreateFrame("Frame", nil, bar)
 	Cover(band, bar)
@@ -134,10 +143,8 @@ local function Band(bar)
 	fill:SetWidth(width or 100)
 	fill:SetReverseFill(true)
 	fill:SetStatusBarTexture(WHITE)
-	fill:SetStatusBarColor(unpack(BAND_COLOR))
 	local edge = fill:CreateTexture(nil, "OVERLAY")
 	edge:SetTexture(WHITE)
-	edge:SetVertexColor(unpack(EDGE_COLOR))
 	edge:SetWidth(1)
 	edge:SetPoint("TOPLEFT", fill:GetStatusBarTexture(), "TOPLEFT")
 	edge:SetPoint("BOTTOMLEFT", fill:GetStatusBarTexture(), "BOTTOMLEFT")
@@ -157,11 +164,9 @@ local function Follow(overlay)
 end
 
 -- The band's colours against the health shown under it (UnitFrames.lua's rule: a hue too close, a grey health),
--- set again only when they change. band, edge: the colours without that rule.
-local function Tint(overlay, unit, kind, band, edge)
-	local rule = ns.UnitFramesBandColors
-	band, edge = band or BAND_COLOR, edge or EDGE_COLOR
-	if rule then band, edge = rule(kind, unit, overlay.bar) end
+-- set again only when they change.
+local function Tint(overlay, unit, kind)
+	local band, edge = ns.UnitFramesBandColors(kind, unit, overlay.bar)
 	if overlay.tint == band and overlay.edgeTint == edge then return end
 	overlay.tint, overlay.edgeTint = band, edge
 	overlay.fill:SetStatusBarColor(band[1], band[2], band[3], band[4])
@@ -233,7 +238,7 @@ end
 
 local function FrameOverlay(entry)
 	local overlay = overlays[entry.unit]
-	if overlay ~= nil then return overlay or nil end
+	if overlay then return overlay end
 	local bar = FrameBar(entry)
 	if not bar then return nil end -- (looked for again later: some frames come late)
 	overlay = Band(bar)
@@ -284,9 +289,7 @@ end
 -- The driver ---------------------------------------------------------------------------------------------
 
 local function HideAll()
-	for _, overlay in pairs(overlays) do
-		if overlay then Hide(overlay) end
-	end
+	for _, overlay in pairs(overlays) do Hide(overlay) end
 	for _, overlay in pairs(plateOverlays) do Hide(overlay) end
 	if driver then driver.Keep(false) end
 end
@@ -392,15 +395,13 @@ function ns.DotBandsDebug()
 		return ("%s,%s %sx%s"):format(tostring(Clean(l)), tostring(Clean(b)), tostring(Clean(w)), tostring(Clean(h)))
 	end
 	for unit, overlay in pairs(overlays) do
-		if overlay then
-			out[#out + 1] = ("DOTBAND %s | shown=%s visible=%s | band=%s | fill=%s | health fill=%s | seen=%s | ours=%s"):format(tostring(unit),
-				tostring(overlay.band:IsShown()), tostring(overlay.band:IsVisible()), Rect(overlay.band), Rect(overlay.fill:GetStatusBarTexture()),
-				Rect(overlay.health), Rect(Visible(overlay.bar)), tostring(ns.UnitFramesArea and ns.UnitFramesArea(overlay.bar) ~= nil))
-		end
+		out[#out + 1] = ("DOTBAND %s | shown=%s visible=%s | band=%s | fill=%s | health fill=%s | seen=%s | ours=%s"):format(tostring(unit),
+			tostring(overlay.band:IsShown()), tostring(overlay.band:IsVisible()), Rect(overlay.band), Rect(overlay.fill:GetStatusBarTexture()),
+			Rect(overlay.health), Rect(Visible(overlay.bar)), tostring(ns.UnitFramesArea and ns.UnitFramesArea(overlay.bar) ~= nil))
 	end
 	return out
 end
 
 ns.HealthBands = { Walk = Walk, IsBar = IsBar, Level = Level, PlateBar = PlateBar, FrameBar = FrameBar, Portrait = Portrait,
 	Cover = Cover, Visible = Visible, GameVisible = GameVisible, HealthFill = HealthFill, Tint = Tint, Hide = Hide,
-	Width = Width, Option = Option, NewDriver = NewDriver, WHITE = WHITE }
+	Width = Width, Option = Option, NewDriver = NewDriver, WHITE = WHITE, COLORS = COLORS }

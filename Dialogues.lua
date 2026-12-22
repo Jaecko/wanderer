@@ -101,11 +101,12 @@ local function ClearMarks()
 	for _, coin in pairs(marked) do coin:Hide() end
 end
 
-local function MarkBestReward()
-	ClearMarks()
+-- The reward to choose that sells for the most, by its place: nil under two choices, no price known, or the option off.
+-- (the scenes' rewards too, Scene.lua)
+function ns.BestChoice()
+	local db = ns.db
 	local count = Clean(Safe(GetNumQuestChoices)) or 0
-	local rewards = QuestInfoFrame and rawget(QuestInfoFrame, "rewardsFrame")
-	if count < 2 or type(rewards) ~= "table" then return end
+	if not (db and db.enabled and db.quest.bestReward) or count < 2 then return nil end
 	local best, bestPrice = nil, 0
 	for index = 1, count do
 		-- (the whole reward: its price times how many it gives)
@@ -113,10 +114,18 @@ local function MarkBestReward()
 		local price = (U.SellPrice(Safe(GetQuestItemLink, "choice", index)) or 0) * (Clean(many) or 1)
 		if price > bestPrice then best, bestPrice = index, price end
 	end
+	return best
+end
+
+local function MarkBestReward()
+	ClearMarks()
+	local rewards = QuestInfoFrame and rawget(QuestInfoFrame, "rewardsFrame")
+	local best = type(rewards) == "table" and ns.BestChoice()
+	if not best then return end
 	-- (the game's own button, read where the game keeps it: never made by Wanderer, which would leave its mark on
 	-- it and on the tooltips it opens, the money in them refused)
 	local buttons = rawget(rewards, "RewardButtons")
-	local rewardButton = best and type(buttons) == "table" and buttons[best]
+	local rewardButton = type(buttons) == "table" and buttons[best]
 	if type(rewardButton) ~= "table" or not rewardButton.CreateTexture or not rewardButton:IsShown() then return end
 	local coin = marked[rewardButton]
 	if not coin then
@@ -132,7 +141,7 @@ end
 local function OnEvent(_, event)
 	answered[event] = nil
 	if event == "QUEST_FINISHED" then return ClearMarks() end
-	if event == "QUEST_COMPLETE" and ns.db and ns.db.enabled and ns.db.quest.bestReward then
+	if event == "QUEST_COMPLETE" then
 		-- The reward buttons are laid out by the game first.
 		C_Timer.After(0, MarkBestReward)
 	end
@@ -161,7 +170,8 @@ local function OnEvent(_, event)
 		end
 	elseif event == "QUEST_COMPLETE" and db.autoTurnIn then
 		local choices = Clean(Safe(GetNumQuestChoices)) or 0
-		if choices <= 1 then
+		-- (a quest that costs gold: yours to say, the game asks first)
+		if choices <= 1 and (Clean(Safe(GetQuestMoneyToGet)) or 0) == 0 then
 			Safe(GetQuestReward, choices)
 			acted = true
 		end

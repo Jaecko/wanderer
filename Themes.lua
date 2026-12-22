@@ -168,7 +168,7 @@ local function CreateCard(grid, index, theme)
 	card.check:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -8, 6)
 	ns.Skin.GlyphOn(card.check, "check")
 	-- The name stays between the left edge and the check mark.
-	card.title = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	card.title = ns.Skin.CreateText(card, "GameFontNormal", ns.Skin.RGB("text"))
 	card.title:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 10, 10)
 	card.title:SetPoint("RIGHT", card.check, "LEFT", -4, 0)
 	card.title:SetJustifyH("LEFT")
@@ -188,7 +188,7 @@ local function CreateCard(grid, index, theme)
 	end)
 	card:SetScript("OnLeave", function(self)
 		self.hover:Hide()
-		GameTooltip:Hide()
+		ns.Skin.HideTip(self)
 	end)
 	grid.cards[#grid.cards + 1] = card
 end
@@ -197,7 +197,7 @@ end
 function ns.CreateThemeGrid(parent, options)
 	local grid = setmetatable({
 		parent = parent, cards = {},
-		columns = options.columns or 3, most = options.most or options.columns or 3, cardHeight = options.cardHeight or 124,
+		columns = options.columns or 3, most = options.columns or 3, cardHeight = options.cardHeight or 124,
 		quiet = options.quiet, onRefresh = options.onRefresh,
 	}, { __index = GridMixin })
 	for index, theme in ipairs(ns.THEMES) do CreateCard(grid, index, theme) end
