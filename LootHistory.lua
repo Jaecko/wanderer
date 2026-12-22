@@ -104,7 +104,7 @@ function Rolls.Worn(name, slot)
 	local me = Clean(Safe(UnitName, "player"))
 	if name == me or name:match("^([^%-]+)") == me then return Clean(Safe(GetInventoryItemLink, "player", slot)), "you" end
 	local guild = rawget(_G, "WandererGuilds")
-	local shared = type(guild) == "table" and guild.GearOf and guild.GearOf(name, slot)
+	local shared = type(guild) == "table" and type(guild.GearOf) == "function" and Safe(guild.GearOf, name, slot)
 	if shared then return shared, "guild" end
 	local known = seen[name]
 	if known and known[slot] then return known[slot], "seen" end
@@ -292,8 +292,8 @@ local function Build(made, width, height)
 	head.sub:SetJustifyH("LEFT")
 	head.sub:SetPoint("TOPLEFT", head.name, "BOTTOMLEFT", 0, -4)
 	rollList = Skin.Table(area, {
-		width = width - math.floor(width * LIST_SHARE) - 16, rows = 10, most = 40, nameTitle = L.LH_COL_WHO,
-		columns = { { key = "choice", title = L.LH_COL_CHOICE, width = 90, justify = "LEFT" }, { key = "roll", title = L.LH_COL_ROLL, width = 40, drop = 2 },
+		width = width - math.floor(width * LIST_SHARE) - 16, rows = 10, most = 40, nameTitle = L.LH_COL_WHO, nameMost = 150,
+		columns = { { key = "choice", title = L.LH_COL_CHOICE, width = 90, justify = "LEFT", grow = 1 }, { key = "roll", title = L.LH_COL_ROLL, width = 40, drop = 2 },
 			{ key = "compare", title = L.LH_COL_COMPARE, width = 70, drop = 1 } },
 		onClick = function(entry) if entry.link then U.ItemClick(entry.link) end end,
 		onDraw = DrawRolls,

@@ -2900,8 +2900,11 @@ local function DriveWaiting(_, elapsed)
 	waitClock = 0
 	local any = false
 	for text, state in pairs(waiting) do
-		state.step = state.step % #DOTS + 1
-		text:SetText(state.words .. DOTS[state.step])
+		-- (its window closed: left as it is until it is seen again)
+		if text:IsVisible() then
+			state.step = state.step % #DOTS + 1
+			text:SetText(state.words .. DOTS[state.step])
+		end
 		any = true
 	end
 	if not any then waitDriver:SetScript("OnUpdate", nil) end

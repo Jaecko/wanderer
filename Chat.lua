@@ -5,17 +5,6 @@ local _, ns = ...
 -- ready to be copied as it is. Made once (out of a fight), then found again by its name; it is the
 -- player's like any tab.
 
-local Clean = ns.Util.Clean
-
--- The chat window of this name, shown or docked (its index).
-local function WindowIndex(name)
-	if not GetChatWindowInfo then return end
-	for index = 1, NUM_CHAT_WINDOWS or 10 do
-		local existing, _, _, _, _, _, shown, _, docked = GetChatWindowInfo(index)
-		if Clean(existing) == name and (shown or docked) then return index end
-	end
-end
-
 local function Clear(frame)
 	if frame.RemoveAllMessageGroups then pcall(frame.RemoveAllMessageGroups, frame)
 	elseif ChatFrame_RemoveAllMessageGroups then pcall(ChatFrame_RemoveAllMessageGroups, frame) end
@@ -25,7 +14,7 @@ end
 
 local DEBUG_TAB = "Wanderer"
 
-local function DebugIndex() return WindowIndex(DEBUG_TAB) end
+local function DebugIndex() return ns.Util.ChatWindowIndex(DEBUG_TAB) end
 
 function ns.IsDebugTab(index)
 	return index ~= nil and index == DebugIndex()

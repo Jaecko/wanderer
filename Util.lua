@@ -1628,6 +1628,164 @@ function Util.ItemClick(link)
 	return Util.Clean(Util.Safe(HandleModifiedItemClick, link)) == true
 end
 
+-- The quest log ------------------------------------------------------------------------------------------
+
+-- The quest's kind as the game's log tells it, short after its level, as Classic writes it: "+" elite or for a
+-- group ("[30+]"), "d" a dungeon ("[30d]"), "r" a raid ("[60r]"); "" for none. group: the players advised. (API 37)
+function Util.TagMark(id, group)
+	local Safe, Clean, log = Util.Safe, Util.Clean, C_QuestLog
+	if not (id and log) then return "" end
+	local tagID, elite
+	local info = log.GetQuestTagInfo and Safe(log.GetQuestTagInfo, id)
+	if type(info) == "table" then
+		tagID, elite = Clean(info.tagID), Clean(info.isElite)
+	elseif not log.GetQuestTagInfo and _G.GetQuestTagInfo then
+		tagID = Clean((Safe(_G.GetQuestTagInfo, id)))
+	end
+	local consts = _G.Constants and _G.Constants.QuestConsts or {}
+	local tags = _G.Enum and _G.Enum.QuestTag or {}
+	if tagID and tagID == (consts.QUEST_INFO_RAID_ID or tags.Raid or 62) then return "r" end
+	if tagID and tagID == (consts.QUEST_INFO_DUNGEON_ID or tags.Dungeon or 81) then return "d" end
+	if Clean(Safe(log.IsEliteQuest, id)) then elite = true end
+	group = tonumber(group) or Clean(Safe(log.GetSuggestedGroupSize, id))
+	if elite or (tagID and tagID == (consts.QUEST_INFO_ELITE_ID or tags.Group or 1)) or (type(group) == "number" and group > 1) then
+		return "+"
+	end
+	return ""
+end
+
+-- The game answers and acts for the quest selected in its log: this one selected for a moment, the one you had put
+-- back after. act(log): what is asked meanwhile, its two answers returned; nil when it could not be selected. (API 37)
+function Util.WithSelectedQuest(id, act)
+	local Safe, Clean, log = Util.Safe, Util.Clean, C_QuestLog
+	if not (log and log.SetSelectedQuest) then return nil end
+	-- (a game that cannot say which one was selected: this one selected, nothing to put back)
+	local before = log.GetSelectedQuest and Clean(Safe(log.GetSelectedQuest))
+	-- (the game's map open: its log's choice is left as it is, it would redraw the map's marks under our name)
+	if before ~= id and Util.MapShown() then return nil end
+	if before ~= id then Safe(log.SetSelectedQuest, id) end
+	local one, two = act(log)
+	if before ~= id and log.GetSelectedQuest then Safe(log.SetSelectedQuest, before or 0) end
+	return one, two
+end
+
+-- The game's own pieces -------------------------------------------------------------------------------------
+
+-- Whether the game's Edit Mode is open.
+function Util.EditModeOpen()
+	local manager = _G.EditModeManagerFrame
+	return type(manager) == "table" and Util.Clean(Util.Safe(manager.IsShown, manager)) and true or false
+end
+
+-- Its opening and its closing told (each its own function).
+function Util.OnEditMode(opened, closed)
+	local manager = _G.EditModeManagerFrame
+	if type(manager) ~= "table" or not manager.HookScript then return end
+	manager:HookScript("OnShow", function() opened() end)
+	manager:HookScript("OnHide", function() (closed or opened)() end)
+end
+
+-- One physical pixel at this frame's scale.
+function Util.Pixel(frame)
+	local pixel = _G.PixelUtil
+	local scale = Util.Clean(Util.Safe(frame.GetEffectiveScale, frame))
+	if pixel and pixel.GetNearestPixelSize and type(scale) == "number" and scale > 0 then
+		local size = Util.Clean(Util.Safe(pixel.GetNearestPixelSize, 1, scale, 1))
+		if type(size) == "number" and size > 0 then return size end
+	end
+	return 1
+end
+
+-- The chat window of this name, shown or docked (its index). (API 37)
+function Util.ChatWindowIndex(name)
+	if not GetChatWindowInfo then return end
+	for index = 1, NUM_CHAT_WINDOWS or 10 do
+		local existing, _, _, _, _, _, shown, _, docked = GetChatWindowInfo(index)
+		if Util.Clean(existing) == name and (shown or docked) then return index end
+	end
+end
+
+-- The game's messages (its texts' names, the counted ones first: the plain one would take the count) as patterns for
+-- Util.ReadLoot. (API 37)
+function Util.LootPatterns(...)
+	local list = {}
+	for index = 1, select("#", ...) do
+		local format = _G[(select(index, ...))]
+		local pattern = Util.FormatPattern(format)
+		if pattern then list[#list + 1] = { pattern = pattern, counted = format:find("%%d") ~= nil } end
+	end
+	return list
+end
+
+-- What a message says: the link it carries and its count, or nil (not one of these messages). (API 37)
+function Util.ReadLoot(text, patterns)
+	for _, known in ipairs(patterns) do
+		local link, count = text:match(known.pattern)
+		if link then return link, known.counted and tonumber(count) or 1 end
+	end
+end
+
+-- The amount the game's words say ("You loot 1 Gold, 2 Silver, 3 Copper", "Your share of the loot is..."), in
+-- copper; nil when they name no coin (words of another client). (API 37)
+function Util.SaidMoney(text)
+	text = Util.Clean(text)
+	if type(text) ~= "string" then return nil end
+	local total, found = 0, false
+	for _, coin in ipairs({ { "GOLD_AMOUNT", 10000 }, { "SILVER_AMOUNT", 100 }, { "COPPER_AMOUNT", 1 } }) do
+		local pattern = Util.FormatPattern(_G[coin[1]])
+		local count = pattern and tonumber(text:match(pattern:sub(2, -2)))
+		if count then total, found = total + count * coin[2], true end
+	end
+	return found and total > 0 and total or nil
+end
+
+-- A talent tree's size in squares: the columns of each branch and the rows of the tallest. (API 37)
+function Util.TreeSpan(nodes)
+	local columns, tiers = { 0, 0, 0 }, 0
+	for _, node in ipairs(nodes) do
+		columns[node.branch] = math.max(columns[node.branch], node.column)
+		tiers = math.max(tiers, node.tier)
+	end
+	return columns, tiers
+end
+
+-- Data written as text (nothing to read at login), made into its table; nil when it cannot be. (API 37)
+function Util.ReadSource(source)
+	local compile = loadstring or load
+	local made = type(source) == "string" and compile and compile(source)
+	if not made then return nil end
+	local ok, value = pcall(made)
+	return ok and type(value) == "table" and value or nil
+end
+
+-- Traces and readings ---------------------------------------------------------------------------------------
+
+-- What a value is, in words, for a reading written down: a hidden one is said "<secret>".
+function Util.Word(value)
+	if Util.IsSecret(value) then return "<secret>" end
+	if value == nil then return "nil" end
+	if type(value) == "number" then return (("%.3f"):format(value):gsub("%.?0+$", "")) end
+	if type(value) == "table" then return "<table>" end
+	return tostring(value)
+end
+function Util.Words(...)
+	local out = {}
+	for index = 1, select("#", ...) do out[#out + 1] = Util.Word((select(index, ...))) end
+	return table.concat(out, ", ")
+end
+
+-- A function writing its lines in the saved data (WandererDB[key], the last 150), to be read outside the game.
+function Util.TraceTo(key)
+	return function(text, ...)
+		if type(WandererDB) ~= "table" then return end
+		local trace = WandererDB[key]
+		if type(trace) ~= "table" then trace = {} WandererDB[key] = trace end
+		local ok, line = pcall(string.format, text, ...)
+		trace[#trace + 1] = string.format("%s %.1f %s", date and date("%H:%M:%S") or "", GetTime(), ok and line or text)
+		while #trace > 150 do table.remove(trace, 1) end
+	end
+end
+
 -- A menu of the game's (MenuUtil) at a frame; false when the game has none. With a controller, a card of ours (Pad.lua).
 -- followOwner: closed with its owner (a list whose window closes under its open menu; the controller's card always
 -- is); without it, the menu stays when its owner goes (a toast's, a pin's).

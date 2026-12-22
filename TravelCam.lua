@@ -91,14 +91,7 @@ local function Reach(on)
 	for name, value in pairs(kept) do Safe(SetCVar, name, value) end
 end
 
-local function Trace(text, ...)
-	if type(WandererDB) ~= "table" then return end
-	local trace = WandererDB.cinemaTrace
-	if type(trace) ~= "table" then trace = {} WandererDB.cinemaTrace = trace end
-	local ok, line = pcall(string.format, text, ...)
-	trace[#trace + 1] = string.format("%s %.1f %s", date and date("%H:%M:%S") or "", GetTime(), ok and line or text)
-	while #trace > 150 do table.remove(trace, 1) end
-end
+local Trace = U.TraceTo("cinemaTrace")
 ns.CinemaTrace = Trace
 
 -- (asked by its button for this flight only: every take-off starts with the usual camera)

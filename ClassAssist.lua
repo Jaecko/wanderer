@@ -677,15 +677,7 @@ local sparkFrame -- the spark on your power bar
 local petIcon -- a hunter's pet mood
 local holder -- where your portrait's frame stands, the game's frame hidden by another addon (ElvUI...): the row held there
 
-local function Pixel(frame)
-	local pixel = _G.PixelUtil
-	local scale = Clean(Safe(frame.GetEffectiveScale, frame))
-	if pixel and pixel.GetNearestPixelSize and type(scale) == "number" and scale > 0 then
-		local size = Clean(Safe(pixel.GetNearestPixelSize, 1, scale, 1))
-		if type(size) == "number" and size > 0 then return size end
-	end
-	return 1
-end
+local Pixel = U.Pixel
 
 local function Thickness()
 	local uf = ns.db and ns.db.unitFrames
@@ -1053,8 +1045,7 @@ end
 
 -- The game's Edit Mode open, a vehicle, you dead: nothing of ours shown.
 local function Hidden()
-	local edit = _G.EditModeManagerFrame
-	if type(edit) == "table" and Clean(Safe(edit.IsShown, edit)) then return true end
+	if U.EditModeOpen() then return true end
 	if Clean(Safe(_G.UnitHasVehicleUI, "player")) then return true end
 	-- (dead or a ghost: every buff gone with you, nothing to tell until you are back)
 	if Clean(Safe(_G.UnitIsDeadOrGhost, "player")) then return true end
@@ -1408,19 +1399,7 @@ end
 
 local DUMP_FOR, DUMP_EVERY = 40, 2
 
-local function Word(value)
-	if IsSecret(value) then return "<secret>" end
-	if value == nil then return "nil" end
-	if type(value) == "number" then return (("%.3f"):format(value):gsub("%.?0+$", "")) end
-	if type(value) == "table" then return "<table>" end
-	return tostring(value)
-end
-
-local function Joined(...)
-	local out = {}
-	for index = 1, select("#", ...) do out[#out + 1] = Word((select(index, ...))) end
-	return table.concat(out, ", ")
-end
+local Word, Joined = U.Word, U.Words
 
 local function Sample(lines, label)
 	local function Line(text) lines[#lines + 1] = text end

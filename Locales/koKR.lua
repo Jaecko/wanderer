@@ -726,7 +726,6 @@ for key, text in pairs({
 	METER_SHOW_OWN = "게임 설정대로",
 	METER_SHOW_ON = "표시",
 	METER_SHOW_OFF = "숨김",
-	QUEST_WHO = "%s: ",
 
 	QUEST_TAGS = "대화 속 정예 및 파티 퀘스트",
 	QUEST_TAGS_DESC = "퀘스트 장면의 제목 아래에 정예, 던전, 공격대 여부와 권장 인원을 수락 전에 한 줄로 표시합니다. NPC의 퀘스트 목록에도 짧게 표시합니다.",
@@ -830,7 +829,6 @@ for key, text in pairs({
 	LAYER_CHANGED_AGO = "%d분 전에 레이어 변경",
 	LAYER_DONE = "다른 레이어에 있습니다.",
 	LAYER_NOBODY = "지금은 받아 줄 사람이 없습니다. 잠시 후 다시 시도하세요.",
-	LAYER_SAME = "변경되지 않았습니다. 잠시 후 다시 시도하세요.",
 	LAYER_ALL_SAME = "초대 %d개를 받았지만 모두 같은 레이어에서 왔습니다 (쓸모없어 거절함). 여기는 레이어가 하나뿐일 수 있습니다: 다른 지역에서 또는 잠시 후에 시도하세요.",
 	LAYER_NOT_NOW = "지금은 안 됩니다: 전투 중, 비행 중, 사망 상태 또는 인스턴스 안.",
 	LAYER_LEAVE_GROUP = "레이어를 바꾸려면 파티를 떠나야 합니다. 떠날까요?",

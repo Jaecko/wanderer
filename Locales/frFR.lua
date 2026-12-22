@@ -726,7 +726,6 @@ for key, text in pairs({
 	METER_SHOW_OWN = "Selon le jeu",
 	METER_SHOW_ON = "Affiché",
 	METER_SHOW_OFF = "Masqué",
-	QUEST_WHO = "%s : ",
 
 	QUEST_TAGS = "Quêtes élites et de groupe dans les conversations",
 	QUEST_TAGS_DESC = "Sous le titre d'une quête, dans sa scène, une ligne dit qu'elle est élite, de donjon ou de raid, et combien de joueurs sont conseillés, avant de l'accepter ; pareil, en plus court, dans la liste des quêtes d'un personnage.",
@@ -830,7 +829,6 @@ for key, text in pairs({
 	LAYER_CHANGED_AGO = "Couche changée il y a %d min",
 	LAYER_DONE = "Vous êtes sur une autre couche.",
 	LAYER_NOBODY = "Personne pour vous accueillir pour l'instant. Réessayez dans un moment.",
-	LAYER_SAME = "Le changement n'a pas eu lieu. Réessayez dans un moment.",
 	LAYER_ALL_SAME = "%d invitations reçues, toutes de votre propre couche (inutiles : refusées). Il n'y a peut-être qu'une couche ici : essayez dans une autre zone ou un peu plus tard.",
 	LAYER_NOT_NOW = "Pas maintenant : en combat, en vol, mort ou en donjon.",
 	LAYER_LEAVE_GROUP = "Pour changer de couche, il faut quitter votre groupe. Le quitter ?",

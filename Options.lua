@@ -444,12 +444,7 @@ local function LabelPage()
 	-- (the windows are built once: a new look shows after a /reload, asked on Wanderer's card)
 	Dropdown("WINDOW_LOOK", L.WINDOW_LOOK, L.WINDOW_LOOK_DESC, "wanderer",
 		{ { "wanderer", L.WINDOW_LOOK_WANDERER }, { "game", L.WINDOW_LOOK_GAME } },
-		function() return ns.db.label.windowLook or "wanderer" end,
-		function(value)
-			if (ns.db.label.windowLook or "wanderer") == value then return end
-			ns.db.label.windowLook = value
-			if ns.NeedReload then ns.NeedReload(L.RELOAD_FOR_WINDOW_LOOK) end
-		end)
+		ns.WindowLook, ns.SetWindowLook)
 	-- (the game's windows dressed once: off, their own look comes back at the next /reload)
 	TableCheckbox("label", "gameSkins", L.LABEL_GAME_SKINS, L.LABEL_GAME_SKINS_DESC, function()
 		if not ns.db.label.gameSkins and ns.NeedReload then ns.NeedReload(L.RELOAD_FOR_GAME_SKINS) end

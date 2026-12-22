@@ -16,13 +16,6 @@ local function Chosen()
 	return type(key) == "string" and key or ""
 end
 
--- File of a font of the kit's list, nil for "the game's own".
-local function PathOf(key)
-	for _, font in ipairs(ns.FONTS) do
-		if font.key == key then return font.path end
-	end
-end
-
 local originalWorld, originalText, loadedWorld
 local ourText -- (the file this one put in CombatTextFont, nil when none)
 local ours -- (the font this file put in DAMAGE_TEXT_FONT: any other value there is another addon's)
@@ -30,13 +23,13 @@ local settled = false -- (the world is loaded: the font it read stays)
 
 -- Whether the world numbers' font is not the one the game read at loading (waits for the next login).
 function ns.CombatFontPending()
-	return loadedWorld ~= nil and (PathOf(Chosen()) or originalWorld) ~= loadedWorld
+	return loadedWorld ~= nil and (ns.Skin.ChosenPath(Chosen()) or originalWorld) ~= loadedWorld
 end
 
 -- The choice put in place (at loading, at the login again: ElvUI sets the same font later, and after a choice).
 function ns.ApplyCombatFont()
 	if not (ns.root and ns.db) then return end
-	local path = ns.db and ns.db.enabled and PathOf(Chosen()) or nil
+	local path = ns.db and ns.db.enabled and ns.Skin.ChosenPath(Chosen()) or nil
 	if _G.DAMAGE_TEXT_FONT ~= ours then originalWorld = _G.DAMAGE_TEXT_FONT or false end
 	if path then
 		_G.DAMAGE_TEXT_FONT, ours = path, path
@@ -65,7 +58,7 @@ end
 function ns.SetCombatFont(key)
 	local mine = ns.Mine()
 	mine.ctext = type(mine.ctext) == "table" and mine.ctext or {}
-	mine.ctext.font = key ~= "" and PathOf(key) and key or nil
+	mine.ctext.font = key ~= "" and ns.Skin.ChosenPath(key) and key or nil
 	ns.ApplyCombatFont()
 	if ns.CombatFontPending() then ns.Tell(L.CTEXT_RELOG) end
 end
@@ -104,7 +97,7 @@ function ns.CombatFontRows(Row)
 			return 84
 		end
 		function card:Refresh()
-			local file = PathOf(Chosen()) or _G.DAMAGE_TEXT_FONT or (originalText and originalText[1]) or "Fonts\\FRIZQT__.TTF"
+			local file = ns.Skin.ChosenPath(Chosen()) or _G.DAMAGE_TEXT_FONT or (originalText and originalText[1]) or "Fonts\\FRIZQT__.TTF"
 			if not Safe(self.sample.SetFont, self.sample, file, 26, "OUTLINE") then
 				Safe(self.sample.SetFont, self.sample, "Fonts\\FRIZQT__.TTF", 26, "OUTLINE")
 			end
@@ -126,19 +119,7 @@ end
 
 local DUMP_FOR, MAX_LINES = 40, 400
 
-local function Word(value)
-	if IsSecret(value) then return "<secret>" end
-	if value == nil then return "nil" end
-	if type(value) == "number" then return (("%.3f"):format(value):gsub("%.?0+$", "")) end
-	if type(value) == "table" then return "<table>" end
-	return tostring(value)
-end
-
-local function Joined(...)
-	local out = {}
-	for index = 1, select("#", ...) do out[#out + 1] = Word((select(index, ...))) end
-	return table.concat(out, ", ")
-end
+local Word, Joined = U.Word, U.Words
 
 local function Call(fn, ...)
 	if type(fn) ~= "function" then return "missing" end

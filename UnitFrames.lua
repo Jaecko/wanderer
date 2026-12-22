@@ -256,16 +256,7 @@ local function Visible(bar)
 	return parts and parts.GameVisible and parts.GameVisible(bar) or bar
 end
 
--- One physical pixel at this frame's scale.
-local function Pixel(frame)
-	local pixel = _G.PixelUtil
-	local scale = Clean(Safe(frame.GetEffectiveScale, frame))
-	if pixel and pixel.GetNearestPixelSize and type(scale) == "number" and scale > 0 then
-		local size = Clean(Safe(pixel.GetNearestPixelSize, 1, scale, 1))
-		if type(size) == "number" and size > 0 then return size end
-	end
-	return 1
-end
+local Pixel = U.Pixel
 
 -- A thin ink line around a block (its own frame, under DotBars' and HotBars' bands and marks): around the part
 -- the eye sees of bar and, given, of lower right under it, with a 1 px ink rule between them. The quarter marks
@@ -392,11 +383,7 @@ end
 ns.UnitFramesFrameOn = FrameOn
 
 -- The art hidden now: Ink lines, out of Edit Mode (its selection boxes read on the game's art).
-local function EditMode()
-	local manager = _G.EditModeManagerFrame
-	return type(manager) == "table" and Clean(Safe(manager.IsShown, manager)) and true or false
-end
-local function Lines() return On() and UF().art == "lines" and not EditMode() end
+local function Lines() return On() and UF().art == "lines" and not U.EditModeOpen() end
 ns.UnitFramesLines = Lines
 
 -- The game's frames ----------------------------------------------------------------------------------------
@@ -2400,11 +2387,7 @@ local function HookGame()
 		if On() then StyleCompact(frame) end
 	end)
 	-- (Edit Mode open: the game's art back for its selection boxes; closed: the look again)
-	local manager = _G.EditModeManagerFrame
-	if type(manager) == "table" and manager.HookScript then
-		manager:HookScript("OnShow", function() if On() then StyleUnits() end end)
-		manager:HookScript("OnHide", function() if On() then StyleUnits() end end)
-	end
+	U.OnEditMode(function() if On() then StyleUnits() end end)
 end
 
 -- Everything drawn again in the look (a setting, a profile, Wanderer on or off).
@@ -3061,7 +3044,7 @@ function ns.DumpUnitFrames()
 	ns.root.framesDump = {
 		when = Clean(Safe(date, "%Y-%m-%d %H:%M:%S")), on = On(), lines = lines, settings = settings,
 		cvars = { statusTextDisplay = Word(Safe(GetCVar, "statusTextDisplay")), statusText = Word(Safe(GetCVar, "statusText")) },
-		editMode = EditMode(), cut = #lines >= DUMP_CAP or nil,
+		editMode = U.EditModeOpen(), cut = #lines >= DUMP_CAP or nil,
 	}
 	return true
 end

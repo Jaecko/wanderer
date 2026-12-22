@@ -257,6 +257,7 @@ local function ChosenPath(key)
 		if font.key == key then return font.path end
 	end
 end
+Skin.ChosenPath = ChosenPath
 
 -- File of a font of ns.FONTS ("default": the game's own tooltip font).
 function Skin.FontPath(key)

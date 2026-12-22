@@ -144,6 +144,14 @@ function ns.NeedReload(reason)
 	reloadReasons[#reloadReasons + 1] = reason
 end
 
+-- How Wanderer's windows are drawn (its own look or the game's): built once, seen after a reload.
+function ns.WindowLook() return ns.db.label.windowLook or "wanderer" end
+function ns.SetWindowLook(value)
+	if ns.WindowLook() == value then return end
+	ns.db.label.windowLook = value
+	ns.NeedReload(ns.L.RELOAD_FOR_WINDOW_LOOK)
+end
+
 function ns.ReloadReasons() return reloadReasons end
 
 -- The game's reload, at once (the slash command).

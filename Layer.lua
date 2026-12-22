@@ -73,14 +73,7 @@ local button
 
 -- What the search did, step by step, kept in the saved data (WandererDB.layerTrace, the last 150 lines) to be read
 -- outside the game when a change fails.
-local function Trace(text, ...)
-	if type(WandererDB) ~= "table" then return end
-	local trace = WandererDB.layerTrace
-	if type(trace) ~= "table" then trace = {} WandererDB.layerTrace = trace end
-	local ok, line = pcall(string.format, text, ...)
-	trace[#trace + 1] = string.format("%s %.1f %s", date and date("%H:%M:%S") or "", GetTime(), ok and line or text)
-	while #trace > 150 do table.remove(trace, 1) end
-end
+local Trace = U.TraceTo("layerTrace")
 ns.LayerTrace = Trace
 
 local function On() return ns.db and ns.db.enabled and ns.db.world.layer and true or false end

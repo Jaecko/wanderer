@@ -149,7 +149,7 @@ local function Build(self)
 	window.title:SetPoint("RIGHT", window, "TOPRIGHT", -40, -(margin + 18)) -- (the icon's line: the window's height changes)
 	if window.title.SetWordWrap then window.title:SetWordWrap(false) end
 	window.also = Skin.Text(window, "GameTooltipTextSmall", "muted")
-	if window.also.SetMaxLines then window.also:SetMaxLines(2) end
+	if window.also.SetMaxLines then window.also:SetMaxLines(3) end
 	local ok = Skin.Button(window, L.NEWS_OK, Close, "main", 110)
 	ok:SetHeight(30)
 	ok:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -margin, margin)

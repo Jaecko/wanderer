@@ -685,6 +685,7 @@ end
 local function ComparisonOn()
 	return ns.db and ns.db.enabled and ns.db.tooltips.upgrade and true or false
 end
+ns.ComparisonOn = ComparisonOn
 
 -- THE judgment of an item against what you wear, the one every display asks (tooltips, quest rewards in the scene
 -- and in Wanderer Quests, loot, rolls, merchants, bags, the auction house): same link normalized, same scales, same

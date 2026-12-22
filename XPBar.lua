@@ -77,11 +77,6 @@ local function GameBars()
 	return list
 end
 
-local function EditMode()
-	local manager = _G.EditModeManagerFrame
-	return type(manager) == "table" and Clean(Safe(manager.IsShown, manager)) and true or false
-end
-
 -- The game's frames made deaf to the mouse while out of sight (its tooltip no longer answers under ours): frame -> true.
 local gameDeaf = {}
 
@@ -215,7 +210,7 @@ local function HookBars()
 		if not hookedBars[frame] and frame.HookScript then
 			hookedBars[frame] = true
 			frame:HookScript("OnShow", function(self)
-				if ready and On() and not EditMode() and (reading.maximum or not reading.done) then
+				if ready and On() and not U.EditModeOpen() and (reading.maximum or not reading.done) then
 					gameHidden[self] = true
 					pcall(self.SetAlpha, self, 0)
 					Deafen(self)
@@ -234,7 +229,7 @@ function Update()
 	if not ready then return end
 	HookBars()
 	local state, secret, pending
-	if On() and not EditMode() then state, secret, pending = Read() end
+	if On() and not U.EditModeOpen() then state, secret, pending = Read() end
 	-- (hidden numbers: the last look stays; nothing read yet, the game's bar stays out of sight meanwhile)
 	if secret then
 		if reading.maximum or not reading.done then HideGame() end
@@ -362,11 +357,7 @@ function ns.InitXPBar()
 		soon()
 	end)
 	-- (Edit Mode open: the game's bar for its selection boxes; closed: ours again)
-	local manager = _G.EditModeManagerFrame
-	if type(manager) == "table" and manager.HookScript then
-		manager:HookScript("OnShow", Update)
-		manager:HookScript("OnHide", Update)
-	end
+	U.OnEditMode(Update)
 	ready = true
 	Layout(Width())
 	Update()

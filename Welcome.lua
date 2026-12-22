@@ -772,11 +772,7 @@ local LookRow -- (made further down, with the screen's rows)
 local function LookPage()
 	local page = Page("look", "WELCOME_STEP_LOOK", "WELCOME_LOOK_DESC")
 	-- First, how Wanderer's windows are drawn: its own look or the game's (seen after a reload, asked then).
-	local windows = LookRow(page, { "WINDOW_LOOK", function() return ns.db.label.windowLook or "wanderer" end, function(value)
-		if (ns.db.label.windowLook or "wanderer") == value then return end
-		ns.db.label.windowLook = value
-		if ns.NeedReload then ns.NeedReload(L.RELOAD_FOR_WINDOW_LOOK) end
-	end, keys = { "wanderer", "game" }, words = "WINDOW_LOOK_" }, page.rule)
+	local windows = LookRow(page, { "WINDOW_LOOK", ns.WindowLook, ns.SetWindowLook, keys = { "wanderer", "game" }, words = "WINDOW_LOOK_" }, page.rule)
 	local grid = ns.CreateThemeGrid(page, { columns = 3, cardHeight = 96, quiet = true })
 	local caption = ns.Skin.Caps(page, L.WELCOME_UNIT_FRAMES, "kicker")
 	caption:SetPoint("TOPLEFT", page.rule, "BOTTOMLEFT", 0, -12)

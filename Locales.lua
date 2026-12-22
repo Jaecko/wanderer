@@ -740,7 +740,6 @@ local L = {
 	METER_SHOW_OWN = "As the game says",
 	METER_SHOW_ON = "Shown",
 	METER_SHOW_OFF = "Hidden",
-	QUEST_WHO = "%s: ",
 
 	QUEST_TAGS = "Elite and group quests in conversations",
 	QUEST_TAGS_DESC = "Under a quest's title in its scene, a line says it is elite, a dungeon's or a raid's, and how many players are advised, before you accept it; the same, shorter, in a character's list of quests.",
@@ -844,7 +843,6 @@ local L = {
 	LAYER_CHANGED_AGO = "Layer changed %d min ago",
 	LAYER_DONE = "You are on another layer.",
 	LAYER_NOBODY = "Nobody to take you in right now. Try again in a moment.",
-	LAYER_SAME = "The change did not happen. Try again in a moment.",
 	LAYER_ALL_SAME = "%d invitations received, all from your own layer (no use: declined). There may be only one layer here: try another zone, or a little later.",
 	LAYER_NOT_NOW = "Not now: in a fight, flying, dead or in an instance.",
 	LAYER_LEAVE_GROUP = "To change layer you have to leave your group. Leave it?",

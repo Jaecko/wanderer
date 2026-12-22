@@ -726,7 +726,6 @@ for key, text in pairs({
 	METER_SHOW_OWN = "依遊戲設定",
 	METER_SHOW_ON = "顯示",
 	METER_SHOW_OFF = "隱藏",
-	QUEST_WHO = "%s：",
 
 	QUEST_TAGS = "對話中的精英和組隊任務",
 	QUEST_TAGS_DESC = "在任務場景的標題下，接受之前用一行說明它是精英、地城或團隊任務，以及建議的人數；在角色的任務清單中也會簡短顯示。",
@@ -830,7 +829,6 @@ for key, text in pairs({
 	LAYER_CHANGED_AGO = "%d 分鐘前切換了位面",
 	LAYER_DONE = "你已在另一個位面。",
 	LAYER_NOBODY = "暫時沒有人能接納你。請稍後再試。",
-	LAYER_SAME = "切換沒有發生。請稍後再試。",
 	LAYER_ALL_SAME = "收到 %d 個邀請，都來自你所在的位面（無用：已拒絕）。這裡可能只有一個位面：請換個區域或稍後再試。",
 	LAYER_NOT_NOW = "現在不行：戰鬥中、飛行中、死亡或在副本中。",
 	LAYER_LEAVE_GROUP = "要切換位面，必須離開你的隊伍。要離開嗎？",

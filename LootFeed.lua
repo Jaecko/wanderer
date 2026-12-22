@@ -43,17 +43,9 @@ local lootOpen, lootUntil = false, -100
 local mailOpen = false -- the mailbox open: money that comes is taken from a letter
 
 -- The game's messages about you, as patterns: the counted ones first (the plain one would take the count).
-local LOOTED, RECEIVED, CURRENCY = {}, {}, {}
-local function Patterns(list, ...)
-	for index = 1, select("#", ...) do
-		local format = _G[(select(index, ...))]
-		local pattern = U.FormatPattern(format)
-		if pattern then list[#list + 1] = { pattern = pattern, counted = format:find("%%d") ~= nil } end
-	end
-end
-Patterns(LOOTED, "LOOT_ITEM_SELF_MULTIPLE", "LOOT_ITEM_SELF")
-Patterns(RECEIVED, "LOOT_ITEM_PUSHED_SELF_MULTIPLE", "LOOT_ITEM_PUSHED_SELF")
-Patterns(CURRENCY, "CURRENCY_GAINED_MULTIPLE_BONUS", "CURRENCY_GAINED_MULTIPLE", "CURRENCY_GAINED")
+local LOOTED = U.LootPatterns("LOOT_ITEM_SELF_MULTIPLE", "LOOT_ITEM_SELF")
+local RECEIVED = U.LootPatterns("LOOT_ITEM_PUSHED_SELF_MULTIPLE", "LOOT_ITEM_PUSHED_SELF")
+local CURRENCY = U.LootPatterns("CURRENCY_GAINED_MULTIPLE_BONUS", "CURRENCY_GAINED_MULTIPLE", "CURRENCY_GAINED")
 
 local function FeedSettings()
 	return ns.db and ns.db.loot or nil
@@ -64,13 +56,7 @@ local function On()
 	return settings and ns.db.enabled and settings.feed and true or false
 end
 
--- What a message says: the link it carries and its count, or nil (not one of these messages).
-local function Read(text, patterns)
-	for _, known in ipairs(patterns) do
-		local link, count = text:match(known.pattern)
-		if link then return link, known.counted and tonumber(count) or 1 end
-	end
-end
+local Read = U.ReadLoot
 
 -- An item's quality from its link's color, when the game does not know the item yet.
 local function LinkQuality(link)
@@ -370,20 +356,6 @@ local function OnCurrency(text)
 	if link then Add(CurrencyEntry(link, count)) end
 end
 
--- The amount the game's money message says ("You loot 1 Gold, 2 Silver, 3 Copper", "Your share of the loot is..."),
--- in copper; nil when it names no coin (words of another client).
-local function SaidMoney(text)
-	text = Clean(text)
-	if type(text) ~= "string" then return nil end
-	local total, found = 0, false
-	for _, coin in ipairs({ { "GOLD_AMOUNT", 10000 }, { "SILVER_AMOUNT", 100 }, { "COPPER_AMOUNT", 1 } }) do
-		local pattern = U.FormatPattern(_G[coin[1]])
-		local count = pattern and tonumber(text:match(pattern:sub(2, -2)))
-		if count then total, found = total + count * coin[2], true end
-	end
-	return found and total > 0 and total or nil
-end
-
 local function Looting(now)
 	return lootOpen or mailOpen or now <= lootUntil or now - moneyHeard <= MONEY_GRACE
 end
@@ -437,7 +409,7 @@ local function OnEvent(_, event, text)
 		-- The amount read in the message itself (your money may be unread in a fight); else the change of your
 		-- money, before or after it.
 		local now = GetTime()
-		local said = SaidMoney(text)
+		local said = U.SaidMoney(text)
 		if pendingMoney and now - pendingMoney.at <= MONEY_GRACE then
 			AddMoney(said or pendingMoney.copper)
 		elseif now - moneyShown <= MONEY_GRACE then
