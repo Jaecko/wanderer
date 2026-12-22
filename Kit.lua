@@ -2990,6 +2990,144 @@ function Skin.Scroller(parent, opts)
 	return area
 end
 
+-- Things worth doing, as cards in an area that scrolls (API 40): an item's square, its name, what it brings on the right, where it
+-- is, what to know of it, and on the card chosen (the first one at first, else by a click) what to do of it.
+--   area:Deal(offers, width)  the cards drawn for this width, the first ones only until the others are asked for (said how many)
+--   area:Reset()              back to the top, the first card chosen
+-- spec: { words(offer) -> { icon, quality, name, gain, role (the gain's colour, good), from, note, link (its tooltip, Shift for the
+-- chat), tip (its own words without a link) }, more ("See the %d others"), first (8), onDraw() (called when it must be drawn again) }.
+-- offer.actions(offer) -> { { text, tip, run } }.
+local OFFER_ICON = 38
+function Skin.Offers(parent, spec)
+	local area = Skin.Scroller(parent, { inside = true })
+	local first = spec.first or 8
+	area.cards = {}
+	local function Tip(button)
+		local words = button.card.words
+		if not words then return end
+		if words.link then
+			Skin.ShowGameTip(button, function(tip)
+				tip:SetHyperlink(words.link)
+				return true
+			end, "ANCHOR_RIGHT")
+		elseif words.tip then Skin.ShowTip(button, words.tip, "ANCHOR_RIGHT") end
+	end
+	local function Card(index)
+		local card = area.cards[index]
+		if card then return card end
+		card = Skin.Panel(area.canvas)
+		-- (the whole card is the item: its tooltip, Shift for the chat, a click for what to do of it)
+		local button = CreateFrame("Button", nil, card)
+		button.card = card
+		button:SetAllPoints()
+		button:RegisterForClicks("LeftButtonUp")
+		local hover = button:CreateTexture(nil, "HIGHLIGHT")
+		hover:SetAllPoints()
+		Skin.HoverTint(hover)
+		button:SetScript("OnEnter", Tip)
+		button:SetScript("OnLeave", function(self) Skin.HideTip(self) end)
+		button:SetScript("OnClick", function()
+			if card.words.link and U.ItemClick(card.words.link) then return end
+			Skin.Play("click")
+			area.opened = card.offer
+			spec.onDraw()
+		end)
+		card.button = button
+		card.icon = Skin.Icon(card, OFFER_ICON)
+		card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
+		card.gain = Skin.Text(card, "GameFontNormal", "good")
+		card.gain:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -11)
+		card.gain:SetJustifyH("RIGHT")
+		card.name = Skin.Text(card, "GameFontNormal", "text")
+		card.name:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 10, -1)
+		card.name:SetPoint("RIGHT", card.gain, "LEFT", -10, 0)
+		card.name:SetJustifyH("LEFT")
+		card.name:SetWordWrap(false)
+		card.from = Skin.Text(card, "GameTooltipTextSmall", "muted")
+		card.from:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -4)
+		card.from:SetJustifyH("LEFT")
+		card.from:SetWordWrap(true)
+		card.note = Skin.Text(card, "GameTooltipTextSmall", "soft")
+		card.note:SetPoint("TOPLEFT", card.from, "BOTTOMLEFT", 0, -3)
+		card.note:SetJustifyH("LEFT")
+		card.note:SetWordWrap(true)
+		card.acts = {}
+		area.cards[index] = card
+		return card
+	end
+	local function Fill(card, offer, width)
+		local words = spec.words(offer)
+		card.offer, card.words = offer, words
+		card:SetWidth(width)
+		card.icon:Set(words.icon, words.quality)
+		card.name:SetText(words.name or "")
+		Skin.Quality(card.name, words.quality)
+		card.gain:SetText(words.gain or "")
+		card.gain:SetTextColor(Skin.RGB(words.role or "good"))
+		local room, note = width - OFFER_ICON - 32, words.note or ""
+		card.from:SetWidth(room)
+		card.note:SetWidth(room)
+		card.from:SetText(words.from or "")
+		card.note:SetText(note)
+		local height = 11 + U.Measure(card.name, "GetStringHeight", 14) + 4 + U.Measure(card.from, "GetStringHeight", 12)
+			+ (note ~= "" and 3 + U.Measure(card.note, "GetStringHeight", 12) or 0) + 11
+		height = math.max(height, OFFER_ICON + 20)
+		local acts = offer == area.opened and offer.actions and offer.actions(offer) or {}
+		for index, act in ipairs(acts) do
+			local button = card.acts[index]
+			if not button then
+				button = Skin.SmallButton(card, "", function(self) self.act.run() end, function(self) return self.act and self.act.tip and { self.act.text, self.act.tip } or nil end, 24)
+				button:SetFrameLevel(card.button:GetFrameLevel() + 2)
+				card.acts[index] = button
+			end
+			button.act = act
+			button:SetLabel(act.text)
+			button:Show()
+		end
+		for index = #acts + 1, #card.acts do card.acts[index]:Hide() end
+		if acts[1] then height = height + Skin.Flow(card, card.acts, OFFER_ICON + 20, height - 3, room, 8, 6) + 8 end
+		if card.edges then card.edges.Color(Skin.RGB("gold", offer == area.opened and 0.45 or 0.07)) end
+		card:SetHeight(math.ceil(height))
+		card:Show()
+		return math.ceil(height)
+	end
+	area.more = Skin.SmallButton(area.canvas, "", function()
+		area.all = true
+		spec.onDraw()
+	end, nil, 24)
+	function area:Reset()
+		self.opened, self.all = nil, nil
+		self:ScrollTo(0)
+	end
+	function area:Deal(offers, width)
+		local there = false
+		for _, offer in ipairs(offers) do there = there or offer == self.opened end
+		if not there then self.opened = offers[1] end
+		-- (one more than the first ones: shown, rather than a button for it alone)
+		local shown = (self.all or #offers <= first + 1) and #offers or first
+		local y = 0
+		for index = 1, shown do
+			local card = Card(index)
+			card:ClearAllPoints()
+			card:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -y)
+			y = y + Fill(card, offers[index], width - Skin.SCROLL_WIDTH - 6) + 8
+		end
+		for index = shown + 1, #self.cards do
+			self.cards[index].offer = nil
+			self.cards[index]:Hide()
+		end
+		self.more:SetShown(shown < #offers)
+		if shown < #offers then
+			self.more:SetLabel(spec.more:format(#offers - shown))
+			self.more:ClearAllPoints()
+			self.more:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -y)
+			y = y + 32
+		end
+		self:SetTotal(y)
+	end
+	return area
+end
+
 -- A slider: spec { min, max, step (1), get() (the value kept), text(value) (its words, written beside it in gold; none:
 -- the slider alone), width (190 with its words, 126 alone) }; onValue(value) when the player moves it. slider:Set(value) draws it, slider:SetUsable(on); slider.slider: the game's own piece in it.
 function Skin.Slider(parent, spec, onValue)

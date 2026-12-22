@@ -1395,6 +1395,34 @@ function Util.ClearPin()
 	return true
 end
 
+-- Where you stand, for Util.Nearest: x, y, continent, the map, your side (1 Alliance, 2 Horde).
+function Util.Stand()
+	local x, y, continent = Util.Here()
+	local side = Util.Clean(Util.Safe(UnitFactionGroup, "player"))
+	return { x = x, y = y, continent = continent, map = (Util.HereOnMap()), side = side == "Alliance" and 1 or side == "Horde" and 2 or nil }
+end
+
+-- The nearest of some people: ids from their first index, places[id] = { map, x, y, side (none: both) }. Those of the other
+-- side never; on your map first, on another continent last. Its place, or nil.
+local spots = setmetatable({}, { __mode = "k" }) -- place -> { x, y, continent } in the world, or false
+function Util.Nearest(ids, first, places, stand)
+	local best, least
+	for index = first, #ids do
+		local place = places[ids[index]]
+		if place and (not place[4] or place[4] == stand.side) then
+			if spots[place] == nil then
+				local x, y, continent = Util.MapToWorld(place[1], place[2], place[3])
+				spots[place] = x and { x, y, continent } or false
+			end
+			local spot, far = spots[place], 1e9
+			if place[1] == stand.map then far = 0
+			elseif spot and stand.x and spot[3] == stand.continent then far = math.sqrt((spot[1] - stand.x) ^ 2 + (spot[2] - stand.y) ^ 2) end
+			if not least or far < least then best, least = place, far end
+		end
+	end
+	return best
+end
+
 -- The way to a place (map, x, y from 0 to 1): followed by Wanderer Maps' arrow when it is there, else the
 -- game's own pin. Whether it could.
 function Util.Go(map, x, y, title, info)
