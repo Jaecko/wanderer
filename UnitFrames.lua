@@ -2023,6 +2023,7 @@ function Arrange(entry, parts, upper, lower, portrait, size, why)
 		ns.UnitFramesPlayerBlock = { portrait = portrait, upper = upper, lower = withPower and lower or nil, third = third, px = px,
 			castRow = cast and cast.active and cast or nil, -- (its place kept between two casts: the row goes under it)
 			width = width, cast = (UF().castInBlock ~= false and FrameOn("castBars")) and CastHeight(entry) or 0 }
+		ns.PlaceTotems()
 		if ns.ClassAssistArranged then ns.ClassAssistArranged() end
 	end
 end
@@ -2033,6 +2034,7 @@ Compose = function(entry, parts, upper, lower, look)
 	-- (your composition forgotten until it is arranged again: the class assistant falls back to the game's frame)
 	if entry.key == "player" and ns.UnitFramesPlayerBlock then
 		ns.UnitFramesPlayerBlock = nil
+		ns.PlaceTotems()
 		if ns.ClassAssistArranged then ns.ClassAssistArranged() end
 	end
 	if not upper then

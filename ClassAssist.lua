@@ -22,6 +22,7 @@ local Safe, Clean, IsSecret = U.Safe, U.Clean, U.IsSecret
 
 local SPARK = "Interface\\CastingBar\\UI-CastingBar-Spark"
 local GAP = 4 -- (the composition's own gap, UnitFrames.lua's ARRANGE_GAP)
+local TOTEM_TIME = 10 -- (the time the game writes under each of its totem buttons)
 local ICON_SIZES = { fine = 20, medium = 22, thick = 26 }
 local THIRD_SIZES = { fine = 4, medium = 5, thick = 6 }
 local POOL = 6 -- icons at most
@@ -950,7 +951,7 @@ local function Place()
 		local totems = _G.TotemFrame or false
 		if Lowest({ under or block.portrait, totems }, under or block.portrait) == totems then under = totems or under end
 		if under then
-			row:SetPoint("TOP", under, "BOTTOM", 0, -GAP)
+			row:SetPoint("TOP", under, "BOTTOM", 0, under == totems and -TOTEM_TIME or -GAP)
 			row:SetPoint("LEFT", block.portrait, "LEFT", 0, 0)
 			return
 		end
@@ -963,7 +964,7 @@ local function Place()
 	local candidates = { attached or false, _G.TotemFrame or false, _G.ComboPointPlayerFrame or false, rawget(player, "classPowerBar") or false }
 	local under = Lowest(candidates, attached)
 	if under then
-		row:SetPoint("TOP", under, "BOTTOM", 0, -GAP)
+		row:SetPoint("TOP", under, "BOTTOM", 0, under == _G.TotemFrame and -TOTEM_TIME or -GAP)
 		row:SetPoint("LEFT", player, "LEFT", x, 0)
 	else
 		row:SetPoint("TOPLEFT", player, "BOTTOMLEFT", x, 0)

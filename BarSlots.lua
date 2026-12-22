@@ -66,9 +66,13 @@ function ns.InitBarSlots()
 	events:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
 	events:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
 	events:RegisterEvent("PET_BAR_UPDATE")
+	ns.Util.Hear(events, { "PLAYER_TOTEM_UPDATE", "EDIT_MODE_LAYOUTS_UPDATED" })
 	local soon = ns.Util.Debounce(0, function() ns.RefreshBarSlots() end)
 	events:SetScript("OnEvent", function(_, event)
 		if event == "PLAYER_ENTERING_WORLD" then ns.RefreshTotemBar() end
+		if event == "PLAYER_TOTEM_UPDATE" or event == "EDIT_MODE_LAYOUTS_UPDATED" or event == "PLAYER_ENTERING_WORLD" then
+			C_Timer.After(0, ns.PlaceTotems)
+		end
 		if event ~= "PLAYER_ENTERING_WORLD" and event ~= "PLAYER_REGEN_ENABLED" and applied == nil then return end
 		-- Out of a fight or a loading screen: at once; slot changes: once for many.
 		if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" then return ns.RefreshBarSlots() end
@@ -97,6 +101,68 @@ function ns.RefreshTotemBar()
 	elseif totemHolder and bar:GetParent() == totemHolder then
 		pcall(bar.SetParent, bar, totemParent or UIParent)
 	end
+end
+
+-- The buttons of your totems down (the game's TotemFrame, in its strip under your frame): under your cast bar, never on
+-- it. The game lowers its own cast bar under them when it is locked to your frame, and knows nothing of ours, nor of its
+-- own put there in Edit Mode: the strip goes under these. Its place given back when none is there. Only the strip
+-- is moved, the buttons left alone (a right click on one is the game's own act).
+local TOTEM_GAP = 4
+local TOTEM_LEFT = 22 -- (the strip's own margin, then a button's, before the first picture)
+local CAST_WORDS = 14 -- (the name of the spell, under the game's bar)
+local gameSpot, placing, placedUnder
+
+-- The cast bar the strip would cover: ours under your composition, else the game's standing free across your frame's foot.
+local function CastOverTotems(player)
+	local U = ns.Util
+	local Clean, Safe = U.Clean, U.Safe
+	if not (ns.db and ns.db.enabled) then return nil end
+	local block = ns.UnitFramesPlayerBlock
+	if block and block.castRow and ns.UnitFramesLines() then return block.castRow, true end
+	local cast = _G.PlayerCastingBarFrame
+	if type(cast) ~= "table" or U.EditModeOpen() or Clean(rawget(cast, "attachedToPlayerFrame")) then return nil end
+	local function Box(frame)
+		local scale, left, bottom, width, height = Clean(Safe(frame.GetEffectiveScale, frame)), Safe(frame.GetRect, frame)
+		left, bottom, width, height = Clean(left), Clean(bottom), Clean(width), Clean(height)
+		if not (type(scale) == "number" and type(left) == "number" and type(bottom) == "number" and type(width) == "number"
+			and type(height) == "number") then return nil end
+		return left * scale, bottom * scale, (left + width) * scale, (bottom + height) * scale, scale
+	end
+	local left, bottom, right, top = Box(cast)
+	local frameLeft, foot, frameRight, _, scale = Box(player)
+	if not (left and frameLeft) then return nil end
+	-- (the strip: from 25 over the frame's foot to 15 under it)
+	if right > frameLeft and left < frameRight and top > foot - 15 * scale and bottom < foot + 25 * scale then return cast, false end
+	return nil
+end
+
+function ns.PlaceTotems()
+	local strip, player = _G.PlayerBottomManagedFrameContainer, _G.PlayerFrame
+	local _, class = UnitClass("player")
+	if class ~= "SHAMAN" or not (_G.TotemFrame and strip and strip.SetPoint and player) then return end
+	local under, ours = CastOverTotems(player)
+	if under == placedUnder then return end
+	if InCombatLockdown() and strip.IsProtected and strip:IsProtected() then return ns.Util.AfterFight("totems", ns.PlaceTotems) end
+	if not gameSpot then
+		gameSpot = { strip:GetPoint(1) }
+		if not gameSpot[1] then gameSpot = { "TOP", player, "BOTTOM", 30, 25 } end
+		-- (put back by the game, a vehicle left: kept, and ours again)
+		hooksecurefunc(strip, "SetPoint", function(_, ...)
+			if placing then return end
+			gameSpot, placedUnder = { ... }, false
+			ns.PlaceTotems()
+		end)
+	end
+	placing, placedUnder = true, under
+	strip:ClearAllPoints()
+	if not under then
+		strip:SetPoint(unpack(gameSpot))
+	elseif ours then
+		strip:SetPoint("TOPLEFT", under, "BOTTOMLEFT", -TOTEM_LEFT, -TOTEM_GAP)
+	else
+		strip:SetPoint("TOP", under, "BOTTOM", 0, -CAST_WORDS)
+	end
+	placing = false
 end
 
 -- Which bars show (2 to 8), as the game's own options page sets them: each character's, kept by the game. What was

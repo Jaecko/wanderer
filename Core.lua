@@ -1506,7 +1506,7 @@ end
 -- Every module refreshed after a settings change, in this order (Wanderer's looks last: over what the
 -- discreet minimap and tracker give back).
 local REFRESH = { "RefreshOptions", "RefreshLabel", "RefreshMinimapButton", "RefreshCinema", "RefreshTooltips", "RefreshTrainer",
-	"RefreshScreen", "RefreshSounds", "RefreshScene", "RefreshClean", "RefreshIcons", "RefreshBarSlots", "RefreshTotemBar", "RefreshGameFrames",
+	"RefreshScreen", "RefreshSounds", "RefreshScene", "RefreshClean", "RefreshIcons", "RefreshBarSlots", "RefreshTotemBar", "PlaceTotems", "RefreshGameFrames",
 	"RefreshTargetInfo", "RefreshThreat", "RefreshThreatList", "RefreshPlates", "RefreshDots", "RefreshHots", "RefreshAway", "RefreshMinimapLook", "RefreshLayer", "RefreshTrackerLook", "RefreshCrafts",
 	"RefreshXPBar", "RefreshLevelCard", "RefreshNotices", "RefreshCurtain", "RefreshLootFeed", "RefreshMerchantWindow", "RefreshLootWindow", "RefreshGameSkins", "RefreshClassAssist" }
 
@@ -1834,6 +1834,12 @@ function ns.SetProfile(name, byPlace)
 	if (profile.styleVersion or 0) < 16 then
 		if type(profile.quests) == "table" then profile.quests.mapGivers = true end
 		profile.styleVersion = 16
+	end
+	-- 1.4.242: the shaman's bar of totem shortcuts hidden, once for every profile (the option stays): the earlier choice
+	-- was written in each of them.
+	if (profile.styleVersion or 0) < 17 then
+		if type(profile.bars) == "table" then profile.bars.hideTotems = true end
+		profile.styleVersion = 17
 	end
 	Sanitize(DEFAULTS, profile)
 	if type(profile.threat) == "table" then profile.threat.colors = nil end -- 2026-12-15: the health colors gave way to the number
