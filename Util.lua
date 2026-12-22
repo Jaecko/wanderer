@@ -920,6 +920,11 @@ function Util.ItemBind(item)
 	return item and Util.Clean((select(14, Util.Safe(ItemAPI("GetItemInfo"), item)))) or nil
 end
 
+-- The level asked to wear an item, nil while the game has not loaded it.
+function Util.ItemNeeds(item)
+	return item and Util.Clean((select(5, Util.Safe(ItemAPI("GetItemInfo"), item)))) or nil
+end
+
 -- The fields of an item's link, as text: 1 its id, 2 its enchant, 3 to 6 its gems, 7 its suffix ("of the Bear"); nil
 -- when it is no such link. Two links of the same piece: the same id and the same suffix, whatever the rest says.
 function Util.ItemFields(link)

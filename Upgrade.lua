@@ -690,6 +690,19 @@ local function ComparisonOn()
 end
 ns.ComparisonOn = ComparisonOn
 
+-- Gear compared for you (your class's kind of armor, its weapons): where it goes (INVTYPE_...), its places, your class; nil
+-- when it is not. Known at once, before the game has loaded the item.
+local function Fits(item)
+	local class = item and ClassFile()
+	if not class then return nil end
+	local _, _, _, equip, _, itemClass, subclass = U.ItemInstant(item)
+	equip, itemClass, subclass = Clean(equip), Clean(itemClass), Clean(subclass)
+	local slots = equip and SLOTS[equip]
+	if not slots or not Wearable(class, itemClass, subclass, equip, true, WornKind(slots)) then return nil end
+	return equip, slots, class
+end
+function ns.GearFits(item) return (Fits(item)) end
+
 -- THE judgment of an item against what you wear, the one every display asks (tooltips, quest rewards in the scene
 -- and in Wanderer Quests, loot, rolls, merchants, bags, the auction house): same link normalized, same scales, same
 -- rounding, same threshold. Returns nil when it is not gear you wear, when what you wear there cannot be weighed (a
@@ -701,12 +714,8 @@ ns.ComparisonOn = ComparisonOn
 local function Judge(link)
 	if not link or not ComparisonOn() then return nil end
 	link = Normal(link)
-	local class = link and ClassFile()
-	if not class then return nil end
-	local _, _, _, equip, _, itemClass, subclass = U.ItemInstant(link)
-	equip, itemClass, subclass = Clean(equip), Clean(itemClass), Clean(subclass)
-	local slots = equip and SLOTS[equip]
-	if not slots or not Wearable(class, itemClass, subclass, equip, true, WornKind(slots)) then return nil end
+	local equip, slots, class = Fits(link)
+	if not equip then return nil end
 	if Unloaded(link) then return { state = "unknown", results = {} } end
 	-- What you wear where it goes must be known too (a two-hander also takes the off-hand): else it would be judged
 	-- against nothing, and be "useful" or better by mistake.
@@ -787,13 +796,8 @@ function ns.IsUpgrade(link) return ns.UpgradeGain(link) ~= nil end
 -- What an item is worth for you, on its own (the best of your scales; 0 when it is not gear you wear): to tell
 -- apart two pieces of the same gain, a place left empty above all (every piece there is "new").
 function ns.UpgradeScore(link)
-	if not link then return 0 end
-	local class = ClassFile()
-	if not class then return 0 end
-	local _, _, _, equip, _, itemClass, subclass = U.ItemInstant(link)
-	equip, itemClass, subclass = Clean(equip), Clean(itemClass), Clean(subclass)
-	local slots = equip and SLOTS[equip]
-	if not slots or not Wearable(class, itemClass, subclass, equip, true, WornKind(slots)) then return 0 end
+	local equip, _, class = Fits(link)
+	if not equip then return 0 end
 	local best = 0
 	for _, scale in ipairs(Scales(class)) do best = math.max(best, Score(link, scale.weights)) end
 	return best
