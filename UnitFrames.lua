@@ -2531,13 +2531,6 @@ function ns.UnitFramesCards(parent, options)
 		local card = CreateFrame("Button", nil, parent)
 		card.key, card.index = key, index
 		card:SetHeight(grid.cardHeight)
-		card.background = card:CreateTexture(nil, "BACKGROUND")
-		card.background:SetAllPoints()
-		card.hover = card:CreateTexture(nil, "BACKGROUND", nil, 1)
-		card.hover:SetAllPoints()
-		ns.Skin.HoverTint(card.hover)
-		card.hover:Hide()
-		card.edges = ns.Skin.Edges(card, 1, 1, 1, 0.07)
 		card.sample = Sample(card, math.max(20, grid.cardHeight - 50))
 		card.sample:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
 		card.sample:SetPoint("RIGHT", card, "RIGHT", -10, 0)
@@ -2553,13 +2546,12 @@ function ns.UnitFramesCards(parent, options)
 		local look = PresetOf(key) or { health = "class", texture = "classic", ground = "classic", power = "game", art = "game", ring = "off" }
 		card.sample:Draw(look, { class = Clean(you) or "WARRIOR", you = true, power = Clean(token) or "MANA", health = 72 })
 		card:SetScript("OnEnter", function(self)
-			self.hover:Show()
 			ns.Skin.ShowTip(self, { L["UF_PRESET_" .. key:upper()], L["UF_PRESET_" .. key:upper() .. "_DESC"] }, "ANCHOR_RIGHT")
 		end)
 		card:SetScript("OnLeave", function(self)
-			self.hover:Hide()
 			ns.Skin.HideTip(self)
 		end)
+		ns.Skin.ChoiceCard(card)
 		card:SetScript("OnClick", function()
 			ns.ChangeEverywhere(function()
 				if key == "game" then
@@ -2597,8 +2589,7 @@ function ns.UnitFramesCards(parent, options)
 		local current = uf and (uf.enabled and ns.UnitFramesPreset() or (options.withGame and "game")) or nil
 		for _, card in ipairs(self.cards) do
 			local chosen = card.key == current
-			if chosen then ns.Skin.ChosenTint(card.background) else card.background:SetColorTexture(1, 1, 1, 0.04) end
-			card.title:SetTextColor(ns.Skin.RGB(chosen and "gold" or "text"))
+			card:Choose(chosen, card.title)
 			card.check:SetShown(chosen)
 		end
 	end
@@ -2661,7 +2652,7 @@ function ns.UnitFramesGameCard(canvas)
 		card.lines[index] = line
 	end
 	card.button = ns.Skin.Button(card, L.UF_GAME_OPTIONS, function() OpenGameOptions() end, nil, 120)
-	card.button:SetHeight(24)
+	card.button:SetHeight(ns.Skin.BUTTON.small)
 	ns.Skin.Tooltip(card, L.UF_GAME_DECIDES_DESC)
 	function card:Layout(width)
 		self:Refresh() -- (the words first: the height follows them)

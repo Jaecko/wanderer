@@ -963,12 +963,12 @@ function Util.CoinsWords(copper)
 	return table.concat(parts, " ")
 end
 
--- A signal: On(fn) listens, Fire(...) calls every listener (each kept from the others' errors).
+-- A signal: On(fn) listens, Fire(...) calls every listener (an error of one is shown as the game shows any, the others still called).
 function Util.Signal()
 	local listeners = {}
 	return {
 		On = function(fn) listeners[#listeners + 1] = fn end,
-		Fire = function(...) for _, fn in ipairs(listeners) do pcall(fn, ...) end end,
+		Fire = function(...) for _, fn in ipairs(listeners) do Util.Try(fn, ...) end end,
 	}
 end
 
@@ -1520,8 +1520,8 @@ end
 -- The way to a place (map, x, y from 0 to 1): followed by Wanderer Maps' arrow when it is there, else the
 -- game's own pin. Whether it could.
 function Util.Go(map, x, y, title, info)
-	local maps = _G.WandererMaps
-	if type(maps) == "table" and maps.Go then return maps.Go(map, x, y, title, info) and true or false end
+	local maps = Util.Sister("WandererMaps")
+	if maps and maps.Go then return maps.Go(map, x, y, title, info) and true or false end
 	return Util.Pin(map, x, y)
 end
 
@@ -2107,6 +2107,13 @@ function Util.TreeSpan(nodes)
 		tiers = math.max(tiers, node.tier)
 	end
 	return columns, tiers
+end
+
+-- Another Wanderer addon's public table by its global ("WandererMaps"), when it is there and switched on; else nil. (API 44)
+function Util.Sister(name)
+	local found = rawget(_G, name)
+	if type(found) ~= "table" or type(found.IsOn) == "function" and not found.IsOn() then return nil end
+	return found
 end
 
 -- Data written as text (nothing to read at login), made into its table; nil when it cannot be. (API 37)

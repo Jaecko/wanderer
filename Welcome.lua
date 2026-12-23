@@ -219,7 +219,7 @@ local refreshers = {} -- one per page, run when it shows
 
 -- Pieces --------------------------------------------------------------------------------
 
-local FitWrapRows, FitCards, ScrollView, Extra
+local FitWrapRows, FitCards, Extra
 local WHEEL = 48 -- pixels a turn of the wheel scrolls a page
 local wrapRows, wrapCards = {}, {}
 
@@ -232,12 +232,6 @@ end
 local function Card(parent, title, text, height)
 	local card = CreateFrame("Button", nil, parent)
 	card:SetHeight(height)
-	card.background = card:CreateTexture(nil, "BACKGROUND")
-	card.background:SetAllPoints()
-	card.hover = card:CreateTexture(nil, "BACKGROUND", nil, 1)
-	card.hover:SetAllPoints()
-	ns.Skin.HoverTint(card.hover)
-	card.hover:Hide()
 	card.check = card:CreateTexture(nil, "OVERLAY")
 	card.check:SetSize(18, 18)
 	card.check:SetPoint("TOPRIGHT", card, "TOPRIGHT", -6, -6)
@@ -256,22 +250,14 @@ local function Card(parent, title, text, height)
 	wrapCards[#wrapCards + 1] = card
 	-- (card.Preview(): what the choice brings, its tooltip's lines, told before it is made)
 	card:SetScript("OnEnter", function(self)
-		self.hover:Show()
 		if self.Preview then ns.Skin.ShowTip(self, self.Preview, "ANCHOR_RIGHT") end
 	end)
 	card:SetScript("OnLeave", function(self)
-		self.hover:Hide()
 		if self.Preview then ns.Skin.HideTip(self) end
 	end)
+	ns.Skin.ChoiceCard(card)
 	function card:SetChosen(chosen)
-		if chosen then
-			ns.Skin.ChosenTint(self.background)
-			self.title:SetTextColor(ns.Skin.COLORS.gold[1], ns.Skin.COLORS.gold[2], ns.Skin.COLORS.gold[3])
-		else
-			local c = ns.Skin.COLORS.text
-			self.background:SetColorTexture(1, 1, 1, 0.04)
-			self.title:SetTextColor(c[1], c[2], c[3])
-		end
+		self:Choose(chosen, self.title)
 		self.check:SetShown(chosen)
 	end
 	return card
@@ -392,7 +378,7 @@ local function TileLook(tile, icon)
 	tile.ground = tile:CreateTexture(nil, "BACKGROUND", nil, -2)
 	tile.ground:SetAllPoints()
 	tile.ground:SetColorTexture(1, 1, 1, 0.035)
-	tile.edges = ns.Skin.Edges(tile, 1, 1, 1, 0.08)
+	tile.edges = ns.Skin.Edges(tile, 1, 1, 1, 0.07)
 	tile.icon = tile:CreateTexture(nil, "ARTWORK")
 	tile.icon:SetSize(TILE_ICON, TILE_ICON)
 	tile.icon:SetPoint("TOPLEFT", tile, "TOPLEFT", TILE_PAD, -TILE_PAD)
@@ -575,7 +561,7 @@ local function RevealCard(parent, anchor)
 		if not listener:Listening() and InCombatLockdown() then return ns.Skin.Play("refuse") end
 		listener:Set(not listener:Listening())
 	end, nil, 120)
-	button:SetHeight(26)
+	button:SetHeight(ns.Skin.BUTTON.small)
 	button:SetPoint("RIGHT", card, "RIGHT", -12, 0)
 	-- (the kit's listening: Escape, the modifiers, a fight, one at a time; your keys are never taken in a fight)
 	listener = ns.Skin.KeyListener(button, { onChange = Refresh, onKey = function(full)
@@ -1200,7 +1186,6 @@ local function ImagePage()
 		window:Hide()
 		ns.OpenOptions("image")
 	end, nil, 160)
-	all:SetHeight(24)
 	all:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -10)
 	ns.Skin.Tooltip(all, L.WELCOME_IMAGE_ALL_DESC)
 	page.cards, page.rows, page.all = cards, rows, all
@@ -1257,11 +1242,10 @@ local function CharacterPage()
 	local places = RowSwitch(page, "WELCOME_PLACES", function() return next(ns.PlaceProfiles()) ~= nil end, function(on)
 		if on then ns.MakePlaceProfiles() else ns.ClearPlaceProfiles() end
 	end, profileRow)
-	local layoutCaption = ns.Skin.Text(page, "GameTooltipTextSmall", "label")
-	layoutCaption:SetPoint("TOPLEFT", places, "BOTTOMLEFT", 6, -8)
+	local layoutCaption = ns.Skin.Caps(page, L.SECTION_LAYOUT_BARS, "kicker")
+	layoutCaption:SetPoint("TOPLEFT", places, "BOTTOMLEFT", 0, -12)
 	layoutCaption:SetPoint("RIGHT", page, "RIGHT", 0, 0)
 	layoutCaption:SetJustifyH("LEFT")
-	layoutCaption:SetText(L.SECTION_LAYOUT_BARS)
 	if layoutCaption.SetWordWrap then layoutCaption:SetWordWrap(false) end
 	local cards = {}
 	for index, key in ipairs(LAYOUT_KEYS) do
@@ -1274,12 +1258,11 @@ local function CharacterPage()
 		cards[index] = card
 	end
 	-- Which bars show (2 to 8): the game's own setting, each a box here (BarSlots.lua), never the game's options.
-	local barsCaption = ns.Skin.Text(page, "GameTooltipTextSmall", "label")
-	barsCaption:SetPoint("TOPLEFT", cards[1], "BOTTOMLEFT", 6, -14)
+	local barsCaption = ns.Skin.Caps(page, L.WELCOME_BARS_SHOWN, "kicker")
+	barsCaption:SetPoint("TOPLEFT", cards[1], "BOTTOMLEFT", 0, -14)
 	barsCaption:SetPoint("RIGHT", page, "RIGHT", 0, 0)
 	barsCaption:SetJustifyH("LEFT")
 	if barsCaption.SetWordWrap then barsCaption:SetWordWrap(false) end
-	barsCaption:SetText(L.WELCOME_BARS_SHOWN)
 	local bars = {}
 	-- (the game look: the game's own boxes, a number beside each, as its options show its bars)
 	local boxes = ns.Skin.GameWindows()
@@ -1463,8 +1446,8 @@ local function ReadyPage()
 					ShowStep(step)
 				end
 			end)
-			go:HookScript("OnEnter", function() line.edges.Color(ns.Skin.RGB("gold", 0.5)) end)
-			go:HookScript("OnLeave", function() line.edges.Color(1, 1, 1, 0.08) end)
+			go:HookScript("OnEnter", function() line.edges.Color(ns.Skin.RGB("gold", 0.45)) end)
+			go:HookScript("OnLeave", function() line.edges.Color(1, 1, 1, 0.07) end)
 			ns.Skin.Tooltip(go, function() return { L[entry[1]], line.value:GetText(), L.WELCOME_SUM_EDIT } end)
 			lines[#lines + 1] = line
 		end
@@ -1499,7 +1482,7 @@ local function ReadyPage()
 		{ "MOVE_FRAMES", function() return OnOff(Setting("world.moveFrames")) end, "screen", "INV_Crate_01" },
 		{ "WELCOME_PLACES", function() return OnOff(next(ns.PlaceProfiles()) ~= nil) end, "character", "INV_Misc_Map02" },
 	})
-	local tipsCaption = ns.Skin.Caps(page, L.WELCOME_TIPS)
+	local tipsCaption = ns.Skin.Caps(page, L.WELCOME_TIPS, "kicker")
 	tipsCaption:SetPoint("TOPLEFT", summary, "BOTTOMLEFT", 0, -16)
 	tipsCaption:SetPoint("RIGHT", page, "RIGHT", 0, 0)
 	tipsCaption:SetJustifyH("LEFT")
@@ -1518,12 +1501,10 @@ local function ReadyPage()
 		window:Hide()
 		ns.OpenOptions()
 	end, nil, 140)
-	options:SetHeight(24)
 	options:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -20)
 	local takeBack = ns.Skin.Button(page, L.WELCOME_UNDO, function()
 		if ns.UndoCharacterCopy() then ShowStep(1) end
 	end, nil, 120)
-	takeBack:SetHeight(24)
 	takeBack:SetPoint("LEFT", options, "RIGHT", 8, 0)
 	ns.Skin.Tooltip(takeBack, L.WELCOME_UNDO_DESC)
 	local later = ns.Skin.Text(page, "GameTooltipTextSmall", "muted")
@@ -1553,16 +1534,6 @@ end
 
 -- Navigation ----------------------------------------------------------------------------
 
--- The page scrolled to a height (pixels), its bar following.
-function ScrollView(offset)
-	local view = window.view
-	local room = math.max(0, view.total - (view:GetHeight() or 0))
-	view.offset = math.floor(math.max(0, math.min(room, offset or 0)) + 0.5)
-	window.content:ClearAllPoints()
-	window.content:SetPoint("TOPLEFT", view, "TOPLEFT", 0, view.offset)
-	window.bar:Set(view.total, view:GetHeight() or 0, view.offset)
-end
-
 -- The lowest thing a page shows (what stretches down to the page's own foot is passed over, its pieces counted).
 local function ContentBottom(frame, floor, lowest)
 	for _, child in ipairs({ frame:GetChildren() }) do
@@ -1586,7 +1557,7 @@ end
 local function Settle()
 	if not (window and window:IsShown() and window.view and pages[STEPS[current]]) then return end
 	local margin = window.margin
-	local viewHeight = math.max(60, window:GetHeight() - (margin + CREST_SIZE + 18) - 56)
+	local viewHeight = math.max(60, window:GetHeight() - (margin + CREST_SIZE + 18) - window.foot)
 	local left = margin - 6 + RAIL_WIDTH + 18
 	local page, refresh = pages[STEPS[current]], refreshers[STEPS[current]]
 	local barRoom, total = 0, viewHeight
@@ -1608,9 +1579,7 @@ local function Settle()
 		if total <= viewHeight or barRoom > 0 then break end
 		barRoom = ns.Skin.SCROLL_WIDTH + 8
 	end
-	window.content:SetHeight(total)
-	window.view.total = total
-	ScrollView(window.view.offset)
+	window.view:SetTotal(total)
 end
 function ns.RefreshWelcome() Settle() end
 
@@ -1670,7 +1639,8 @@ function ns.WelcomeShown() return window ~= nil and window:IsShown() end
 
 local function FooterButton(text, onClick, main)
 	local button = ns.Skin.Button(window, text, onClick, main and "main" or nil, 120)
-	button:SetHeight(26)
+	-- (beside the main one, as tall)
+	if not ns.Skin.GameWindows() then button:SetHeight(ns.Skin.BUTTON.main) end
 	return button
 end
 
@@ -1772,23 +1742,14 @@ local function Build(made)
 	-- (the game look: no gold line between the rail and the pages, as in the game's settings)
 	if ns.Skin.GameWindows() then divider:SetAlpha(0) end
 	divider:SetPoint("TOPLEFT", window.railTop, "TOPLEFT", RAIL_WIDTH, 0)
-	divider:SetPoint("BOTTOM", window, "BOTTOM", 0, 56)
 	window.top = CreateFrame("Frame", nil, window)
 	window.top:SetSize(1, 1)
 	window.top:SetPoint("TOPLEFT", window.railTop, "TOPLEFT", RAIL_WIDTH + 18, 0)
 	-- The pages' room: they scroll in it (the wheel, the bar, a controller's stick); the footer stays under it.
-	window.view = CreateFrame("Frame", nil, window)
+	window.view = ns.Skin.Scroller(window, { step = WHEEL })
 	window.view:SetPoint("TOPLEFT", window.top, "TOPLEFT", 0, 0)
-	if window.view.SetClipsChildren then window.view:SetClipsChildren(true) end
-	window.view:EnableMouseWheel(true)
-	window.view.offset, window.view.total = 0, 0
 	window.view.padHolds = true -- (a controller: the whole page before the footer)
-	window.content = CreateFrame("Frame", nil, window.view)
-	window.content:SetPoint("TOPLEFT", window.view, "TOPLEFT", 0, 0)
-	window.bar = ns.Skin.ScrollBar(window, function(offset) ScrollView(offset) end)
-	window.bar:SetPoint("TOPLEFT", window.view, "TOPRIGHT", 4, 0)
-	window.bar:SetPoint("BOTTOMLEFT", window.view, "BOTTOMRIGHT", 4, 0)
-	window.view:SetScript("OnMouseWheel", function(view, delta) ScrollView(view.offset - delta * WHEEL) end)
+	window.content = window.view.canvas
 
 	IntroPage()
 	PlayPage()
@@ -1804,10 +1765,13 @@ local function Build(made)
 		if current == #STEPS then setOut = true; Close() else ShowStep(current + 1) end
 	end, true)
 	window.next:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -margin, margin)
+	-- (the pages and the line end over it)
+	window.foot = margin + window.next:GetHeight() + 10
+	divider:SetPoint("BOTTOM", window, "BOTTOM", 0, window.foot)
 	window.back = FooterButton(L.WELCOME_BACK, function() ShowStep(current - 1) end)
 	window.back:SetPoint("RIGHT", window.next, "LEFT", -8, 0)
-	window.skip = ns.Skin.SmallButton(window, L.WELCOME_SKIP, Close, nil, 26)
-	window.skip:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin, margin)
+	window.skip = ns.Skin.SmallButton(window, L.WELCOME_SKIP, Close)
+	window.skip:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin, margin + math.floor((window.next:GetHeight() - window.skip:GetHeight()) / 2))
 	ns.Skin.Tooltip(window.skip, L.WELCOME_SKIP_DESC, "ANCHOR_TOP")
 
 	-- Seen once closed by you; hidden with the whole interface (a new character's opening film, the screen

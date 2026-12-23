@@ -418,6 +418,3 @@ function Skin.PadPlaceSpell(id, name)
 	Skin.Get(window):Layout()
 	return true
 end
-
--- For the extensions (API 30).
-if _G.Wanderer then _G.Wanderer.PadSay = function(link, owner) return ns.PadSay(link, owner) end end

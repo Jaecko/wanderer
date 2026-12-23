@@ -12,23 +12,13 @@ local U = ns.Util
 
 local WIDTH, HEIGHT = 620, 420
 local MAX_LINES = 300
-local WHEEL_STEP = 40 -- pixels a turn of the wheel scrolls
 
-local window, box, scroll, bar, hint
-local offset = 0
+local window, box, scroll, hint
 
 local function ChatLines(frame)
 	local lines = U.ChatLines(frame or SELECTED_CHAT_FRAME or DEFAULT_CHAT_FRAME or ChatFrame1, MAX_LINES)
 	for index, line in ipairs(lines) do lines[index] = U.PlainText(line.text) end
 	return lines
-end
-
--- The lines scrolled to a height (pixels), the kit's bar following.
-local function SetOffset(value)
-	local shown, total = scroll:GetHeight() or 0, box:GetHeight() or 0
-	offset = math.max(0, math.min(math.max(0, total - shown), math.floor((value or 0) + 0.5)))
-	scroll:SetVerticalScroll(offset)
-	bar:Set(total, shown, offset)
 end
 
 local function Build(self)
@@ -46,29 +36,22 @@ local function Build(self)
 	end
 	hint:SetPoint("RIGHT", window, "RIGHT", -margin, 0)
 	hint:SetText(L.COPY_HINT)
-	-- (the kit's scroll bar, as in every Wanderer list)
-	scroll = CreateFrame("ScrollFrame", "WandererCopyScroll", window)
+	scroll = Skin.Scroller(window, { name = "WandererCopyScroll", wheel = window, page = function(area)
+		box = CreateFrame("EditBox", "WandererCopyBox", area)
+		box:SetMultiLine(true)
+		box:SetAutoFocus(false)
+		box:SetFontObject(Skin.FontFor("ChatFontNormal"))
+		box:SetScript("OnEscapePressed", function() window:Hide() end)
+		return box
+	end })
 	scroll:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -8)
 	scroll:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -margin - Skin.SCROLL_WIDTH - 4, margin)
-	bar = Skin.ScrollBar(window, SetOffset)
-	bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 4, 0)
-	bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 4, 0)
-	box = CreateFrame("EditBox", "WandererCopyBox", scroll)
-	box:SetMultiLine(true)
-	box:SetAutoFocus(false)
-	box:SetFontObject(Skin.FontFor("ChatFontNormal"))
-	box:SetScript("OnEscapePressed", function() window:Hide() end)
-	-- (the text's height known once laid out: the bar drawn again)
-	box:SetScript("OnSizeChanged", function() SetOffset(offset) end)
-	scroll:SetScrollChild(box)
-	window:EnableMouseWheel(true)
-	window:SetScript("OnMouseWheel", function(_, delta) SetOffset(offset - delta * WHEEL_STEP) end)
 end
 
 -- The text takes the width the window leaves it (the lines wrap again), the scroll bar follows.
 local function Layout(self, width)
 	box:SetWidth(width - 2 * self.margin - ns.Skin.SCROLL_WIDTH - 4)
-	SetOffset(offset)
+	scroll:ScrollTo(scroll.offset)
 end
 
 local function CreateWindow()
@@ -77,7 +60,7 @@ local function CreateWindow()
 		sounds = { "IG_CHARACTER_INFO_OPEN", "IG_CHARACTER_INFO_CLOSE" },
 		-- (a controller's right stick: nothing to choose in here, the window's own wheel)
 		pad = { wheel = function(delta)
-			SetOffset(offset - delta * WHEEL_STEP)
+			scroll:Wheel(delta)
 			return true
 		end },
 		Build = Build, Layout = Layout })
@@ -87,7 +70,7 @@ function ns.CopyChat(frame)
 	if not window then CreateWindow() end
 	box:SetText(table.concat(ChatLines(type(frame) == "table" and frame or nil), "\n"))
 	window:Show()
-	SetOffset(0)
+	scroll:ScrollTo(0)
 	-- (with a controller nothing is typed: no focus taken, the hint says copying needs a keyboard)
 	hint:SetText(U.UsingPad() and L.COPY_HINT_PAD or L.COPY_HINT)
 	if not U.UsingPad() then box:SetFocus() end

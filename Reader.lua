@@ -27,12 +27,11 @@ local WHEEL_STEP = 48 -- pixels a turn of the wheel scrolls
 local USED_WITHIN = 3 -- seconds: an item used this long before the text opened is the one read
 local NOTE_TOP, RULE_TOP = 8, 6 -- (the game look: the note's top, else the line's, under the title bar's edge)
 
-local window, kicker, title, noteText, rule, scroll, content, bar
+local window, kicker, title, noteText, rule, scroll, content
 local pageTexts, separators = {}, {}
 local reading -- { title, raw = { page texts }, last, item, creator, material, object, zone, subzone, note, relay }
 local taker -- the game's reading window kept from its events while the reader is on (Util.EventTaker)
 local closingByGame = false
-local offset = 0
 local lastUsed -- { id, at }: the last item used from the bags
 local notes = {} -- fn(info) -> words: lines under the title
 
@@ -144,7 +143,7 @@ end
 local function PageShown()
 	local page = 1
 	for index, top in ipairs(reading and reading.tops or {}) do
-		if top <= offset + 8 then page = index end
+		if top <= scroll.offset + 8 then page = index end
 	end
 	return page
 end
@@ -162,14 +161,6 @@ end
 
 local function ViewHeight()
 	return math.max(MIN_VIEW, math.min(MAX_VIEW, reading and reading.height or MIN_VIEW))
-end
-
-local function SetOffset(value)
-	if not reading then return end
-	local most = math.max(0, (reading.height or 0) - ViewHeight())
-	offset = math.max(0, math.min(most, math.floor((value or 0) + 0.5)))
-	scroll:SetVerticalScroll(offset)
-	bar:Set(reading.height or 0, ViewHeight(), offset)
 end
 
 local function Separator(index)
@@ -209,7 +200,7 @@ local function Draw(width)
 	Skin.Parchment(window, paper)
 	-- (its cross and its scroll bar in ink on the paper: seen, as its words)
 	window.closeButton:SetPaper(paper)
-	bar:SetPaper(paper)
+	scroll.bar:SetPaper(paper)
 	local margin = Skin.Margin() + 8
 	local inner = width - margin * 2 - Skin.SCROLL_WIDTH
 	local size = (ns.db.scene.textSize or 15)
@@ -277,11 +268,11 @@ local function Draw(width)
 		if index > (reading.last or 0) then separator:Hide() end
 	end
 	reading.height = math.max(1, math.floor(y + 0.5))
-	content:SetSize(inner, reading.height)
 	local view = ViewHeight()
 	scroll:ClearAllPoints()
 	scroll:SetPoint("TOPLEFT", rule, "BOTTOMLEFT", 0, -10)
 	scroll:SetSize(inner, view)
+	scroll:SetTotal(reading.height, view)
 
 	local header = U.Measure(kicker, "GetStringHeight", 10) + 3 + U.Measure(title, "GetStringHeight", 14)
 		+ (noteText:IsShown() and (4 + U.Measure(noteText, "GetStringHeight", 12)) or 0) + 8 + 1 + 10
@@ -296,11 +287,9 @@ local function Draw(width)
 	-- Back at the page you stopped at, once it has come.
 	local kept = not reading.placed and Key() and Kept()[Key()]
 	if kept and reading.tops[kept] then
-		SetOffset(reading.tops[kept])
+		scroll:ScrollTo(reading.tops[kept])
 		-- (placed once that page can be reached: the pages after it may still be coming)
-		if offset >= reading.tops[kept] or reading.done then reading.placed = true end
-	else
-		SetOffset(offset)
+		if scroll.offset >= reading.tops[kept] or reading.done then reading.placed = true end
 	end
 end
 
@@ -308,11 +297,10 @@ end
 
 local function Open()
 	reading.note = Notes()
-	offset = 0
 	-- (no page kept: nothing to come back to)
 	local key = Key()
 	reading.placed = not (key and Kept()[key]) or nil
-	scroll:SetVerticalScroll(0)
+	scroll:ScrollTo(0)
 	window.Adapt()
 	window:Show()
 end
@@ -411,18 +399,10 @@ local function Build(made)
 	noteText:Hide()
 	rule = window:CreateTexture(nil, "ARTWORK")
 	rule:SetHeight(1)
-	scroll = CreateFrame("ScrollFrame", nil, window)
-	content = CreateFrame("Frame", nil, scroll)
-	content:SetSize(1, 1)
-	scroll:SetScrollChild(content)
-	bar = Skin.ScrollBar(window, SetOffset)
-	bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 4, 0)
-	bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 4, 0)
-	window:EnableMouseWheel(true)
-	window:SetScript("OnMouseWheel", function(_, delta)
-		SetOffset(offset - delta * WHEEL_STEP)
-		Remember()
-	end)
+	scroll = Skin.Scroller(window, { step = WHEEL_STEP, wheel = window, onScroll = function()
+		if reading and reading.tops then Remember() end
+	end })
+	content = scroll.canvas
 	-- A right click closes it, as the cross and Escape do.
 	window:SetScript("OnMouseUp", function(self, button) if button == "RightButton" then self:Hide() end end)
 	-- Closed here: the game's reading ends too (walking away closes it from the game's side). Hidden only
@@ -442,8 +422,7 @@ function ns.InitReader()
 		width = WIDTH, height = 300, minWidth = MIN_WIDTH, maxWidth = MAX_WIDTH, still = "height",
 		-- (a controller's right stick: nothing to choose in here, the window's own wheel)
 		pad = { wheel = function(delta)
-			SetOffset(offset - delta * WHEEL_STEP)
-			Remember()
+			scroll:Wheel(delta)
 			return true
 		end },
 		Build = Build, Layout = function(_, width) Draw(width) end })
@@ -456,4 +435,4 @@ function ns.InitReader()
 end
 
 -- (tests)
-ns.ReaderState = function() return reading, offset, taker.relaying end
+ns.ReaderState = function() return reading, scroll and scroll.offset or 0, taker.relaying end

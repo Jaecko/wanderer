@@ -226,7 +226,7 @@ local function Restorable(scale) return scale ~= nil and (scale.imported ~= nil 
 
 Refresh = function()
 	if not (window and window:IsShown()) then return end
-	local margin = ns.Skin.Margin() + 6
+	local margin = ns.Skin.Margin() + 8
 	local scales, class = ns.UpgradeScales()
 	local scale = Selected()
 	title:SetText(L.WEIGHTS_TITLE)
@@ -308,7 +308,7 @@ Refresh = function()
 		local color = weight > 0 and ns.Skin.COLORS.text or QUIET
 		row.name:SetTextColor(color[1], color[2], color[3])
 		row.value:SetText(Format(weight, percent))
-		row.value:SetTextColor(weight > 0 and 1 or QUIET[1], weight > 0 and 1 or QUIET[2], weight > 0 and 1 or QUIET[3])
+		row.value:SetTextColor(color[1], color[2], color[3])
 		local share = most > 0 and math.min(1, PerPoint(stat, weight) / most) or 0
 		-- (the gauge's track: what the width leaves after the name and the - value + buttons)
 		row.gauge:SetWidth(math.max(0.01, (lineWidth - nameWidth - 8 - BUTTONS_WIDTH) * share))
@@ -404,7 +404,7 @@ end
 
 local function CreateWindow()
 	-- (as tall as its lines: only its width is yours; they are laid again for it)
-	ns.Skin.Window({ name = "WandererWeights", title = L.WEIGHTS_TITLE, kicker = L.WEIGHTS_KICKER, margin = 6, settings = "tooltips", help = L.WEIGHTS_HELP,
+	ns.Skin.Window({ name = "WandererWeights", title = L.WEIGHTS_TITLE, kicker = L.WEIGHTS_KICKER, settings = "tooltips", help = L.WEIGHTS_HELP,
 		point = { "CENTER", UIParent, "CENTER", 0, 40 }, save = "weightsPos", key = "weights", sounds = { "IG_CHARACTER_INFO_OPEN", "IG_CHARACTER_INFO_CLOSE" },
 		width = WIDTH, height = 300, minWidth = MIN_WIDTH, maxWidth = MAX_WIDTH, still = "height",
 		Build = Build, Layout = function() Refresh() end })

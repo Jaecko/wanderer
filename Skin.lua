@@ -175,8 +175,9 @@ end
 
 -- Total inner margin of a Wanderer window (the game's margin + Wanderer's spacing),
 -- and the room always kept at the top for the badge.
-function Skin.Margin()
-	return GAME_MARGIN + Skin.Padding()
+-- (padding: another one than the chosen one, a theme's own)
+function Skin.Margin(padding)
+	return GAME_MARGIN + (padding and math.floor(padding / 2) or Skin.Padding())
 end
 Skin.TOP_ROOM = BADGE_SIZE / 2
 

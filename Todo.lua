@@ -133,11 +133,10 @@ local OpenMenu = function(row)
 		else
 			root:CreateButton(L.TODO_PLACE, function() item.place = Here() Refresh() end)
 		end
-		local auction = _G.WandererAuction
+		local auction = U.Sister("WandererAuction")
 		-- (once on the shopping list, Auction buys it: never offered twice)
-		-- (Auction switched off: no list offered; an older Auction without IsOn taken as on)
-		if item.item and type(auction) == "table" and auction.AddToShopping
-			and (type(auction.IsOn) ~= "function" or auction.IsOn())
+		-- (Auction switched off: no list offered)
+		if item.item and auction and auction.AddToShopping
 			and not (auction.InShopping and auction.InShopping(item.item)) then
 			root:CreateDivider()
 			root:CreateButton(L.TO_SHOPPING, function()
@@ -233,7 +232,7 @@ Refresh = function()
 	local pending = 0
 	for _, item in ipairs(list) do if not item.done then pending = pending + 1 end end
 	title:SetText(pending > 0 and L.TODO_TITLE_COUNT:format(pending) or L.TODO_TITLE)
-	local margin = ns.Skin.Margin() + 6
+	local margin = ns.Skin.Margin() + 8
 	clearButton:SetShown(#list > pending)
 	-- The size you gave it first (while you drag, the corner's): the lines that fit follow.
 	local size = Size()
@@ -283,7 +282,7 @@ Refresh = function()
 	-- Never resized: as tall as its lines.
 	if not (size or sizing) then
 		local listHeight = math.max(1, shown) * ROW_HEIGHT
-		if #list == 0 then listHeight = math.max(listHeight, U.Measure(empty, "GetStringHeight", ROW_HEIGHT) + 6) end
+		if #list == 0 then listHeight = math.max(listHeight, U.Measure(empty, "GetStringHeight", ROW_HEIGHT) + 16) end
 		setHeight = Chrome(margin) + listHeight
 		window:SetHeight(setHeight)
 	end
@@ -300,7 +299,7 @@ local function Add()
 	local new = { text = text, t = time() }
 	items[#items + 1] = new
 	-- The new line in view (over the done ones).
-	local visible = Visible(ns.Skin.Margin() + 6)
+	local visible = Visible(ns.Skin.Margin() + 8)
 	for index, item in ipairs(Sorted()) do
 		if item == new then offset = math.max(index - visible, math.min(offset, index - 1)) end
 	end
@@ -320,13 +319,10 @@ local function Build(made)
 	ROW_HEIGHT = ns.Skin.ROW.compact
 	local margin = made.margin
 	title = made.title
-	empty = ns.Skin.Text(window, "GameTooltipTextSmall", "muted")
-	empty:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
-	-- Inside the window, over as many lines as it needs.
+	empty = ns.Skin.Empty(window, L.TODO_EMPTY)
+	empty:ClearAllPoints()
+	empty:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -14)
 	empty:SetPoint("RIGHT", window, "RIGHT", -margin, 0)
-	if empty.SetWordWrap then empty:SetWordWrap(true) end
-	empty:SetJustifyH("LEFT")
-	empty:SetText(L.TODO_EMPTY)
 	-- The line to write a new one, at the bottom.
 	input = ns.Skin.CreateInput(window, "WandererTodoInput", 120, {
 		hint = L.TODO_ADD_HINT,
@@ -339,9 +335,9 @@ local function Build(made)
 	input:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin, margin)
 	input:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -margin - 10, margin) -- (the corner's grip beside it)
 	-- Clear the done ones, over the line.
-	clearButton = ns.Skin.SmallButton(window, L.TODO_CLEAR_DONE, ClearDone, L.TODO_CLEAR_DONE_TIP, 18)
+	clearButton = ns.Skin.SmallButton(window, L.TODO_CLEAR_DONE, ClearDone, L.TODO_CLEAR_DONE_TIP)
 	clearButton:SetPoint("BOTTOMRIGHT", input, "TOPRIGHT", 0, 4)
-	HOME_HEIGHT = Head(ns.Skin.Margin() + 6) + ns.Skin.Margin() + 6 + 8 + 10 + 24 + VISIBLE * ROW_HEIGHT
+	HOME_HEIGHT = Head(ns.Skin.Margin() + 8) + ns.Skin.Margin() + 8 + 8 + 10 + 24 + VISIBLE * ROW_HEIGHT
 	made.spec.height = HOME_HEIGHT
 	-- (shown: the size kept now, or its first width; the lines then give the height)
 	window:HookScript("OnShow", function(frame)
@@ -354,13 +350,8 @@ local function Build(made)
 			frame:SetSize(width, setHeight)
 		end
 	end)
-	window:EnableMouseWheel(true)
-	window:SetScript("OnMouseWheel", function(_, delta)
-		offset = offset - delta
-		Refresh()
-	end)
-	scrollBar = ns.Skin.ScrollBar(window, function(at)
-		offset = math.floor(at + 0.5)
+	scrollBar = ns.Skin.RowScroller(window, function(at)
+		offset = at
 		Refresh()
 	end)
 end
@@ -382,7 +373,7 @@ local function Layout(self, width, height)
 end
 
 local function CreateWindow()
-	ns.Skin.Window({ name = "WandererTodo", margin = 6, settings = "practical", point = { "RIGHT", UIParent, "RIGHT", -260, 80 }, save = "todoPos",
+	ns.Skin.Window({ name = "WandererTodo", settings = "practical", point = { "RIGHT", UIParent, "RIGHT", -260, 80 }, save = "todoPos",
 		key = "todo", width = WIDTH, height = 370, minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = MAX_HEIGHT,
 		sounds = { "IG_QUEST_LOG_OPEN", "IG_QUEST_LOG_CLOSE" },
 		-- (the size is kept as it was: nothing kept at its first size, the lines deciding the height again)

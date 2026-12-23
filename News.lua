@@ -127,7 +127,7 @@ local function Layout(self, width)
 		window.also:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -(y + 2))
 		y = y + 2 + U.Measure(window.also, "GetStringHeight", 12) + 10
 	end
-	self:SetHeight(y + 8 + 30 + margin)
+	self:SetHeight(y + 8 + self.ok:GetHeight() + margin)
 end
 
 local function Build(self)
@@ -146,14 +146,14 @@ local function Build(self)
 	window.also = Skin.Text(window, "GameTooltipTextSmall", "muted")
 	if window.also.SetMaxLines then window.also:SetMaxLines(3) end
 	local ok = Skin.Button(window, L.NEWS_OK, Close, "main", 110)
-	ok:SetHeight(30)
 	ok:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -margin, margin)
 	-- Everything, every addon: the News page of the settings.
 	local all = Skin.Button(window, L.NEWS_READ_ALL, function()
 		Close()
 		ns.OpenOptions("news")
 	end, nil, 110)
-	all:SetHeight(30)
+	all:SetHeight(ok:GetHeight()) -- (beside the main one, as tall)
+	window.ok = ok
 	all:SetPoint("RIGHT", ok, "LEFT", -8, 0)
 	window:HookScript("OnHide", Seen)
 end

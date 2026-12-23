@@ -31,6 +31,10 @@ Skin.COLORS = {
 -- A row's tint under the mouse (white), and the chosen one's (gold): the same in every list. (chosen 0.07: the
 -- hint and status roles keep their contrast on it)
 Skin.HOVER, Skin.CHOSEN = 0.05, 0.07
+-- The heights of the family's buttons: the main one of a window, the others (as tall as the main one when beside it), a small one in a
+-- bar or a row. And how far under the top an empty page says so.
+Skin.BUTTON = { main = 36, normal = 30, small = 22 }
+Skin.EMPTY_TOP = 50
 -- A drawer opened from the bar closes by itself after this long without the mouse (seconds).
 Skin.DRAWER_CLOSE_AFTER = 1.5
 local COLORS = Skin.COLORS
@@ -175,14 +179,10 @@ function Skin.SetColorMode(mode)
 	Skin.UsePalette(game)
 end
 
--- This character's mode, read from its settings (once they are there). The unit frames' older colour-blind switch
--- becomes the red-green mode, once.
+-- This character's mode, read from its settings (once they are there).
 function Skin.ReadColorMode()
 	if not (ns.root and ns.Mine) then return colorMode end
-	local mine = ns.Mine()
-	local kept = mine.colorMode
-	if kept == nil and ns.db and ns.db.unitFrames and ns.db.unitFrames.colourBlind then kept = "redgreen" end
-	if kept ~= nil then mine.colorMode = kept end
+	local kept = ns.Mine().colorMode
 	if (kept or "normal") ~= colorMode then Skin.SetColorMode(kept) end
 	return colorMode
 end
@@ -337,7 +337,7 @@ function Skin.Text(parent, template, role)
 	return Skin.CreateText(parent, template or "GameTooltipText", c[1], c[2], c[3])
 end
 
--- A small title in capitals (a section, a column): muted, or in a role's color.
+-- A small title in capitals: "kicker" for the title of a section or of a card, muted (no role) for what names a column, a field or a figure.
 function Skin.Caps(parent, text, role)
 	-- (the game look: the game's small gold titles, GameFontNormalSmall, written as they are)
 	if Skin.GameWindows() then
@@ -430,6 +430,46 @@ function Skin.Panel(parent)
 	panel.ground:SetColorTexture(1, 1, 1, 0.035)
 	panel.edges = Skin.Edges(panel, 1, 1, 1, 0.07)
 	return panel
+end
+
+-- A card you click (a button of yours made one): the panel's light ground and thin edge, its light under the mouse, and, chosen, the gold
+-- tint and edge with its title in gold (title optional). The one look of every tile and card to choose from.
+--   card:Choose(on[, title])
+function Skin.ChoiceCard(card)
+	card.ground = card:CreateTexture(nil, "BACKGROUND", nil, -2)
+	card.ground:SetAllPoints()
+	card.edges = Skin.Edges(card, 1, 1, 1, 0.07)
+	card.hover = card:CreateTexture(nil, "BACKGROUND", nil, 1)
+	card.hover:SetAllPoints()
+	Skin.HoverTint(card.hover)
+	card.hover:Hide()
+	local function Edge(self, over)
+		if self.chosen then self.edges.Color(Skin.RGB("gold", 0.9)) elseif over then self.edges.Color(Skin.RGB("gold", 0.45)) else self.edges.Color(1, 1, 1, 0.07) end
+	end
+	card:HookScript("OnEnter", function(self) self.hover:Show() Edge(self, true) end)
+	card:HookScript("OnLeave", function(self) self.hover:Hide() Edge(self) end)
+	card:HookScript("OnHide", function(self) self.hover:Hide() Edge(self) end)
+	function card:Choose(on, title)
+		self.chosen = on and true or false
+		if on then Skin.ChosenTint(self.ground) else self.ground:SetColorTexture(1, 1, 1, 0.035) end
+		Edge(self, self.hover:IsShown())
+		if title then title:SetTextColor(Skin.RGB(on and "gold" or "text")) end
+	end
+	card:Choose(false)
+	return card
+end
+
+-- What an empty page or list says: quiet words, in the middle of the width, a little under the top (as Skin.Table's own). Hidden at first.
+function Skin.Empty(parent, words, top)
+	top = top or Skin.EMPTY_TOP
+	local empty = Skin.Text(parent, "GameTooltipText", "muted")
+	empty:SetPoint("TOPLEFT", parent, "TOPLEFT", 20, -top)
+	empty:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -20, -top)
+	empty:SetJustifyH("CENTER")
+	if empty.SetWordWrap then empty:SetWordWrap(true) end
+	empty:SetText(words or "")
+	empty:Hide()
+	return empty
 end
 
 -- A chip: a few words on a tinted ground (gold, red, green, blue, warn, grey). chip:Set(nil) hides it. tip (optional):
@@ -1097,7 +1137,7 @@ function Skin.Button(parent, text, onClick, kind, minimum)
 		return button
 	end
 	local button = CreateFrame("Button", nil, parent)
-	button:SetHeight(kind == "main" and 36 or 30)
+	button:SetHeight(Skin.BUTTON[kind == "main" and "main" or "normal"])
 	button.ground = button:CreateTexture(nil, "BACKGROUND")
 	button.ground:SetAllPoints()
 	button.caption = Skin.CreateText(button, kind == "main" and "GameFontNormal" or "GameFontHighlightSmall")
@@ -1274,7 +1314,7 @@ end
 -- word to guess. height: 22 unless said.
 function Skin.SmallButton(parent, text, onClick, tooltip, height)
 	local button = Skin.Button(parent, text or "", function(self, ...) if onClick then onClick(self, ...) end end)
-	button:SetHeight(height or 22)
+	button:SetHeight(height or Skin.BUTTON.small)
 	function button:SetLabel(label)
 		self:SetText(label or "")
 		self:Fit()
@@ -2386,22 +2426,11 @@ function Skin.Table(parent, spec)
 	local top = spec.titles == false and 0 or 18
 	local iconSize = spec.icon ~= false and rowHeight - 8 or 0
 	list:SetSize(spec.width, top + spec.rows * rowHeight)
-	list:EnableMouseWheel(true)
 	list.offset, list.rows, list.count, list.total = 0, {}, spec.rows, 0
-	list.padStep = 1 / 3 -- (a controller goes one row at a time, the wheel three)
-	list:SetScript("OnMouseWheel", function(self, delta)
-		self.offset = math.max(0, self.offset - delta * 3)
+	local bar = Skin.RowScroller(list, function(offset)
+		list.offset = offset
 		spec.onDraw()
-		Skin.RefreshHover(self)
-	end)
-	-- The scroll bar (the one of every list), in rows.
-	local bar = Skin.ScrollBar(list, function(offset)
-		offset = math.floor(offset + 0.5)
-		if offset ~= list.offset then
-			list.offset = offset
-			spec.onDraw()
-		end
-	end)
+	end, { from = function() return list.offset end })
 	bar:SetPoint("TOPRIGHT", list, "TOPRIGHT", 0, -top)
 	bar:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", 0, 0)
 	local function DrawBar() bar:Set(list.total, list.count, list.offset) end
@@ -2447,10 +2476,25 @@ function Skin.Table(parent, spec)
 			sorters[sort] = title
 			sortButtons[title] = button
 		end
+		list.nameTitle = nameTitle
 		Sorter(nameTitle, spec.nameSort)
 		for index, column in ipairs(spec.columns) do Sorter(titles[index], column.sort) end
 	end
 	list.titles = titles
+	-- (nothing under them: the titles go, only the words of the empty list stay)
+	local bare = false
+	local function Heads()
+		for index, title in pairs(titles) do
+			local on = not (bare or spec.columns[index].gone)
+			title:SetShown(on)
+			if sortButtons[title] then sortButtons[title]:SetShown(on) end
+		end
+		if list.nameTitle then
+			list.nameTitle:SetShown(not bare)
+			if sortButtons[list.nameTitle] then sortButtons[list.nameTitle]:SetShown(not bare) end
+		end
+		list.sortArrow:SetShown(list.sortTitle ~= nil and list.sortTitle:IsShown())
+	end
 	-- The column sorted by, in gold with an arrow (down unless descending is false: up).
 	list.sortArrow = Skin.Glyph(list, "down", 9, "OVERLAY")
 	list.sortArrow:SetVertexColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
@@ -2519,12 +2563,10 @@ function Skin.Table(parent, spec)
 				title:ClearAllPoints()
 				title:SetWidth((column.wide or column.width) + TitleMore(column))
 				title:SetPoint("TOPRIGHT", list, "TOPRIGHT", at, 0)
-				title:SetShown(not column.gone)
-				if sortButtons[title] then sortButtons[title]:SetShown(not column.gone) end
 			end
 			if not column.gone then at = at - (column.wide or column.width) - 10 end
 		end
-		if list.sortTitle then list.sortArrow:SetShown(list.sortTitle:IsShown()) end
+		Heads()
 		leftmost = at + 10
 		for _, row in ipairs(list.rows) do
 			for _, column in ipairs(spec.columns) do
@@ -2668,6 +2710,11 @@ function Skin.Table(parent, spec)
 	function list:Clamp(total)
 		self.total = total
 		self.offset = math.max(0, math.min(self.offset, total - self.count))
+		-- (titles that sort stay: they are buttons, and a search under way would make them blink)
+		if not spec.onSort and bare ~= (total == 0) then
+			bare = total == 0
+			Heads()
+		end
 		DrawBar()
 		return self.offset
 	end
@@ -2687,7 +2734,7 @@ function Skin.Table(parent, spec)
 	list.empty = Skin.Text(list, "GameTooltipText", "muted")
 	-- (under its first rows, in the middle of a list of two or three)
 	function list:PlaceEmpty()
-		self.empty:SetPoint("TOP", self, "TOP", 0, -math.max(top, math.min(50, math.floor((top + self.count * rowHeight) / 2) - 7)))
+		self.empty:SetPoint("TOP", self, "TOP", 0, -math.max(top, math.min(Skin.EMPTY_TOP, math.floor((top + self.count * rowHeight) / 2) - 7)))
 	end
 	list:PlaceEmpty()
 	list.empty:SetWidth(spec.width - 40)
@@ -2768,11 +2815,11 @@ function Skin.ScrollBar(parent, onOffset)
 	thumb.fill:SetAllPoints()
 	thumb.fill:SetColorTexture(COLORS.kicker[1], COLORS.kicker[2], COLORS.kicker[3], 0.5)
 	bar.thumb = thumb
-	bar.total, bar.held, bar.offset = 0, 0, 0
+	bar.total, bar.part, bar.offset = 0, 0, 0
 	-- (a mouse's bar: a controller scrolls with its right stick, Pad.lua)
 	if ns.Pad then ns.Pad.Ignore(bar) end
 	bar:Hide()
-	local function Range() return math.max(0, bar.total - bar.held) end
+	local function Range() return math.max(0, bar.total - bar.part) end
 	local function OffsetAt(position)
 		local free = bar:GetHeight() - thumb:GetHeight()
 		if free <= 0 or Range() <= 0 then return 0 end
@@ -2783,13 +2830,13 @@ function Skin.ScrollBar(parent, onOffset)
 		return (bar:GetTop() or 0) - y / bar:GetEffectiveScale()
 	end
 	function bar:Set(total, shown, offset)
-		self.total, self.held, self.offset = total or 0, shown or 0, offset or 0
+		self.total, self.part, self.offset = total or 0, shown or 0, offset or 0
 		local more = Range() > 0
 		self:SetShown(more)
 		if not more then return end
 		local height = self:GetHeight() or 0
 		if height <= 0 then return end
-		local size = math.max(THUMB_MIN, math.floor(height * self.held / self.total))
+		local size = math.max(THUMB_MIN, math.floor(height * self.part / self.total))
 		local position = math.floor((height - size) * math.min(1, self.offset / Range()) + 0.5)
 		thumb:SetHeight(size)
 		thumb:ClearAllPoints()
@@ -2822,7 +2869,7 @@ function Skin.ScrollBar(parent, onOffset)
 	end
 	bar:SetScript("OnClick", function(self)
 		local below = CursorTop() > (self:GetTop() or 0) - (thumb:GetTop() or 0) + thumb:GetHeight()
-		onOffset(math.max(0, math.min(Range(), self.offset + (below and self.held or -self.held))))
+		onOffset(math.max(0, math.min(Range(), self.offset + (below and self.part or -self.part))))
 	end)
 	return bar
 end
@@ -2956,16 +3003,40 @@ function Skin.Tabs(parent, list, onPick)
 	return tabs
 end
 
+-- A list drawn row by row, made to scroll: the wheel over it (three rows a notch, a controller's stick one) and the kit's bar, returned
+-- (placed by its owner). onOffset(offset): the first row to show from now on, a whole number, never under 0; it draws the list, which
+-- keeps the offset within its rows and says it with bar:Set(total, shown, offset). (API 44)
+-- opts: { step (rows a notch: 1 for tall cards), parent (the bar's, else the list), from() (the offset now, when it changes without a drawing) }.
+function Skin.RowScroller(list, onOffset, opts)
+	opts = opts or {}
+	local step = opts.step or 3
+	local bar
+	local function Now() return opts.from and opts.from() or bar.offset end
+	bar = Skin.ScrollBar(opts.parent or list, function(offset)
+		offset = math.max(0, math.floor(offset + 0.5))
+		if offset ~= Now() then onOffset(offset) end
+	end)
+	list:EnableMouseWheel(true)
+	list.padStep = 1 / step
+	list:SetScript("OnMouseWheel", function(self, delta)
+		onOffset(math.max(0, math.floor(Now() - delta * step + 0.5)))
+		Skin.RefreshHover(self)
+	end)
+	return bar
+end
+
 -- An area that scrolls, in pixels: a page longer than its room (area.canvas, a frame to fill, or your own given by
 -- area:Hold(frame), one at a time) moves under it, by the wheel and the kit's bar. Placed and sized by its owner.
 --   area:SetTotal(height, shown)  the page's height (nil: as it was), and the room when it is not the area's own height
 --   area:ScrollTo(offset)         kept within what there is to see; area.offset, area.total
+--   area:Reveal(top, height)      moved just enough for this part of the page to be seen
 -- opts: { step (a notch of the wheel, 40), inside (the bar in the area's right edge, the page narrower by it, as the
--- family's cards; else beside it, 4 further, outside), onScroll(offset) (each time it moves) }.
+-- family's cards; else beside it, 4 further, outside), onScroll(offset) (each time it moves), name (the area's own), page (a frame of yours
+-- that gives its own height, a box of words: made by page(area)), wheel (another frame the wheel scrolls it from, its window) }.
 -- (nothing to choose in it: area:EnableMouse(true) and area.padTip = true, a controller's stick scrolls it then)
 function Skin.Scroller(parent, opts)
 	opts = opts or {}
-	local area = CreateFrame("ScrollFrame", nil, parent)
+	local area = CreateFrame("ScrollFrame", opts.name, parent)
 	area.offset, area.total = 0, 0
 	area.bar = Skin.ScrollBar(parent, function(offset) area:ScrollTo(offset) end)
 	local at, gap = opts.inside and "RIGHT" or "LEFT", opts.inside and 0 or 4
@@ -2983,20 +3054,37 @@ function Skin.Scroller(parent, opts)
 		self:ScrollTo(self.offset)
 	end
 	function area:ScrollTo(offset)
-		local shown = self.room or self:GetHeight() or 0
+		local shown, width = self.room or self:GetHeight() or 0, (self:GetWidth() or 0) - (opts.inside and Skin.SCROLL_WIDTH or 0)
+		-- (its own height, or how far the game says its words go beyond the room)
+		if self.page then self.total = math.max(self.page:GetHeight() or 0, shown + (U.Clean(self:GetVerticalScrollRange()) or 0)) end
 		self.offset = math.max(0, math.min(math.max(0, self.total - shown), math.floor((offset or 0) + 0.5)))
-		self.canvas:SetWidth(math.max(1, (self:GetWidth() or 0) - (opts.inside and Skin.SCROLL_WIDTH or 0)))
+		if width > 0 then self.canvas:SetWidth(width) end
 		self:SetVerticalScroll(self.offset)
 		self.bar:Set(self.total, shown, self.offset)
 		if opts.onScroll then opts.onScroll(self.offset) end
 	end
-	area:EnableMouseWheel(true)
-	area:SetScript("OnMouseWheel", function(self, delta)
+	function area:Reveal(top, height)
+		local shown = self.room or self:GetHeight() or 0
+		if top < self.offset then self:ScrollTo(top) elseif top + height > self.offset + shown then self:ScrollTo(top + height - shown) end
+	end
+	function area:Wheel(delta)
 		self:ScrollTo(self.offset - delta * (opts.step or 40))
 		Skin.RefreshHover(self)
-	end)
-	local canvas = CreateFrame("Frame", nil, area)
-	canvas:SetSize(1, 1)
+	end
+	for _, frame in ipairs({ area, opts.wheel }) do
+		frame:EnableMouseWheel(true)
+		frame:SetScript("OnMouseWheel", function(_, delta) area:Wheel(delta) end)
+	end
+	area.page = opts.page and opts.page(area)
+	local canvas = area.page or CreateFrame("Frame", nil, area)
+	if area.page then
+		-- (its height known once its words are laid out: the bar drawn again)
+		local function Follow() area:ScrollTo(area.offset) end
+		canvas:HookScript("OnSizeChanged", Follow)
+		area:HookScript("OnScrollRangeChanged", Follow)
+	else
+		canvas:SetSize(1, 1)
+	end
 	area:Hold(canvas)
 	return area
 end
@@ -3087,7 +3175,7 @@ function Skin.Offers(parent, spec)
 		for index, act in ipairs(acts) do
 			local button = card.acts[index]
 			if not button then
-				button = Skin.SmallButton(card, "", function(self) self.act.run() end, function(self) return self.act and self.act.tip and { self.act.text, self.act.tip } or nil end, 24)
+				button = Skin.SmallButton(card, "", function(self) self.act.run() end, function(self) return self.act and self.act.tip and { self.act.text, self.act.tip } or nil end)
 				button:SetFrameLevel(card.button:GetFrameLevel() + 2)
 				card.acts[index] = button
 			end
@@ -3105,7 +3193,7 @@ function Skin.Offers(parent, spec)
 	area.more = Skin.SmallButton(area.canvas, "", function()
 		area.all = true
 		spec.onDraw()
-	end, nil, 24)
+	end)
 	function area:Reset()
 		self.opened, self.all = nil, nil
 		self:ScrollTo(0)
@@ -3155,7 +3243,7 @@ function Skin.OffersWindow(spec)
 	local tiles, inner, drawing = page.tiles, 400, false
 	local function Place()
 		local window, panel, area, sub = page.window, page.panel, page.area, page.sub
-		local width, height, margin = window.laidW, window.laidH, Skin.Margin() + 6
+		local width, height, margin = window.laidW, window.laidH, Skin.Margin() + 8
 		local room, y = width - 2 * margin, Skin.GameWindows() and 34 or math.max(60, window.bodyTop or 0)
 		sub:ClearAllPoints()
 		sub:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -y)
@@ -3255,6 +3343,8 @@ function Skin.OffersWindow(spec)
 			for key, value in pairs(spec.window) do window[key] = value end
 			Skin.Window(window)
 			self.window:HookScript("OnShow", function()
+				-- (a drawing cut short by an error never freezes the page: opened again, it draws again)
+				drawing = false
 				if spec.onShow then spec.onShow() end
 				page:Draw()
 			end)
@@ -3715,7 +3805,7 @@ do
 	local TILE_HEIGHT, TILE_GAP, TILE_ICON = 60, 6, 28
 	-- (as wide as the words' size asks)
 	local function TileWidth() return math.ceil(62 * math.max(1, Skin.TextScale())) end
-	local ICON_SIZE, HEAD_HEIGHT, ROW_HEIGHT, MAIN_HEIGHT = 36, 32, 20, 26
+	local ICON_SIZE, HEAD_HEIGHT, ROW_HEIGHT = 36, 32, 20
 
 	-- A tile's look: chosen (what is now) in gold, else quiet; under the mouse, its edge warms; dimmed when it
 	-- cannot be used.
@@ -3945,7 +4035,6 @@ do
 		card.tiles, card.rows, card.specs = {}, {}, {}
 		card.rule = Skin.Rule(card, false, 0.14)
 		card.main = Skin.Button(card, "", function(self) if self.run then self.run() end end, "main")
-		card.main:SetHeight(MAIN_HEIGHT)
 		card.main:Hide()
 		card.keys = Skin.Text(card, "GameTooltipTextSmall", "muted")
 		card.keys:SetJustifyH("LEFT")
@@ -4056,9 +4145,9 @@ do
 						local run = entry.onClick or entry.run
 						self.main.run = function() self:Hide() if run then run() end end
 						self.main:ClearAllPoints()
-						self.main:SetPoint("TOPLEFT", self, "TOPLEFT", m, -(y + 2))
+						self.main:SetPoint("TOPLEFT", self, "TOPLEFT", m, -(y + 8))
 						self.main:Show()
-						y = y + MAIN_HEIGHT + 6
+						y = y + self.main:GetHeight() + 12
 					else
 						used = used + 1
 						local row = self.rows[used] or MakeRow(self)

@@ -106,16 +106,8 @@ end
 -- How many your shopping list (Wanderer Auction) still lacks of it (your bags alone counted, as the list does), or nil.
 local function ShoppingLack(id)
 	local auction = rawget(_G, "WandererAuction")
-	if not (id and type(auction) == "table") then return nil end
-	local lack
-	if type(auction.Lacking) == "function" then
-		lack = tonumber((select(2, pcall(auction.Lacking, id))))
-	elseif type(auction.InShopping) == "function" and type(auction.ShoppingCount) == "function" then
-		-- (an older Wanderer Auction)
-		local ok, listed = pcall(auction.InShopping, id)
-		if not (ok and listed) then return nil end
-		lack = (tonumber((select(2, pcall(auction.ShoppingCount, id)))) or 0) - U.ItemCount(id)
-	end
+	if not (id and type(auction) == "table" and auction.Lacking) then return nil end
+	local lack = tonumber((select(2, pcall(auction.Lacking, id))))
 	return lack and lack > 0 and lack or nil
 end
 
@@ -546,7 +538,7 @@ local function Build(made)
 	band:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -10)
 	band:SetPoint("RIGHT", window, "RIGHT", -margin, 0)
 	band:EnableMouse(true)
-	band.fill = Skin.SmallButton(band, "", function() ns.ProvisionsFill() end, L.PROVISIONS_FILL_DESC, 26)
+	band.fill = Skin.SmallButton(band, "", function() ns.ProvisionsFill() end, L.PROVISIONS_FILL_DESC)
 	band.fill:SetPoint("RIGHT", band, "RIGHT", -10, 0)
 	band.text = Skin.Text(band, "GameTooltipTextSmall", "text")
 	band.text:SetPoint("LEFT", band, "LEFT", 12, 0)
@@ -596,7 +588,7 @@ local function Build(made)
 	window.list = list
 	-- The foot: the junk, the repairs; a line of what clicks do.
 	local foot = CreateFrame("Frame", nil, window)
-	foot:SetHeight(26)
+	foot:SetHeight(Skin.BUTTON.small)
 	foot:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin, margin + 16)
 	foot:SetPoint("RIGHT", window, "RIGHT", -margin, 0)
 	foot.junk = Skin.SmallButton(foot, "", function(self)
@@ -604,18 +596,18 @@ local function Build(made)
 			ns.SellItems(ns.FindJunk())
 			C_Timer.After(0.3, ns.DrawMerchantSoon)
 		end)
-	end, L.MERCHANT_SELL_JUNK_TIP, 26)
+	end, L.MERCHANT_SELL_JUNK_TIP)
 	foot.junk:SetPoint("LEFT", foot, "LEFT", 0, 0)
-	foot.repair = Skin.SmallButton(foot, "", function() Repair(false) end, L.MERCHANT_REPAIR_ALL_TIP, 26)
+	foot.repair = Skin.SmallButton(foot, "", function() Repair(false) end, L.MERCHANT_REPAIR_ALL_TIP)
 	foot.guild = Skin.SmallButton(foot, L.MERCHANT_REPAIR_GUILD, function() Repair(true) end, function()
 		local allowance = Clean(Safe(GetGuildBankWithdrawMoney)) or 0
 		return L.MERCHANT_REPAIR_GUILD_TIP:format(allowance == -1 and L.MERCHANT_NO_LIMIT or U.Coins(allowance))
-	end, 26)
+	end)
 	-- (a second click puts the hammer away, as the game's button does)
 	foot.one = Skin.SmallButton(foot, L.MERCHANT_REPAIR_ONE, function(self)
 		if U.UsingPad() then return RepairCard(self) end
 		if G("InRepairMode") and Clean(Safe(G("InRepairMode"))) then Safe(G("HideRepairCursor")) else Safe(G("ShowRepairCursor")) end
-	end, function() return U.UsingPad() and L.MERCHANT_REPAIR_ONE_TIP_PAD or L.MERCHANT_REPAIR_ONE_TIP end, 26)
+	end, function() return U.UsingPad() and L.MERCHANT_REPAIR_ONE_TIP_PAD or L.MERCHANT_REPAIR_ONE_TIP end)
 	window.foot = foot
 	window.hint = Skin.Text(window, "GameTooltipTextSmall", "muted")
 	window.hint:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin, margin - 2)
@@ -665,11 +657,11 @@ local function Layout(self, width, height)
 	local top = self.ruleTop + 10 + 24 + 12 + (band:IsShown() and band:GetHeight() + 12 or 0)
 	-- (bought back: no stock to say, its column gives its room to the names)
 	columns.nameLeast = page == "buyback" and math.huge or nil
-	list:Resize(width - margin * 2, height - top - (margin + hint + 4 + 26 + 10))
+	list:Resize(width - margin * 2, height - top - (margin + hint + 4 + self.foot:GetHeight() + 10))
 end
 
 local function Create()
-	Skin.Window({ name = "WandererMerchantWindow", title = "", titleFont = "GameFontNormalLarge", kicker = L.MERCHANT, margin = 10, settings = "practical",
+	Skin.Window({ name = "WandererMerchantWindow", title = "", kicker = L.MERCHANT, settings = "practical",
 		point = { "TOPLEFT", UIParent, "TOPLEFT", 24, -110 }, save = "merchantPos", key = "merchant", sounds = { "IG_CHARACTER_INFO_OPEN", "IG_CHARACTER_INFO_CLOSE" },
 		width = WIDTH, height = HEIGHT, minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = MAX_HEIGHT,
 		Build = Build, Layout = Layout })

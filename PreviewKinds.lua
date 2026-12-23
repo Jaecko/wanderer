@@ -94,7 +94,7 @@ ns.RegisterPreview("tooltips", {
 	Draw = function(frame, focus)
 		local t, l = ns.db.tooltips, ns.db.label
 		local styled = t.enabled and true or false
-		local margin = 6 + math.floor((l.padding or 8) / 2)
+		local margin = ns.Skin.Margin()
 		local font = ns.Skin.FontPath(l.font)
 		local r, g, b = U.QualityColor(4)
 		frame.name:SetTextColor(r, g, b)

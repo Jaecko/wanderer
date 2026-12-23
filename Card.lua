@@ -74,10 +74,6 @@ local function Tile(index)
 	if tile then return tile end
 	tile = CreateFrame("Button", nil, card)
 	tile:SetSize(TILE_W, TILE_H)
-	tile.ground = tile:CreateTexture(nil, "BACKGROUND")
-	tile.ground:SetAllPoints()
-	tile.ground:SetColorTexture(1, 1, 1, 0.04)
-	tile.edges = ns.Skin.Edges(tile, 1, 1, 1, 0.08)
 	tile.icon = tile:CreateTexture(nil, "ARTWORK")
 	tile.icon:SetSize(28, 28)
 	tile.icon:SetPoint("TOP", tile, "TOP", 0, -9)
@@ -97,11 +93,8 @@ local function Tile(index)
 	tile.key = ns.Skin.Text(tile, "GameTooltipTextSmall", "muted")
 	tile.key:SetPoint("TOPLEFT", tile, "TOPLEFT", 4, -3)
 	local function Paint(self, hovered)
-		local open = self.entry and self.entry.isOpen and self.entry.isOpen()
-		-- (gold under the mouse or while open, else a quiet white)
-		local tint = (hovered or open) and C.gold or { 1, 1, 1 }
-		self.ground:SetColorTexture(tint[1], tint[2], tint[3], hovered and 0.1 or (open and 0.06 or 0.04))
-		self.edges.Color(tint[1], tint[2], tint[3], open and 0.9 or (hovered and 0.5 or 0.08))
+		-- (gold while open; the kit's light under the mouse)
+		self:Choose(self.entry and self.entry.isOpen and self.entry.isOpen())
 		local c = hovered and C.gold or C.soft
 		self.word:SetTextColor(c[1], c[2], c[3])
 	end
@@ -115,6 +108,7 @@ local function Tile(index)
 		card.ShowSummary(nil)
 	end)
 	tile:SetScript("OnClick", function(self) ns.OpenCardTile(self) end)
+	ns.Skin.ChoiceCard(tile)
 	tiles[index] = tile
 	return tile
 end

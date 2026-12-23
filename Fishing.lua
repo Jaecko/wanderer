@@ -23,11 +23,10 @@ local _, ns = ...
 -- still: fn("first"), true when it takes the pole in hand), so the game equips it before the second click casts, in the same gesture (the game
 -- handles the two asks in their order; only near a place this character has fished from, never over a character or
 -- an object). The second click then casts as with a pole (fn("cast")); no second click
+-- in time: fn("cancel") (the extension may give your weapons back). A double click already begun without it
+-- (a slow first click): fn("now"), the pole in hand for the next double click.
 -- One key does it all too (the settings' Keys page: a keyboard's or a controller's button, which has no double click):
 -- pressed, it casts; pressed again while the line is in the water, it pulls it. No pole in hand: it takes it first.
---
--- in time: fn("cancel") (the extension may give your weapons back). A double click already begun without it
--- (an older extension, a slow first click): fn("now"), the pole in hand for the next double click.
 
 local L = ns.L
 local U = ns.Util

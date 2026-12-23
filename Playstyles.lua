@@ -581,13 +581,6 @@ local function CreateCard(grid, index, key)
 	local Skin = ns.Skin
 	local card = CreateFrame("Button", nil, grid.parent)
 	card.key, card.index = key, index
-	card.background = card:CreateTexture(nil, "BACKGROUND")
-	card.background:SetAllPoints()
-	card.hover = card:CreateTexture(nil, "BACKGROUND", nil, 1)
-	card.hover:SetAllPoints()
-	Skin.HoverTint(card.hover)
-	card.hover:Hide()
-	card.edges = Skin.Edges(card, 1, 1, 1, 0.07)
 	card.icon = Skin.Icon(card, ICON_SIZE)
 	card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
 	card.icon:Set(way.icon)
@@ -615,17 +608,16 @@ local function CreateCard(grid, index, key)
 	card.text:SetJustifyV("TOP")
 	if card.text.SetMaxLines then card.text:SetMaxLines(3) end
 	card.text:SetText(L["PLAYSTYLE_" .. key:upper() .. "_DESC"])
-	card:SetScript("OnEnter", function(self)
-		self.hover:Show()
+	card:SetScript("OnEnter", function()
 		grid.hovered = key
 		grid:Tell()
 	end)
-	card:SetScript("OnLeave", function(self)
-		self.hover:Hide()
+	card:SetScript("OnLeave", function()
 		if grid.hovered == key then grid.hovered = nil end
 		grid:Tell()
 	end)
 	card:SetScript("OnClick", function() grid:Pick(key) end)
+	Skin.ChoiceCard(card)
 	grid.cards[index] = card
 	return card
 end
@@ -794,13 +786,7 @@ function GridMixin:Refresh()
 	local recommend = self.options.recommend and ns.PlaystyleRecommended()
 	for _, card in ipairs(self.cards) do
 		local chosen = card.key == current
-		if chosen then
-			ns.Skin.ChosenTint(card.background)
-			card.title:SetTextColor(ns.Skin.COLORS.gold[1], ns.Skin.COLORS.gold[2], ns.Skin.COLORS.gold[3])
-		else
-			card.background:SetColorTexture(1, 1, 1, 0.04)
-			card.title:SetTextColor(unpack(ns.Skin.COLORS.text))
-		end
+		card:Choose(chosen, card.title)
 		card.check:SetShown(chosen)
 		card.keyHint:SetShown(self.options.keys and not chosen and not U.UsingPad() and true or false)
 		if current == "custom" and card.key == base then

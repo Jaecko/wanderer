@@ -22,8 +22,7 @@ ns.OPTION_WORDS = { variables = {}, paths = {} }
 --
 -- Header(text, { advanced = true }): the rows after it, up to the next Header, are less used. The window draws
 -- them at the bottom of the page, folded under one quiet "More settings" row (a click unfolds them, remembered
--- for this character); the search still finds them, unfolding the page. An older Wanderer ignores the table:
--- the rows are simply shown.
+-- for this character); the search still finds them, unfolding the page.
 
 local page, pageName, sectionName
 local advanced = false -- the rows declared now are folded (an advanced section)

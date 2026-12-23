@@ -308,7 +308,7 @@ local function Layout(self, width)
 end
 
 local function Create()
-	Skin.Window({ name = "WandererLootRolls", title = "", titleFont = "GameFontNormalLarge", kicker = L.ROLLS_KICKER, margin = 6, settings = "practical",
+	Skin.Window({ name = "WandererLootRolls", title = "", kicker = L.ROLLS_KICKER, settings = "practical",
 		point = { "BOTTOM", UIParent, "BOTTOM", 0, 220 }, save = "lootRollsPos", key = "lootRolls", sounds = false, still = "height",
 		-- (a controller: the rolls come by themselves, in the middle of a fight's end, so they never take the cross away
 		-- from your spells; the touchpad enters them, as a notice, and its right button leaves them, still waiting)

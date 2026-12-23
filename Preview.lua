@@ -79,7 +79,7 @@ end
 local function Draw()
 	local db = ns.db.label
 	local scale = db.scale or 1
-	local margin = 6 + math.floor((db.padding or 8) / 2)
+	local margin = ns.Skin.Margin()
 	local font = ns.Skin.FontPath(db.font)
 	local level = Level(db)
 	local foe = sample ~= "friend"

@@ -54,13 +54,7 @@ function GridMixin:Refresh()
 	for _, card in ipairs(self.cards) do
 		local selected = card.theme.key == currentKey
 		-- The chosen style: golden card and title, with a check mark.
-		if selected then
-			ns.Skin.ChosenTint(card.background)
-			card.title:SetTextColor(ns.Skin.COLORS.gold[1], ns.Skin.COLORS.gold[2], ns.Skin.COLORS.gold[3])
-		else
-			card.background:SetColorTexture(1, 1, 1, 0.04)
-			card.title:SetTextColor(ns.Skin.COLORS.text[1], ns.Skin.COLORS.text[2], ns.Skin.COLORS.text[3])
-		end
+		card:Choose(selected, card.title)
 		card.check:SetShown(selected)
 	end
 	if self.onRefresh then self.onRefresh(currentKey) end
@@ -130,7 +124,7 @@ local function CreatePreview(card, theme, height)
 	preview:SetHeight(height)
 	preview:EnableMouse(false)
 	local font = ns.Skin.FontPath(theme.font)
-	local margin = 6 + math.floor(theme.padding / 2)
+	local margin = ns.Skin.Margin(theme.padding)
 	card.preview, card.font, card.margin, card.texts = preview, font, margin, {}
 	local previous
 	-- The sample label, a size smaller on a card.
@@ -156,12 +150,6 @@ local function CreateCard(grid, index, theme)
 	local card = CreateFrame("Button", nil, grid.parent)
 	card:SetHeight(grid.cardHeight)
 	card.index, card.theme = index, theme
-	card.background = card:CreateTexture(nil, "BACKGROUND")
-	card.background:SetAllPoints()
-	card.hover = card:CreateTexture(nil, "BACKGROUND", nil, 1)
-	card.hover:SetAllPoints()
-	ns.Skin.HoverTint(card.hover)
-	card.hover:Hide()
 	CreatePreview(card, theme, grid.cardHeight - 50)
 	card.check = card:CreateTexture(nil, "OVERLAY")
 	card.check:SetSize(20, 20)
@@ -183,13 +171,12 @@ local function CreateCard(grid, index, theme)
 		ns.Skin.Play("click")
 	end)
 	card:SetScript("OnEnter", function(self)
-		self.hover:Show()
 		ns.Skin.ShowTip(self, { L["STYLE_" .. theme.key:upper()], L["THEME_DESC_" .. theme.key:upper()] }, "ANCHOR_RIGHT")
 	end)
 	card:SetScript("OnLeave", function(self)
-		self.hover:Hide()
 		ns.Skin.HideTip(self)
 	end)
+	ns.Skin.ChoiceCard(card)
 	grid.cards[#grid.cards + 1] = card
 end
 

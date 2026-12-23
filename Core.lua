@@ -252,7 +252,6 @@ local DEFAULTS = {
 		castInBlock = true, -- Ink lines: your cast bar (and your target's) under the block, the game's unseen meanwhile
 		shortNumbers = false, -- large values as 12.3k (what is shown stays the game's choice)
 		quarterMarks = false, -- fine marks at a quarter, half and three quarters of the health
-		colourBlind = false, -- (the older switch, read once by Skin.ReadColorMode: the colour vision is one choice for all now)
 		wanderer = true, -- Wanderer's own bars and portraits (the label, its casts, the scenes) follow the look
 		show = { player = "game", target = "game", party = "game", tot = "game" }, -- "game", "face" or "icon"
 		frames = { player = true, target = true, focus = true, tot = true, pet = true, party = true, group = true, boss = true,
@@ -462,7 +461,7 @@ _G.Wanderer = setmetatable({
 	-- 24 = Provisions() and ForgetProvision(id) (what this character buys again and again, learned by itself).
 	-- 25 = Util.MapShown, Util.WhenMapClosed, Util.ClearPin (the game's state is written once its maps are closed).
 	-- 26 = Skin.ShowGameTip (an item's, a spell's or a slot's tooltip through the kit, extra lines after it).
-	API = 43, -- (43 = one way for the family: Util.Duration, Util.DayWord, Util.AuctionLetter, Reputations, UnitItemLevel, more shared words. 42 = Util.GreyLevel, the bonus of Util.Professions. 41 = Skin.OffersWindow (a window of tiles and cards), Util.Reminders, Util.LineName. 40 = Skin.Offers (cards of things to do), Util.Stand and Util.Nearest (the nearest of some merchants). 39 = the gear sources, GearSources.lua: JudgeItem, OnItemJudged, GearFits, RegisterGearSource, GearSource, OnGearSource, GearSourceChanged; Util.ItemNeeds, UpgradePercent.
+	API = 44, -- (44 = one source for the family, Goods.lua: MerchantGoods, AddMerchants, CreatureName; Util.Sister; Skin.ChoiceCard, Skin.Empty, Skin.BUTTON; Skin.RowScroller (the wheel and the bar of a list drawn by rows), Skin.Scroller's name, page, wheel and Reveal. 43 = one way for the family: Util.Duration, Util.DayWord, Util.AuctionLetter, Reputations, UnitItemLevel, more shared words. 42 = Util.GreyLevel, the bonus of Util.Professions. 41 = Skin.OffersWindow (a window of tiles and cards), Util.Reminders, Util.LineName. 40 = Skin.Offers (cards of things to do), Util.Stand and Util.Nearest (the nearest of some merchants). 39 = the gear sources, GearSources.lua: JudgeItem, OnItemJudged, GearFits, RegisterGearSource, GearSource, OnGearSource, GearSourceChanged; Util.ItemNeeds, UpgradePercent.
 	-- 38 = the shared pieces of the review of 2026-12-22, each told where it is. Util: AddonMeta, ExtensionIcon, Library, Hear, Above, Points, PutPoints; Letters, Initial, Short, ShortName, Thousands, HexRGB, Hour, ShortDate; Money, MerchantInfo, IsPetTrainer, CRAFT_RANKS, Skills, SkillRank, SpellKnown; ItemBind, ItemFields, SamePiece; MapKind, MAP_TYPES; EachLogQuest, QuestTag, QuestLink, AbandonItems, AbandonQuest, ShareQuest, CanShareQuest; Whisper, ChatLines; PadLent, PadWords. Kit: Skin.Scroller, Skin.Slider, Skin.WholeTip, Skin.IconHover, Skin.ClassIcon, Skin.StatRow, a card's note; Skin.Chip(parent, tip, onClick) and its "warn" tone, Skin.ShowTip at a place of your own, edges.Size, GameButton's Fit, CreateLink(..., screen). Languages, LanguageName, SellItems(items, opts); 37 = Util.TagMark, Util.WithSelectedQuest, Util.ChatWindowIndex, Util.LootPatterns, Util.ReadLoot, Util.SaidMoney, Util.TreeSpan, Util.ReadSource; 36 = Skin.Loading: a small loading screen; Skin.StatBox: a figure in a small box, a filter when clicked; U.TooltipBlock: a tooltip's blocks apart; Skin.ShowGameTip { trait, rank }: a talent's words at its rank; UnitTalentTree: a player's whole tree; 35 = the level card's parts: LevelCardPart, LevelCardOn; StatsDerived (the classic rules between characteristics); another player's statistics and talents: CompareStats, CompareStatsOn, StatCopper, UnitTalents; the items' verdict: ItemVerdict, ItemReasons, ItemUseful, ItemWorthKeeping, ItemFresh; 34 = one piece of each for the family: Skin.Swap, Skin.SwapButton, Skin.TakeGameKeys, Skin.GameWindowButton, W.InspectGear, W.Durability, W.ExtensionKit, Skin.SecureButton, Skin.SecureInside, Skin.SecureRefresh, U.UseKeyDown, U.SlotName, U.WornLinks, U.UnitOf, U.InGroup, U.ClassRGB, U.ClassName, U.GuildRoster, U.AskGuildRoster, U.SpellName, U.SpellIcon, U.FindAddresses, U.Clock, U.Sub, U.AddonChannel; WhenLoaded runs at once for an addon already loaded; 33 = Skin.Model3D: a character in 3D, the unit or rebuilt from race, sex and items; 32 = Skin.SecureCarrier, Skin.SecureOver: the game's own buttons inside our windows; 31 = Skin.Flexible, Skin.Flow, the tables' Resize, EachRow, most, drop, grow; 30 = Skin.PadLinkRows, Skin.PadPlaceSpell, W.PadSay, W.PlaceMode with a controller; 29 = Skin.Ask opts.inClick: the action runs inside the click, the question still shown; 28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
 	UnitNote = function(fn) ns.UnitNote(fn) end,
 	-- A place's levels and fishing (ZoneData.lua): by its area id, or by its map (onMap); no id: the whole list.
@@ -515,7 +514,6 @@ _G.Wanderer = setmetatable({
 	-- A conversation scene shown (the words of a character, face to face).
 	InScene = function() return ns.sceneActive and true or false end,
 	-- Another addon doing one of Wanderer's jobs now ("sellJunk", "fastLoot"... see Compat.lua): its name, else nil.
-	Yields = function(feature) return ns.Yields(feature) end,
 	-- fn(info) -> a line under the reading window's title, or nil (info: title, item, creator, object, zone...).
 	ReaderNote = function(fn) ns.ReaderNote(fn) end,
 	-- The extensions' launchers drawn again (a count changed: the menu, the bar, the minimap button).
@@ -585,7 +583,7 @@ _G.Wanderer = setmetatable({
 	-- Colour vision (2026-12-12), one setting for the family: "normal", "redgreen" or "blueyellow". The roles of
 	-- Skin.COLORS (good, bad, warn, blue) already follow it; ColorMode() says which, OnColorMode(fn) calls fn(mode)
 	-- when it changes, and Skin.BarRGB(kind) / Skin.ModeSet(sets) / Skin.DifficultyRGB(r, g, b) answer for bars,
-	-- sets of your own and level colors (read them with rawget on an older Wanderer).
+	-- sets of your own and level colors.
 	ColorMode = function() return ns.Skin.ColorMode() end,
 	OnColorMode = function(fn) ns.Skin.OnColorMode(fn) end,
 	-- fn() called when a comparison changed (a weight, a scale, what you play, your talents).
@@ -599,8 +597,11 @@ _G.Wanderer = setmetatable({
 	-- At a merchant: what is junk (rule(item id, quality) -> true, false, "ask" (sold on a click only) or nil),
 	-- selling a list of { bag, slot, id } (opts, API 38: see ns.SellItems, Merchant.lua).
 	AddJunkRule = function(rule) ns.AddJunkRule(rule) end,
-	-- (this Wanderer understands "ask": an item then waits for a click, never sold by itself)
-	JUNK_ASK = true, -- (still read by Auction and Bags as published before API 43)
+	-- What merchants sell and where they stand: goods, places (MerchantData.lua says their shape); more of them, from an extension.
+	MerchantGoods = function() return ns.MerchantGoods() end,
+	AddMerchants = function(goods, places) ns.AddMerchants(goods, places) end,
+	-- A creature's name (its id) in the player's language, nil when it is not known.
+	CreatureName = function(id) return ns.CreatureName(id) end,
 	-- rule(item id) -> true: an extension buys that item itself at merchants (the provisions leave it to it).
 	AddBuyRule = function(rule) ns.AddBuyRule(rule) end,
 	-- (API 24) The provisions this character has learned at merchants: { { id, name, usual, have } } by name; and
@@ -903,11 +904,6 @@ end
 function ns.RestoreVolumes(key)
 	local root = ns.root
 	if not root then return end
-	-- (an older version kept the values under the reason's own key)
-	if type(root[key]) == "table" then
-		for cvar, value in pairs(root[key]) do WriteCVar(cvar, value) end
-		root[key] = nil
-	end
 	if not (root.volumeShares and root.volumeShares[key]) then return end
 	root.volumeShares[key] = nil
 	ApplyVolumes(root)

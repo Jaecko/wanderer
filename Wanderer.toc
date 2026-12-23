@@ -13,7 +13,7 @@
 ## Notes-zhTW: 為你的旅程帶來沉浸與便利：隱藏名稱、豐富的滑鼠懸停標籤、安靜的對話場景、按天賦系評估物品以及許多貼心的小功能。
 ## Category: Immersion
 ## Category-frFR: Immersion
-## Version: 1.4.248
+## Version: 1.4.249
 ## IconTexture: Interface\Icons\INV_Misc_Spyglass_03
 ## SavedVariables: WandererDB
 ## AddonCompartmentFunc: Wanderer_OnAddonCompartmentClick
@@ -26,6 +26,10 @@ Locales.lua
 Locales\[TextLocale].lua
 Util.lua
 ItemNames.lua
+MerchantData.lua
+Names\Base.lua
+Names\[TextLocale].lua
+Goods.lua
 Compat.lua
 Core.lua
 Quests.lua

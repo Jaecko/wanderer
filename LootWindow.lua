@@ -203,7 +203,6 @@ local function Build(made)
 	window.list = list
 	-- The foot: the game's window, Take all.
 	window.takeAll = Skin.Button(window, L.LOOT_TAKE_ALL, TakeAll, "main", 120)
-	window.takeAll:SetHeight(30)
 	Skin.Tooltip(window.takeAll, L.LOOT_TAKE_ALL_TIP)
 	window.game = ns.SwapButton(window, swap)
 	window.hint = Skin.Text(window, "GameTooltipTextSmall", "muted")
@@ -233,16 +232,17 @@ local function Layout(self, width)
 	local hint = math.max(12, math.ceil(U.Measure(self.hint, "GetStringHeight", 12)))
 	self.takeAll:ClearAllPoints()
 	self.takeAll:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -margin, margin + hint + 4)
+	local tall = self.takeAll:GetHeight()
 	self.game:ClearAllPoints()
-	self.game:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", margin, margin + hint + 8)
+	self.game:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", margin, margin + hint + 4 + math.floor((tall - self.game:GetHeight()) / 2))
 	local rows = self.shownRows or 1
 	list:Resize(width - margin * 2, rows * ROW)
-	self:SetHeight(self.top + rows * ROW + margin + hint + 4 + 30 + 12)
+	self:SetHeight(self.top + rows * ROW + margin + hint + 4 + tall + 12)
 end
 
 local function Create()
 	-- (no sound of its own: the game's loot window, kept open aside, plays the game's loot sounds)
-	Skin.Window({ name = "WandererLootWindow", title = "", titleFont = "GameFontNormalLarge", kicker = L.LOOT_KICKER, margin = 6, settings = "practical",
+	Skin.Window({ name = "WandererLootWindow", title = "", kicker = L.LOOT_KICKER, settings = "practical",
 		point = { "TOPLEFT", UIParent, "TOPLEFT", 40, -260 }, save = "lootPos", key = "loot", sounds = false, still = "height",
 		width = WIDTH, height = 200, minWidth = MIN_WIDTH, maxWidth = MAX_WIDTH, Build = Build, Layout = Layout })
 end
