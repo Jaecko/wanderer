@@ -299,7 +299,7 @@ local function Build(made, width, height)
 	head.sub:SetPoint("TOPLEFT", head.name, "BOTTOMLEFT", 0, -4)
 	rollList = Skin.Table(area, {
 		width = width - math.floor(width * LIST_SHARE) - 16, rows = 10, most = 40, nameTitle = L.LH_COL_WHO, nameMost = 150, nameLeast = NAME_LEAST,
-		columns = { { key = "choice", title = L.LH_COL_CHOICE, width = 108, justify = "LEFT", grow = 1 }, { key = "roll", title = L.LH_COL_ROLL, width = 40, drop = 1 },
+		columns = { { key = "choice", title = L.LH_COL_CHOICE, width = 120, justify = "LEFT", grow = 1 }, { key = "roll", title = L.LH_COL_ROLL, width = 40, drop = 1 },
 			{ key = "compare", title = L.LH_COL_COMPARE, width = 70, drop = 2 } },
 		onDraw = DrawRolls,
 	})

@@ -369,7 +369,7 @@ local function PlaceRow(frame, canvas, y, width, depth)
 	local segmented = control and control.segmented
 	local narrow = width < NARROW_PAGE
 	local wanted
-	if control and control.Fit and (frame.command or frame.row.kind == "dropdown") then
+	if control and control.Fit and (frame.command or frame.row.kind == "dropdown" or frame.row.kind == "button") then
 		control:Fit()
 		wanted = control:GetWidth()
 		room = math.max(CONTROL, wanted)

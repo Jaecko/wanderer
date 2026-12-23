@@ -2961,7 +2961,7 @@ function Skin.Tabs(parent, list, onPick)
 				local cut = math.ceil((words + gap * (#self.order - 1) - self.fit) / #self.order)
 				for _, tab in ipairs(self.order) do tab:SetWidth(math.max(40, tab:GetWidth() - cut)) end
 			end
-		elseif self.fit and #self.order > 1 then gap = math.max(8, math.min(26, math.floor((self.fit - words) / (#self.order - 1)))) end
+		elseif self.fit and #self.order > 1 then gap = math.max(4, math.min(26, math.floor((self.fit - words) / (#self.order - 1)))) end
 		for _, tab in ipairs(self.order) do
 			tab:ClearAllPoints()
 			if previous then tab:SetPoint("LEFT", previous, "RIGHT", gap, 0) else tab:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 0, 0) end
@@ -3538,6 +3538,7 @@ function Skin.StatBox(parent, onClick)
 	box.value = Skin.Text(box, "GameFontHighlightLarge", "text")
 	box.value:SetJustifyH("LEFT")
 	box.value:SetPoint("TOPLEFT", box.caps, "BOTTOMLEFT", 0, -4)
+	box.value:SetPoint("RIGHT", box, "RIGHT", -8, 0) -- (words for a number, "First outing here": on two lines rather than out)
 	box.line = Skin.Text(box, "GameTooltipTextSmall", "muted")
 	box.line:SetJustifyH("LEFT")
 	box.line:SetPoint("TOPLEFT", box.value, "BOTTOMLEFT", 0, -3)
