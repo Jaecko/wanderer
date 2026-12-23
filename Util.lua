@@ -560,6 +560,24 @@ function Util.BagIDs()
 	return list
 end
 
+-- The game says one of your bags is open (all together, or one of them).
+function Util.GameBagsOpen()
+	local combined = _G.ContainerFrameCombinedBags
+	if combined and combined:IsShown() then return true end
+	for _, bag in ipairs(Util.BagIDs()) do
+		if Util.Safe(_G.IsBagOpen, bag) then return true end
+	end
+	return false
+end
+
+-- Closed one by one, never by CloseAllBags: called by an addon, it leaves its name in what the game reads at the banker.
+function Util.CloseGameBags()
+	Util.Safe(_G.CloseBackpack)
+	for _, bag in ipairs(Util.BagIDs()) do
+		if bag > 0 then Util.Safe(_G.CloseBag, bag) end
+	end
+end
+
 -- The text box of one of the game's dialogs (its name changed across versions).
 function Util.EditBoxOf(dialog)
 	return dialog.EditBox or dialog.editBox

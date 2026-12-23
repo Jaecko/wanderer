@@ -21,6 +21,21 @@ local function ChatLines(frame)
 	return lines
 end
 
+-- A box of words to select and copy, that scrolls, in a window (this one, the errors'): its area and the box. Escape closes
+-- the window. Placed by its owner; the box as wide as the area.
+function ns.CopyArea(owner, name)
+	local made
+	local area = ns.Skin.Scroller(owner, { name = name .. "Scroll", wheel = owner, page = function(parent)
+		made = CreateFrame("EditBox", name .. "Box", parent)
+		made:SetMultiLine(true)
+		made:SetAutoFocus(false)
+		made:SetFontObject(ns.Skin.FontFor("ChatFontNormal"))
+		made:SetScript("OnEscapePressed", function() owner:Hide() end)
+		return made
+	end })
+	return area, made
+end
+
 local function Build(self)
 	local Skin = ns.Skin
 	window = self
@@ -36,14 +51,7 @@ local function Build(self)
 	end
 	hint:SetPoint("RIGHT", window, "RIGHT", -margin, 0)
 	hint:SetText(L.COPY_HINT)
-	scroll = Skin.Scroller(window, { name = "WandererCopyScroll", wheel = window, page = function(area)
-		box = CreateFrame("EditBox", "WandererCopyBox", area)
-		box:SetMultiLine(true)
-		box:SetAutoFocus(false)
-		box:SetFontObject(Skin.FontFor("ChatFontNormal"))
-		box:SetScript("OnEscapePressed", function() window:Hide() end)
-		return box
-	end })
+	scroll, box = ns.CopyArea(window, "WandererCopy")
 	scroll:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -8)
 	scroll:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -margin - Skin.SCROLL_WIDTH - 4, margin)
 end

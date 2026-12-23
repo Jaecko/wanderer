@@ -373,7 +373,7 @@ local function Layout(self, width, height)
 end
 
 local function CreateWindow()
-	ns.Skin.Window({ name = "WandererTodo", settings = "practical", point = { "RIGHT", UIParent, "RIGHT", -260, 80 }, save = "todoPos",
+	ns.Skin.Window({ name = "WandererTodo", settings = "practical#TODO_AT_LOGIN", point = { "RIGHT", UIParent, "RIGHT", -260, 80 }, save = "todoPos",
 		key = "todo", width = WIDTH, height = 370, minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = MAX_HEIGHT,
 		sounds = { "IG_QUEST_LOG_OPEN", "IG_QUEST_LOG_CLOSE" },
 		-- (the size is kept as it was: nothing kept at its first size, the lines deciding the height again)

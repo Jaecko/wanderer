@@ -1,7 +1,8 @@
 local _, ns = ...
 local L = ns.L
 
--- What's new: after an update (a new release, not every build), once, a small card tells the few key points
+-- What's new: after an update that brings something to tell (the words themselves changed: nothing else to keep up to
+-- date, a build of mere fixes says nothing), once, a small card tells the few key points
 -- of the new version (in the player's language), with a button to read everything (the News page of the
 -- settings window). Never on the very first launch: the welcome screen comes then. Never in a fight, never
 -- over the welcome or another addon's first window.
@@ -17,11 +18,46 @@ local MIN_LEAD = 12 -- (a lead shorter than this says too little: the whole line
 local window, told -- (the sections the card tells)
 local points = {}
 
--- An installed addon's version and release: 0.33.12 and 0.33.13 are both "0.33" (its news show once per
--- release, never at every build).
 local function VersionOf(addon) return U.AddonMeta(addon, "Version") or "?" end
-local function ReleaseOf(addon) return VersionOf(addon):match("^(%d+%.%d+)") or VersionOf(addon) end
-local function Release() return ReleaseOf("Wanderer") end
+-- What is kept of news once read: a number made of their words (other words, other news).
+local function Mark(text)
+	local sum = 7
+	for index = 1, #text do sum = (sum * 31 + text:byte(index)) % 2147483647 end
+	return "n" .. sum
+end
+ns.NewsMark = Mark
+
+-- The settings that came with the last versions (their variable): marked "new" on their page until it is read, and
+-- listed first on the News page, each opening its own. An extension gives its own (spec.newSettings). The list is
+-- made again at each publication: what the version before did not have.
+local NEW_SETTINGS = { "TOOLTIPS_VERDICT", "TOOLTIPS_FRESH", "WORLD_BAGSFULL", "WORLD_ITEMGUARD", "WORLD_LEVELCARD", "SPARKLE_STYLE", "ERRORS_NOTICE" }
+
+local function SeenSettings() return U.Sub(ns.root, "newSeen") end
+
+-- Those not seen yet: { row, page } in the pages' order. With a page: its own only.
+function ns.NewSettings(only)
+	local wanted, found = {}, {}
+	if not ns.root then return found end
+	for _, variable in ipairs(NEW_SETTINGS) do wanted[variable] = true end
+	for _, extension in ipairs(ns.EXTENSIONS or {}) do
+		for _, variable in ipairs(extension.newSettings or {}) do wanted[variable] = true end
+	end
+	local seen = SeenSettings()
+	for _, page in ipairs(ns.SETTINGS_PAGES or {}) do
+		for _, row in ipairs((not only or only == page) and page.rows or {}) do
+			if row.variable and not row.shortcut and wanted[row.variable] and not seen[row.variable] and not (row.hidden and row.hidden()) then
+				found[#found + 1] = { row = row, page = page }
+			end
+		end
+	end
+	return found
+end
+
+-- Seen: a page's (left after being read), or all of them (a new player: everything is new, nothing is).
+function ns.NewSettingsSeen(only)
+	local seen = SeenSettings()
+	for _, new in ipairs(ns.NewSettings(only)) do seen[new.row.variable] = true end
+end
 
 local function Lines(text)
 	local lines = {}
@@ -39,12 +75,12 @@ function ns.NewsSections(onlyNew)
 			sections[#sections + 1] = { addon = addon, name = name, version = VersionOf(addon), lines = lines, new = new }
 		end
 	end
-	Add("Wanderer", L.ADDON_TITLE, L.NEWS_LINES, ns.root ~= nil and ns.root.seenVersion ~= Release())
+	Add("Wanderer", L.ADDON_TITLE, L.NEWS_LINES, ns.root ~= nil and ns.root.seenVersion ~= Mark(L.NEWS_LINES))
 	local seen = ns.root and type(ns.root.seenNews) == "table" and ns.root.seenNews or {}
 	for _, extension in ipairs(ns.EXTENSIONS or {}) do
 		if extension.addon and extension.news then
 			local name = U.AddonMeta(extension.addon, "Title") or extension.title or extension.addon
-			Add(extension.addon, name, extension.news, seen[extension.addon] ~= ReleaseOf(extension.addon))
+			Add(extension.addon, name, extension.news, seen[extension.addon] ~= Mark(extension.news))
 		end
 	end
 	return sections
@@ -63,12 +99,12 @@ function ns.NewsLead(line)
 	return #lead >= MIN_LEAD and lead or line
 end
 
--- Seen: Wanderer's release and every installed extension's (the card closed, or the News page of the settings read).
+-- Seen: Wanderer's news and every installed extension's (the card closed, or the News page of the settings read).
 local function Seen()
-	ns.root.seenVersion = Release()
+	ns.root.seenVersion = Mark(L.NEWS_LINES)
 	ns.root.seenNews = type(ns.root.seenNews) == "table" and ns.root.seenNews or {}
 	for _, extension in ipairs(ns.EXTENSIONS or {}) do
-		if extension.addon then ns.root.seenNews[extension.addon] = ReleaseOf(extension.addon) end
+		if extension.addon and extension.news then ns.root.seenNews[extension.addon] = Mark(extension.news) end
 	end
 end
 ns.NewsSeen = Seen
@@ -116,8 +152,9 @@ local function Layout(self, width)
 			y = y + U.Measure(point.text, "GetStringHeight", 14) + 10
 		end
 	end
-	-- (the other addons with news: named, read with the rest)
+	-- (the other addons with news: named, read with the rest; the first one's own points left out are counted)
 	local others = {}
+	if #first.lines > POINTS then others[1] = L.PLAY_MORE:format(#first.lines - POINTS) end
 	for index = 2, #told do others[#others + 1] = told[index].name end
 	window.also:SetShown(others[1] ~= nil)
 	if others[1] then
@@ -191,7 +228,10 @@ function ns.InitNews()
 		local first = arriving and not next(ns.root.welcomedBy or {})
 		C_Timer.After(SHOW_DELAY, function()
 			if arriving then
-				if first then Seen() end
+				if first then
+					Seen()
+					ns.NewSettingsSeen()
+				end
 				return
 			end
 			-- (the chat Wanderer kept, waiting for Wanderer Chat: said once to this character)

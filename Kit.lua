@@ -1886,14 +1886,18 @@ end
 -- A window's heading: the small kicker ("WANDERER"), its title under it in gold. Returns them and the
 -- window's margin (the skin's, plus extra). extra: a number (that margin), or { margin, settings }: settings,
 -- a page of Wanderer's settings ("tooltips", "ext:training") or a function, puts a cog left of the window's
--- cross, opening that page (the window stays open; window.settingsCog).
+-- cross, opening that page (the window stays open; window.settingsCog). "ext:maps#MAPS_HEARTH": at that setting. A list,
+-- { "ext:maps", "MAPS_HEARTH", "MAPS_CAREFUL" }: the cog opens a small menu, those switches ticked right there (what this
+-- window shows), then all the settings.
 function Skin.Header(window, kickerText, titleText, extra, titleTemplate)
 	local options = type(extra) == "table" and extra or {}
 	if type(extra) == "table" then extra = extra.margin end
 	if options.settings then
 		local settings = options.settings
 		local cog = Skin.GlyphButton(window, "cog", 14, ns.L.SETTINGS_COG, function()
-			if type(settings) == "function" then settings() elseif ns.OpenOptions then ns.OpenOptions(settings) end
+			if type(settings) == "function" then settings()
+			elseif type(settings) == "table" then ns.QuickSettings(window.settingsCog, settings, titleText)
+			elseif ns.OpenOptions then ns.OpenOptions(settings) end
 		end)
 		cog:SetPoint("TOPRIGHT", window, "TOPRIGHT", -30, -6)
 		cog:SetFrameLevel(window:GetFrameLevel() + 5)

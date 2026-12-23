@@ -48,6 +48,12 @@ function ns.CardTiles()
 			summary = function() return { { text = L.CHARACTERS_DESC } } end, open = function() ns.ToggleCharacters() end,
 			isOpen = function() return _G.WandererCharacters and _G.WandererCharacters:IsShown() end }
 	end
+	-- (only for who asked to be told of them: another addon's error is not Wanderer's to show to everyone)
+	if ns.db.errors.on and ns.db.errors.notice then
+		list[#list + 1] = { key = "errors", label = L.ERRORS_SHORT, icon = "Interface\\Icons\\INV_Misc_Wrench_01", count = ns.Errors.Count(),
+			summary = function() return { { text = L.ERRORS_DESC } } end, open = function() ns.Errors.Toggle() end,
+			isOpen = function() return _G.WandererErrors and _G.WandererErrors:IsShown() end }
+	end
 	for _, extension in ipairs(ns.EXTENSIONS or {}) do
 		local launcher = ns.LauncherOf(extension)
 		-- (every window has its tile: the card grows by a row)

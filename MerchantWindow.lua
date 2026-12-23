@@ -661,7 +661,7 @@ local function Layout(self, width, height)
 end
 
 local function Create()
-	Skin.Window({ name = "WandererMerchantWindow", title = "", kicker = L.MERCHANT, settings = "practical",
+	Skin.Window({ name = "WandererMerchantWindow", title = "", kicker = L.MERCHANT, settings = { "practical", "MERCHANT_SELLJUNK", "MERCHANT_REPAIR", "MERCHANT_GUILDREPAIR", "MERCHANT_PROVISIONS" },
 		point = { "TOPLEFT", UIParent, "TOPLEFT", 24, -110 }, save = "merchantPos", key = "merchant", sounds = { "IG_CHARACTER_INFO_OPEN", "IG_CHARACTER_INFO_CLOSE" },
 		width = WIDTH, height = HEIGHT, minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = MAX_HEIGHT,
 		Build = Build, Layout = Layout })
@@ -674,11 +674,20 @@ end
 
 -- Init ----------------------------------------------------------------------------------------------------------
 
--- (the game's window opens the bags as it shows and closes them as it hides: a tucked one never shows, so here)
+-- (the game's window opens the bags as it shows and closes them as it hides: a tucked one never shows, so here.
+-- Opened for no window in particular and closed one by one: given a window, the game keeps its name under ours, reads
+-- it again at the banker, and then refuses to buy a bank tab. So the choice of closed bags is looked at here too)
+local bagsOurs = false -- opened here: closed with the visit; bags you had open stay
 local function BagsFor(opened)
-	local frame = G("MerchantFrame")
-	if not (frame and swap:Tucked()) then return end
-	if opened then Safe(G("OpenAllBags"), frame, true) else Safe(G("CloseAllBags"), frame, true) end
+	if opened then
+		if not (G("MerchantFrame") and swap:Tucked()) then return end
+		if ns.db.hands.bagsClosed and not ns.Pad.On() or U.GameBagsOpen() then return end
+		bagsOurs = true
+		Safe(G("OpenAllBags"))
+	elseif bagsOurs then
+		bagsOurs = false
+		U.CloseGameBags()
+	end
 end
 
 local function Visit(on)

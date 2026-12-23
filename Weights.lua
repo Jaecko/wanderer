@@ -404,7 +404,7 @@ end
 
 local function CreateWindow()
 	-- (as tall as its lines: only its width is yours; they are laid again for it)
-	ns.Skin.Window({ name = "WandererWeights", title = L.WEIGHTS_TITLE, kicker = L.WEIGHTS_KICKER, settings = "tooltips", help = L.WEIGHTS_HELP,
+	ns.Skin.Window({ name = "WandererWeights", title = L.WEIGHTS_TITLE, kicker = L.WEIGHTS_KICKER, settings = "tooltips#TOOLTIPS_VERDICT", help = L.WEIGHTS_HELP,
 		point = { "CENTER", UIParent, "CENTER", 0, 40 }, save = "weightsPos", key = "weights", sounds = { "IG_CHARACTER_INFO_OPEN", "IG_CHARACTER_INFO_CLOSE" },
 		width = WIDTH, height = 300, minWidth = MIN_WIDTH, maxWidth = MAX_WIDTH, still = "height",
 		Build = Build, Layout = function() Refresh() end })

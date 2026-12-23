@@ -599,6 +599,8 @@ function ns.MakeLayout(key)
 	-- (as any setting you change: in every profile of this character, else the next place put the old one back)
 	ns.ChangeEverywhere(function() ns.db.world.editLayout = name end)
 	if edit.SetActiveLayout then Activate(index, name, before) end
+	-- (Edit Mode reads it all again under our name: a reload before the game's group frames use it in a fight)
+	ns.NeedReload(L.RELOAD_FOR_LAYOUT)
 	-- The group frames raid-style and in class colors: the game's options (older
 	-- games keep the raid style there, not in Edit Mode), set once here; yours after.
 	if key ~= "blizzard" then

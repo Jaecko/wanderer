@@ -976,6 +976,12 @@ local function PracticalPage()
 			-- (ticked: nil, the default)
 			if value then ns.Mine().todoAtLogin = nil else ns.Mine().todoAtLogin = false end
 		end)
+
+	-- The Lua errors of every addon, to read and send.
+	Header(L.ERRORS_TITLE, { advanced = true })
+	local kept = TableCheckbox("errors", "on", L.ERRORS_ON, L.ERRORS_ON_DESC, ns.Apply)
+	Under(TableCheckbox("errors", "notice", L.ERRORS_NOTICE, L.ERRORS_NOTICE_DESC, function() ns.Errors.Apply() ns.Apply() end), kept, IsOn("errors", "on"))
+	Button(L.ERRORS_OPEN, L.OPEN, L.ERRORS_DESC, function() ns.Errors.Open() end)
 end
 
 -- In a group and in a fight: threat, the blessings to cast again, the dungeon's door; the damage meter; your

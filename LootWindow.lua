@@ -242,7 +242,7 @@ end
 
 local function Create()
 	-- (no sound of its own: the game's loot window, kept open aside, plays the game's loot sounds)
-	Skin.Window({ name = "WandererLootWindow", title = "", kicker = L.LOOT_KICKER, settings = "practical",
+	Skin.Window({ name = "WandererLootWindow", title = "", kicker = L.LOOT_KICKER, settings = "practical#LOOT_WINDOW",
 		point = { "TOPLEFT", UIParent, "TOPLEFT", 40, -260 }, save = "lootPos", key = "loot", sounds = false, still = "height",
 		width = WIDTH, height = 200, minWidth = MIN_WIDTH, maxWidth = MAX_WIDTH, Build = Build, Layout = Layout })
 end

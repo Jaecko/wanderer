@@ -116,6 +116,8 @@ local unfoldedNow = {}
 function ns.SettingsPageUnfolded(page)
 	if not page then return false end
 	if unfoldedNow[page.key] then return true end
+	-- (a new setting under the fold: not hidden)
+	for _, new in ipairs(ns.NewSettings(page)) do if new.row.advanced then return true end end
 	local mine = ns.root and ns.Mine()
 	return type(mine and mine.settingsMore) == "table" and mine.settingsMore[page.key] == true or false
 end
@@ -670,6 +672,14 @@ local function NotePage(row)
 	return row.yield and ns.YieldPage and ns.YieldPage(row.yield) or nil
 end
 
+-- A page's new settings (News.lua), and the pages shown while they had some: read once the window closes.
+local newsRead = {}
+local function NewVariables(page)
+	local list = {}
+	for _, new in ipairs(ns.NewSettings(page)) do list[new.row.variable] = true end
+	return list
+end
+
 local function RefreshRow(frame)
 	local row = frame.row
 	if row.kind == "header" then return end
@@ -681,7 +691,8 @@ local function RefreshRow(frame)
 	frame.label:SetAlpha(dim)
 	frame.desc:SetAlpha(dim)
 	local note = ns.SettingsRowNote(row)
-	frame.note:Set(note, "blue")
+	local new = not note and row.variable and not row.shortcut and frame.news and frame.news[row.variable]
+	frame.note:Set(note or new and L.MENU_MORE_NEW or nil, new and "gold" or "blue")
 	frame.note.page = note and NotePage(row) or nil
 	frame.note:EnableMouse(frame.note.page ~= nil)
 	local needs = ns.SettingsRowNeeds(row)
@@ -1060,7 +1071,12 @@ local function PageView(page)
 	end
 	function view:Refresh()
 		IndexChanges()
-		for _, frame in ipairs(self.frames) do RefreshRow(frame) end
+		local news = NewVariables(page)
+		for _, frame in ipairs(self.frames) do
+			frame.news = news
+			RefreshRow(frame)
+		end
+		if next(news) then newsRead[page.key] = page end
 		local count = ns.SettingsPageChanges(page)
 		if self.undoUntil and GetTime() < self.undoUntil and ns.CanUndoReset() then
 			self.resetLink:SetLabel(L.CHANGES_UNDO)
@@ -1529,12 +1545,49 @@ end
 
 -- News (News.lua): every addon's news of its version ------------------------------------------------------------
 
+-- A line leading to a setting: its name, where it is (the search's results, the new settings). go(button.result).
+local function ResultButton(canvas, go)
+	local button = CreateFrame("Button", nil, canvas)
+	button:SetHeight(42)
+	button.hover = button:CreateTexture(nil, "BACKGROUND")
+	button.hover:SetAllPoints()
+	Skin.HoverTint(button.hover)
+	button.hover:Hide()
+	button.label = Skin.Text(button, "GameTooltipText", "text")
+	button.label:SetPoint("TOPLEFT", button, "TOPLEFT", 10, -6)
+	button.label:SetPoint("RIGHT", button, "RIGHT", -24, 0)
+	if button.label.SetWordWrap then button.label:SetWordWrap(false) end
+	button.where = Skin.Text(button, "GameTooltipTextSmall", "muted")
+	button.where:SetPoint("TOPLEFT", button.label, "BOTTOMLEFT", 0, -3)
+	button.where:SetPoint("RIGHT", button, "RIGHT", -24, 0)
+	if button.where.SetWordWrap then button.where:SetWordWrap(false) end
+	button.more = Skin.Glyph(button, "chevron", 10)
+	button.more:SetPoint("RIGHT", button, "RIGHT", -8, 0)
+	button:SetScript("OnEnter", function(self) self.hover:Show() end)
+	button:SetScript("OnLeave", function(self) self.hover:Hide() end)
+	button:SetScript("OnClick", function(self)
+		Skin.Play("click")
+		go(self.result)
+	end)
+	return button
+end
+
 local function NewsView()
 	local view = { blocks = {} }
 	function view:Build()
 		Heading(self, L.NEWS_SHOW, nil, ns.SettingsPageIcon("news"))
 		-- (read here: seen, as the card closed)
 		self.canvas:HookScript("OnShow", ns.NewsSeen)
+		-- (the new settings first, each opening its own; they stay here until the window closes)
+		self.new = {}
+		for index, new in ipairs(ns.NewSettings()) do
+			if index == 1 then self.newTitle = Skin.Caps(self.canvas, L.NEWS_SETTINGS, "kicker") end
+			local button = ResultButton(self.canvas, function(result) ShowView(result.key, result.row) end)
+			button.result = { key = new.page.key, row = new.row }
+			button.label:SetText(new.row.label)
+			button.where:SetText(new.page.name .. (new.row.section and new.row.section ~= new.page.name and " · " .. new.row.section or ""))
+			self.new[index] = button
+		end
 		for _, section in ipairs(ns.NewsSections(false)) do
 			local block = { lines = {} }
 			block.name = Skin.CreateText(self.canvas, "GameTooltipHeaderText", ns.Skin.RGB("gold"))
@@ -1555,6 +1608,20 @@ local function NewsView()
 	end
 	function view:Layout(width)
 		local y = LayoutHeading(self, width)
+		if self.newTitle then
+			self.newTitle:ClearAllPoints()
+			self.newTitle:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -y)
+			y = y + 22
+			-- (two columns when the page is wide enough)
+			local columns = width >= 760 and 2 or 1
+			local each = math.floor((width - 6) / columns)
+			for index, button in ipairs(self.new) do
+				button:ClearAllPoints()
+				button:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", ((index - 1) % columns) * each, -(y + math.floor((index - 1) / columns) * 44))
+				button:SetWidth(each - 4)
+			end
+			y = y + math.ceil(#self.new / columns) * 44 + 14
+		end
 		for index, block in ipairs(self.blocks) do
 			if index > 1 then y = y + 18 end
 			block.name:ClearAllPoints()
@@ -1647,28 +1714,7 @@ local function ResultsView()
 	local function Button(index)
 		local button = view.buttons[index]
 		if button then return button end
-		button = CreateFrame("Button", nil, view.canvas)
-		button:SetHeight(42)
-		button.hover = button:CreateTexture(nil, "BACKGROUND")
-		button.hover:SetAllPoints()
-		Skin.HoverTint(button.hover)
-		button.hover:Hide()
-		button.label = Skin.Text(button, "GameTooltipText", "text")
-		button.label:SetPoint("TOPLEFT", button, "TOPLEFT", 10, -6)
-		button.label:SetPoint("RIGHT", button, "RIGHT", -24, 0)
-		if button.label.SetWordWrap then button.label:SetWordWrap(false) end
-		button.where = Skin.Text(button, "GameTooltipTextSmall", "muted")
-		button.where:SetPoint("TOPLEFT", button.label, "BOTTOMLEFT", 0, -3)
-		button.where:SetPoint("RIGHT", button, "RIGHT", -24, 0)
-		if button.where.SetWordWrap then button.where:SetWordWrap(false) end
-		button.more = Skin.Glyph(button, "chevron", 10)
-		button.more:SetPoint("RIGHT", button, "RIGHT", -8, 0)
-		button:SetScript("OnEnter", function(self) self.hover:Show() end)
-		button:SetScript("OnLeave", function(self) self.hover:Hide() end)
-		button:SetScript("OnClick", function(self)
-			Skin.Play("click")
-			Go(self.result)
-		end)
+		button = ResultButton(view.canvas, Go)
 		view.buttons[index] = button
 		return button
 	end
@@ -1793,6 +1839,7 @@ local function NavCounts()
 		local page = button:IsShown() and pageByKey[button.key]
 		local count = page and ns.SettingsPageChanges(page) or 0
 		button.count:SetText(count > 0 and tostring(count) or "")
+		button.new:SetShown(page ~= nil and page ~= false and ns.NewSettings(page)[1] ~= nil)
 	end
 end
 
@@ -1824,6 +1871,12 @@ local function NavButton(index)
 	button.count = Skin.Text(button, "GameTooltipTextSmall", "muted")
 	button.count:SetPoint("RIGHT", button, "RIGHT", -8, 0)
 	button.count:SetJustifyH("RIGHT")
+	-- (a new setting there, not seen yet: a gold point)
+	button.new = button:CreateTexture(nil, "OVERLAY")
+	button.new:SetSize(5, 5)
+	button.new:SetColorTexture(Skin.RGB("gold", 1))
+	button.new:SetPoint("LEFT", button, "LEFT", 3, 0)
+	button.new:Hide()
 	if button.text.SetWordWrap then button.text:SetWordWrap(false) end
 	button:SetScript("OnEnter", function(self) self.hover:Show() end)
 	button:SetScript("OnLeave", function(self) self.hover:Hide() end)
@@ -2003,7 +2056,7 @@ local function Arrange(width, height)
 	Relayout()
 end
 
-local target -- the page asked for
+local target, targetRow -- the page asked for, and its row
 
 local function Build(self)
 	window = self
@@ -2047,12 +2100,16 @@ local function Build(self)
 	previewPane:Hide()
 	window:HookScript("OnShow", function()
 		BuildNav()
-		ShowView(target or lastPage)
-		target = nil
+		ShowView(target or lastPage, targetRow)
+		target, targetRow = nil, nil
 		if ns.WatchPreview then ns.WatchPreview(true) end
 	end)
 	window:HookScript("OnHide", function()
 		if ns.WatchPreview then ns.WatchPreview(false) end
+		for key, page in pairs(newsRead) do
+			ns.NewSettingsSeen(page)
+			newsRead[key] = nil
+		end
 		if (search:GetText() or "") ~= "" then search:SetText("") end
 		search:ClearFocus()
 		-- (the settings made: a change waiting for a reload offers it; the welcome open asks at its own end)
@@ -2068,16 +2125,53 @@ local function Create()
 		Build = Build, Layout = function(self, width, height) window = self Arrange(width, height) end })
 end
 
--- Opens the settings (on a page: its key, else the last one shown).
+-- A setting's row and its page's key, by its variable (a shortcut to it is not it); nil: none, or not offered now.
+function ns.SettingRow(variable)
+	for _, page in ipairs(ns.SETTINGS_PAGES) do
+		for _, row in ipairs(page.rows) do
+			if row.variable == variable and not row.shortcut and not (row.hidden and row.hidden()) then return row, page.key end
+		end
+	end
+end
+
+-- The switches a window shows, ticked from its cog (Skin.Header): list = { page, variable, ... }. Then every setting.
+function ns.QuickSettings(owner, list, title)
+	local rows = {}
+	for index = 2, #list do
+		local row = ns.SettingRow(list[index])
+		if row and row.kind == "check" then rows[#rows + 1] = row end
+	end
+	local function All() ns.OpenOptions(list[1]) end
+	if not rows[1] or U.Menu(owner, function(_, root)
+		root:CreateTitle(title ~= "" and title or L.SETTINGS)
+		for _, row in ipairs(rows) do
+			-- (what it needs and lacks said on its line: the controller's menu leaves out what cannot be chosen)
+			local needs = ns.SettingsRowNeeds(row)
+			root:CreateCheckbox(needs and (row.label .. " (" .. needs .. ")") or row.label, function() return row.get() and true or false end, function()
+				if not ns.SettingsRowUsable(row) then return end
+				row.set(not row.get())
+				ns.RefreshOptions()
+			end):SetEnabled(ns.SettingsRowUsable(row))
+		end
+		root:CreateButton(L.WELCOME_OPTIONS, All)
+	end, true) == false then All() end
+end
+
+-- Opens the settings (on a page: its key, else the last one shown; "page#VARIABLE": at that setting, lit a moment).
 function ns.OpenOptions(key)
 	if not (ns.db and ns.SETTINGS_PAGES[1]) then return end
+	local variable, row = type(key) == "string" and key:match("#(.+)$")
+	if variable then
+		key = key:match("^[^#]+")
+		row = ns.SettingRow(variable)
+	end
 	if not window then Create() end
 	if window:IsShown() then
-		ShowView(key or lastPage)
+		ShowView(key or lastPage, row)
 		-- (asked from another window, a cog: in front of it)
 		Skin.Front(window)
 	else
-		target = key
+		target, targetRow = key, row
 		window:Show()
 	end
 end

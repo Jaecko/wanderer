@@ -338,7 +338,7 @@ local function Layout(self, width, height)
 end
 
 local function Create()
-	Skin.Window({ name = "WandererLootHistory", kicker = L.LOOT_HISTORY_KICKER, title = L.LOOT_HISTORY_TITLE, settings = "practical",
+	Skin.Window({ name = "WandererLootHistory", kicker = L.LOOT_HISTORY_KICKER, title = L.LOOT_HISTORY_TITLE, settings = "practical#LOOT_ROLLS",
 		point = { "CENTER", UIParent, "CENTER", 0, 40 }, save = "lootHistoryPos", key = "lootHistory",
 		width = 900, height = 600, minWidth = 700, minHeight = 420, maxWidth = 1500, maxHeight = 1100,
 		Build = function(self) Build(self, 860, 520) end,
