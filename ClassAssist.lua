@@ -31,7 +31,7 @@ local AMMO_LOW, WATER_LOW = 200, 4
 local TICK, FIVE = 2, 5 -- seconds between two ticks (energy, mana); the mana's five-second rule
 local INK = { 0, 0, 0, 0.9 }
 
--- Spell families: every rank of a spell (the game's own tables, WoW Forever 1.60.1.70658: SpellName and
+-- Spell families: every rank of a spell (the game's own tables, WoW Forever 1.60.1.71619: SpellName and
 -- SkillLineAbility), and its larger form for a group where it has one. An aura of any of them is the family's.
 local FAMILIES = {
 	sliceDice = { 5171, 6774 },
@@ -43,8 +43,8 @@ local FAMILIES = {
 		20375, 20915, 20918, 20919, 20920, 20166, 20356, 20357, 20165, 20347, 20348, 20349, 20164 },
 	paladinAura = { 465, 643, 1032, 10290, 10291, 10292, 10293, 7294, 10298, 10299, 10300, 10301, 19746, 19876, 19895, 19896,
 		19888, 19897, 19898, 19891, 19899, 19900, 20218 },
-	blessing = { 19740, 19834, 19835, 19836, 19837, 19838, 25291, 19742, 19850, 19852, 19853, 19854, 25290, 20217, 19977, 19978,
-		19979, 25782, 25916, 25894, 25918, 25898, 25890 },
+	blessing = { 19740, 19834, 19835, 19836, 19837, 19838, 25291, 19742, 19850, 19852, 19853, 19854, 25290, 20217,
+		25782, 25916, 25894, 25918, 25898 },
 	lightningShield = { 324, 325, 905, 945, 8134, 10431, 10432 },
 	mageArmor = { 168, 7300, 7301, 7302, 7320, 10219, 10220, 6117, 22782, 22783, 428741, 428743, 429307, 456403 },
 	intellect = { 1459, 1460, 1461, 10156, 10157, 23028 },

@@ -182,7 +182,10 @@ end
 -- This character's mode, read from its settings (once they are there).
 function Skin.ReadColorMode()
 	if not (ns.root and ns.Mine) then return colorMode end
-	local kept = ns.Mine().colorMode
+	local mine = ns.Mine()
+	-- (the unit frames' older colour-blind switch, for a character not played since it became this mode)
+	if mine.colorMode == nil and ns.db and ns.db.unitFrames and ns.db.unitFrames.colourBlind then mine.colorMode = "redgreen" end
+	local kept = mine.colorMode
 	if (kept or "normal") ~= colorMode then Skin.SetColorMode(kept) end
 	return colorMode
 end
