@@ -1026,10 +1026,10 @@ end
 
 -- Time -------------------------------------------------------------------------------------------------
 
--- "3 hours": how long ago (seconds), in the game's words (a minute at least).
-function Util.Ago(seconds)
+-- "3 hours": how long ago (seconds), in the game's words (a minute at least). parts: how many of them ("3 days 4 hours": 2).
+function Util.Ago(seconds, parts)
 	seconds = math.max(60, tonumber(seconds) or 0)
-	if SecondsToTime then return SecondsToTime(seconds, true, true, 1) end
+	if SecondsToTime then return SecondsToTime(seconds, true, true, parts or 1) end
 	return ("%d min"):format(math.floor(seconds / 60))
 end
 
