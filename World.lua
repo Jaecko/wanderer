@@ -12,16 +12,6 @@ local Safe, Clean = U.Safe, U.Clean
 
 -- Difficulty ------------------------------------------------------------------------
 
--- A creature's level as the classic game colors it, when the game gives no
--- function for it: yellow from two levels under you to two over, orange and
--- red above, green under, grey once it gives nothing any more.
-local function GreyLevel(player)
-	if player <= 5 then return 0 end
-	if player <= 39 then return player - math.floor(player / 10) - 5 end
-	if player <= 59 then return player - math.floor(player / 5) - 1 end
-	return player - 9
-end
-
 -- isGreen(level, player, gap): whether a level under the yellow ones still gives something.
 local function ScaleColor(level, player, isGreen)
 	local gap = level - player
@@ -32,12 +22,12 @@ local function ScaleColor(level, player, isGreen)
 	return 0.5, 0.5, 0.5
 end
 
-local function CreatureGreen(level, player) return level > GreyLevel(player) end
+local function CreatureGreen(level, player) return level > ns.Util.GreyLevel(player) end
 
 local function QuestGreen(level, player, gap)
 	local green = Clean(Safe(GetQuestGreenRange))
 	if green then return -gap <= green end
-	return level > GreyLevel(player)
+	return level > ns.Util.GreyLevel(player)
 end
 
 local function CreatureColor(level)

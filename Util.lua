@@ -1106,20 +1106,20 @@ end
 -- You and your world ------------------------------------------------------------------------------------
 
 -- Your professions (the primary ones, fishing, cooking, first aid): { { name, icon, rank, most (the rank when the game
--- gives no ceiling), max (that ceiling, nil when not given), line, primary } }.
+-- gives no ceiling), max (that ceiling, nil when not given), line, primary, bonus (what your gear and the moment add) } }.
 -- (the game's list has holes, a trade not learned: read by position; the first two are your two trades)
 function Util.Professions()
 	local list = {}
 	local indexes = { Util.Safe(GetProfessions) }
 	for position = 1, 6 do
 		local index = indexes[position]
-		local name, icon, rank, most, line
-		if index then name, icon, rank, most, _, _, line = Util.Safe(GetProfessionInfo, index) end
+		local name, icon, rank, most, line, bonus
+		if index then name, icon, rank, most, _, _, line, bonus = Util.Safe(GetProfessionInfo, index) end
 		name = Util.Clean(name)
 		if name then
 			list[#list + 1] = { name = name, icon = Util.Clean(icon), rank = tonumber(Util.Clean(rank)) or 0,
 				most = tonumber(Util.Clean(most)) or tonumber(Util.Clean(rank)) or 0, max = tonumber(Util.Clean(most)),
-				line = Util.Clean(line), primary = position <= 2 }
+				line = Util.Clean(line), primary = position <= 2, bonus = tonumber(Util.Clean(bonus)) or 0 }
 		end
 	end
 	return list
@@ -1158,6 +1158,14 @@ function Util.Faction(id)
 	if type(data) == "table" then return Util.Clean(data.name), Util.Clean(data.reaction) end
 	local name, _, standing = Util.Safe(GetFactionInfoByID, id)
 	return Util.Clean(name), Util.Clean(standing)
+end
+
+-- The highest level of a creature that gives nothing any more to a character of this level (the classic game's rule: grey).
+function Util.GreyLevel(player)
+	if player <= 5 then return 0 end
+	if player <= 39 then return player - math.floor(player / 10) - 5 end
+	if player <= 59 then return player - math.floor(player / 5) - 1 end
+	return player - 9
 end
 
 -- Whether an item (its id) is a fishing pole.
