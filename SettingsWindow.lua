@@ -1279,7 +1279,7 @@ local function KeysView()
 	local function Take(frame, key)
 		local command = frame.command
 		local function Put()
-			if not ns.SetKey(command, key) then return Said(L.SETTINGS_KEY_COMBAT) end
+			if not ns.SetKey(command, key) then return Said(L.NOT_IN_FIGHT) end
 			Skin.Play("confirm")
 			Drawn()
 		end
@@ -1314,7 +1314,7 @@ local function KeysView()
 			-- (keys are never set in a fight)
 			if not listening and InCombatLockdown() then
 				Skin.Play("refuse")
-				return Said(L.SETTINGS_KEY_COMBAT)
+				return Said(L.NOT_IN_FIGHT)
 			end
 			frame.listener:Set(not listening)
 		end, nil, 130)
@@ -1336,7 +1336,7 @@ local function KeysView()
 		holder.clear = Skin.GlyphButton(holder, "close", 9, L.SETTINGS_KEY_CLEAR, function()
 			if not ns.ClearKeys(command) then
 				Skin.Play("refuse")
-				return Said(L.SETTINGS_KEY_COMBAT)
+				return Said(L.NOT_IN_FIGHT)
 			end
 			Drawn()
 		end)
@@ -1698,7 +1698,7 @@ local function ResultsView()
 		self.results, cut = ns.SearchSettings(query)
 		local count = #self.results
 		self.title:SetText(count > 0 and (U.Plural(count, L.SETTINGS_RESULT_ONE, L.SETTINGS_RESULTS)
-			.. ((cut or 0) > 0 and "  " .. L.PLAY_MORE:format(cut) or "")) or L.SETTINGS_NO_RESULTS)
+			.. ((cut or 0) > 0 and "  " .. L.PLAY_MORE:format(cut) or "")) or L.NOTHING_FOUND)
 		for index, result in ipairs(self.results) do
 			local button = Button(index)
 			button.result = result
@@ -2082,7 +2082,7 @@ end
 
 local function Create()
 	Skin = ns.Skin
-	window = Skin.Window({ name = "WandererSettings", title = L.SETTINGS_TITLE, kicker = L.ADDON_TITLE, help = L.SETTINGS_HELP,
+	window = Skin.Window({ name = "WandererSettings", title = L.SETTINGS, kicker = L.ADDON_TITLE, help = L.SETTINGS_HELP,
 		point = { "CENTER", UIParent, "CENTER", 0, 20 }, save = "settingsPos", key = "settings",
 		width = WIDTH, height = HEIGHT, minWidth = 640, minHeight = 440, maxWidth = 1500, maxHeight = 1000,
 		Build = Build, Layout = function(self, width, height) window = self Arrange(width, height) end })

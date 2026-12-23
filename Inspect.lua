@@ -214,18 +214,19 @@ function ns.TalentTree()
 end
 
 -- Average item level of what the unit wears (a two-handed weapon counts
--- twice). Returns nil, true while some items are still unknown to the client.
-local function ReadItemLevel(unit)
-	local api = C_PaperDollInfo and Clean(Safe(C_PaperDollInfo.GetInspectItemLevel, unit))
+-- twice). links: what it wears, already read (slot -> link). Returns nil, true while some items are still unknown to the client.
+function ns.UnitItemLevel(unit, links)
+	local api = unit and C_PaperDollInfo and Clean(Safe(C_PaperDollInfo.GetInspectItemLevel, unit))
 	if type(api) == "number" and api > 0 then return math.floor(api + 0.5) end
+	links = links or U.WornLinks(unit)
 	local sum, worn = 0, 0
 	for _, slot in ipairs(GEAR_SLOTS) do
-		local link = Clean(Safe(GetInventoryItemLink, unit, slot))
+		local link = links[slot]
 		if link then
 			local level = U.ItemLevel(link)
 			if not level then return nil, true end
 			sum, worn = sum + level, worn + 1
-			if slot == 16 and U.ItemEquipKind(link) == "INVTYPE_2HWEAPON" and not Clean(Safe(GetInventoryItemLink, unit, 17)) then sum = sum + level end
+			if slot == 16 and U.ItemEquipKind(link) == "INVTYPE_2HWEAPON" and not links[17] then sum = sum + level end
 		end
 	end
 	if worn > 0 then return math.floor(sum / 16 + 0.5) end
@@ -291,7 +292,7 @@ local function ReadInspection(guid, unit, tries)
 	entry.spec = SpecName(Safe(GetInspectSpecialization, unit))
 	entry.talents = ReadTraits(unit) or (tries > 0 and entry.talents) or nil
 	entry.gear = ns.Util.WornLinks(unit)
-	local level, missing = ReadItemLevel(unit)
+	local level, missing = ns.UnitItemLevel(unit, entry.gear)
 	entry.itemLevel = level or entry.itemLevel
 	-- (no talents read, or their items not known in time: trusted a minute only, then asked again)
 	entry.time = entry.talents and (entry.itemLevel or not missing) and now or now - INSPECT_KEEP + INSPECT_KEEP_EMPTY
@@ -355,7 +356,7 @@ local function TalentLine(talents, unit)
 	for index, tree in ipairs(spent) do
 		parts[#parts + 1] = ns.Skin.Colorize(("%s %d"):format(tree.name, tree.points), index == 1 and "text" or "muted")
 	end
-	return ns.Skin.Colorize(L.DETAILS_TALENTS, "label") .. "  " .. (role and (RoleIcons(role) .. " ") or "") .. table.concat(parts, SEPARATOR)
+	return ns.Skin.Colorize(L.TALENTS, "label") .. "  " .. (role and (RoleIcons(role) .. " ") or "") .. table.concat(parts, SEPARATOR)
 end
 
 -- Talents and item level of a player: you, read live; the others from their

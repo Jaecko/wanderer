@@ -62,7 +62,7 @@ end
 
 -- Reputation --------------------------------------------------------------------------
 
-local factions = {} -- faction name -> { reaction, value, min, max }
+local factions = {} -- faction name -> { reaction, value, min, max, id }
 
 -- (added to, never emptied: the game's list leaves out what is under a folded header; a header may hold a reputation too)
 local function RefreshFactions()
@@ -72,14 +72,14 @@ local function RefreshFactions()
 			local data = Safe(Reputation.GetFactionDataByIndex, i)
 			if type(data) == "table" and Clean(data.name) and (not data.isHeader or data.isHeaderWithRep) then
 				factions[data.name] = { reaction = data.reaction, value = data.currentStanding,
-					min = data.currentReactionThreshold, max = data.nextReactionThreshold }
+					min = data.currentReactionThreshold, max = data.nextReactionThreshold, id = data.factionID }
 			end
 		end
 	elseif GetNumFactions and GetFactionInfo then
 		for i = 1, (Clean(Safe(GetNumFactions)) or 0) do
-			local name, _, reaction, min, max, value, _, _, isHeader, _, hasRep = Safe(GetFactionInfo, i)
+			local name, _, reaction, min, max, value, _, _, isHeader, _, hasRep, _, _, id = Safe(GetFactionInfo, i)
 			if Clean(name) and (not isHeader or hasRep) then
-				factions[name] = { reaction = reaction, value = value, min = min, max = max }
+				factions[name] = { reaction = reaction, value = value, min = min, max = max, id = id }
 			end
 		end
 	end
@@ -123,6 +123,20 @@ local function ReadFactions()
 		end
 	end
 	C_Timer.After(0, function() unfolding = false end)
+end
+
+-- Your reputations: { [faction id] = standing (1 hated ... 8 exalted) }, those under a folded header too (their standing asked
+-- again: the game's list no longer tells of them).
+function World.Reputations()
+	local out = {}
+	for _, faction in pairs(factions) do
+		local id = tonumber(Clean(faction.id))
+		if id then
+			local _, now = U.Faction(id)
+			out[id] = tonumber(now) or tonumber(Clean(faction.reaction))
+		end
+	end
+	return out
 end
 
 function World.IsFaction(text)

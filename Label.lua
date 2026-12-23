@@ -1236,7 +1236,7 @@ local function DebugReport(anchor)
 		local entry = Inspect.cache[a.guid or ""]
 		local trees = {}
 		for _, tree in ipairs(entry and entry.talents or {}) do trees[#trees + 1] = tree.name .. " " .. tree.points end
-		ns.Print(("  %s %s (%s) | %s %s"):format(L.DETAILS_TALENTS, #trees > 0 and table.concat(trees, ", ") or "-",
+		ns.Print(("  %s %s (%s) | %s %s"):format(L.TALENTS, #trees > 0 and table.concat(trees, ", ") or "-",
 			DebugText(Safe(GetNumTalentTabs, true)), L.DETAILS_ITEM_LEVEL, DebugText(entry and entry.itemLevel)))
 	end
 	ns.Print(("  %s %s | %s %s"):format(L.DEBUG_THREAT, a.threat and L.DEBUG_YES or "-",

@@ -479,7 +479,7 @@ local function Build()
 	panel.hint = hint
 	-- (a controller: the pieces around are this window's stops too)
 	ns.Skin.PadWindow(panel, { outside = function() return { mode } end })
-	local done = ns.Skin.Button(panel, L.PLACING_DONE, Leave, "main", 110)
+	local done = ns.Skin.Button(panel, L.DONE, Leave, "main", 110)
 	local resetAll = ns.Skin.SmallButton(panel, L.PLACING_RESET_ALL, ResetAll)
 	done:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -margin, margin)
 	resetAll:SetPoint("RIGHT", done, "LEFT", -10, 0)

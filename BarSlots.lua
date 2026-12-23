@@ -186,7 +186,7 @@ end
 function ns.SetActionBarShown(index, shown)
 	if not SetActionBarToggles then return false end
 	if InCombatLockdown() then
-		ns.Tell(ns.L.SETTINGS_KEY_COMBAT, { wait = 1 })
+		ns.Tell(ns.L.NOT_IN_FIGHT, { wait = 1 })
 		return false
 	end
 	toggles = Toggles()

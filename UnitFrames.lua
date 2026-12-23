@@ -51,15 +51,15 @@ local REACTION = { hostile = Hex("C2453A"), unfriendly = Hex("D2763A"), neutral 
 local REACTION_CLASSIC = { hostile = Hex("CC2A1F"), unfriendly = Hex("CC2A1F"), neutral = Hex("D9C21F"), friendly = Hex("00CC00") }
 local TAPPED, OFFLINE = Hex("8C8C8C"), Hex("5C5C61")
 -- The colors for the player's colour vision (the family's one setting): the reactions' sets (the red-green one is
--- the older "colour-blind safe" set, blue and orange; the older switch still gives it) and the cast bars'.
+-- the older "colour-blind safe" set, blue and orange) and the cast bars'.
 local Vision = {
 	safe = { hostile = Hex("D96A1F"), unfriendly = Hex("D9813F"), neutral = Hex("D9B54A"), friendly = Hex("3F8FD9") },
 	tritan = { hostile = Hex("C8323C"), unfriendly = Hex("D9763A"), neutral = Hex("E0A93A"), friendly = Hex("4CA35A") },
 }
-function Vision.Reactions(look)
+function Vision.Reactions()
 	local mode = ns.Skin.ColorMode()
 	if mode == "blueyellow" then return Vision.tritan end
-	if mode == "redgreen" or (look and look.colourBlind) then return Vision.safe end
+	if mode == "redgreen" then return Vision.safe end
 	return REACTION
 end
 -- (the classic look's pure green and red, kept for normal vision only)
@@ -143,7 +143,7 @@ local function Curve()
 	if not (api and api.CreateColorCurve and _G.UnitHealthPercent and CreateColor) then return nil end
 	local ok, made = pcall(api.CreateColorCurve)
 	if not (ok and type(made) == "table" and made.AddPoint) then return nil end
-	local set = Vision.Reactions(nil)
+	local set = Vision.Reactions()
 	local points = { { 0, set.hostile }, { 0.5, set.neutral }, { 1, set.friendly } }
 	for _, point in ipairs(points) do
 		if not pcall(made.AddPoint, made, point[1], CreateColor(point[2][1], point[2][2], point[2][3], 1)) then return nil end
@@ -154,8 +154,8 @@ end
 function ns.UnitFramesGradient() return Curve() ~= nil end
 
 -- A colour from green to red as health goes down (share: 0 to 1).
-local function Blend(share, look)
-	local set = Vision.Reactions(look)
+local function Blend(share)
+	local set = Vision.Reactions()
 	local top, low, mid = set.friendly, set.hostile, set.neutral
 	local from, to, t
 	if share >= 0.5 then from, to, t = mid, top, (share - 0.5) * 2 else from, to, t = low, mid, share * 2 end
@@ -164,7 +164,7 @@ end
 
 local function Reaction(unit, look)
 	local reaction = Clean(Safe(UnitReaction, unit, "player"))
-	local set = Vision.Classic(look) or Vision.Reactions(look)
+	local set = Vision.Classic(look) or Vision.Reactions()
 	if type(reaction) ~= "number" then return set.friendly end
 	if reaction <= 2 then return set.hostile elseif reaction == 3 then return set.unfriendly elseif reaction == 4 then return set.neutral end
 	return set.friendly
@@ -179,13 +179,13 @@ function ns.UnitFramesHealthColor(unit, look)
 	if Clean(Safe(UnitIsTapDenied, unit)) then return TAPPED[1], TAPPED[2], TAPPED[3], true end
 	local mode = look.health
 	if mode == "one" then
-		local c = Vision.Reactions(look).friendly
+		local c = Vision.Reactions().friendly
 		return c[1], c[2], c[3], true
 	end
 	if mode == "gradient" then
 		local health, most = Clean(Safe(UnitHealth, unit)), Clean(Safe(UnitHealthMax, unit))
 		if type(health) == "number" and type(most) == "number" and most > 0 then
-			local r, g, b = Blend(math.max(0, math.min(1, health / most)), look)
+			local r, g, b = Blend(math.max(0, math.min(1, health / most)))
 			return r, g, b, true
 		end
 		local made = Curve()
@@ -2453,13 +2453,13 @@ local function Sample(parent, height)
 		if who.class then
 			r, g, b = U.ClassColor(who.class)
 			if Vision.Classic(look) then r, g, b = unpack(REACTION_CLASSIC.friendly) end
-			if look.health == "one" then r, g, b = unpack(Vision.Reactions(look).friendly) end
-			if look.health == "gradient" then r, g, b = Blend(who.health / 100, look) end
+			if look.health == "one" then r, g, b = unpack(Vision.Reactions().friendly) end
+			if look.health == "gradient" then r, g, b = Blend(who.health / 100) end
 		else
-			local set = Vision.Classic(look) or Vision.Reactions(look)
+			local set = Vision.Classic(look) or Vision.Reactions()
 			local c = set[who.reaction or "hostile"]
 			r, g, b = c[1], c[2], c[3]
-			if look.health == "gradient" then r, g, b = Blend(who.health / 100, look) end
+			if look.health == "gradient" then r, g, b = Blend(who.health / 100) end
 		end
 		if who.offline then r, g, b = unpack(OFFLINE) end
 		r, g, b = r or 0.5, g or 0.5, b or 0.5
@@ -2621,7 +2621,7 @@ local function OpenGameOptions()
 	-- (never with a controller: the game's panel opened by an addon blocks the game's own actions)
 	if U.UsingPad() then return end
 	-- (the game's settings cannot be opened from an addon in a fight: said, not blocked)
-	if InCombatLockdown() then return ns.Tell(ns.L.SETTINGS_KEY_COMBAT, { wait = 1 }) end
+	if InCombatLockdown() then return ns.Tell(ns.L.NOT_IN_FIGHT, { wait = 1 }) end
 	if ns.CloseSettings then ns.CloseSettings() end
 	local settings = _G.Settings
 	if settings and settings.OpenToCategory and settings.INTERFACE_CATEGORY_ID and pcall(settings.OpenToCategory, settings.INTERFACE_CATEGORY_ID) then return end
@@ -2801,7 +2801,7 @@ function ns.UnitFramesPreview(holder)
 		local words = {}
 		for _, field in ipairs(ns.UF_FIELDS) do words[#words + 1] = tostring(look[field]) end
 		-- (and all else Draw reads)
-		for _, value in ipairs({ tostring(look.thickness), tostring(look.quarterMarks), tostring(look.colourBlind), ns.Skin.ColorMode(),
+		for _, value in ipairs({ tostring(look.thickness), tostring(look.quarterMarks), ns.Skin.ColorMode(),
 			tostring(ns.db.label.font) }) do words[#words + 1] = value end
 		return table.concat(words, "|")
 	end

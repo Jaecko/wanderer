@@ -2312,6 +2312,17 @@ function Skin.Ask(text, accept, refuse, opts)
 	return open
 end
 
+-- A quest of your log abandoned, after the question (the items that go with it named, as the game's own question does);
+-- done() once it is; the game refusing is said.
+function Skin.AskAbandon(id, title, done)
+	local L = ns.L
+	local items = U.AbandonItems(id)
+	Skin.Ask(L.ABANDON_ASK:format(title) .. (items and "\n" .. L.ABANDON_ITEMS:format(items) or ""), function()
+		if not U.AbandonQuest(id) then return ns.Print(L.QUEST_REFUSED) end
+		if done then done() end
+	end)
+end
+
 -- The question open answered (tests).
 function Skin.AnswerAsk(yes)
 	if not (ask and ask:IsShown()) then return false end

@@ -390,8 +390,8 @@ local function Build(self)
 		local text = scale and ns.ExportScale(scale.id)
 		if text then ns.Skin.ShowCopy(L.WEIGHTS_EXPORT_PROMPT, text) end
 	end)
-	links[2] = ns.Skin.SmallButton(window, L.WEIGHTS_IMPORT, function() ns.AskImportScale() end)
-	links[3] = ns.Skin.SmallButton(window, L.WEIGHTS_RESET, function()
+	links[2] = ns.Skin.SmallButton(window, L.IMPORT, function() ns.AskImportScale() end)
+	links[3] = ns.Skin.SmallButton(window, L.RESTORE, function()
 		local scale = Selected()
 		if not Restorable(scale) then return end
 		-- (your weights, or the scale imported, are lost: asked first)

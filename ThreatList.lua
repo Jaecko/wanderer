@@ -162,10 +162,8 @@ end
 function ns.RefreshThreatList()
 	if not frame then return end
 	local on = Asked()
-	for _, event in ipairs({ "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
-		"PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "INSTANCE_ENCOUNTER_ENGAGE_UNIT" }) do
-		if on then pcall(listener.RegisterEvent, listener, event) else pcall(listener.UnregisterEvent, listener, event) end
-	end
+	U.Hear(listener, { "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
+		"PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "INSTANCE_ENCOUNTER_ENGAGE_UNIT" }, on and true or false)
 	if frame:IsShown() then
 		frame:SetScale(ns.Skin.Scale())
 		ns.PlaceApply("threatList", frame)

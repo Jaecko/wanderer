@@ -102,13 +102,6 @@ local function Played(_, thisLevel)
 	if deafened then C_Timer.After(0, Hear) end
 end
 
--- "1 h 05 min", "12 min".
-function ns.LevelCardDuration(seconds)
-	local minutes = math.max(1, math.floor((tonumber(seconds) or 0) / 60 + 0.5))
-	if minutes < 60 then return L.LEVEL_CARD_MINUTES:format(minutes) end
-	return L.LEVEL_CARD_HOURS:format(math.floor(minutes / 60), minutes % 60)
-end
-
 -- The card ---------------------------------------------------------------------------------------------------------
 
 local function Close() if window then window:Hide() end end
@@ -245,7 +238,7 @@ local function Layout(self)
 	y = y + U.Measure(self.kicker, "GetStringHeight", 10) + 10
 	-- The medallion: the portrait in its ring, the level, the name and class.
 	ns.SetPortrait(self.portrait, "player", "label")
-	self.levelWord:SetText(U.Upper(type(LEVEL) == "string" and LEVEL or L.LEVEL_CARD_LEVEL))
+	self.levelWord:SetText(U.Upper(type(LEVEL) == "string" and LEVEL or L.COL_LEVEL))
 	self.numeral:SetText(told.level)
 	local name = U.Clean(U.Safe(UnitName, "player")) or ""
 	local className, class = U.Safe(UnitClass, "player")
@@ -382,8 +375,8 @@ local function Layout(self)
 		y = y + 6
 		Ornament(self, 2, y, inner)
 		y = y + 12
-		self.time:SetText(told.level - (told.from or told.level - 1) > 1 and L.LEVEL_CARD_TIME_SEVERAL:format(ns.LevelCardDuration(told.spent))
-			or L.LEVEL_CARD_TIME:format(told.level - 1, ns.LevelCardDuration(told.spent)))
+		self.time:SetText(told.level - (told.from or told.level - 1) > 1 and L.LEVEL_CARD_TIME_SEVERAL:format(ns.Util.Duration(told.spent))
+			or L.LEVEL_CARD_TIME:format(told.level - 1, ns.Util.Duration(told.spent)))
 		self.time:SetWidth(inner)
 		self.time:ClearAllPoints()
 		self.time:SetPoint("TOP", self, "TOP", 0, -y)

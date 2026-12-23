@@ -331,7 +331,7 @@ local function Draw()
 	end
 	list.empty:SetShown(not entries[1])
 	if query ~= "" then
-		list.empty:SetText(L.SETTINGS_NO_RESULTS)
+		list.empty:SetText(L.NOTHING_FOUND)
 	else
 		list.empty:SetText(page == "buyback" and L.MERCHANT_BUYBACK_EMPTY or L.MERCHANT_EMPTY)
 	end
@@ -341,7 +341,7 @@ end
 -- The heading, the tabs' counts, the provisions, the foot.
 local function DrawAll()
 	if not (window and window:IsShown()) then return end
-	window.title:SetText(Clean(Safe(UnitName, "npc")) or L.MERCHANT_KICKER)
+	window.title:SetText(Clean(Safe(UnitName, "npc")) or L.MERCHANT)
 	window.money:SetText(U.Coins(U.Money()))
 	local buyback = Clean(Safe(G("GetNumBuybackItems"))) or 0
 	window.tabs:SetBadge("buyback", buyback > 0 and buyback or nil, "grey")
@@ -560,7 +560,7 @@ local function Build(made)
 	columns = {
 		width = WIDTH - margin * 2, rows = MADE_ROWS, rowHeight = ROW, action = math.ceil(84 * math.max(1, Skin.TextScale())),
 		-- (a narrow window drops what is left in stock; a wide one gives the price the room)
-		columns = { { key = "stock", title = L.MERCHANT_COL_STOCK, width = math.ceil(70 * ns.Skin.TextScale()), drop = 1 }, { key = "price", title = L.MERCHANT_COL_PRICE, width = 150, grow = 1 } },
+		columns = { { key = "stock", title = L.MERCHANT_COL_STOCK, width = math.ceil(70 * ns.Skin.TextScale()), drop = 1 }, { key = "price", title = L.COL_PRICE, width = 150, grow = 1 } },
 		onDraw = Draw, onClick = Clicked, padRight = true, padRightWord = L.BUY,
 	}
 	list = Skin.Table(window, columns)
@@ -669,7 +669,7 @@ local function Layout(self, width, height)
 end
 
 local function Create()
-	Skin.Window({ name = "WandererMerchantWindow", title = "", titleFont = "GameFontNormalLarge", kicker = L.MERCHANT_KICKER, margin = 10, settings = "practical",
+	Skin.Window({ name = "WandererMerchantWindow", title = "", titleFont = "GameFontNormalLarge", kicker = L.MERCHANT, margin = 10, settings = "practical",
 		point = { "TOPLEFT", UIParent, "TOPLEFT", 24, -110 }, save = "merchantPos", key = "merchant", sounds = { "IG_CHARACTER_INFO_OPEN", "IG_CHARACTER_INFO_CLOSE" },
 		width = WIDTH, height = HEIGHT, minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = MAX_HEIGHT,
 		Build = Build, Layout = Layout })

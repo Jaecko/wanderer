@@ -261,8 +261,8 @@ local function Edged(frame, alpha, around)
 end
 
 -- A ground under a piece (its own texture, under all it draws), placed by its owner; its thin edge around it.
-local function Ground(frame, sublevel)
-	return Own(frame:CreateTexture(nil, "BACKGROUND", nil, sublevel or -8))
+local function Ground(frame)
+	return Own(frame:CreateTexture(nil, "BACKGROUND", nil, -8))
 end
 
 local function Hover(frame, around)

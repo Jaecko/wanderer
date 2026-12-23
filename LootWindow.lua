@@ -274,7 +274,6 @@ local function MasterLoot()
 	local master = kinds and (kinds.Masterlooter or kinds.MasterLooter or kinds.Master)
 	return master ~= nil and method == master
 end
-ns.LootMasterLoot = MasterLoot -- (tests)
 
 local function Opened(auto)
 	looting = true

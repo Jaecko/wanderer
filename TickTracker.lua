@@ -437,9 +437,7 @@ function ns.NewTickTracker(spec)
 		local on = spec.on() and true or false
 		if on == listening then return end
 		listening = on
-		for _, event in ipairs(COMBAT_EVENTS) do
-			if on then pcall(frame.RegisterEvent, frame, event) else pcall(frame.UnregisterEvent, frame, event) end
-		end
+		ns.Util.Hear(frame, COMBAT_EVENTS, on)
 		for _, event in ipairs(CAST_EVENTS) do
 			if on then pcall(frame.RegisterUnitEvent, frame, event, "player") else pcall(frame.UnregisterEvent, frame, event) end
 		end

@@ -217,7 +217,7 @@ local function DrawRolls()
 	head.name:SetText(drop.link)
 	local level = LevelOf(drop.link)
 	local slots = Rolls.SlotsOf(drop.link)
-	head.sub:SetText(level and L.LH_ROLLS_ITEM_LEVEL:format(level) or "")
+	head.sub:SetText(level and L.ITEM_LEVEL_LINE:format(level) or "")
 	for _, roll in ipairs(drop.rolls) do rollEntries[#rollEntries + 1] = roll end
 	-- (need first, then greed, transmog, pass; the highest roll first in each)
 	local order = { [0] = 1, [1] = 2, [3] = 3, [2] = 4, [4] = 5, [5] = 6 }
@@ -277,7 +277,7 @@ local function Build(made, width, height)
 	area = CreateFrame("Frame", nil, window)
 	area:SetPoint("TOPLEFT", window, "TOPLEFT", window.margin, -(window.bodyTop or 60))
 	dropList = Skin.Table(area, {
-		width = math.floor(width * LIST_SHARE), rows = 10, most = 40, nameTitle = L.LH_COL_ITEM,
+		width = math.floor(width * LIST_SHARE), rows = 10, most = 40, nameTitle = L.COL_ITEM,
 		columns = { { key = "winner", title = L.LH_COL_WINNER, width = 100, justify = "LEFT", drop = 1 } },
 		onClick = function(entry)
 			selected = entry.key

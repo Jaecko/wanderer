@@ -77,7 +77,7 @@ local Trace = U.TraceTo("layerTrace")
 
 local function On() return ns.db and ns.db.enabled and ns.db.world.layer and true or false end
 local function Hosting() return ns.db and ns.db.enabled and ns.db.social.layerHost and true or false end
-local function Short(name) name = Clean(name) return type(name) == "string" and (name:match("^[^%-]+") or name) or nil end
+local Short = U.ShortName
 local function Me() return Short(Safe(UnitName, "player")) end
 
 -- Your own random word for your layer (said in your answers as a host).

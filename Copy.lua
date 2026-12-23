@@ -18,14 +18,8 @@ local window, box, scroll, bar, hint
 local offset = 0
 
 local function ChatLines(frame)
-	frame = frame or SELECTED_CHAT_FRAME or DEFAULT_CHAT_FRAME or ChatFrame1
-	local lines = {}
-	if not (frame and frame.GetNumMessages and frame.GetMessageInfo) then return lines end
-	local count = frame:GetNumMessages() or 0
-	for index = math.max(1, count - MAX_LINES + 1), count do
-		local text = U.Safe(frame.GetMessageInfo, frame, index)
-		if type(text) == "string" and not U.IsSecret(text) then lines[#lines + 1] = U.PlainText(text) end
-	end
+	local lines = U.ChatLines(frame or SELECTED_CHAT_FRAME or DEFAULT_CHAT_FRAME or ChatFrame1, MAX_LINES)
+	for index, line in ipairs(lines) do lines[index] = U.PlainText(line.text) end
 	return lines
 end
 

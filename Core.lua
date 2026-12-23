@@ -252,7 +252,7 @@ local DEFAULTS = {
 		castInBlock = true, -- Ink lines: your cast bar (and your target's) under the block, the game's unseen meanwhile
 		shortNumbers = false, -- large values as 12.3k (what is shown stays the game's choice)
 		quarterMarks = false, -- fine marks at a quarter, half and three quarters of the health
-		colourBlind = false, -- blue and orange instead of green and red
+		colourBlind = false, -- (the older switch, read once by Skin.ReadColorMode: the colour vision is one choice for all now)
 		wanderer = true, -- Wanderer's own bars and portraits (the label, its casts, the scenes) follow the look
 		show = { player = "game", target = "game", party = "game", tot = "game" }, -- "game", "face" or "icon"
 		frames = { player = true, target = true, focus = true, tot = true, pet = true, party = true, group = true, boss = true,
@@ -462,7 +462,7 @@ _G.Wanderer = setmetatable({
 	-- 24 = Provisions() and ForgetProvision(id) (what this character buys again and again, learned by itself).
 	-- 25 = Util.MapShown, Util.WhenMapClosed, Util.ClearPin (the game's state is written once its maps are closed).
 	-- 26 = Skin.ShowGameTip (an item's, a spell's or a slot's tooltip through the kit, extra lines after it).
-	API = 42, -- (42 = Util.GreyLevel, the bonus of Util.Professions. 41 = Skin.OffersWindow (a window of tiles and cards), Util.Reminders, Util.LineName. 40 = Skin.Offers (cards of things to do), Util.Stand and Util.Nearest (the nearest of some merchants). 39 = the gear sources, GearSources.lua: JudgeItem, OnItemJudged, GearFits, RegisterGearSource, GearSource, OnGearSource, GearSourceChanged; Util.ItemNeeds, UpgradePercent.
+	API = 43, -- (43 = one way for the family: Util.Duration, Util.DayWord, Util.AuctionLetter, Reputations, UnitItemLevel, more shared words. 42 = Util.GreyLevel, the bonus of Util.Professions. 41 = Skin.OffersWindow (a window of tiles and cards), Util.Reminders, Util.LineName. 40 = Skin.Offers (cards of things to do), Util.Stand and Util.Nearest (the nearest of some merchants). 39 = the gear sources, GearSources.lua: JudgeItem, OnItemJudged, GearFits, RegisterGearSource, GearSource, OnGearSource, GearSourceChanged; Util.ItemNeeds, UpgradePercent.
 	-- 38 = the shared pieces of the review of 2026-12-22, each told where it is. Util: AddonMeta, ExtensionIcon, Library, Hear, Above, Points, PutPoints; Letters, Initial, Short, ShortName, Thousands, HexRGB, Hour, ShortDate; Money, MerchantInfo, IsPetTrainer, CRAFT_RANKS, Skills, SkillRank, SpellKnown; ItemBind, ItemFields, SamePiece; MapKind, MAP_TYPES; EachLogQuest, QuestTag, QuestLink, AbandonItems, AbandonQuest, ShareQuest, CanShareQuest; Whisper, ChatLines; PadLent, PadWords. Kit: Skin.Scroller, Skin.Slider, Skin.WholeTip, Skin.IconHover, Skin.ClassIcon, Skin.StatRow, a card's note; Skin.Chip(parent, tip, onClick) and its "warn" tone, Skin.ShowTip at a place of your own, edges.Size, GameButton's Fit, CreateLink(..., screen). Languages, LanguageName, SellItems(items, opts); 37 = Util.TagMark, Util.WithSelectedQuest, Util.ChatWindowIndex, Util.LootPatterns, Util.ReadLoot, Util.SaidMoney, Util.TreeSpan, Util.ReadSource; 36 = Skin.Loading: a small loading screen; Skin.StatBox: a figure in a small box, a filter when clicked; U.TooltipBlock: a tooltip's blocks apart; Skin.ShowGameTip { trait, rank }: a talent's words at its rank; UnitTalentTree: a player's whole tree; 35 = the level card's parts: LevelCardPart, LevelCardOn; StatsDerived (the classic rules between characteristics); another player's statistics and talents: CompareStats, CompareStatsOn, StatCopper, UnitTalents; the items' verdict: ItemVerdict, ItemReasons, ItemUseful, ItemWorthKeeping, ItemFresh; 34 = one piece of each for the family: Skin.Swap, Skin.SwapButton, Skin.TakeGameKeys, Skin.GameWindowButton, W.InspectGear, W.Durability, W.ExtensionKit, Skin.SecureButton, Skin.SecureInside, Skin.SecureRefresh, U.UseKeyDown, U.SlotName, U.WornLinks, U.UnitOf, U.InGroup, U.ClassRGB, U.ClassName, U.GuildRoster, U.AskGuildRoster, U.SpellName, U.SpellIcon, U.FindAddresses, U.Clock, U.Sub, U.AddonChannel; WhenLoaded runs at once for an addon already loaded; 33 = Skin.Model3D: a character in 3D, the unit or rebuilt from race, sex and items; 32 = Skin.SecureCarrier, Skin.SecureOver: the game's own buttons inside our windows; 31 = Skin.Flexible, Skin.Flow, the tables' Resize, EachRow, most, drop, grow; 30 = Skin.PadLinkRows, Skin.PadPlaceSpell, W.PadSay, W.PlaceMode with a controller; 29 = Skin.Ask opts.inClick: the action runs inside the click, the question still shown; 28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
 	UnitNote = function(fn) ns.UnitNote(fn) end,
 	-- A place's levels and fishing (ZoneData.lua): by its area id, or by its map (onMap); no id: the whole list.
@@ -479,10 +479,9 @@ _G.Wanderer = setmetatable({
 	-- places'), as the options pages do. A window's own button or menu writing a setting goes through it. (API 17.)
 	ChangeEverywhere = function(change) if ns.db then ns.ChangeEverywhere(change) else change() end end,
 	-- The characters of this account Wanderer has met ({ key, name, realm, class, faction, level, money, seen, me },
-	-- the last seen first; others: without this one), this one's key, one let go.
+	-- the last seen first; others: without this one), and this one's key.
 	Characters = function(others) return ns.Characters(others) or {} end,
 	CharacterKey = function() return ns.CharacterKey() end,
-	ForgetCharacter = function(key) ns.ForgetCharacter(key) end,
 	-- The languages of the group finder's searches, one choice for this character (GroupLanguages.lua): the choice
 	-- itself ({ mode = "game" | "all" | "mine", chosen = { frFR = true } }), the set a search asks (nil: the game's)
 	-- and how many, and LanguagesChanged() once the choice was written. (Checked before use: since 1.4.152.)
@@ -497,9 +496,6 @@ _G.Wanderer = setmetatable({
 	-- fn() called when a line is cast (the double click) without a fishing pole in hand, everything else
 	-- allowing it: an extension may put one in hand.
 	OnFishingNoPole = function(fn) ns.fishingNoPole = fn end,
-	-- A fishing pole in your main hand. (API 15, as Util.HasFishingPole,
-	-- Util.IsFishingSpell, Util.AfterFight, Util.Go's info and RemoveTodo.)
-	HasFishingPole = function() return ns.Util.HasFishingPole() end,
 	-- Your talent tree, read from the game: { nodes = { { id, branch, tier, column, spell, ranks, most, opens } },
 	-- names (the three branches) }, nil when the game says nothing.
 	TalentTree = function() return ns.TalentTree() end,
@@ -518,18 +514,10 @@ _G.Wanderer = setmetatable({
 	IsDebugTab = function(index) return ns.IsDebugTab(index) end,
 	-- A conversation scene shown (the words of a character, face to face).
 	InScene = function() return ns.sceneActive and true or false end,
-	-- A portrait of Wanderer's look (texture, unit, where): a face, or the class icon in the unit frames' style when
-	-- the game (or the player's exception) shows one there; true when an icon. W.Skin.UnitBar(bar, look, r, g, b): a bar
-	-- in the unit frames' look. (API 15.)
-	SetPortrait = function(texture, unit, where) return ns.SetPortrait(texture, unit, where) end,
-	-- Another addon doing one of Wanderer's jobs now ("sellJunk", "fastLoot"... see Compat.lua): its name, else
-	-- nil; and the muted line for an option left to it.
+	-- Another addon doing one of Wanderer's jobs now ("sellJunk", "fastLoot"... see Compat.lua): its name, else nil.
 	Yields = function(feature) return ns.Yields(feature) end,
-	YieldText = function(feature) return ns.YieldText(feature) end,
 	-- fn(info) -> a line under the reading window's title, or nil (info: title, item, creator, object, zone...).
 	ReaderNote = function(fn) ns.ReaderNote(fn) end,
-	-- A change that only takes effect after a reload (reason: a few words): the menu's Reload says it.
-	NeedReload = function(reason) ns.NeedReload(reason) end,
 	-- The extensions' launchers drawn again (a count changed: the menu, the bar, the minimap button).
 	RefreshLaunchers = function() ns.RefreshMinimapButton() end,
 	-- Whether gear is judged for your branch at all (the tooltips' setting).
@@ -555,10 +543,7 @@ _G.Wanderer = setmetatable({
 	GearSource = function(key) return ns.GearSource(key) end,
 	OnGearSource = function(fn) ns.OnGearSource(fn) end,
 	GearSourceChanged = function(key) ns.GearSourceChanged(key) end,
-	-- What a player wears (unit): { slot -> link } now when known, else asked once (the family's one inspection queue)
-	-- and given to done(gear) when the game answers.
-	InspectGear = function(unit, done) return ns.Inspect.Gear(unit, done) end,
-	-- The inspection of a player asked again through the same queue (true when asked), and whether the answer awaited
+	-- The inspection of a player asked again through the family's one queue (true when asked), and whether the answer awaited
 	-- is that guid's (true once: for an INSPECT_READY whose guid the game hides).
 	InspectAsk = function(unit) return ns.Inspect.Ask(unit) end,
 	InspectTake = function(guid) return ns.Inspect.Take(guid) end,
@@ -566,12 +551,13 @@ _G.Wanderer = setmetatable({
 	-- one question at a time, never in a fight, the game's own comparison first; whether this client lends them; money
 	-- written by the game in copper (nil: not money); a player's talents by branch { name, points, keys }. (API 35)
 	CompareStats = function(unit, ids, done) return ns.CompareStats(unit, ids, done) end,
-	CompareStatsOn = function() return ns.CompareStatsOn() end,
 	StatCopper = function(text) return ns.StatCopper(text) end,
 	UnitTalents = function(unit) return ns.UnitTalents(unit) end,
 	UnitTalentTree = function(unit) return ns.UnitTalentTree(unit) end,
-	-- The lowest durability of what you wear (a percentage), nil when nothing wears out.
-	Durability = function() return ns.Wear() end,
+	-- The average item level of what a unit wears (links: already read); nil while an item is not known.
+	UnitItemLevel = function(unit, links) return ns.UnitItemLevel(unit, links) end,
+	-- Your reputations, folded ones too: { [faction id] = standing }.
+	Reputations = function() return ns.World.Reputations() end,
 	-- An extension's common start (API 34): { Settings(), On() (its own switch), SayOff() (said as every addon of the
 	-- family says it) } for its settings key and its words (L.ADDON, the core's EXT_TURNED_OFF).
 	ExtensionKit = function(key, words)
@@ -614,7 +600,7 @@ _G.Wanderer = setmetatable({
 	-- selling a list of { bag, slot, id } (opts, API 38: see ns.SellItems, Merchant.lua).
 	AddJunkRule = function(rule) ns.AddJunkRule(rule) end,
 	-- (this Wanderer understands "ask": an item then waits for a click, never sold by itself)
-	JUNK_ASK = true,
+	JUNK_ASK = true, -- (still read by Auction and Bags as published before API 43)
 	-- rule(item id) -> true: an extension buys that item itself at merchants (the provisions leave it to it).
 	AddBuyRule = function(rule) ns.AddBuyRule(rule) end,
 	-- (API 24) The provisions this character has learned at merchants: { { id, name, usual, have } } by name; and
@@ -646,13 +632,6 @@ _G.Wanderer = setmetatable({
 	-- (ItemVerdict.lua); a reason { keep = true | false, text, weight 0 to 100 }; item { id, link, data, bag, slot }.
 	-- key: one provider of that kind. (API 35)
 	ItemVerdict = function(fn, key) ns.ItemVerdict(fn, key) end,
-	-- An item's reasons, the uses first (item: an id, a link or { id, link, data, bag, slot }); its verdict: true (a use
-	-- left), false (none for you), nil (nothing known), and its reasons; how much it is worth keeping, 0 to 100. (API 35)
-	ItemReasons = function(item) return ns.ItemReasons(item) end,
-	ItemUseful = function(item) return ns.ItemUseful(item) end,
-	ItemWorthKeeping = function(item) return ns.ItemWorthKeeping(item) end,
-	-- An item new to WoW Forever, the option on (a blue outline where an item is drawn). (API 35)
-	ItemFresh = function(id) return ns.ItemFresh(id) end,
 	-- The verdict drawn in item tooltips: a line saying one of its facts (a quest, an outfit, a recipe) steps aside. (API 35)
 	ItemVerdictShown = function() return ns.VerdictShown() or false end,
 	-- fn(character key) -> { text, r, g, b, chip } or nil: a line of that character in the characters' window (its

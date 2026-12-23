@@ -1084,6 +1084,56 @@ function Util.ShortDate(at)
 	return type(text) == "string" and text or date("%d/%m", at)
 end
 
+-- How long something lasts: "12 min", "1 h 05" (a minute at least), the one way the family writes it.
+function Util.Duration(seconds)
+	local minutes = math.max(1, math.floor((tonumber(seconds) or 0) / 60 + 0.5))
+	if minutes < 60 then return ns.L.DURATION_MINUTES:format(minutes) end
+	return ns.L.DURATION_HOURS:format(math.floor(minutes / 60), minutes % 60)
+end
+
+-- The number of the day of a moment (days only differ by one: a calendar's count, no clock in it).
+local function DayNumber(at)
+	local d = date("*t", at)
+	local year, month = d.year, d.month
+	if month <= 2 then year, month = year - 1, month + 12 end
+	return 365 * year + math.floor(year / 4) - math.floor(year / 100) + math.floor(year / 400) + math.floor((153 * (month - 3) + 2) / 5) + d.day
+end
+-- "Today" or "Yesterday", by the calendar; nil for an older day. now: the present moment, unless told.
+function Util.DayWord(at, now)
+	local days = DayNumber(now or time()) - DayNumber(at)
+	return days <= 0 and ns.L.TODAY or days == 1 and ns.L.YESTERDAY or nil
+end
+
+-- What a letter of the auction house is: "sold" (your gold), "won" (your purchase), "pending" (a sale not paid yet), "outbid"
+-- (your gold back) or "back" (your item: true after it when you canceled); nil for any other letter. Told by the game's invoice,
+-- else by the subject the game writes for each.
+local LETTERS = { { "back", "AUCTION_EXPIRED_MAIL_SUBJECT" }, { "back", "AUCTION_REMOVED_MAIL_SUBJECT", true },
+	{ "outbid", "AUCTION_OUTBID_MAIL_SUBJECT" }, { "sold", "AUCTION_SOLD_MAIL_SUBJECT" }, { "won", "AUCTION_WON_MAIL_SUBJECT" } }
+local INVOICES = { seller = "sold", buyer = "won", seller_temp_invoice = "pending" }
+local subjects = {} -- (the game's words -> their pattern, made once)
+-- What a subject the game wrote says: the letter's kind, whether you canceled, the item it names; nil: none of them.
+function Util.AuctionSubject(subject)
+	subject = Util.Clean(subject)
+	if type(subject) ~= "string" then return nil end
+	for _, letter in ipairs(LETTERS) do
+		local words = rawget(_G, letter[2])
+		if type(words) == "string" then
+			subjects[words] = subjects[words] or Util.FormatPattern(words)
+			local item = subject:match(subjects[words])
+			if item then return letter[1], letter[3], item ~= "" and item or nil end
+		end
+	end
+end
+function Util.AuctionLetter(index)
+	local invoice = Util.Clean(Util.Safe(rawget(_G, "GetInboxInvoiceInfo"), index))
+	if INVOICES[invoice] then return INVOICES[invoice] end
+	local _, _, _, subject, _, _, _, _, _, _, _, canReply = Util.Safe(GetInboxHeaderInfo, index)
+	-- (one that can be answered and sent back is a player's, whatever its subject copies)
+	if Util.Clean(canReply) and not Util.Clean(Util.Safe(InboxItemCanDelete, index)) then return nil end
+	local kind, canceled = Util.AuctionSubject(subject)
+	return kind, canceled
+end
+
 -- One of two forms by a count ("%d item" / "%d items"), the count put in.
 function Util.Plural(count, one, many)
 	count = tonumber(count) or 0
@@ -1949,8 +1999,7 @@ function Util.WithSelectedQuest(id, act)
 	return one, two
 end
 
--- What can be done with a quest of your log, wherever it is offered (the question before, and the words when the game
--- refuses, are the caller's): the items that go with it once abandoned (their names, or nil), it abandoned, told to the
+-- What can be done with a quest of your log, wherever it is offered (the question before: Skin.AskAbandon): the items that go with it once abandoned (their names, or nil), it abandoned, told to the
 -- group, and whether it can be. The two that act say whether it was asked of the game.
 function Util.AbandonItems(id)
 	local items = Util.WithSelectedQuest(id, function(log)

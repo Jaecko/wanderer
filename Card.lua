@@ -44,7 +44,7 @@ function ns.CardTiles()
 			isOpen = function() return _G.WandererWeights and _G.WandererWeights:IsShown() end }
 	end
 	if #ns.Characters() > 1 then
-		list[#list + 1] = { key = "characters", label = L.CHARACTERS_TITLE, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
+		list[#list + 1] = { key = "characters", label = L.YOUR_CHARACTERS, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
 			summary = function() return { { text = L.CHARACTERS_DESC } } end, open = function() ns.ToggleCharacters() end,
 			isOpen = function() return _G.WandererCharacters and _G.WandererCharacters:IsShown() end }
 	end
@@ -329,7 +329,7 @@ local function Tools()
 				Fill()
 			end }
 	end
-	list[#list + 1] = { text = L.MENU_OPTIONS, glyph = "cog", onClick = Close(function() ns.OpenOptions() end) }
+	list[#list + 1] = { text = L.SETTINGS, glyph = "cog", onClick = Close(function() ns.OpenOptions() end) }
 	-- (the extensions not installed: their pages in the settings, the first one shown)
 	local missing, new = ns.OfferInMenu()
 	if missing then

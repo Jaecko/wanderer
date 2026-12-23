@@ -226,7 +226,7 @@ local function CloseSettings()
 	if ns.CloseSettingsWindow then ns.CloseSettingsWindow() end
 	if not (SettingsPanel and SettingsPanel:IsShown()) then return end
 	-- (the game's panel is protected: closed in a fight, the game blocks the action)
-	if InCombatLockdown() then return ns.Tell(L.SETTINGS_KEY_COMBAT, { wait = 1 }) end
+	if InCombatLockdown() then return ns.Tell(L.NOT_IN_FIGHT, { wait = 1 }) end
 	-- (with a controller, the game's panel closed from here writes the game's controller state: left open)
 	if ns.Util.UsingPad() then return end
 	if SettingsPanel.Close then pcall(SettingsPanel.Close, SettingsPanel)
@@ -246,7 +246,7 @@ local function HomePage()
 
 	-- Start here: the choices that change the most, each also on its own page.
 	Header(L.SECTION_START)
-	Shortcut(L.PAGE_THEMES, L.START_CHOOSE, L.START_STYLE_DESC, function() ns.OpenOptions("themes") end)
+	Shortcut(L.PAGE_THEMES, L.CHOOSE, L.START_STYLE_DESC, function() ns.OpenOptions("themes") end)
 	-- (the way of this character on its button: its name, "Customised" or none yet)
 	Shortcut(L.PAGE_PLAYSTYLES, function() return ns.PlaystyleWords() end, L.START_PLAYSTYLE_DESC, function() ns.OpenOptions("playstyles") end)
 	Mirror("PRESET", L.SECTION_NAMES, L.PRESET_DESC)
@@ -461,7 +461,7 @@ local function LabelPage()
 	Under(LabelCheckbox("worldOnly", L.LABEL_WORLD_ONLY, L.LABEL_WORLD_ONLY_DESC), enabled, labelOn)
 	Under(LabelCheckbox("stickyTarget", L.LABEL_STICKY_TARGET, L.LABEL_STICKY_TARGET_DESC), enabled, labelOn)
 
-	Header(L.SECTION_PLAYERS, { advanced = true })
+	Header(L.PLAYERS, { advanced = true })
 	ContentCheckbox("showRace", L.LABEL_RACE)
 	ContentCheckbox("showClass", L.LABEL_CLASS)
 	ContentCheckbox("showSpec", L.LABEL_SPEC, L.LABEL_SPEC_DESC)
@@ -527,7 +527,7 @@ local function TooltipsPage()
 		ns.ComparisonChanged()
 		ns.RefreshWeights()
 	end), upgrade, IsOn("tooltips", "upgrade"))
-	Under(Button(L.UPGRADE_IMPORT, L.UPGRADE_IMPORT_BUTTON, L.UPGRADE_IMPORT_DESC, ns.AskImportScale),
+	Under(Button(L.UPGRADE_IMPORT, L.IMPORT, L.UPGRADE_IMPORT_DESC, ns.AskImportScale),
 		upgrade, IsOn("tooltips", "upgrade"))
 
 	Header(L.SECTION_TOOLTIP_LABEL, { advanced = true })
@@ -643,11 +643,7 @@ local function InterfacePage()
 	for _, key in ipairs(ns.Skin.COLOR_MODES) do visions[#visions + 1] = { key, L["COLOR_MODE_" .. key:upper()] } end
 	Dropdown("COLOR_MODE", L.COLOR_MODE, L.COLOR_MODE_DESC, "normal", visions,
 		function() return ns.Skin.ColorMode() end,
-		function(value)
-			-- (the unit frames' older switch, folded into this choice)
-			if value == "normal" and ns.db.unitFrames then ns.db.unitFrames.colourBlind = false end
-			ns.Skin.ChooseColorMode(value)
-		end)
+		ns.Skin.ChooseColorMode)
 end
 
 -- The game's picture settings (Image.lua declares its rows).
@@ -1039,7 +1035,7 @@ local function SocialPage()
 	TableCheckbox("social", "declineDuels", L.SOCIAL_DUELS, L.SOCIAL_DUELS_DESC)
 	TableCheckbox("social", "layerHost", L.SOCIAL_LAYER_HOST, L.SOCIAL_LAYER_HOST_DESC, function() ns.RefreshLayer() end)
 	local inviteWord = TableCheckbox("social", "inviteOnWord", L.SOCIAL_INVITE_WORD, L.SOCIAL_INVITE_WORD_DESC)
-	Under(Button(L.SOCIAL_INVITE_WORD_PICK, L.SOCIAL_INVITE_WORD_BUTTON, L.SOCIAL_INVITE_WORD_PICK_DESC, function()
+	Under(Button(L.SOCIAL_INVITE_WORD_PICK, L.CHOOSE, L.SOCIAL_INVITE_WORD_PICK_DESC, function()
 		ns.Skin.AskText(L.SOCIAL_INVITE_WORD_PROMPT, ns.db.social.inviteWord or "", function(word)
 			-- (a button, not a setting's control: carried to every profile of this character here)
 			ns.ChangeEverywhere(function() ns.db.social.inviteWord = word end)
@@ -1065,15 +1061,15 @@ local function ProfilesPage()
 			ns.SetProfile(name)
 		end)
 	end)
-	Button(L.PROFILE_COPY, L.PROFILE_COPY_BUTTON, L.PROFILE_COPY_DESC, function()
+	Button(L.PROFILE_COPY, L.COPY, L.PROFILE_COPY_DESC, function()
 		-- (a name already taken: a number after it, never another profile written over)
 		ns.Skin.AskText(L.PROFILE_COPY_PROMPT, "", function(name) ns.CopyProfile(UniqueName(name)) end)
 	end)
 	-- (a character's own profile is never deleted: greyed while it is the one in use)
-	local delete = Button(L.PROFILE_DELETE, L.PROFILE_DELETE_BUTTON, L.PROFILE_DELETE_DESC, DeleteAsk)
+	local delete = Button(L.PROFILE_DELETE, L.DELETE, L.PROFILE_DELETE_DESC, DeleteAsk)
 	delete.usable = function() return ns.profileName ~= ns.OwnProfile() end
 	Button(L.RESET_PROFILE, L.RESET_PROFILE_BUTTON, L.RESET_PROFILE_DESC, ns.AskResetProfile)
-	Button(L.CHARACTERS_TITLE, L.OPEN, L.CHARACTERS_DESC, function()
+	Button(L.YOUR_CHARACTERS, L.OPEN, L.CHARACTERS_DESC, function()
 		CloseSettings()
 		ns.ToggleCharacters()
 	end)
@@ -1094,7 +1090,7 @@ local function ProfilesPage()
 				ns.UpdatePlaceProfile()
 			end)
 	end
-	Header(L.SECTION_SHARE)
+	Header(L.SHARE)
 	Button(L.PROFILE_EXPORT, L.PROFILE_EXPORT, L.PROFILE_EXPORT_DESC, function() ns.Skin.ShowCopy(L.PROFILE_EXPORT_PROMPT, ns.ExportProfile()) end)
 	Button(L.PROFILE_IMPORT, L.PROFILE_IMPORT, L.PROFILE_IMPORT_DESC, ImportProfileAsk)
 end
@@ -1110,7 +1106,7 @@ local function LauncherPage()
 	kicker:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -24)
 	local title = Skin.CreateText(frame, "GameFontNormalHuge", ns.Skin.RGB("gold"))
 	title:SetPoint("TOPLEFT", kicker, "BOTTOMLEFT", 0, -6)
-	title:SetText(L.SETTINGS_TITLE)
+	title:SetText(L.SETTINGS)
 	local text = Skin.Text(frame, "GameTooltipText", "soft")
 	text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -14)
 	text:SetPoint("RIGHT", frame, "RIGHT", -40, 0)

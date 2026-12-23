@@ -651,7 +651,7 @@ local function Locked()
 	return scene ~= nil and scene.lockUntil ~= nil and GetTime() < scene.lockUntil
 end
 local function LockTime(cost)
-	local money = Clean(Safe(GetMoney)) or 0
+	local money = ns.Util.Money()
 	return (money <= 0 or cost > money * LOCK_SHARE) and LOCK_LONG or LOCK_SHORT
 end
 
@@ -1451,7 +1451,7 @@ local function RenderActions(y, cost, locked)
 	else
 		ActionButton(1):Hide()
 	end
-	right = PlaceButton(ActionButton(2), scene.declinable and L.SCENE_DECLINE or L.SCENE_CLOSE, L.SCENE_KEY_ESCAPE, Leave,
+	right = PlaceButton(ActionButton(2), scene.declinable and L.SCENE_DECLINE or L.CLOSE, L.SCENE_KEY_ESCAPE, Leave,
 		nil, right, y)
 	local hint = ""
 	if locked then

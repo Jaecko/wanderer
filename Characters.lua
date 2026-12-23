@@ -334,7 +334,7 @@ local function Draw()
 			-- (the main character's chip first; else what is ready or leaving; else this one, "you")
 			local chip, tone = ready, "gold"
 			if isMain then chip, tone = ns.L.CHARACTERS_MAIN, who.main and "gold" or "grey"
-			elseif not chip and who.me then chip, tone = ns.L.CHARACTERS_CHIP_YOU, "grey" end
+			elseif not chip and who.me then chip, tone = ns.L.YOU, "grey" end
 			local share = ns.RestedShare(who.entry)
 			local rested = share and ("%d %%"):format(math.floor(share * 100 + 0.5)) or ""
 			if share and share >= RESTED_MOST then rested = ns.Skin.Colorize(rested, "gold") end
@@ -358,7 +358,7 @@ local function CharacterCard(row, who)
 		end },
 	}
 	if not who.me then
-		rows[#rows + 1] = { text = L.CHARACTERS_FORGET, glyph = "close", role = "bad", onClick = function()
+		rows[#rows + 1] = { text = L.FORGET, glyph = "close", role = "bad", onClick = function()
 			Skin.Ask(L.CHARACTERS_FORGET_ASK:format(who.name), function()
 				ns.ForgetCharacter(who.key)
 				Draw()
@@ -377,9 +377,9 @@ local function Build(self)
 	local margin, title = self.margin, self.title
 	-- (a narrow window drops the last seen, then the rested share, then the level; a wide one gives the gold the room)
 	local columns = {
-		{ key = "level", title = ns.L.CHARACTERS_COL_LEVEL, width = 50, drop = 1 },
+		{ key = "level", title = ns.L.COL_LEVEL, width = 50, drop = 1 },
 		{ key = "rested", title = ns.L.CHARACTERS_COL_RESTED, width = 60, drop = 2 },
-		{ key = "money", title = ns.L.CHARACTERS_COL_GOLD, width = 110, grow = 1 },
+		{ key = "money", title = ns.L.COL_GOLD, width = 110, grow = 1 },
 		{ key = "seen", title = ns.L.CHARACTERS_COL_SEEN, width = 80, drop = 3 },
 		-- (the room of the row's "⋯")
 		{ key = "more", title = "", width = Skin.ROW_MORE - 10 },
@@ -433,7 +433,7 @@ local function Layout(self, width, height)
 end
 
 local function Create()
-	ns.Skin.Window({ name = "WandererCharacters", title = ns.L.CHARACTERS_TITLE, settings = "profiles", help = ns.L.CHARACTERS_HELP,
+	ns.Skin.Window({ name = "WandererCharacters", title = ns.L.YOUR_CHARACTERS, settings = "profiles", help = ns.L.CHARACTERS_HELP,
 		point = { "CENTER", UIParent, "CENTER", 0, 40 }, save = "charactersPos", key = "characters",
 		width = WIDTH, height = 300, minWidth = 440, maxWidth = 1200, Build = Build, Layout = Layout })
 end

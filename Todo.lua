@@ -140,7 +140,7 @@ local OpenMenu = function(row)
 			and (type(auction.IsOn) ~= "function" or auction.IsOn())
 			and not (auction.InShopping and auction.InShopping(item.item)) then
 			root:CreateDivider()
-			root:CreateButton(L.TODO_SHOPPING, function()
+			root:CreateButton(L.TO_SHOPPING, function()
 				auction.AddToShopping(item.item, item.count or 1, item.text)
 			end)
 		end

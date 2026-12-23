@@ -34,11 +34,11 @@ end
 
 -- Per character: its professions (by name), and what each one uses
 -- (profession name -> { item id -> recipes known with it }).
-local function Mine(key)
+local function Mine()
 	local root = ns.root
 	if not root then return { professions = {}, known = {} } end
 	root.reagentsKnown = type(root.reagentsKnown) == "table" and root.reagentsKnown or {}
-	key = key or ns.CharacterKey()
+	local key = ns.CharacterKey()
 	local entry = root.reagentsKnown[key]
 	if type(entry) ~= "table" or type(entry.known) ~= "table" then entry = {} end
 	root.reagentsKnown[key] = entry

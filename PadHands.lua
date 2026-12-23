@@ -192,9 +192,9 @@ local function Hearers()
 	local function Add(kind, words, who) list[#list + 1] = { kind = kind, words = words, who = who } end
 	-- (a group the game made for a dungeon or a battleground has a chat of its own)
 	if IsInGroup and _G.LE_PARTY_CATEGORY_INSTANCE and Clean(Safe(IsInGroup, _G.LE_PARTY_CATEGORY_INSTANCE)) then
-		Add("INSTANCE_CHAT", _G.INSTANCE_CHAT or L.PAD_SAY_GROUP)
-	elseif IsInRaid and Clean(Safe(IsInRaid)) then Add("RAID", _G.RAID or L.PAD_SAY_GROUP)
-	elseif IsInGroup and Clean(Safe(IsInGroup)) then Add("PARTY", _G.PARTY or L.PAD_SAY_GROUP) end
+		Add("INSTANCE_CHAT", _G.INSTANCE_CHAT or L.GROUP)
+	elseif IsInRaid and Clean(Safe(IsInRaid)) then Add("RAID", _G.RAID or L.GROUP)
+	elseif IsInGroup and Clean(Safe(IsInGroup)) then Add("PARTY", _G.PARTY or L.GROUP) end
 	if IsInGuild and Clean(Safe(IsInGuild)) then Add("GUILD", _G.GUILD or "Guild") end
 	local last = _G.ChatEdit_GetLastTellTarget or (_G.ChatFrameUtil and _G.ChatFrameUtil.GetLastTellTarget)
 	local who = last and Clean(Safe(last))
@@ -218,7 +218,7 @@ function ns.PadSay(link, owner)
 			end, 120, true)
 		end }
 	end
-	Skin.ActionCard(owner or Pad.Current(), { title = L.PAD_SAY, rows = rows })
+	Skin.ActionCard(owner or Pad.Current(), { title = L.SAY_IN_CHAT, rows = rows })
 	return true
 end
 
@@ -293,7 +293,7 @@ function Skin.PadLinkRows(link, owner)
 	if not link:find("spell:", 1, true) and Wearable(link) then
 		rows[#rows + 1] = { text = L.PAD_TRY_ON, glyph = "star", onClick = function() ns.TryOn(link) end }
 	end
-	rows[#rows + 1] = { text = L.PAD_SAY, glyph = "chevron", onClick = function() ns.PadSay(link, owner) end }
+	rows[#rows + 1] = { text = L.SAY_IN_CHAT, glyph = "chevron", onClick = function() ns.PadSay(link, owner) end }
 	return rows
 end
 
