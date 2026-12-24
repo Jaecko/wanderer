@@ -1,0 +1,46 @@
+## Interface: 16001
+## Title: Wanderer: Guild
+## Title-frFR: Wanderer: Guilde
+## Title-deDE: Wanderer: Gilde
+## Title-esES: Wanderer: Hermandad
+## Title-esMX: Wanderer: Hermandad
+## Title-itIT: Wanderer: Gilda
+## Title-ptBR: Wanderer: Guilda
+## Title-ruRU: Wanderer: Гильдия
+## Title-koKR: Wanderer: 길드
+## Title-zhCN: Wanderer: 公会
+## Title-zhTW: Wanderer: 公會
+## Notes: Your guild at a glance: who is online and where, who has been away and for how long, notes whole, a journal of arrivals, departures and ranks.
+## Notes-frFR: Votre guilde d'un coup d'œil : qui est en ligne et où, qui est absent et depuis quand, les notes entières, un journal des arrivées, départs et rangs.
+## Notes-deDE: Deine Gilde auf einen Blick: wer online ist und wo, wer wie lange fort ist, ganze Notizen, ein Journal der Beitritte, Austritte und Ränge.
+## Notes-esES: Tu hermandad de un vistazo: quién está conectado y dónde, quién falta y desde cuándo, notas enteras, un diario de altas, bajas y rangos.
+## Notes-esMX: Tu hermandad de un vistazo: quién está conectado y dónde, quién falta y desde cuándo, notas enteras, un diario de altas, bajas y rangos.
+## Notes-itIT: La tua gilda a colpo d'occhio: chi è online e dove, chi manca e da quando, note intere, un diario di arrivi, partenze e gradi.
+## Notes-ptBR: Sua guilda num relance: quem está online e onde, quem sumiu e desde quando, notas inteiras, um diário de entradas, saídas e cargos.
+## Notes-ruRU: Ваша гильдия с первого взгляда: кто в сети и где, кто давно не заходил, заметки целиком, журнал вступлений, уходов и званий.
+## Notes-koKR: 한눈에 보는 길드: 누가 어디에 접속해 있는지, 누가 얼마나 자리를 비웠는지, 전체 메모, 가입·탈퇴·계급 기록.
+## Notes-zhCN: 一眼看清你的公会：谁在线、在哪里，谁离开了多久，完整备注，加入、离开与职位变动的日志。
+## Notes-zhTW: 一眼看清你的公會：誰在線上、在哪裡，誰離開了多久，完整備註，加入、離開與階級變動的日誌。
+## Category: Chat & Communication
+## Version: 1.4.257
+## Author: Jaekco
+## X-Curse-Project-ID: 1720988
+## IconTexture: Interface\Icons\INV_Shirt_GuildTabard_01
+## RequiredDeps: Wanderer
+## Group: Wanderer
+## SavedVariables: WandererGuildsAccountDB
+## SavedVariablesPerCharacter: WandererGuildsDB
+## X-License: GPL-3.0-or-later
+## X-Website: https://wanderer-addon.com
+
+Locales.lua
+Locales\[TextLocale].lua
+Roster.lua
+Log.lua
+Share.lua
+Game.lua
+Members.lua
+Pages.lua
+Raids.lua
+Sheet.lua
+Window.lua

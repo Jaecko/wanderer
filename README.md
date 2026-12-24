@@ -17,6 +17,14 @@ Everything comes pre-set and can be changed, each character has its own profile,
 
 Translated into English, Français, Deutsch, Español, Italiano, Português (Brasil), Русский, 한국어, 简体中文 and 繁體中文.
 
+## In this repository
+
+`Wanderer` is the core, each `Wanderer…` folder beside it is one of its modules. They share one version, one licence and one download, and none of the modules works without the core. The release is made by the workflow in `.github` when a version tag is pushed.
+
+## Licence
+
+Free software under the [GNU General Public License, version 3 or later](LICENSE). The data and libraries of others keep their own licence, named in each folder's `CREDITS.md`.
+
 ## Feedback
 
 Bugs and ideas are welcome in the [issues](https://github.com/Jaecko/wanderer/issues) or in the [CurseForge comments](https://www.curseforge.com/wow/addons/wanderer/comments).

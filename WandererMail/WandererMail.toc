@@ -1,0 +1,43 @@
+## Interface: 16001
+## Title: Wanderer: Mail
+## Title-frFR: Wanderer: Courrier
+## Title-deDE: Wanderer: Post
+## Title-esES: Wanderer: Correo
+## Title-esMX: Wanderer: Correo
+## Title-itIT: Wanderer: Posta
+## Title-ptBR: Wanderer: Correio
+## Title-ruRU: Wanderer: Почта
+## Title-koKR: Wanderer: 우편
+## Title-zhCN: Wanderer: 邮件
+## Title-zhTW: Wanderer: 郵件
+## Notes: Wanderer at the mailbox: take all or only the gold, what the inbox holds at a glance, your other characters and recent contacts as recipients in one click.
+## Notes-frFR: Wanderer à la boîte aux lettres : tout prendre ou seulement l'or, le contenu de la boîte en un coup d'œil, vos autres personnages et vos contacts récents comme destinataires en un clic.
+## Notes-deDE: Wanderer am Briefkasten: alles oder nur das Gold nehmen, der Inhalt des Postfachs auf einen Blick, eure anderen Charaktere und letzten Kontakte als Empfänger mit einem Klick.
+## Notes-esES: Wanderer en el buzón: tomar todo o solo el oro, el contenido del buzón de un vistazo, tus otros personajes y contactos recientes como destinatarios en un clic.
+## Notes-esMX: Wanderer en el buzón: tomar todo o solo el oro, el contenido del buzón de un vistazo, tus otros personajes y contactos recientes como destinatarios en un clic.
+## Notes-itIT: Wanderer alla cassetta della posta: prendere tutto o solo l'oro, il contenuto della posta a colpo d'occhio, i tuoi altri personaggi e i contatti recenti come destinatari in un clic.
+## Notes-ptBR: Wanderer na caixa de correio: pegar tudo ou só o ouro, o conteúdo da caixa num olhar, seus outros personagens e contatos recentes como destinatários num clique.
+## Notes-ruRU: Wanderer у почтового ящика: забрать всё или только золото, содержимое ящика с первого взгляда, ваши другие персонажи и недавние контакты как получатели в один щелчок.
+## Notes-koKR: 우편함의 Wanderer: 모두 받기 또는 금화만 받기, 우편함 내용을 한눈에, 내 다른 캐릭터와 최근 연락처를 한 번의 클릭으로 수신자로.
+## Notes-zhCN: 邮箱中的 Wanderer：全部收取或只收取金币，一眼看清邮箱内容，一键将其他角色和最近联系人填为收件人。
+## Notes-zhTW: 郵箱中的 Wanderer：全部收取或只收取金幣，一眼看清郵箱內容，一鍵將其他角色和最近聯絡人填為收件人。
+## Category: Mail
+## Version: 1.4.257
+## Author: Jaekco
+## IconTexture: Interface\Icons\INV_Letter_15
+## RequiredDeps: Wanderer
+## Group: Wanderer
+## SavedVariables: WandererMailAccountDB
+## SavedVariablesPerCharacter: WandererMailDB
+## X-License: GPL-3.0-or-later
+## X-Curse-Project-ID: 1720988
+## X-Website: https://wanderer-addon.com
+
+Locales.lua
+Locales\[TextLocale].lua
+Mail.lua
+Window.lua
+Inbox.lua
+Letter.lua
+Send.lua
+Town.lua

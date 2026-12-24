@@ -1,0 +1,10 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<!-- The libraries are fetched at packaging time (see .pkgmeta), never kept in this repository.
+	     HereBeDragons (Nevcairiel), BSD license: https://github.com/Nevcairiel/HereBeDragons
+	     It places the pins on the minimap (shape, zoom, rotation, indoors, edge). LibStub: public domain.
+	     CallbackHandler-1.0: BSD (Ace3 authors). Without them Wanderer Maps still draws its minimap pins by hand. -->
+	<Script file="LibStub\LibStub.lua"/>
+	<Script file="CallbackHandler-1.0\CallbackHandler-1.0.lua"/>
+	<Script file="HereBeDragons\HereBeDragons-2.0.lua"/>
+	<Script file="HereBeDragons\HereBeDragons-Pins-2.0.lua"/>
+</Ui>

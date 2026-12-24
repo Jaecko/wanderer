@@ -1,0 +1,54 @@
+## Interface: 16001
+## Title: Wanderer: Adventures
+## Title-frFR: Wanderer: Aventures
+## Title-deDE: Wanderer: Abenteuer
+## Title-esES: Wanderer: Aventuras
+## Title-esMX: Wanderer: Aventuras
+## Title-itIT: Wanderer: Avventure
+## Title-ptBR: Wanderer: Aventuras
+## Title-ruRU: Wanderer: Приключения
+## Title-koKR: Wanderer: 모험
+## Title-zhCN: Wanderer: 冒险
+## Title-zhTW: Wanderer: 冒險
+## Notes: Find a group in a Wanderer window, dungeons first: the places at your level, their groups and free places per role, a private message ready to send, the players alone to invite.
+## Notes-frFR: Trouver un groupe dans une fenêtre Wanderer, les donjons d'abord : les lieux de votre niveau, leurs groupes et places libres par rôle, un message privé prêt à envoyer, les joueurs seuls à inviter.
+## Notes-deDE: Eine Gruppe in einem Wanderer-Fenster finden, Dungeons zuerst: die Orte deiner Stufe, ihre Gruppen und freien Plätze pro Rolle, eine fertige Flüsternachricht, die Spieler allein zum Einladen.
+## Notes-esES: Encontrar grupo en una ventana de Wanderer, mazmorras primero: los lugares de tu nivel, sus grupos y plazas libres por rol, un susurro listo para enviar, los jugadores solos para invitar.
+## Notes-esMX: Encontrar grupo en una ventana de Wanderer, mazmorras primero: los lugares de tu nivel, sus grupos y plazas libres por rol, un susurro listo para enviar, los jugadores solos para invitar.
+## Notes-itIT: Trovare un gruppo in una finestra di Wanderer, prima le spedizioni: i luoghi del tuo livello, i loro gruppi e posti liberi per ruolo, un messaggio privato pronto, i giocatori da soli da invitare.
+## Notes-ptBR: Achar grupo numa janela do Wanderer, masmorras primeiro: os lugares do seu nível, seus grupos e vagas livres por função, um sussurro pronto para enviar, os jogadores sozinhos para convidar.
+## Notes-ruRU: Поиск группы в окне Wanderer, сначала подземелья: места вашего уровня, их группы и свободные места по ролям, готовое личное сообщение, одиночные игроки для приглашения.
+## Notes-koKR: Wanderer 창에서 파티 찾기, 던전부터: 내 레벨의 장소, 파티와 역할별 빈자리, 바로 보낼 귓속말, 초대할 혼자인 플레이어.
+## Notes-zhCN: 在 Wanderer 窗口中寻找队伍，地下城优先：适合你等级的地点、队伍与各职责空位、写好的密语、可邀请的单人玩家。
+## Notes-zhTW: 在 Wanderer 視窗中尋找隊伍，地城優先：適合你等級的地點、隊伍與各職責空位、寫好的密語、可邀請的單人玩家。
+## Category: Social
+## Version: 1.4.257
+## X-Curse-Project-ID: 1720988
+## Author: Jaekco
+## IconTexture: Interface\Icons\INV_Misc_GroupNeedMore
+## RequiredDeps: Wanderer
+## Group: Wanderer
+## SavedVariablesPerCharacter: WandererAdventuresDB
+## SavedVariables: WandererAdventuresBook
+## X-License: GPL-3.0-or-later
+## X-Website: https://wanderer-addon.com
+
+Locales.lua
+Locales\[TextLocale].lua
+Finder.lua
+Book.lua
+Sessions.lua
+SessionsPage.lua
+Carnet.lua
+LootData.lua
+Bosses\[TextLocale].lua
+Loot.lua
+AccessData.lua
+Access.lua
+AccessPage.lua
+Place.lua
+RunLine.lua
+Art.lua
+Game.lua
+Window.lua
+GearOffers.lua

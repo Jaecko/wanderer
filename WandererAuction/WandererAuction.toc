@@ -1,0 +1,58 @@
+## Interface: 16001
+## Title: Wanderer: Auction house
+## Title-frFR: Wanderer: Hôtel des ventes
+## Title-deDE: Wanderer: Auktionshaus
+## Title-esES: Wanderer: Casa de subastas
+## Title-esMX: Wanderer: Casa de subastas
+## Title-itIT: Wanderer: Casa d'aste
+## Title-ptBR: Wanderer: Casa de leilões
+## Title-ruRU: Wanderer: Аукцион
+## Title-koKR: Wanderer: 경매장
+## Title-zhCN: Wanderer: 拍卖行
+## Title-zhTW: Wanderer: 拍賣場
+## Notes: The auction house in a Wanderer window: sell, buy, your auctions and bids; the lowest price found for you, never below what a merchant gives.
+## Notes-frFR: L'hôtel des ventes dans une fenêtre Wanderer : vendre, acheter, vos ventes et vos enchères ; le prix le plus bas trouvé pour vous, jamais sous ce que donne un marchand.
+## Notes-deDE: Das Auktionshaus in einem Wanderer-Fenster: verkaufen, kaufen, deine Auktionen und Gebote; der niedrigste Preis für dich gefunden, nie unter dem Händlerpreis.
+## Notes-esES: La casa de subastas en una ventana de Wanderer: vender, comprar, tus subastas y pujas; el precio más bajo encontrado para ti, nunca por debajo de un mercader.
+## Notes-esMX: La casa de subastas en una ventana de Wanderer: vender, comprar, tus subastas y pujas; el precio más bajo encontrado para ti, nunca por debajo de un mercader.
+## Notes-itIT: La casa d'aste in una finestra di Wanderer: vendere, comprare, le tue aste e offerte; il prezzo più basso trovato per te, mai sotto un mercante.
+## Notes-ptBR: A casa de leilões numa janela do Wanderer: vender, comprar, seus leilões e lances; o menor preço encontrado para você, nunca abaixo de um mercador.
+## Notes-ruRU: Аукцион в окне Wanderer: продажа, покупка, ваши лоты и ставки; самая низкая цена найдена за вас, никогда ниже цены торговца.
+## Notes-koKR: Wanderer 창 속의 경매장: 판매, 구매, 내 경매와 입찰; 대신 찾아 주는 최저가, 상인 가격 아래로는 절대 팔지 않음.
+## Notes-zhCN: Wanderer 窗口中的拍卖行：出售、购买、你的拍卖和竞标；为你找到最低价，绝不低于商人收购价。
+## Notes-zhTW: Wanderer 視窗中的拍賣場：出售、購買、你的拍賣和競標；為你找到最低價，絕不低於商人收購價。
+## Category: Auction
+## Version: 1.4.257
+## X-License: GPL-3.0-or-later
+## X-Curse-Project-ID: 1720988
+## Author: Jaekco
+## IconTexture: Interface\Icons\INV_Misc_Coin_01
+## RequiredDeps: Wanderer
+## Group: Wanderer
+## OptionalDeps: WandererMarket
+## SavedVariables: WandererAuctionDB, WandererAuctionAccountDB
+## X-Website: https://wanderer-addon.com
+
+Locales.lua
+Locales\[TextLocale].lua
+Prices.lua
+Debug.lua
+Ledger.lua
+Market.lua
+ItemSheet.lua
+Window.lua
+Sell.lua
+Buy.lua
+Follow.lua
+Shopping.lua
+ShoppingList.lua
+ShoppingCard.lua
+Deals.lua
+Gear.lua
+GearOffers.lua
+Crafting.lua
+Merchant.lua
+Gold.lua
+GoldPage.lua
+Banker.lua
+Town.lua

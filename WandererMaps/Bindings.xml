@@ -1,0 +1,17 @@
+<Bindings>
+	<Binding name="WANDERERMAPS_TOGGLE" header="WANDERERMAPS">
+		WandererMaps_Toggle()
+	</Binding>
+	<Binding name="WANDERERMAPS_HERE">
+		WandererMaps_Here()
+	</Binding>
+	<Binding name="WANDERERMAPS_ATLAS">
+		WandererMaps_Atlas()
+	</Binding>
+	<Binding name="WANDERERMAPS_JOURNAL">
+		WandererMaps_Journal()
+	</Binding>
+	<Binding name="WANDERERMAPS_GATHER">
+		WandererMaps_GatherTour()
+	</Binding>
+</Bindings>
