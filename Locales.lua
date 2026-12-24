@@ -2081,6 +2081,19 @@ local L = {
 
 
 	MERCHANT_REFUSES = "Nothing sold: this merchant does not buy items, or the buyback tab is open.",
+	SUPPLIES = "Consumables to use again",
+	SUPPLIES_DESC = "The elixirs, food, oils and stones this character uses, learned as you use them. Out of a fight, a short notice says when one is about to end, and which ones are missing at a dungeon's door or at a ready check. Nothing is used for you.",
+	SUPPLIES_WHERE = "Where",
+	SUPPLIES_WHERE_DESC = "Where these notices are given.",
+	SUPPLIES_INSTANCES = "Dungeons and raids",
+	SUPPLIES_EVERYWHERE = "Everywhere",
+	SUPPLIES_ENDING = "Consumables ending",
+	SUPPLIES_MISSING = "Consumables missing",
+	SUPPLIES_TIME = "%s left",
+	SUPPLIES_OVER = "over",
+	SUPPLIES_BAGS = "%d in your bags",
+	SUPPLIES_NONE = "none left in your bags",
+	IN_GEAR_PLAN = "In your gear plan",
 }
 
 

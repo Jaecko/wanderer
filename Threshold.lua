@@ -49,6 +49,10 @@ local function QuestsHere(place)
 	return found
 end
 
+-- What an extension adds: fn(the instance's map) -> a line or nil.
+local providers = {}
+function ns.ThresholdLine(fn, key) U.Provide(providers, fn, key) end
+
 local function Settings()
 	local db = ns.db
 	return db and db.enabled and db.world or nil
@@ -71,6 +75,10 @@ local function OnEnter()
 		local named = { unpack(quests, 1, math.min(#quests, MAX_QUESTS)) }
 		if #quests > MAX_QUESTS then named[#named + 1] = "+" .. (#quests - MAX_QUESTS) end
 		lines[#lines + 1] = L.THRESHOLD_QUESTS:format(table.concat(named, ", "))
+	end
+	for _, provider in ipairs(providers) do
+		local ok, line = U.Try(provider.fn, Clean(instanceID))
+		if ok and type(line) == "string" then lines[#lines + 1] = line end
 	end
 	local wear = ns.Wear()
 	if wear and wear < WORN then lines[#lines + 1] = L.THRESHOLD_WORN:format(wear) end

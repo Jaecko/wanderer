@@ -2067,4 +2067,17 @@ for key, text in pairs({
 
 
 	MERCHANT_REFUSES = "Rien vendu : ce marchand n'achète rien, ou l'onglet de rachat est ouvert.",
+	SUPPLIES = "Consommables à reprendre",
+	SUPPLIES_DESC = "Les élixirs, la nourriture, les huiles et les pierres que ce personnage utilise, appris à mesure que vous les utilisez. Hors combat, un court avis dit quand l'un va finir, et lesquels manquent à l'entrée d'un donjon ou à un appel. Rien n'est utilisé à votre place.",
+	SUPPLIES_WHERE = "Où",
+	SUPPLIES_WHERE_DESC = "Où ces avis sont donnés.",
+	SUPPLIES_INSTANCES = "Donjons et raids",
+	SUPPLIES_EVERYWHERE = "Partout",
+	SUPPLIES_ENDING = "Consommables bientôt finis",
+	SUPPLIES_MISSING = "Consommables manquants",
+	SUPPLIES_TIME = "encore %s",
+	SUPPLIES_OVER = "fini",
+	SUPPLIES_BAGS = "%d dans vos sacs",
+	SUPPLIES_NONE = "il n'en reste plus dans vos sacs",
+	IN_GEAR_PLAN = "Dans votre plan d'équipement",
 }) do L[key] = text end

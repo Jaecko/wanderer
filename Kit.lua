@@ -2641,7 +2641,7 @@ function Skin.Table(parent, spec)
 			-- (a chosen row keeps its own tint alone: the two never stack)
 			self.hover:SetShown(not self.chosen:IsShown())
 			if entry.link then
-				Skin.ShowGameTip(self, entry.link, "ANCHOR_LEFT")
+				Skin.ShowGameTip(self, entry.link, "ANCHOR_LEFT", spec.linkTip and spec.linkTip(entry))
 				return
 			end
 			local tip = entry.tip

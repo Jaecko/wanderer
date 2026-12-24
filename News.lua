@@ -30,7 +30,7 @@ ns.NewsMark = Mark
 -- The settings that came with the last versions (their variable): marked "new" on their page until it is read, and
 -- listed first on the News page, each opening its own. An extension gives its own (spec.newSettings). The list is
 -- made again at each publication: what the version before did not have.
-local NEW_SETTINGS = { "TOOLTIPS_VERDICT", "TOOLTIPS_FRESH", "WORLD_BAGSFULL", "WORLD_ITEMGUARD", "WORLD_LEVELCARD", "SPARKLE_STYLE", "ERRORS_NOTICE" }
+local NEW_SETTINGS = { "TOOLTIPS_VERDICT", "TOOLTIPS_FRESH", "WORLD_BAGSFULL", "WORLD_ITEMGUARD", "WORLD_LEVELCARD", "SPARKLE_STYLE", "BUFFS_SUPPLIES", "ERRORS_NOTICE" }
 
 local function SeenSettings() return U.Sub(ns.root, "newSeen") end
 

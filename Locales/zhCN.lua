@@ -2067,4 +2067,17 @@ for key, text in pairs({
 
 
 	MERCHANT_REFUSES = "未出售任何物品：该商人不收购物品，或回购标签页已打开。",
+	SUPPLIES = "需要补充的消耗品",
+	SUPPLIES_DESC = "该角色使用的药剂、食物、油和磨石，会在你使用时记住。非战斗时，简短提示会告诉你哪个即将结束，以及在地下城入口或就位确认时缺少哪些。不会替你使用任何物品。",
+	SUPPLIES_WHERE = "地点",
+	SUPPLIES_WHERE_DESC = "在哪里给出这些提示。",
+	SUPPLIES_INSTANCES = "地下城和团队副本",
+	SUPPLIES_EVERYWHERE = "任何地方",
+	SUPPLIES_ENDING = "消耗品即将结束",
+	SUPPLIES_MISSING = "缺少的消耗品",
+	SUPPLIES_TIME = "剩余 %s",
+	SUPPLIES_OVER = "已结束",
+	SUPPLIES_BAGS = "背包中有 %d 个",
+	SUPPLIES_NONE = "背包中已没有",
+	IN_GEAR_PLAN = "在你的装备计划中",
 }) do L[key] = text end

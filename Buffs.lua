@@ -83,7 +83,8 @@ local function Scan()
 				-- (an aura the game hides: nothing is known of what faded, nothing is said)
 				if name == "hidden" then return end
 				if not name then break end
-				if duration and duration >= MIN_DURATION then
+				-- (what an elixir or a meal leaves: Supplies.lua tells of it)
+				if duration and duration >= MIN_DURATION and not (unit == "player" and ns.SupplyAura(name)) then
 					local key = guid .. ":" .. name -- (its ranks share its name)
 					seen[key] = true
 					watched[key] = { name = name, icon = icon, guid = guid, unit = unit,

@@ -371,6 +371,8 @@ local function Enchant(which)
 	return nil
 end
 
+ns.WeaponEnchant = Enchant
+
 -- The count of a list of items in your bags, the icon and name of the first you hold (else the first's).
 local function Count(list)
 	local total, icon, name = 0, nil, nil

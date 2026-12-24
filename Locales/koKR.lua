@@ -2067,4 +2067,17 @@ for key, text in pairs({
 
 
 	MERCHANT_REFUSES = "판매하지 못했습니다. 이 상인은 아이템을 사지 않거나 재매입 탭이 열려 있습니다.",
+	SUPPLIES = "다시 쓸 소모품",
+	SUPPLIES_DESC = "이 캐릭터가 쓰는 영약, 음식, 오일, 숫돌을 사용할 때마다 기억합니다. 전투 중이 아닐 때, 곧 끝나는 것과 던전 입구나 준비 확인 때 빠진 것을 짧게 알려 줍니다. 대신 사용하지는 않습니다.",
+	SUPPLIES_WHERE = "위치",
+	SUPPLIES_WHERE_DESC = "알림을 표시할 곳입니다.",
+	SUPPLIES_INSTANCES = "던전과 공격대",
+	SUPPLIES_EVERYWHERE = "모든 곳",
+	SUPPLIES_ENDING = "곧 끝나는 소모품",
+	SUPPLIES_MISSING = "빠진 소모품",
+	SUPPLIES_TIME = "%s 남음",
+	SUPPLIES_OVER = "끝남",
+	SUPPLIES_BAGS = "가방에 %d개",
+	SUPPLIES_NONE = "가방에 남은 것 없음",
+	IN_GEAR_PLAN = "내 장비 계획에 있음",
 }) do L[key] = text end

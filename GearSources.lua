@@ -53,6 +53,21 @@ function ns.GearSource(key) return sources[key] end
 ns.OnGearSource = moved.On
 ns.GearSourceChanged = moved.Fire
 
+-- The gear plan (API 46): the pieces this character wants, kept by one addon (Wanderer Outfits), asked by all of them.
+local plan
+local planned = U.Signal()
+function ns.OwnGearPlan(owner)
+	plan = type(owner) == "table" and owner or nil
+	planned.Fire()
+end
+function ns.GearPlan() return plan and plan.on() and plan or nil end
+ns.OnGearPlan, ns.GearPlanChanged = planned.On, planned.Fire
+-- What an item (id or link) is in it: "goal", "wish" or nil.
+function ns.InGearPlan(item)
+	local id = item and (tonumber(item) or U.ItemID(item))
+	return id and plan and plan.on() and plan.has(id) or nil
+end
+
 -- Another gear, another way to compare: every verdict asked again.
 ns.OnComparisonChanged(function() wipe(judged) end)
 -- (tests: what was asked and found missing too)

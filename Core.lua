@@ -215,6 +215,8 @@ local DEFAULTS = {
 	},
 	buffs = {
 		remind = true, -- your long blessings that fade, to cast again (a notice, out of a fight)
+		supplies = true, -- your consumables about to end, or missing at a dungeon's door (Supplies.lua)
+		suppliesWhere = "instances", -- "instances" (dungeons and raids) or "everywhere"
 	},
 	meter = {
 		show = "own", -- the game's damage meter: "own" (the game's own setting), "on" or "off" (the dungeons' profile: on)
@@ -464,7 +466,7 @@ _G.Wanderer = setmetatable({
 	-- 24 = Provisions() and ForgetProvision(id) (what this character buys again and again, learned by itself).
 	-- 25 = Util.MapShown, Util.WhenMapClosed, Util.ClearPin (the game's state is written once its maps are closed).
 	-- 26 = Skin.ShowGameTip (an item's, a spell's or a slot's tooltip through the kit, extra lines after it).
-	API = 45, -- (45 = a window's cog with its own settings (Skin.Header's settings as a list), OpenOptions("page#VARIABLE"), spec.newSettings. 44 = one source for the family, Goods.lua: MerchantGoods, AddMerchants, CreatureName; Util.Sister; Skin.ChoiceCard, Skin.Empty, Skin.BUTTON; Skin.RowScroller (the wheel and the bar of a list drawn by rows), Skin.Scroller's name, page, wheel and Reveal. 43 = one way for the family: Util.Duration, Util.DayWord, Util.AuctionLetter, Reputations, UnitItemLevel, more shared words. 42 = Util.GreyLevel, the bonus of Util.Professions. 41 = Skin.OffersWindow (a window of tiles and cards), Util.Reminders, Util.LineName. 40 = Skin.Offers (cards of things to do), Util.Stand and Util.Nearest (the nearest of some merchants). 39 = the gear sources, GearSources.lua: JudgeItem, OnItemJudged, GearFits, RegisterGearSource, GearSource, OnGearSource, GearSourceChanged; Util.ItemNeeds, UpgradePercent.
+	API = 46, -- (46 = the gear plan (OwnGearPlan, GearPlan, OnGearPlan) and ThresholdLine. 45 = a window's cog with its own settings (Skin.Header's settings as a list), OpenOptions("page#VARIABLE"), spec.newSettings. 44 = one source for the family, Goods.lua: MerchantGoods, AddMerchants, CreatureName; Util.Sister; Skin.ChoiceCard, Skin.Empty, Skin.BUTTON; Skin.RowScroller (the wheel and the bar of a list drawn by rows), Skin.Scroller's name, page, wheel and Reveal. 43 = one way for the family: Util.Duration, Util.DayWord, Util.AuctionLetter, Reputations, UnitItemLevel, more shared words. 42 = Util.GreyLevel, the bonus of Util.Professions. 41 = Skin.OffersWindow (a window of tiles and cards), Util.Reminders, Util.LineName. 40 = Skin.Offers (cards of things to do), Util.Stand and Util.Nearest (the nearest of some merchants). 39 = the gear sources, GearSources.lua: JudgeItem, OnItemJudged, GearFits, RegisterGearSource, GearSource, OnGearSource, GearSourceChanged; Util.ItemNeeds, UpgradePercent.
 	-- 38 = the shared pieces of the review of 2026-12-22, each told where it is. Util: AddonMeta, ExtensionIcon, Library, Hear, Above, Points, PutPoints; Letters, Initial, Short, ShortName, Thousands, HexRGB, Hour, ShortDate; Money, MerchantInfo, IsPetTrainer, CRAFT_RANKS, Skills, SkillRank, SpellKnown; ItemBind, ItemFields, SamePiece; MapKind, MAP_TYPES; EachLogQuest, QuestTag, QuestLink, AbandonItems, AbandonQuest, ShareQuest, CanShareQuest; Whisper, ChatLines; PadLent, PadWords. Kit: Skin.Scroller, Skin.Slider, Skin.WholeTip, Skin.IconHover, Skin.ClassIcon, Skin.StatRow, a card's note; Skin.Chip(parent, tip, onClick) and its "warn" tone, Skin.ShowTip at a place of your own, edges.Size, GameButton's Fit, CreateLink(..., screen). Languages, LanguageName, SellItems(items, opts); 37 = Util.TagMark, Util.WithSelectedQuest, Util.ChatWindowIndex, Util.LootPatterns, Util.ReadLoot, Util.SaidMoney, Util.TreeSpan, Util.ReadSource; 36 = Skin.Loading: a small loading screen; Skin.StatBox: a figure in a small box, a filter when clicked; U.TooltipBlock: a tooltip's blocks apart; Skin.ShowGameTip { trait, rank }: a talent's words at its rank; UnitTalentTree: a player's whole tree; 35 = the level card's parts: LevelCardPart, LevelCardOn; StatsDerived (the classic rules between characteristics); another player's statistics and talents: CompareStats, CompareStatsOn, StatCopper, UnitTalents; the items' verdict: ItemVerdict, ItemReasons, ItemUseful, ItemWorthKeeping, ItemFresh; 34 = one piece of each for the family: Skin.Swap, Skin.SwapButton, Skin.TakeGameKeys, Skin.GameWindowButton, W.InspectGear, W.Durability, W.ExtensionKit, Skin.SecureButton, Skin.SecureInside, Skin.SecureRefresh, U.UseKeyDown, U.SlotName, U.WornLinks, U.UnitOf, U.InGroup, U.ClassRGB, U.ClassName, U.GuildRoster, U.AskGuildRoster, U.SpellName, U.SpellIcon, U.FindAddresses, U.Clock, U.Sub, U.AddonChannel; WhenLoaded runs at once for an addon already loaded; 33 = Skin.Model3D: a character in 3D, the unit or rebuilt from race, sex and items; 32 = Skin.SecureCarrier, Skin.SecureOver: the game's own buttons inside our windows; 31 = Skin.Flexible, Skin.Flow, the tables' Resize, EachRow, most, drop, grow; 30 = Skin.PadLinkRows, Skin.PadPlaceSpell, W.PadSay, W.PlaceMode with a controller; 29 = Skin.Ask opts.inClick: the action runs inside the click, the question still shown; 28 = U.GameWindowAway / Skin.AsideGameWindow: a game window tucked away before it opens; 27 = Skin.RefreshHover: the piece under a still mouse told again after a drawing)
 	UnitNote = function(fn) ns.UnitNote(fn) end,
 	-- A place's levels and fishing (ZoneData.lua): by its area id, or by its map (onMap); no id: the whole list.
@@ -548,6 +550,14 @@ _G.Wanderer = setmetatable({
 	GearSource = function(key) return ns.GearSource(key) end,
 	OnGearSource = function(fn) ns.OnGearSource(fn) end,
 	GearSourceChanged = function(key) ns.GearSourceChanged(key) end,
+	-- (API 46) The gear plan (GearSources.lua): given by who keeps it, { on(), has(id) -> "goal", "wish" or nil, set(id, on, from) };
+	-- GearPlan() answers it, nil when nobody keeps one or it is off; fn() when it changed (told by GearPlanChanged).
+	OwnGearPlan = function(plan) ns.OwnGearPlan(plan) end,
+	GearPlan = function() return ns.GearPlan() end,
+	OnGearPlan = function(fn) ns.OnGearPlan(fn) end,
+	GearPlanChanged = function() ns.GearPlanChanged() end,
+	-- (API 46) fn(the instance's map) -> a line for the notice at a dungeon's door, or nil; key: one provider of that kind.
+	ThresholdLine = function(fn, key) ns.ThresholdLine(fn, key) end,
 	-- The inspection of a player asked again through the family's one queue (true when asked), and whether the answer awaited
 	-- is that guid's (true once: for an INSPECT_READY whose guid the game hides).
 	InspectAsk = function(unit) return ns.Inspect.Ask(unit) end,
@@ -719,6 +729,7 @@ local CHOICES = {
 	["label.content"] = function() return ns.LABEL_CONTENT_ORDER end,
 	["away.style"] = function() return ns.AWAY_STYLES end,
 	["world.xpBarHeight"] = function() return { "thread", "fine", "normal" } end,
+	["buffs.suppliesWhere"] = function() return { "instances", "everywhere" } end,
 	["meter.show"] = function() return { "own", "on", "off" } end,
 	["meter.look"] = function() return { "game", "text" } end,
 	["sparkles.style"] = function() return ns.SPARKLE_STYLES or { "stars" } end,
@@ -1558,7 +1569,7 @@ end
 -- The tables kept by character (Characters.lua lets a forgotten one go from all of them). The chat's four
 -- stay until each character's part has gone to Wanderer Chat.
 ns.BY_CHARACTER = { "profileKeys", "placeProfiles", "welcomedBy", "characters", "chatHistory", "chatLog", "chatFontBefore",
-	"messages", "reagentsKnown", "todo", "playChoice", "provisions", "ownProfile", "mine", "cvarsLeft", "craftCeilings", "lootHistory" }
+	"messages", "reagentsKnown", "todo", "playChoice", "provisions", "ownProfile", "mine", "cvarsLeft", "craftCeilings", "lootHistory", "supplies" }
 
 -- This character's name, as its own profile is called.
 function ns.CharacterName()
@@ -2066,7 +2077,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		if not ns.initialized then
 			for _, init in ipairs({ "InitCompat", "InitLabel","InitOptions", "InitMinimapButton", "InitBar", "InitCinema", "InitTooltips",
 				"InitMerchant", "InitMerchantWindow", "InitLoot", "InitLootWindow", "InitLootRolls", "InitTrainer", "InitDialogues", "InitSocial", "InitScreen",
-				"InitTagging", "InitAcquaintances", "InitPlates", "InitPvpSigns", "InitMarkers", "InitToast", "InitSounds", "InitFishing", "InitCrafts", "InitTodo", "InitThreshold", "InitTown", "InitScene", "InitReader", "InitCamera", "InitGestures", "InitCurtain", "InitTravelCam", "InitCampfire", "InitAway", "InitClean", "InitMinimapLook", "InitLayer", "InitProvisions", "InitDots", "InitDotBars", "InitHots", "InitHotBars", "InitTrackerLook", "InitIcons", "InitHands", "InitCharacters", "InitWorth", "InitThreat", "InitThreatList", "InitMeter", "InitBuffs", "InitUpgrade", "InitReagents", "InitWeights", "InitTargetInfo", "InitGameFrames", "InitGameSkins", "InitGroupLanguages", "InitBarSlots", "InitNews", "InitUnitFrames", "InitPortraits", "InitClassAssist", "InitXPBar", "InitLevelCard", "InitItemVerdict", "InitRoom", "InitNotices", "InitPreview", "InitSparkles", "InitLootFeed", "InitEmotes", "InitErrors", "InitWelcome" }) do
+				"InitTagging", "InitAcquaintances", "InitPlates", "InitPvpSigns", "InitMarkers", "InitToast", "InitSounds", "InitFishing", "InitCrafts", "InitTodo", "InitThreshold", "InitTown", "InitScene", "InitReader", "InitCamera", "InitGestures", "InitCurtain", "InitTravelCam", "InitCampfire", "InitAway", "InitClean", "InitMinimapLook", "InitLayer", "InitProvisions", "InitDots", "InitDotBars", "InitHots", "InitHotBars", "InitTrackerLook", "InitIcons", "InitHands", "InitCharacters", "InitWorth", "InitThreat", "InitThreatList", "InitMeter", "InitBuffs", "InitSupplies", "InitUpgrade", "InitReagents", "InitWeights", "InitTargetInfo", "InitGameFrames", "InitGameSkins", "InitGroupLanguages", "InitBarSlots", "InitNews", "InitUnitFrames", "InitPortraits", "InitClassAssist", "InitXPBar", "InitLevelCard", "InitItemVerdict", "InitRoom", "InitNotices", "InitPreview", "InitSparkles", "InitLootFeed", "InitEmotes", "InitErrors", "InitWelcome" }) do
 				-- (one module failing at its start is reported, the others still start)
 				if ns[init] then ns.Util.Try(ns[init]) end
 			end

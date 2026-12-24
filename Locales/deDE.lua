@@ -2067,4 +2067,17 @@ for key, text in pairs({
 
 
 	MERCHANT_REFUSES = "Nichts verkauft: Dieser Händler kauft nichts, oder der Rückkauf-Reiter ist offen.",
+	SUPPLIES = "Verbrauchsgüter erneuern",
+	SUPPLIES_DESC = "Die Elixiere, Speisen, Öle und Steine, die dieser Charakter benutzt, gelernt, während du sie benutzt. Außerhalb des Kampfes sagt ein kurzer Hinweis, wann etwas bald endet und was am Eingang eines Dungeons oder bei einer Bereitschaftsabfrage fehlt. Nichts wird für dich benutzt.",
+	SUPPLIES_WHERE = "Wo",
+	SUPPLIES_WHERE_DESC = "Wo diese Hinweise erscheinen.",
+	SUPPLIES_INSTANCES = "Dungeons und Schlachtzüge",
+	SUPPLIES_EVERYWHERE = "Überall",
+	SUPPLIES_ENDING = "Verbrauchsgüter enden bald",
+	SUPPLIES_MISSING = "Fehlende Verbrauchsgüter",
+	SUPPLIES_TIME = "noch %s",
+	SUPPLIES_OVER = "vorbei",
+	SUPPLIES_BAGS = "%d in deinen Taschen",
+	SUPPLIES_NONE = "keine mehr in deinen Taschen",
+	IN_GEAR_PLAN = "In deinem Ausrüstungsplan",
 }) do L[key] = text end

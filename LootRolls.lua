@@ -170,6 +170,7 @@ local function Paint(card, roll)
 		if roll.chosen == "transmog" then chosen = G("TRANSMOGRIFY") or L.ROLL_GREED end
 		parts[#parts + 1] = Skin.Colorize(L.ROLL_CHOSEN:format(chosen or "?"), "gold")
 	end
+	if ns.InGearPlan(info.link) then parts[#parts + 1] = Skin.Colorize(L.IN_GEAR_PLAN, "gold") end
 	if info.bop then parts[#parts + 1] = Skin.Colorize(L.LOOT_BOP, "warn") end
 	local gain = info.link and ns.UpgradeGain(info.link)
 	if gain then parts[#parts + 1] = Skin.Colorize(L.ITEM_BETTER:format(gain), "good") end

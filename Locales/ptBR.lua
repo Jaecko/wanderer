@@ -2067,4 +2067,17 @@ for key, text in pairs({
 
 
 	MERCHANT_REFUSES = "Nada vendido: este mercador não compra itens, ou a aba de recompra está aberta.",
+	SUPPLIES = "Consumíveis a renovar",
+	SUPPLIES_DESC = "Os elixires, a comida, os óleos e as pedras que este personagem usa, aprendidos conforme você os usa. Fora de combate, um aviso curto diz quando um está para acabar e quais faltam na entrada de uma masmorra ou em uma checagem de prontidão. Nada é usado por você.",
+	SUPPLIES_WHERE = "Onde",
+	SUPPLIES_WHERE_DESC = "Onde estes avisos são dados.",
+	SUPPLIES_INSTANCES = "Masmorras e raides",
+	SUPPLIES_EVERYWHERE = "Em toda parte",
+	SUPPLIES_ENDING = "Consumíveis acabando",
+	SUPPLIES_MISSING = "Consumíveis em falta",
+	SUPPLIES_TIME = "restam %s",
+	SUPPLIES_OVER = "acabou",
+	SUPPLIES_BAGS = "%d nas suas bolsas",
+	SUPPLIES_NONE = "nenhum nas suas bolsas",
+	IN_GEAR_PLAN = "No seu plano de equipamento",
 }) do L[key] = text end

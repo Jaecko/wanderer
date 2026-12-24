@@ -996,6 +996,11 @@ local function GroupPage()
 		if ns.RefreshThreatList then ns.RefreshThreatList() end
 	end)
 	TableCheckbox("buffs", "remind", L.BUFF_REMIND, L.BUFF_REMIND_DESC)
+	local supplies = TableCheckbox("buffs", "supplies", L.SUPPLIES, L.SUPPLIES_DESC)
+	Under(Dropdown("BUFFS_SUPPLIESWHERE", L.SUPPLIES_WHERE, L.SUPPLIES_WHERE_DESC, "instances",
+		{ { "instances", L.SUPPLIES_INSTANCES }, { "everywhere", L.SUPPLIES_EVERYWHERE } },
+		function() return ns.db.buffs.suppliesWhere end,
+		function(value) ns.db.buffs.suppliesWhere = value end), supplies, function() return ns.db.buffs.supplies end)
 	TableCheckbox("world", "threshold", L.THRESHOLD, L.THRESHOLD_DESC)
 
 	-- The game's damage meter: shown by profile (the dungeons' one: shown), text only is Wanderer's.

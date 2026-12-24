@@ -71,6 +71,7 @@ local function Mark(entry)
 	if entry.locked then return L.LOOT_LOCKED, "red" end
 	if entry.starts then return L.MERCHANT_QUEST, "gold" end
 	if entry.quest then return L.LOOT_FEED_QUEST_ITEM, "gold" end
+	if entry.kind == "item" and ns.InGearPlan(entry.link) then return L.IN_GEAR_PLAN, "gold" end
 	local gain = entry.link and entry.kind == "item" and ns.UpgradeGain(entry.link)
 	if gain then return L.ITEM_BETTER:format(gain), "green" end
 	if entry.bop then return L.LOOT_BOP, "grey" end

@@ -2067,4 +2067,17 @@ for key, text in pairs({
 
 
 	MERCHANT_REFUSES = "Niente venduto: questo mercante non compra oggetti, oppure è aperta la scheda di riacquisto.",
+	SUPPLIES = "Consumabili da rinnovare",
+	SUPPLIES_DESC = "Gli elisir, il cibo, gli oli e le pietre che questo personaggio usa, imparati man mano che li usi. Fuori dal combattimento, un breve avviso dice quando uno sta per finire e quali mancano all'ingresso di una spedizione o a un appello. Nulla viene usato al posto tuo.",
+	SUPPLIES_WHERE = "Dove",
+	SUPPLIES_WHERE_DESC = "Dove vengono dati questi avvisi.",
+	SUPPLIES_INSTANCES = "Spedizioni e incursioni",
+	SUPPLIES_EVERYWHERE = "Ovunque",
+	SUPPLIES_ENDING = "Consumabili in scadenza",
+	SUPPLIES_MISSING = "Consumabili mancanti",
+	SUPPLIES_TIME = "ancora %s",
+	SUPPLIES_OVER = "finito",
+	SUPPLIES_BAGS = "%d nelle tue borse",
+	SUPPLIES_NONE = "nessuno rimasto nelle tue borse",
+	IN_GEAR_PLAN = "Nel tuo piano d'equipaggiamento",
 }) do L[key] = text end
