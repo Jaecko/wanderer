@@ -5,8 +5,8 @@ local L = ns.L
 -- by step, every step named on the rail at the left (the one shown in gold, the ones seen ticked, a click on any
 -- goes there): welcome (what Wanderer is about, the key that shows every name, and at once a choice: be guided,
 -- or keep the advised settings and go straight to the end), the way you play, the look, your screen (lighter, and
--- its look), the game's picture (yours as it is, or a preset of Image.lua), this character's own (how you play it, the profiles by place, its bars), the extensions when some
--- are missing, then what it sets out with: each line of it a click away from the step that sets it.
+-- its look), the game's picture (yours as it is, or a preset of Image.lua), this character's own (how you play it, the profiles by place, its bars), the modules it wants
+-- then what it sets out with: each line of it a click away from the step that sets it.
 -- A character met after others opens on one choice: like your main character (a copy of its settings, its own
 -- from then on) or set up apart.
 -- Reopened with /wanderer welcome or from the options.
@@ -24,13 +24,12 @@ local SHOW_DELAY = 2 -- seconds after arriving, once the screen has settled
 local SHOW_DELAY_BESIDE = 7 -- with Naowh Forever, after its own first window (it comes at 5)
 local AFTER_OTHER = 1 -- seconds after another addon's first window closed
 local LIKE_HEIGHT, APART_HEIGHT = 92, 64
--- The way, in order: welcome, the way you play, the look, your screen, the picture, this character, the extensions (when some
--- are missing), then what this character sets out with (always last).
+-- The way, in order: welcome, the way you play, the look, your screen, the picture, this character, the modules,
+-- then what this character sets out with (always last).
 local STEPS = {} -- every page in order (made with the window)
 local function BuildSteps()
 	for index = #STEPS, 1, -1 do STEPS[index] = nil end
-	for _, key in ipairs({ "intro", "play", "look", "screen", "image", "character" }) do STEPS[#STEPS + 1] = key end
-	if ns.OffersWanted() and ns.MissingExtensions()[1] then STEPS[#STEPS + 1] = "extensions" end
+	for _, key in ipairs({ "intro", "play", "look", "screen", "image", "character", "extensions" }) do STEPS[#STEPS + 1] = key end
 	STEPS[#STEPS + 1] = "ready"
 end
 local IMAGE_HEIGHT, IMAGE_GAP = 54, 4
@@ -794,7 +793,7 @@ local function PlayPage()
 	end
 	local grid = ns.CreatePlaystyleGrid(page, {
 		keys = true, recommend = true, onPick = Pick,
-		-- (the extensions' page, when it is one of the steps)
+		-- (the modules' page)
 		onGet = function()
 			for index, key in ipairs(STEPS) do
 				if key == "extensions" then
@@ -1340,65 +1339,56 @@ local function CharacterPage()
 	end
 end
 
--- Many missing: one quiet line each (its icon, its name, what it does in a few words, the whole of it in its
--- tooltip), so that all of them fit on the page.
-local EXT_COMPACT, EXT_ROW, EXT_ROW_GAP = 4, 30, 4
-local function ExtensionRow(page, offer, previous, first)
+-- One quiet line each (its icon, its name, what it does in a few words, the whole of it in its tooltip, its switch),
+-- so that all of them fit on the page.
+local EXT_ROW, EXT_ROW_GAP = 30, 4
+local function PartRow(page, part, previous, first)
 	local row = ns.Skin.Panel(page)
 	row:SetHeight(EXT_ROW)
 	row:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, first and -12 or -EXT_ROW_GAP)
 	row:SetPoint("RIGHT", page, "RIGHT", 0, 0)
 	local icon = ns.Skin.Icon(row, 22)
 	icon:SetPoint("LEFT", row, "LEFT", 8, 0)
-	icon:Set(offer.icon, 1)
-	local get = ns.Skin.SmallButton(row, L.EXT_GET_BUTTON, function() ns.OfferExtension(offer) end)
-	get:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+	icon:Set(part.icon, 1)
+	local switch
+	switch = ns.Skin.Switch(row, function()
+		ns.Skin.Play(ns.SetPart(part.addon, not ns.PartOn(part.addon)) and "mark" or "refuse")
+		row.Refresh()
+	end)
+	switch:SetPoint("RIGHT", row, "RIGHT", -8, 0)
 	local text = ns.Skin.Text(row, "GameTooltipTextSmall", "soft")
 	text:SetPoint("LEFT", icon, "RIGHT", 10, 0)
-	text:SetPoint("RIGHT", get, "LEFT", -10, 0)
+	text:SetPoint("RIGHT", switch, "LEFT", -10, 0)
 	text:SetJustifyH("LEFT")
-	text:SetText(ns.Skin.Colorize(offer.name, "gold") .. "  " .. L[offer.text .. "_SHORT"])
+	text:SetText(ns.Skin.Colorize(ns.PartName(part), "gold") .. "  " .. L[part.text .. "_SHORT"])
 	-- (the words on as many lines as they need; the row grows with them)
 	row.text, row.base = text, EXT_ROW
 	WrapRow(row)
+	row.switch = switch
+	function row.Refresh()
+		local on = ns.PartOn(part.addon)
+		switch:Set(on)
+		icon:SetAlpha(on and 1 or 0.45)
+		text:SetAlpha(on and 1 or 0.6)
+	end
 	row:EnableMouse(true)
-	ns.Skin.Tooltip(row, { offer.name, L[offer.text] })
-	ns.Skin.Tooltip(get, { offer.name, L[offer.text] }) -- (a controller stops on its button)
+	ns.Skin.Tooltip(row, { part.name, L[part.text] })
+	ns.Skin.Tooltip(switch, { part.name, L[part.text] }) -- (a controller stops on its switch)
 	return row
 end
 
--- The extensions not installed yet: each with its icon, what it does, its address a click away.
+-- The modules: which ones this character wants.
 local function ExtensionsPage()
 	local page = Page("extensions", "WELCOME_STEP_EXTENSIONS", "WELCOME_EXTENSIONS_DESC")
-	local previous = page.rule
-	local missing = ns.MissingExtensions()
-	for index, offer in ipairs(missing) do
-		if #missing > EXT_COMPACT then
-			previous = ExtensionRow(page, offer, previous, index == 1)
-		else
-			local card = ns.Skin.Panel(page)
-			card:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, index == 1 and -14 or -10)
-			card:SetPoint("RIGHT", page, "RIGHT", 0, 0)
-			local icon = ns.Skin.Icon(card, 36)
-			icon:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
-			icon:Set(offer.icon, 1)
-			local name = ns.Skin.Text(card, "GameTooltipText", "gold")
-			name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 10, 0)
-			name:SetText(offer.name)
-			local get = ns.Skin.Button(card, L.EXT_GET_BUTTON, function() ns.OfferExtension(offer) end)
-			get:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -10)
-			local text = ns.Skin.Text(card, "GameTooltipTextSmall", "soft")
-			text:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -4)
-			text:SetPoint("RIGHT", get, "LEFT", -10, 0)
-			text:SetJustifyH("LEFT")
-			text:SetJustifyV("TOP")
-			text:SetText(L[offer.text])
-			-- (as tall as its words at the width it has: FitCards)
-			card:SetHeight(56)
-			card.title, card.text, card.base, card.bottomPad = name, text, 56, 12
-			wrapCards[#wrapCards + 1] = card
-			previous = card
+	local previous, rows = page.rule, {}
+	for _, part in ipairs(ns.PARTS) do
+		if ns.PartHere(part.addon) then
+			previous = PartRow(page, part, previous, #rows == 0)
+			rows[#rows + 1] = previous
 		end
+	end
+	refreshers.extensions = function()
+		for _, row in ipairs(rows) do row.Refresh() end
 	end
 end
 
@@ -1690,7 +1680,7 @@ local function RailRow(key)
 	return row
 end
 
--- The steps of this opening, each at its place on the rail (the extensions' one while some are suggested: its page
+-- The steps of this opening, each at its place on the rail (the modules' page
 -- made the first time it is needed).
 local function SetSteps()
 	BuildSteps()
@@ -1787,7 +1777,7 @@ local function Build(made)
 		undo, copiedFrom, imageBefore = nil, nil, nil
 	end)
 	window:HookScript("OnShow", function()
-		-- (the extensions suggested again, no more, or all installed since the last time: their step comes or goes)
+		-- (the way from its first step, as it stands now)
 		SetSteps()
 		wipe(seen)
 		ShowStep(1)

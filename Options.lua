@@ -266,14 +266,19 @@ local function HomePage()
 		ns.ShowWelcome()
 	end)
 
-	-- (the extensions not installed yet: in the sidebar, a page each, see FinishOptions; this character can stop
-	-- them there and have them back here)
-	Checkbox("EXT_SUGGEST", L.EXT_SUGGEST, L.EXT_SUGGEST_DESC, true,
-		function() return ns.OffersWanted() end,
-		function(value)
-			ns.SetOffersWanted(value)
-			if ns.RefreshSettingsNav then ns.RefreshSettingsNav() end
-		end)
+end
+
+-- The modules: a switch each, for this character, seen after a reload (Extensions.lua).
+local function PartsPage()
+	Page(L.PARTS_PAGE, "parts")
+	Button(L.PARTS_RELOAD, L.RELOAD_NOW, L.PARTS_RELOAD_DESC, function() ns.OfferReload(true) end)
+	for _, part in ipairs(ns.PARTS) do
+		local row = Checkbox("PART_" .. part.text:sub(5), ns.PartName(part), L[part.text], true,
+			function() return ns.PartOn(part.addon) end,
+			function(value) ns.SetPart(part.addon, value and true or false) end)
+		row.icon = part.icon
+		row.hidden = function() return not ns.PartHere(part.addon) end
+	end
 end
 
 -- The predefined styles: cards with previews, drawn by the window (Themes.lua). (no rows: the game keeps
@@ -1143,6 +1148,7 @@ end
 
 function ns.InitOptions()
 	HomePage()
+	PartsPage()
 	ThemesPage()
 	PlaystylesPage()
 	for _, each in ipairs({ NamesPage, LabelPage, TooltipsPage, InterfacePage, ImagePage, UnitFramesPage, ActionBarsPage, ConversationsPage, ImmersionPage,
@@ -1173,10 +1179,10 @@ function ns.FinishOptions()
 	end
 	-- (the mirrors linked once every page is there, the extensions' too: a mirror of a missing one is dropped)
 	LinkMirrors()
-	-- The extensions not installed: a page each (one card: what it does, its address), muted in the sidebar.
-	for _, offer in ipairs(ns.MissingExtensions()) do
-		ns.SETTINGS_PAGES[#ns.SETTINGS_PAGES + 1] = { key = "offer:" .. offer.addon, name = (offer.name:gsub("^Wanderer%s+", "")),
-			group = "extensions", rows = {}, offer = offer }
+	-- The modules turned off: a page each (one card: what it does, its switch), muted in the sidebar.
+	for _, part in ipairs(ns.PartsOff()) do
+		ns.SETTINGS_PAGES[#ns.SETTINGS_PAGES + 1] = { key = "part:" .. part.addon, name = ns.PartName(part),
+			group = "extensions", rows = {}, part = part }
 	end
 	ProfilesPage()
 	LauncherPage()

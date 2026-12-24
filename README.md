@@ -13,7 +13,7 @@ Everything comes pre-set and can be changed, each character has its own profile,
 
 **With your other addons.** Wanderer does its own job whatever else is loaded, and each part has its own switch: when two addons do the same thing, turn one of the two off. Compatible with **Total RP 3** and **Spoken** (its voices play in Wanderer's scenes).
 
-**The Wanderer family.** Free extensions, each a separate download: Wanderer Bags, Auction, Quests, Training, Chat, Mail, Maps, Outfits, Professions, Bestiary, Adventures and Guilds.
+**One download, twelve modules.** Bags, Auction, Quests, Training, Chat, Mail, Maps, Outfits, Professions, Bestiary, Adventures and Guilds come with Wanderer. Turn each one on or off in the settings, page "Your modules": a module turned off is not loaded at all.
 
 Translated into English, Français, Deutsch, Español, Italiano, Português (Brasil), Русский, 한국어, 简体中文 and 繁體中文.
 

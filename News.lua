@@ -226,6 +226,7 @@ function ns.InitNews()
 		-- another one: the news wait for its next arrival. (read now: the welcome may be closed before the delay ends)
 		local arriving = not ns.Welcomed()
 		local first = arriving and not next(ns.root.welcomedBy or {})
+		ns.SettleParts()
 		C_Timer.After(SHOW_DELAY, function()
 			if arriving then
 				if first then
@@ -234,8 +235,8 @@ function ns.InitNews()
 				end
 				return
 			end
-			-- (the chat Wanderer kept, waiting for Wanderer Chat: said once to this character)
-			ns.TellChatWaiting()
+			-- (the modules the update brought, or the chat kept for one turned off: said once to this character)
+			ns.TellParts()
 			if not ns.NewsSections(true)[1] then return end
 			if InCombatLockdown() then
 				self:RegisterEvent("PLAYER_REGEN_ENABLED")

@@ -35,7 +35,7 @@ local SEPARATOR = 0.06 -- the line between two rows of a section's card
 -- Each page's icon (the game's own pictures): Wanderer's pages here, an extension's from its offer, the others none.
 local ICONS = "Interface\\Icons\\"
 local PAGE_ICONS = {
-	home = "INV_Misc_Map02", themes = "INV_Misc_Gem_Pearl_04", playstyles = "Ability_Rogue_Sprint",
+	home = "INV_Misc_Map02", parts = "INV_Misc_Gear_01", themes = "INV_Misc_Gem_Pearl_04", playstyles = "Ability_Rogue_Sprint",
 	names = "INV_Misc_Head_Human_01", label = "INV_Misc_Note_02", tooltips = "INV_Misc_Note_06",
 	interface = "Trade_Engineering", image = "Spell_Holy_SurgeOfLight", unitframes = "Spell_Holy_Heal",
 	bars = "INV_Sword_04", conversations = "INV_Misc_Book_08", immersion = "INV_Misc_Spyglass_02",
@@ -59,7 +59,7 @@ local pageByKey = {}
 function ns.SettingsPageIcon(key)
 	if PAGE_ICONS[key] then return ICONS .. PAGE_ICONS[key] end
 	local page = pageByKey[key]
-	local addon = page and (page.offer and page.offer.addon or page.addon)
+	local addon = page and (page.part and page.part.addon or page.addon)
 	return addon and U.ExtensionIcon(addon) or nil
 end
 
@@ -352,6 +352,11 @@ end
 
 local function PlaceRow(frame, canvas, y, width, depth)
 	local indent = depth * INDENT
+	if frame.icon then
+		frame.icon:ClearAllPoints()
+		frame.icon:SetPoint("TOPLEFT", frame, "TOPLEFT", indent + 10, -9)
+		indent = indent + 34
+	end
 	-- (a row of choices too wide for the page: its list instead, its value and state given at once)
 	if frame.bar then
 		local fits = frame.bar:GetWidth() <= width - indent - 20
@@ -824,7 +829,7 @@ function ns.SettingsHomeTiles(canvas)
 	function block:Fill()
 		local used = 0
 		for _, page in ipairs(ns.SETTINGS_PAGES) do
-			if page.key ~= "home" and not page.offer and page.rows[1] and (page.group == "wanderer" or page.group == "extensions") then
+			if page.key ~= "home" and not page.part and page.rows[1] and (page.group == "wanderer" or page.group == "extensions") then
 				used = used + 1
 				local tile = self.tiles[used] or Tile(self)
 				self.tiles[used] = tile
@@ -917,6 +922,10 @@ local function PageView(page)
 				frame = RowFrame(self.canvas, row.label, U.UsingPad() and row.descPad or row.desc)
 				-- (over the sections' cards)
 				frame:SetFrameLevel(self.canvas:GetFrameLevel() + 3)
+				if row.icon then
+					frame.icon = Skin.Icon(frame, 24)
+					frame.icon:Set(row.icon, 1)
+				end
 				ChangeMarks(frame)
 				Control(frame, row)
 				if row.advanced then self.advanced = true end
@@ -1155,7 +1164,7 @@ local function PlaystylesView()
 		Heading(self, L.PAGE_PLAYSTYLES, L.PLAYSTYLES_DESC, ns.SettingsPageIcon("playstyles"))
 		self.grid = ns.CreatePlaystyleGrid(self.canvas, {
 			onPick = Ask,
-			onGet = function(offer) if offer then ShowView("offer:" .. offer.addon) end end,
+			onGet = function(offer) if offer then ShowView("part:" .. offer.addon) end end,
 		})
 		self.undo = Skin.Button(self.canvas, L.PLAY_UNDO, function()
 			if ns.UndoPlaystyle() then Skin.Play("confirm") else Skin.Play("refuse") end
@@ -1490,27 +1499,26 @@ local function PlaceView()
 	return view
 end
 
--- An extension not installed (Extensions.lua): one card, its icon, what it does, where to get it ------------------
+-- A module turned off (Extensions.lua): one card, its icon, what it does, its switch --------------------------------
 
-local function OfferView(offer)
+local function PartView(part)
 	local view = {}
 	function view:Build()
-		Heading(self, offer.name:gsub("^Wanderer%s+", ""), nil, U.ExtensionIcon(offer.addon))
-		self.chip:Set(L.EXT_NOT_INSTALLED, "grey")
+		Heading(self, ns.PartName(part), nil, U.ExtensionIcon(part.addon))
 		self.card = Skin.Panel(self.canvas)
 		self.name = Skin.CreateText(self.card, "GameTooltipHeaderText", ns.Skin.RGB("gold"))
-		self.name:SetText(offer.name)
+		self.name:SetText(part.name)
 		self.text = Skin.Text(self.card, "GameTooltipText", "text")
-		self.text:SetText(L[offer.text])
+		self.text:SetText(L[part.text])
 		self.how = Skin.Text(self.card, "GameTooltipTextSmall", "muted")
-		self.how:SetText(L.EXT_OFFER_HOW)
-		self.get = Skin.Button(self.card, L.EXT_GET_BUTTON, function() ns.OfferExtension(offer) end, "main", 160)
-		-- (none of them wanted: no more pages, line in the card nor welcome step for them)
-		self.stop = Skin.SmallButton(self.canvas, L.EXT_STOP_OFFERS, function()
-			ns.StopOffers()
-			BuildNav()
-			ShowView("home")
-		end, L.EXT_STOP_OFFERS_DESC, 24)
+		self.how:SetText(L.PARTS_RELOAD_DESC)
+		-- (turned on: the reload is offered at once, and again by the same button)
+		self.get = Skin.Button(self.card, L.PART_TURN_ON, function()
+			if not ns.PartOn(part.addon) and not ns.SetPart(part.addon, true) then return Skin.Play("refuse") end
+			Skin.Play("confirm")
+			Changed()
+			ns.OfferReload(true)
+		end, "main", 160)
 	end
 	function view:Layout(width)
 		local y = LayoutHeading(self, width)
@@ -1529,16 +1537,12 @@ local function OfferView(offer)
 		local height = 16 + Height(self.name, 16) + 8 + Height(self.text) + 8 + Height(self.how, 12) + 16
 			+ self.get:GetHeight() + 16
 		self.card:SetSize(width - 6, math.max(height, 72))
-		self.stop:ClearAllPoints()
-		self.stop:SetPoint("TOPLEFT", self.card, "BOTTOMLEFT", 0, -12)
-		return y + math.max(height, 72) + 12 + self.stop:GetHeight() + 20
+		return y + math.max(height, 72) + 20
 	end
 	function view:Refresh()
-		-- (seen here: no more "new" for it in Wanderer's card)
-		if ns.root then
-			ns.root.offersSeen = type(ns.root.offersSeen) == "table" and ns.root.offersSeen or {}
-			ns.root.offersSeen[offer.addon] = true
-		end
+		local on = ns.PartOn(part.addon)
+		self.chip:Set(on and L.PART_ON_SOON or L.PART_OFF, on and "gold" or "grey")
+		self.get:SetText(on and L.RELOAD_NOW or L.PART_TURN_ON)
 	end
 	return view
 end
@@ -1666,8 +1670,8 @@ function ns.SearchSettings(query)
 		end
 	end
 	for _, page in ipairs(ns.SETTINGS_PAGES) do
-		-- (an extension not installed: no settings to find there)
-		if not page.offer and U.Matches(page.name, folded, true) then Add(named, { key = page.key, label = page.name }) end
+		-- (a module turned off: no settings to find there)
+		if not page.part and U.Matches(page.name, folded, true) then Add(named, { key = page.key, label = page.name }) end
 		for _, row in ipairs(page.rows) do
 			-- (a shortcut of the home page: the setting is found on its own page)
 			-- (nor a row not offered now)
@@ -1760,7 +1764,7 @@ local function MakeView(key)
 	elseif key == "place" then view = PlaceView()
 	elseif key == "news" then view = NewsView()
 	elseif key == "results" then view = ResultsView()
-	elseif pageByKey[key] and pageByKey[key].offer then view = OfferView(pageByKey[key].offer)
+	elseif pageByKey[key] and pageByKey[key].part then view = PartView(pageByKey[key].part)
 	elseif pageByKey[key] then view = PageView(pageByKey[key])
 	end
 	if not view then return nil end
@@ -1774,10 +1778,10 @@ local function MakeView(key)
 end
 
 -- The pages of the sidebar, in order: { key, name } and the groups' captions ({ caption }).
--- The extensions in their fixed order (ns.EXTENSION_OFFERS), installed or offered; one unknown there after them.
+-- The extensions in their fixed order (ns.PARTS), on or off; one unknown there after them.
 local function FamilyRank(page)
-	local addon = page.offer and page.offer.addon or page.addon
-	for index, offer in ipairs(ns.EXTENSION_OFFERS) do
+	local addon = page.part and page.part.addon or page.addon
+	for index, offer in ipairs(ns.PARTS) do
 		if offer.addon == addon then return index end
 	end
 	return 100
@@ -1789,11 +1793,8 @@ local function NavEntries()
 	for index, page in ipairs(ns.SETTINGS_PAGES) do
 		pageByKey[page.key] = page
 		local group = groups[page.group] or groups.wanderer
-		-- (the extensions not installed: not after "stop suggesting them")
-		if not page.offer or ns.OffersWanted() then
-			group[#group + 1] = { key = page.key, name = ns.SettingsPageTitle(page), muted = page.offer ~= nil,
-				rank = page.group == "extensions" and FamilyRank(page) * 1000 + index or index }
-		end
+		group[#group + 1] = { key = page.key, name = ns.SettingsPageTitle(page), muted = page.part ~= nil,
+			rank = page.group == "extensions" and FamilyRank(page) * 1000 + index or index }
 	end
 	table.sort(groups.extensions, function(a, b) return a.rank < b.rank end)
 	for _, system in ipairs(SYSTEM) do
@@ -1824,7 +1825,7 @@ local function SelectNav(key)
 		local on = button.key == key
 		button.chosen:SetShown(on)
 		button.bar:SetShown(on and not Skin.GameWindows())
-		-- (an extension not installed: muted; the game look: the game's sidebar, gold names, the chosen one white)
+		-- (a module turned off: muted; the game look: the game's sidebar, gold names, the chosen one white)
 		local c = on and Skin.COLORS.gold or (button.muted and Skin.COLORS.muted or Skin.COLORS.soft)
 		if Skin.GameWindows() then c = on and Skin.COLORS.text or (button.muted and Skin.COLORS.muted or Skin.COLORS.gold) end
 		button.text:SetTextColor(c[1], c[2], c[3])
@@ -1936,7 +1937,7 @@ function BuildNav()
 			button.text:SetText(entry.name)
 			local icon = ns.SettingsPageIcon(entry.key)
 			button.icon:SetTexture(icon or ICONS .. "INV_Misc_QuestionMark")
-			-- (an extension not installed: its icon faded, as its name)
+			-- (a module turned off: its icon faded, as its name)
 			button.icon:SetDesaturated(entry.muted and true or false)
 			button.icon:SetAlpha(entry.muted and 0.5 or 1)
 			button:ClearAllPoints()
@@ -2196,7 +2197,7 @@ function ns.RefreshSettingsWindow()
 	NavCounts()
 end
 
--- The sidebar made again (the extensions not installed suggested again, or no more).
+-- The sidebar made again (its pages changed).
 function ns.RefreshSettingsNav()
 	if window then BuildNav() end
 end

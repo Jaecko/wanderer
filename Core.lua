@@ -673,13 +673,14 @@ _G.Wanderer = setmetatable({
 		-- "loaded or loading", true while the addon's own files are still being read: only its second, "finished", counts)
 		local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or rawget(_G, "IsAddOnLoaded")
 		local _, finished = ns.Util.Safe(loaded, addon)
-		if loaded and ns.Util.Clean(finished) == true then return fn() end
+		-- (a module the update brought: left off, Extensions.lua)
+		if loaded and ns.Util.Clean(finished) == true then return not ns.PartStaysOff(addon) and fn() or nil end
 		local frame = CreateFrame("Frame")
 		frame:RegisterEvent("ADDON_LOADED")
 		frame:SetScript("OnEvent", function(self, _, name)
 			if name ~= addon then return end
 			self:UnregisterEvent("ADDON_LOADED")
-			fn()
+			if not ns.PartStaysOff(addon) then fn() end
 		end)
 	end,
 }, {
@@ -2041,12 +2042,14 @@ events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:SetScript("OnEvent", function(_, event, arg1)
 	if event == "ADDON_LOADED" and arg1 == ADDON then
 		-- (a saved file damaged or edited by hand: each part of the wrong kind starts again empty)
+		local fresh = type(WandererDB) ~= "table" or next(WandererDB) == nil
 		if type(WandererDB) ~= "table" then WandererDB = {} end
 		ns.root = WandererDB
+		ns.ReadParts(WandererDB, fresh)
 		Migrate(WandererDB)
 		if type(WandererDB.profiles) ~= "table" then WandererDB.profiles = {} end
 		-- What removed features left behind (the journal, its sessions, the parchment): let go.
-		for _, key in ipairs({ "journal", "questTitles", "sessions", "sessionPos", "paper" }) do WandererDB[key] = nil end
+		for _, key in ipairs({ "journal", "questTitles", "sessions", "sessionPos", "paper", "hideOffers", "offersSeen" }) do WandererDB[key] = nil end
 		-- The interaction prompt is gone: the game's own setting is the
 		-- player's again, as it was before Wanderer.
 		local original = type(WandererDB.original) == "table" and WandererDB.original or nil
@@ -2181,7 +2184,7 @@ SlashCmdList.WANDERER = function(msg)
 		ns.CopyChat()
 	elseif msg == "messages" then
 		-- (the private messages' window is Wanderer Chat's now: opened there; without it, its page in the settings)
-		if type(_G.WandererChat_ToggleMessages) == "function" then _G.WandererChat_ToggleMessages() else ns.OpenOptions("offer:WandererChat") end
+		if type(_G.WandererChat_ToggleMessages) == "function" then _G.WandererChat_ToggleMessages() else ns.OpenOptions("part:WandererChat") end
 	elseif msg == "away" or msg == "absent" then
 		ns.GoAway()
 	elseif msg == "photo" then

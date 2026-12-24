@@ -124,11 +124,20 @@ end
 
 local reloadReasons = {} -- what waits for a reload, in order
 
-function ns.NeedReload(reason)
+-- (over: it no longer waits for one, what was changed is back as it was)
+local asked = {} -- reason -> true once a question named it
+function ns.NeedReload(reason, over)
 	if type(reason) ~= "string" or reason == "" then return end
-	for _, known in ipairs(reloadReasons) do
-		if known == reason then return end
+	for index, known in ipairs(reloadReasons) do
+		if known == reason then
+			if over then
+				table.remove(reloadReasons, index)
+				asked[reason] = nil
+			end
+			return
+		end
 	end
+	if over then return end
 	reloadReasons[#reloadReasons + 1] = reason
 end
 
@@ -238,7 +247,6 @@ end
 -- for what waits (a new change asks again); at the welcome's end always. In a fight, or while another question
 -- is open: asked after.
 
-local asked = {} -- reason -> true once a question named it
 local reloadQuestion -- the question open (Skin.Ask's)
 local keptAlways -- a question kept for later: nil none, false for the changes, true always
 
@@ -330,12 +338,6 @@ local function Tools()
 			end }
 	end
 	list[#list + 1] = { text = L.SETTINGS, glyph = "cog", onClick = Close(function() ns.OpenOptions() end) }
-	-- (the extensions not installed: their pages in the settings, the first one shown)
-	local missing, new = ns.OfferInMenu()
-	if missing then
-		list[#list + 1] = { text = L.MENU_MORE:format(#missing), glyph = "plus", right = new and L.MENU_MORE_NEW or nil,
-			role = new and "gold" or nil, onClick = Close(function() ns.OpenOptions("offer:" .. missing[1].addon) end) }
-	end
 	list[#list + 1] = { text = L.WELCOME_SHOW, glyph = "home", onClick = Close(function() ns.ShowWelcome() end) }
 	local unread = ns.NewsSections(true)[1] ~= nil
 	list[#list + 1] = { text = L.NEWS_SHOW, glyph = "star", right = unread and L.MENU_MORE_NEW or nil, role = unread and "gold" or nil,
@@ -569,7 +571,6 @@ local function Create()
 		Keys(false)
 		UncoverReloadRow()
 		recentOpen = false
-		if ns.OffersSeen and ns.root then ns.OffersSeen() end
 	end)
 end
 

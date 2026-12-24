@@ -348,11 +348,11 @@ local function ChangeWords(path, value)
 	return any
 end
 
--- An extension's setting while it is not installed: written silently (it starts as the way wanted), never
+-- A module's setting while it is turned off: written silently (it starts as the way wanted), never
 -- counted nor named.
 local function Silent(path)
 	local addon = EXTENSION_ADDON[U.SplitPath(path) or ""]
-	return addon ~= nil and not ns.ExtensionInstalled(addon)
+	return addon ~= nil and not ns.PartLoaded(addon)
 end
 
 -- What a way would change for this character: { { path, words } } (names and places included; words nil for a
@@ -467,7 +467,7 @@ local function ExtState(section)
 			return type(settings) == "table" and settings.enabled == false and "off" or "ok"
 		end
 	end
-	for _, offer in ipairs(ns.MissingExtensions()) do
+	for _, offer in ipairs(ns.PartsOff()) do
 		if offer.addon == EXTENSION_ADDON[section] then return "missing" end
 	end
 	-- (there, but not loaded: switched off in the game's list)
@@ -475,7 +475,7 @@ local function ExtState(section)
 end
 
 local function ExtName(section)
-	for _, offer in ipairs(ns.EXTENSION_OFFERS) do
+	for _, offer in ipairs(ns.PARTS) do
 		if offer.addon == EXTENSION_ADDON[section] then return offer.name, offer end
 	end
 	return EXTENSION_ADDON[section] or section

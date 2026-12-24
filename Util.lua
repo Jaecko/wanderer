@@ -2445,10 +2445,10 @@ function Util.AddonMeta(addon, field)
 	local get = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
 	return addon and Util.Clean(Util.Safe(get, addon, field)) or nil
 end
--- An extension's icon: its own, else the one of its offer (not installed), else nil.
+-- An extension's icon: its own, else the one of its module (turned off), else nil.
 function Util.ExtensionIcon(addon)
 	local icon = Util.AddonMeta(addon, "IconTexture")
-	for _, offer in ipairs(not icon and ns.EXTENSION_OFFERS or {}) do
+	for _, offer in ipairs(not icon and ns.PARTS or {}) do
 		if offer.addon == addon then return offer.icon end
 	end
 	return icon

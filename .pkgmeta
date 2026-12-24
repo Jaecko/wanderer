@@ -1,5 +1,5 @@
-# BigWigs packager: the zip is the addon folder "Wanderer", the changelog of the
-# version is CHANGELOG.md (written by publish.sh from the full changelog).
+# BigWigs packager: one zip with the addon folder "Wanderer" and its twelve modules' folders beside it, the changelog
+# of the version is CHANGELOG.md (written by publish.sh from the full changelog).
 package-as: Wanderer
 
 manual-changelog:
@@ -9,9 +9,69 @@ manual-changelog:
 ignore:
   - README.md
 
-# The libraries are fetched at packaging time (the local copy in Libs/ is not committed).
+# The libraries are fetched at packaging time (the local copy in Libs/ is not committed), and the modules from their own
+# repositories at the version published (publish.sh writes it).
 externals:
   Libs/LibStub: https://repos.wowace.com/wow/libstub/trunk
   Libs/CallbackHandler-1.0: https://repos.wowace.com/wow/callbackhandler/trunk/CallbackHandler-1.0
   Libs/LibDataBroker-1.1: https://github.com/tekkub/libdatabroker-1-1
   Libs/LibDBIcon-1.0: https://repos.wowace.com/wow/libdbicon-1-0/trunk/LibDBIcon-1.0
+  MapsLibs/LibStub: https://repos.wowace.com/wow/libstub/trunk
+  MapsLibs/CallbackHandler-1.0: https://repos.wowace.com/wow/callbackhandler/trunk/CallbackHandler-1.0
+  MapsLibs/HereBeDragons:
+    url: https://github.com/Nevcairiel/HereBeDragons
+    tag: 2.18-release
+  Modules/WandererAdventures:
+    url: https://github.com/Jaecko/wanderer-adventures
+    tag: v1.4.255
+  Modules/WandererAuction:
+    url: https://github.com/Jaecko/wanderer-auction
+    tag: v1.4.255
+  Modules/WandererBags:
+    url: https://github.com/Jaecko/wanderer-bags
+    tag: v1.4.255
+  Modules/WandererBestiary:
+    url: https://github.com/Jaecko/wanderer-bestiary
+    tag: v1.4.255
+  Modules/WandererChat:
+    url: https://github.com/Jaecko/wanderer-chat
+    tag: v1.4.255
+  Modules/WandererGuilds:
+    url: https://github.com/Jaecko/wanderer-guilds
+    tag: v1.4.255
+  Modules/WandererMail:
+    url: https://github.com/Jaecko/wanderer-mail
+    tag: v1.4.255
+  Modules/WandererMaps:
+    url: https://github.com/Jaecko/wanderer-maps
+    tag: v1.4.255
+  Modules/WandererOutfits:
+    url: https://github.com/Jaecko/wanderer-outfits
+    tag: v1.4.255
+  Modules/WandererProfessions:
+    url: https://github.com/Jaecko/wanderer-professions
+    tag: v1.4.255
+  Modules/WandererQuests:
+    url: https://github.com/Jaecko/wanderer-quests
+    tag: v1.4.255
+  Modules/WandererTraining:
+    url: https://github.com/Jaecko/wanderer-training
+    tag: v1.4.255
+
+# Each module to its own folder in the zip, then the libraries of Wanderer Maps into its folder (they place its pins).
+move-folders:
+  Wanderer/Modules/WandererAdventures: WandererAdventures
+  Wanderer/Modules/WandererAuction: WandererAuction
+  Wanderer/Modules/WandererBags: WandererBags
+  Wanderer/Modules/WandererBestiary: WandererBestiary
+  Wanderer/Modules/WandererChat: WandererChat
+  Wanderer/Modules/WandererGuilds: WandererGuilds
+  Wanderer/Modules/WandererMail: WandererMail
+  Wanderer/Modules/WandererMaps: WandererMaps
+  Wanderer/Modules/WandererOutfits: WandererOutfits
+  Wanderer/Modules/WandererProfessions: WandererProfessions
+  Wanderer/Modules/WandererQuests: WandererQuests
+  Wanderer/Modules/WandererTraining: WandererTraining
+  Wanderer/MapsLibs/LibStub: WandererMaps/Libs/LibStub
+  Wanderer/MapsLibs/CallbackHandler-1.0: WandererMaps/Libs/CallbackHandler-1.0
+  Wanderer/MapsLibs/HereBeDragons: WandererMaps/Libs/HereBeDragons
