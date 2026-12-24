@@ -528,6 +528,7 @@ for key, text in pairs({
 	ERRORS_ALL = "전체",
 	ERRORS_NONE = "알릴 것이 없습니다: 오류 없음.",
 	ERRORS_OFF = "오류를 보관하지 않습니다: 설정에서 켜세요.",
+	ERRORS_RESCUE = "Wanderer의 일부를 불러오지 못했습니다. /wanderer errors에서 이유를 볼 수 있습니다.",
 	ERRORS_COPY = "글이 선택되어 있습니다: Ctrl+C로 복사한 뒤 알릴 곳에 붙여 넣으세요.",
 	ERRORS_COPY_PAD = "복사하려면 키보드가 필요합니다(Ctrl+C). 오른쪽 스틱으로 글을 스크롤합니다.",
 	ERRORS_COL_ADDON = "애드온",

@@ -528,6 +528,7 @@ for key, text in pairs({
 	ERRORS_ALL = "全部",
 	ERRORS_NONE = "没有可报告的：没有错误。",
 	ERRORS_OFF = "未保留错误：请在设置中开启。",
+	ERRORS_RESCUE = "Wanderer 的一部分未能加载。/wanderer errors 可查看原因。",
 	ERRORS_COPY = "文本已选中：按 Ctrl+C 复制，然后粘贴到您报告的地方。",
 	ERRORS_COPY_PAD = "复制需要键盘（Ctrl+C）。右摇杆滚动文本。",
 	ERRORS_COL_ADDON = "插件",

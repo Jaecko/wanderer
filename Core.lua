@@ -2197,7 +2197,7 @@ SlashCmdList.WANDERER = function(msg)
 	elseif msg == "loot" or msg == "butin" or msg == "botin" or msg == "beute" then
 		ns.LootHistory.Toggle()
 	elseif msg == "errors" or msg == "erreurs" or msg == "bugs" then
-		ns.Errors.Toggle()
+		if ns.errorsStarted then ns.Errors.Toggle() else ns.Grabber.Rescue() end
 	elseif msg == "characters" or msg == "personnages" then
 		ns.ToggleCharacters()
 	elseif msg == "objet" or msg == "item" then

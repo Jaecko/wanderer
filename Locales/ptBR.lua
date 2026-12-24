@@ -528,6 +528,7 @@ for key, text in pairs({
 	ERRORS_ALL = "Todos",
 	ERRORS_NONE = "Nada a relatar: nenhum erro.",
 	ERRORS_OFF = "Os erros não são guardados: ative nas configurações.",
+	ERRORS_RESCUE = "uma parte do Wanderer não foi carregada. /wanderer errors mostra o motivo.",
 	ERRORS_COPY = "O texto está selecionado: Ctrl+C copia; depois cole onde for relatar.",
 	ERRORS_COPY_PAD = "Copiar exige um teclado (Ctrl+C). O analógico direito rola o texto.",
 	ERRORS_COL_ADDON = "Addon",

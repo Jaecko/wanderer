@@ -2,11 +2,8 @@ local _, ns = ...
 local L = ns.L
 
 -- The Lua errors (2026-12-24): every error of every addon, and of the game's own interface, kept to be read, copied
--- and sent, without a window over your game. The game writes them down itself (ScriptErrorsFrame.errorData: the message,
--- where it came from, the values at that moment), even those from before Wanderer is loaded: they are read there every
--- other second. Its error handler is never replaced: nothing of ours runs inside another addon's error, nothing is
--- tainted. With BugGrabber loaded, which takes the handler for itself, its own list is read instead.
--- What the game refuses to an addon (ADDON_ACTION_BLOCKED, ADDON_ACTION_FORBIDDEN) is heard here, with its stack.
+-- and sent, without a window over your game. Caught by Grabber.lua, which needs no other addon; read there every other second,
+-- and once more as you leave.
 -- Kept in WandererDB.errors, for the whole account: the last KEEP different ones, each once, with its count.
 -- Options: errors.on (they are kept), errors.notice (a small notice for a new one, out of a fight, and the game's own error
 -- window kept away meanwhile). The window: /wanderer errors, the settings (Practical), Wanderer's card.
@@ -25,7 +22,6 @@ local Errors = {}
 ns.Errors = Errors
 
 local session -- this one's number
-local heard = {} -- refusals heard before the saved data is there
 local fresh = {} -- new ones not told yet
 local told = {} -- key -> true: told this session
 
@@ -96,9 +92,9 @@ function Errors.Keep(message, stack, locals, kind, count, owner)
 	return entry
 end
 
--- Read from the game's list, or BugGrabber's ------------------------------------------------------------------------------------
+-- Read from the grabber ---------------------------------------------------------------------------------------------------------
 
-local seen = {} -- the game's entry, or BugGrabber's -> the times counted so far
+local seen = {} -- the grabber's entry -> the times counted so far
 
 local function Take(source, message, stack, locals, kind, times)
 	times = tonumber(Clean(times)) or 1
@@ -109,39 +105,19 @@ local function Take(source, message, stack, locals, kind, times)
 	return true
 end
 
-function Errors.Read()
-	if not (session and Settings().on) then return end
+function Errors.Read(leaving)
+	if not session then return end
+	if not Settings().on then return wipe(ns.Grabber.heard) end
 	local changed = false
-	for _, refusal in ipairs(heard) do
+	for _, refusal in ipairs(ns.Grabber.heard) do
 		Errors.Keep(refusal.message, refusal.stack, nil, "blocked", 1, refusal.addon)
 		changed = true
 	end
-	wipe(heard)
-	local grabber = rawget(_G, "BugGrabber")
-	if type(grabber) == "table" and type(grabber.GetDB) == "function" then
-		local now = Safe(grabber.GetSessionId, grabber)
-		for _, error in ipairs(Safe(grabber.GetDB, grabber) or {}) do
-			-- (a refusal is heard here already)
-			if type(error) == "table" and error.session == now and not tostring(Clean(error.message)):find("^%[ADDON_ACTION_") then
-				changed = Take(error, error.message, error.stack, error.locals, "error", error.counter) or changed
-			end
-		end
-	else
-		local frame = rawget(_G, "ScriptErrorsFrame")
-		for _, error in ipairs(type(frame) == "table" and type(frame.errorData) == "table" and frame.errorData or {}) do
-			changed = Take(error, error.message, error.stack, error.locals, Clean(error.messageType) == 1 and "warning" or "error", error.count) or changed
-		end
-	end
+	wipe(ns.Grabber.heard)
+	ns.Grabber.Each(function(...) changed = Take(...) or changed end)
+	if leaving then return end
 	if changed then Errors.Refresh() end
 	Errors.Tell()
-end
-
--- Something the game refused an addon: what, and from where (asked as it happens, the stack is still there).
-local function Refused(event, addon, call)
-	if not Settings().on and ns.db then return end
-	addon, call = Clean(addon) or "?", Clean(call) or "?"
-	if #heard >= 20 then return end
-	heard[#heard + 1] = { message = ("[%s] %s: %s"):format(event, addon, call), addon = addon, stack = Safe(rawget(_G, "debugstack"), 3) }
 end
 
 -- How many different ones this session (all, or Wanderer's own).
@@ -342,9 +318,15 @@ function Errors.Window() return window, list, box end -- (tests)
 -- The game's window asking whether to turn an addon off, at each thing it refuses: put away while the notices tell it (it
 -- comes back at the next /reload without them).
 local quiet = false
-function Errors.Apply()
-	if quiet or not (Settings().on and Settings().notice) then return end
+function Errors.Apply(again) -- (again: tests)
+	if quiet and not again or not (Settings().on and Settings().notice) then return end
 	quiet = true
+	-- (past a thousand errors the game asks, at each one more, whether to turn every addon off)
+	if StaticPopup_Show and StaticPopup_Hide then
+		hooksecurefunc("StaticPopup_Show", function(which)
+			if which == "TOO_MANY_LUA_ERRORS" and Settings().on and Settings().notice then StaticPopup_Hide(which) end
+		end)
+	end
 	local events = rawget(_G, "GameEvent")
 	if type(events) == "table" and events.UnregisterInternalEvent then
 		pcall(events.UnregisterInternalEvent, "ADDON_ACTION_FORBIDDEN")
@@ -354,10 +336,9 @@ function Errors.Apply()
 end
 
 local events = CreateFrame("Frame")
-for _, event in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do pcall(events.RegisterEvent, events, event) end
-events:SetScript("OnEvent", function(_, event, ...)
-	if event == "PLAYER_REGEN_ENABLED" then return Errors.Tell() end
-	Refused(event, ...)
+events:SetScript("OnEvent", function(_, event)
+	if event == "PLAYER_LOGOUT" then return Errors.Read(true) end
+	Errors.Tell()
 end)
 
 function ns.InitErrors()
@@ -365,12 +346,19 @@ function ns.InitErrors()
 	store.session = (tonumber(store.session) or 0) + 1
 	session = store.session
 	events:RegisterEvent("PLAYER_REGEN_ENABLED")
+	events:RegisterEvent("PLAYER_LOGOUT") -- (the errors of the last moments, before a /reload)
 	-- (you had the game show its errors: the notices take over, once for each character; unticked, they stay so)
 	local mine = ns.Mine()
 	if not mine.errorsAsked then
 		mine.errorsAsked = true
 		if Clean(ns.HeldOriginal("scriptErrors")) == "1" then ns.ChangeEverywhere(function() ns.db.errors.notice = true end) end
 	end
+	-- (BugGrabber told you of them: once it is gone, the notices go on)
+	if ns.Grabber.Foreign() and not mine.grabberSeen then
+		mine.grabberSeen = true
+		ns.ChangeEverywhere(function() ns.db.errors.notice = true end)
+	end
 	Errors.Apply()
-	C_Timer.NewTicker(EVERY, Errors.Read)
+	C_Timer.NewTicker(EVERY, function() Errors.Read() end)
+	ns.errorsStarted = true
 end

@@ -542,6 +542,7 @@ local L = {
 	ERRORS_ALL = "All kept",
 	ERRORS_NONE = "Nothing to report: no error.",
 	ERRORS_OFF = "Errors are not kept: turn them on in the settings.",
+	ERRORS_RESCUE = "a part of Wanderer did not load. /wanderer errors shows why.",
 	ERRORS_COPY = "The text is selected: Ctrl+C copies it, then paste it where you report it.",
 	ERRORS_COPY_PAD = "Copying needs a keyboard (Ctrl+C). The right stick scrolls the text.",
 	ERRORS_COL_ADDON = "Addon",
