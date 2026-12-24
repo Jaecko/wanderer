@@ -3775,7 +3775,7 @@ local function BuildLayers(side)
 	local ground = band:CreateTexture(nil, "BACKGROUND")
 	ground:SetAllPoints()
 	-- (the game look: a plain dark band, without Wanderer's blue ink)
-	if GameLook() then ground:SetColorTexture(0, 0, 0, 0.75) else ground:SetColorTexture(0.05, 0.08, 0.13, 0.82) end
+	if GameLook() then ground:SetColorTexture(0, 0, 0, 0.75) else ground:SetColorTexture(unpack(ns.VEIL)) end
 	ui.legend = band
 	ui.layers = {}
 	for at, layer in ipairs(LAYERS) do
@@ -4270,7 +4270,7 @@ function ns.AtlasBuildContent(window, margin, top, rightWidth, strip)
 	ui.resultsGround:EnableMouse(true)
 	local resultsTint = ui.resultsGround:CreateTexture(nil, "BACKGROUND")
 	resultsTint:SetAllPoints()
-	if gameLine then resultsTint:SetColorTexture(0, 0, 0, 0.85) else resultsTint:SetColorTexture(0.05, 0.08, 0.13, 0.95) end
+	if gameLine then resultsTint:SetColorTexture(0, 0, 0, 0.85) else resultsTint:SetColorTexture(ns.VEIL[1], ns.VEIL[2], ns.VEIL[3], 0.95) end
 	Skin.Edges(ui.resultsGround, Skin.RGB("gold", 0.3))
 	ui.resultsGround:Hide()
 	BuildLayers(side)

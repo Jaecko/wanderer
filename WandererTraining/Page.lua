@@ -47,7 +47,7 @@ local query = "" -- what is looked for (folded), "" for nothing
 -- The inks, on the night of a Wanderer window.
 local ink = {
 	text = Skin.COLORS.text, soft = Skin.COLORS.soft, muted = Skin.COLORS.muted, title = Skin.COLORS.gold,
-	rule = { Skin.COLORS.gold[1], Skin.COLORS.gold[2], Skin.COLORS.gold[3], 0.2 }, hover = { 1, 1, 1, Skin.HOVER },
+	rule = Skin.TintOf("gold", 0.2), hover = { 1, 1, 1, Skin.HOVER },
 	track = { 1, 1, 1, 0.08 }, good = Skin.COLORS.good,
 }
 

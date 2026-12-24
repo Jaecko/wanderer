@@ -145,8 +145,18 @@ end
 function ns.WindowLook() return ns.db.label.windowLook or "wanderer" end
 function ns.SetWindowLook(value)
 	if ns.WindowLook() == value then return end
-	ns.db.label.windowLook = value
+	local label = ns.db.label
+	label.windowLook = value
+	-- (the tooltips and the hover label go with it: the game's own frame, or Wanderer's; another style chosen stays)
+	if value == "game" and label.style == "wanderer" then label.style = "blizzard"
+	elseif value == "wanderer" and label.style == "blizzard" then label.style = "wanderer" end
 	ns.NeedReload(ns.L.RELOAD_FOR_WINDOW_LOOK)
+	ns.RefreshAll()
+end
+-- The style changed: its frames follow at once, its words' colors (Wanderer's own or the older gold) after a reload.
+function ns.StyleChosen()
+	local classic = ns.db.label.style ~= "wanderer"
+	if classic ~= ns.Skin.classicPalette then ns.NeedReload(ns.L.RELOAD_FOR_WINDOW_LOOK) end
 end
 
 function ns.ReloadReasons() return reloadReasons end

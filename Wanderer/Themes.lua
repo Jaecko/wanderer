@@ -6,6 +6,7 @@ local L = ns.L
 -- shows them as cards, each with a real preview drawn by the shared engine.
 
 ns.THEMES = {
+	{ key = "wanderer", style = "wanderer", font = "default", bgOpacity = 55, padding = 8 },
 	{ key = "blizzard", style = "blizzard", font = "default", bgOpacity = 55, padding = 8 },
 	{ key = "classic", style = "classic", font = "friz", bgOpacity = 90, padding = 8 },
 	{ key = "royal", style = "royal", font = "morpheus", bgOpacity = 90, padding = 10 },
@@ -19,6 +20,7 @@ function ns.ApplyTheme(key)
 	for _, theme in ipairs(ns.THEMES) do
 		if theme.key == key then
 			for _, field in ipairs(FIELDS) do ns.db.label[field] = theme[field] end
+			ns.StyleChosen()
 			ns.RefreshAll()
 			return true
 		end
@@ -129,7 +131,7 @@ local function CreatePreview(card, theme, height)
 	local previous
 	-- The sample label, a size smaller on a card.
 	for _, line in ipairs(ns.Skin.SAMPLE_LINES) do
-		local text = ns.Skin.CreateText(preview, "GameTooltipText", line[3], line[4], line[5])
+		local text = ns.Skin.CreateText(preview, "GameTooltipText", unpack(theme.style == "wanderer" and line.new or { line[3], line[4], line[5] }))
 		if text.SetWordWrap then text:SetWordWrap(false) end
 		text.size = line[2] - 1
 		text:SetText(L[line[1]])

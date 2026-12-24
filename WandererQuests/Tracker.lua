@@ -56,6 +56,8 @@ local settled = false -- the game's list read and put away only once the world i
 
 -- Settings and what is kept --------------------------------------------------------------------------------------
 
+local NIGHT = Skin.Tint({ 0.04, 0.035, 0.03 }, { 0.027, 0.098, 0.106 }) -- (the ground: the style's own)
+
 -- Wanderer Maps there, its atlas on: a click on a title shows the quest there, the pin on hover puts it in front.
 function ns.OnAtlas()
 	local maps = U.Sister("WandererMaps")
@@ -1719,7 +1721,7 @@ function ns.InitTracker()
 	-- (the game's own shortcut to its list: L1 + R1 + up)
 	Skin.PadOnTrackerKey(ControllerIn)
 	ground = root:CreateTexture(nil, "BACKGROUND")
-	ground:SetColorTexture(0.04, 0.035, 0.03, 0.45)
+	ground:SetColorTexture(NIGHT[1], NIGHT[2], NIGHT[3], 0.45)
 	ground:Hide()
 	heading = CreateFrame("Frame", nil, root)
 	heading:SetPoint("TOPLEFT", root, "TOPLEFT", 0, 0)

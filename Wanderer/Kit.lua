@@ -21,10 +21,24 @@ local Skin, U = ns.Skin, ns.Util
 --   muted: hints, what steps back                   good / bad / warn / blue: done, lost or danger, care, a link
 --   goldDeep: the ground of the main button, a switch on (onGold: its words)
 --   title / objective / done: the objectives' list (a quest's name, what it asks, what is done)
+--   edge: the main button's and a switch's outline   night: the dark ground of the pieces laid on the screen
+-- (2.0: deep blue-green and ember, as wanderer-addon.com. The warnings are yellow: the accent is an ember, and the
+-- game's orange keeps its meaning, a hard quest or recipe, a legendary.)
 Skin.COLORS = {
+	gold = { 0.98, 0.62, 0.3 }, kicker = { 0.62, 0.78, 0.73 }, label = { 0.62, 0.76, 0.72 }, text = { 0.97, 0.93, 0.86 },
+	soft = { 0.8, 0.85, 0.8 }, muted = { 0.56, 0.68, 0.65 }, good = { 0.56, 0.88, 0.64 }, bad = { 0.97, 0.52, 0.49 },
+	warn = { 0.96, 0.8, 0.36 }, blue = { 0.61, 0.78, 0.96 },
+	edge = { 1, 0.69, 0.42 }, night = { 0.027, 0.098, 0.106 },
+	goldDeep = { 0.957, 0.569, 0.239 }, onGold = { 0.114, 0.059, 0.016 },
+	title = { 0.93, 0.9, 0.83 }, objective = { 0.7, 0.77, 0.73 }, done = { 0.54, 0.64, 0.61 },
+}
+-- The colors of before 2.0 (gold on black): kept with every other style (the game's own tooltip, parchment, royal...),
+-- made for them, and so with the game's look of the windows.
+local CLASSIC_COLORS = {
 	gold = { 1, 0.82, 0 }, kicker = { 0.85, 0.75, 0.5 }, label = { 0.75, 0.68, 0.5 }, text = { 0.9, 0.88, 0.82 },
 	soft = { 0.81, 0.78, 0.72 }, muted = { 0.64, 0.6, 0.52 }, good = { 0.56, 0.88, 0.64 }, bad = { 0.95, 0.54, 0.49 },
 	warn = { 0.88, 0.63, 0.25 }, blue = { 0.61, 0.78, 0.96 },
+	edge = { 0.79, 0.64, 0.15 }, night = { 0.055, 0.059, 0.071 },
 	goldDeep = { 0.48, 0.38, 0.06 }, onGold = { 1, 0.96, 0.84 },
 	title = { 0.88, 0.85, 0.77 }, objective = { 0.7, 0.66, 0.58 }, done = { 0.6, 0.57, 0.5 },
 }
@@ -42,8 +56,11 @@ local COLORS = Skin.COLORS
 -- The game look's words: the game's own colors (its gold titles and labels, white text, grey hints, its green, red,
 -- orange and blue), read from the game when it has them. Changed in place: every piece reading a role follows.
 -- (the objectives' list keeps its own: it is no window)
-local WANDERER_COLORS = {}
-for role, c in pairs(COLORS) do WANDERER_COLORS[role] = { c[1], c[2], c[3] } end
+local WANDERER_COLORS, NEW_COLORS = {}, {}
+for role, c in pairs(COLORS) do
+	WANDERER_COLORS[role] = { c[1], c[2], c[3] }
+	NEW_COLORS[role] = { c[1], c[2], c[3] }
+end
 local GAME_COLORS = {
 	gold = { "NORMAL_FONT_COLOR", 1, 0.82, 0 }, kicker = { "NORMAL_FONT_COLOR", 1, 0.82, 0 },
 	label = { "NORMAL_FONT_COLOR", 1, 0.82, 0 }, text = { "HIGHLIGHT_FONT_COLOR", 1, 1, 1 },
@@ -67,25 +84,52 @@ function Skin.ScreenText(parent, template, role)
 	local c = WANDERER_COLORS[role or "text"] or WANDERER_COLORS.text
 	return Skin.CreateText(parent, template or "GameTooltipText", c[1], c[2], c[3])
 end
-Skin.gamePalette = false
+-- A color or a set of numbers of a piece's own, by palette: the table given back is the one to keep, its numbers
+-- change in place when the palette does (read once, before the windows are built).
+Skin.gamePalette, Skin.classicPalette = false, false
+local tints, followers = {}, {}
+function Skin.Tint(classic, new)
+	local tint = { classic = classic, new = new, now = {} }
+	tints[#tints + 1] = tint
+	for index, v in ipairs(Skin.classicPalette and classic or new) do tint.now[index] = v end
+	return tint.now
+end
+-- An accent at this strength, for a table kept by its piece: { r, g, b, alpha }, following the palette.
+function Skin.TintOf(role, alpha)
+	local c = {}
+	Skin.OnPalette(function() c[1], c[2], c[3], c[4] = WANDERER_COLORS[role][1], WANDERER_COLORS[role][2], WANDERER_COLORS[role][3], alpha end)
+	return c
+end
+-- fn() now, and again each time the palette changes (words made once out of its colors).
+function Skin.OnPalette(fn)
+	followers[#followers + 1] = fn
+	fn()
+end
 -- (the roles a colour-vision mode writes: the game's own greens and reds never come back over them)
 local modeWords
-function Skin.UsePalette(game)
-	game = game and true or false
-	if Skin.gamePalette == game then return end
-	Skin.gamePalette = game
+-- game: the windows in the game's own colors. classic: Wanderer's colors of before 2.0 (any style but its own).
+function Skin.UsePalette(game, classic)
+	game, classic = game and true or false, classic and true or false
+	if Skin.gamePalette == game and Skin.classicPalette == classic then return end
+	Skin.gamePalette, Skin.classicPalette = game, classic
 	for role, c in pairs(COLORS) do
 		local from = WANDERER_COLORS[role]
+		local base = modeWords and modeWords[role] or (classic and CLASSIC_COLORS or NEW_COLORS)[role]
+		from[1], from[2], from[3] = base[1], base[2], base[3]
 		local wanted = game and not (modeWords and modeWords[role]) and GAME_COLORS[role]
 		if wanted then
 			local color = rawget(_G, wanted[1])
 			local ok, r, g, b = false, nil, nil, nil
 			if type(color) == "table" and color.GetRGB then ok, r, g, b = pcall(color.GetRGB, color) end
 			if ok and type(r) == "number" then c[1], c[2], c[3] = r, g, b else c[1], c[2], c[3] = wanted[2], wanted[3], wanted[4] end
-		elseif from then
+		else
 			c[1], c[2], c[3] = from[1], from[2], from[3]
 		end
 	end
+	for _, tint in ipairs(tints) do
+		for index, v in ipairs(classic and tint.classic or tint.new) do tint.now[index] = v end
+	end
+	for _, fn in ipairs(followers) do fn() end
 end
 
 -- Colour vision (2026-12-12) -----------------------------------------------------------------------------------
@@ -95,26 +139,24 @@ end
 -- on the Okabe-Ito set (blue and orange in place of green and red), lightened to hold their contrast on the dark
 -- glass. Where a meaning rests on color alone in an important place, words or a shape say it too.
 Skin.COLOR_MODES = { "normal", "redgreen", "blueyellow" }
+-- (gold: the ember of 2.0 is too near their oranges)
 local MODES = {
 	redgreen = {
-		words = { good = { 0.36, 0.66, 1 }, bad = { 0.97, 0.52, 0.26 }, warn = { 0.96, 0.87, 0.35 }, blue = { 0.8, 0.82, 1 } },
+		words = { gold = { 1, 0.82, 0 }, good = { 0.36, 0.66, 1 }, bad = { 0.97, 0.52, 0.26 }, warn = { 0.96, 0.87, 0.35 }, blue = { 0.8, 0.82, 1 } },
 		ink = { good = { 0.05, 0.2, 0.5 }, bad = { 0.55, 0.2, 0 }, warn = { 0.34, 0.28, 0.02 }, blue = { 0.28, 0.2, 0.5 } },
 		bars = { good = { 0.25, 0.62, 0.9 }, warn = { 0.96, 0.85, 0.25 }, bad = { 0.9, 0.4, 0.1 } },
 		-- (a level against yours: grey, easy, even, hard, far above)
 		tiers = { { 0.5, 0.5, 0.5 }, { 0.4, 0.7, 1 }, { 0.96, 0.87, 0.35 }, { 0.98, 0.6, 0.22 }, { 0.86, 0.24, 0.16 } },
 	},
 	blueyellow = {
-		words = { good = { 0.4, 0.9, 0.5 }, bad = { 0.98, 0.42, 0.42 }, warn = { 0.96, 0.62, 0.25 }, blue = { 0.84, 0.72, 0.98 } },
+		words = { gold = { 1, 0.82, 0 }, good = { 0.4, 0.9, 0.5 }, bad = { 0.98, 0.42, 0.42 }, warn = { 0.96, 0.62, 0.25 }, blue = { 0.84, 0.72, 0.98 } },
 		ink = { good = { 0.05, 0.3, 0.07 }, bad = { 0.55, 0.08, 0.08 }, warn = { 0.45, 0.22, 0.02 }, blue = { 0.35, 0.15, 0.5 } },
 		bars = { good = { 0.24, 0.8, 0.4 }, warn = { 0.96, 0.6, 0.2 }, bad = { 0.8, 0.14, 0.2 } },
 		tiers = { { 0.5, 0.5, 0.5 }, { 0.4, 0.9, 0.5 }, { 0.98, 0.9, 0.5 }, { 0.96, 0.6, 0.24 }, { 0.82, 0.16, 0.2 } },
 	},
 }
 local NORMAL_BARS = { good = { 0.24, 0.78, 0.3 }, warn = { 0.96, 0.78, 0.18 }, bad = { 0.86, 0.22, 0.2 } }
-local BASE_WORDS, BASE_INK = {}, {}
-for _, role in ipairs({ "good", "bad", "warn", "blue" }) do
-	BASE_WORDS[role] = { COLORS[role][1], COLORS[role][2], COLORS[role][3] }
-end
+local BASE_INK = {}
 local colorMode = "normal"
 local colorSignal = U.Signal()
 
@@ -162,10 +204,7 @@ function Skin.SetColorMode(mode)
 	if mode ~= "redgreen" and mode ~= "blueyellow" then mode = "normal" end
 	local set = MODES[mode]
 	-- (the roles' own tables are rewritten in place: every piece holding one follows)
-	for role, base in pairs(BASE_WORDS) do
-		local wanted = set and set.words[role] or base
-		local screen = WANDERER_COLORS[role]
-		screen[1], screen[2], screen[3] = wanted[1], wanted[2], wanted[3]
+	for _, role in ipairs({ "good", "bad", "warn", "blue" }) do
 		local ink = Skin.INK[role]
 		BASE_INK[role] = BASE_INK[role] or { ink[1], ink[2], ink[3] }
 		local paper = set and set.ink[role] or BASE_INK[role]
@@ -176,7 +215,7 @@ function Skin.SetColorMode(mode)
 	-- (the windows' own set: Wanderer's, or the game's with the mode over it)
 	local game = Skin.gamePalette
 	Skin.gamePalette = nil
-	Skin.UsePalette(game)
+	Skin.UsePalette(game, Skin.classicPalette)
 end
 
 -- This character's mode, read from its settings (once they are there).
@@ -236,7 +275,9 @@ end
 -- (the game look drawn: its windows' frames there)
 function Skin.GameWindows() return Skin.Game("DefaultPanelTemplate") end
 -- (Util's plain separator, in the palette's quiet color now that it is known)
-U.SEPARATOR = "  " .. U.Colorize("\194\183", COLORS.muted[1], COLORS.muted[2], COLORS.muted[3]) .. "  "
+Skin.OnPalette(function()
+	U.SEPARATOR = "  " .. Skin.ScreenColorize("\194\183", "muted") .. "  "
+end)
 
 -- A role's color as numbers (r, g, b; then alpha when given), for the calls that take them: the last arguments
 -- of SetColorTexture, SetVertexColor, Skin.Edges, Skin.CreateText...
@@ -271,7 +312,7 @@ function Skin.Play(kind) U.PlaySound(Skin.SOUNDS[kind] or Skin.SOUNDS.click) end
 
 -- A chip's tones: its ground (r, g, b, a), its words (r, g, b); "warn" is made from the palette (Tone).
 local TONES = {
-	gold = { 1, 0.82, 0, 0.12, 0.95, 0.81, 0.42 }, red = { 0.94, 0.54, 0.49, 0.15, 1, 0.7, 0.65 },
+	gold = Skin.Tint({ 1, 0.82, 0, 0.12, 0.95, 0.81, 0.42 }, { 0.957, 0.569, 0.239, 0.16, 1, 0.75, 0.52 }), red = { 0.94, 0.54, 0.49, 0.15, 1, 0.7, 0.65 },
 	green = { 0.31, 0.78, 0.43, 0.15, 0.56, 0.88, 0.64 }, blue = { 0.31, 0.59, 0.9, 0.16, 0.61, 0.78, 0.96 },
 	grey = { 1, 1, 1, 0.07, 0.78, 0.75, 0.69 },
 }
@@ -287,6 +328,9 @@ local function Tone(tone)
 	local function Light(v) return v + (1 - v) * 0.3 end
 	return { c[1], c[2], c[3], 0.15, Light(c[1]), Light(c[2]), Light(c[3]) }
 end
+
+-- The ground behind a model.
+local HOLDER_GROUND = Skin.Tint({ 0.09, 0.11, 0.16, 1 }, { 0.055, 0.19, 0.2, 1 })
 
 -- Glyphs ----------------------------------------------------------------------------------------------------
 -- Wanderer's own small signs, on two sheets (Media/Glyphs.tga, eight squares; Media/Glyphs2.tga, sixteen): a
@@ -1148,7 +1192,7 @@ function Skin.Button(parent, text, onClick, kind, minimum)
 	button:SetFontString(button.caption)
 	if kind == "main" then
 		button.ground:SetColorTexture(COLORS.goldDeep[1], COLORS.goldDeep[2], COLORS.goldDeep[3], 1)
-		Skin.Edges(button, 0.79, 0.64, 0.15, 1)
+		Skin.Edges(button, Skin.RGB("edge", 1))
 		button.caption:SetTextColor(COLORS.onGold[1], COLORS.onGold[2], COLORS.onGold[3])
 	else
 		button.ground:SetColorTexture(1, 1, 1, 0.04)
@@ -1242,7 +1286,7 @@ function Skin.Check(parent, label, get, set, tip)
 	local ground = check.box:CreateTexture(nil, "BACKGROUND")
 	ground:SetAllPoints()
 	ground:SetColorTexture(0, 0, 0, 0.45)
-	Skin.Edges(check.box, 0.79, 0.64, 0.15, 0.9)
+	Skin.Edges(check.box, Skin.RGB("edge", 0.9))
 	check.mark = Skin.Glyph(check.box, "check", 12)
 	check.mark:SetPoint("CENTER")
 	check.mark:SetVertexColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
@@ -1297,7 +1341,7 @@ function Skin.Switch(parent, onClick, size)
 		self.knob:ClearAllPoints()
 		if self.on then
 			self.track:SetColorTexture(COLORS.goldDeep[1], COLORS.goldDeep[2], COLORS.goldDeep[3], 1)
-			self.edges.Color(0.79, 0.64, 0.15, 1)
+			self.edges.Color(Skin.RGB("edge", 1))
 			self.knob:SetColorTexture(1, 0.96, 0.84, 1)
 			self.knob:SetPoint("RIGHT", self, "RIGHT", -inset, 0)
 		else
@@ -1663,7 +1707,7 @@ function Skin.Icon(parent, size)
 	holder:SetSize(size, size)
 	holder.ground = holder:CreateTexture(nil, "BACKGROUND")
 	holder.ground:SetAllPoints()
-	holder.ground:SetColorTexture(0.09, 0.11, 0.16, 1)
+	holder.ground:SetColorTexture(unpack(HOLDER_GROUND))
 	holder.texture = holder:CreateTexture(nil, "ARTWORK")
 	holder.texture:SetPoint("TOPLEFT", 1, -1)
 	holder.texture:SetPoint("BOTTOMRIGHT", -1, 1)

@@ -22,6 +22,8 @@ local marks = setmetatable({}, { __mode = "k" }) -- timer frame -> our own { gro
 local slots = setmetatable({}, { __mode = "k" }) -- notice lines we dressed: slot -> true
 local ready = false
 
+local NIGHT = ns.Skin.Tint({ 0.05, 0.045, 0.04 }, { 0.027, 0.098, 0.106 }) -- (the ground: the style's own)
+
 local function On()
 	return ns.db and ns.db.enabled and ns.db.world.noticeLook and true or false
 end
@@ -105,7 +107,7 @@ local function DressTimer(timer)
 	end
 	mine.ground:ClearAllPoints()
 	mine.ground:SetAllPoints(bar)
-	mine.ground:SetColorTexture(0.05, 0.045, 0.04, 0.85)
+	mine.ground:SetColorTexture(NIGHT[1], NIGHT[2], NIGHT[3], 0.85)
 	mine.edge:ClearAllPoints()
 	mine.edge:SetPoint("TOPLEFT", bar, "TOPLEFT", -1, 1)
 	mine.edge:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 1, -1)

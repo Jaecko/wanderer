@@ -80,7 +80,7 @@ local DEFAULTS = {
 	label = {
 		enabled = true,
 		content = "complete", -- what the label says: "essential", "complete", "all" or "custom"
-		style = "blizzard",
+		style = "wanderer",
 		anchor = "head",
 		allHeads = true, -- nameplates turned on unseen, so the label finds every head
 		worldOnly = true,
@@ -1822,6 +1822,14 @@ function ns.SetProfile(name, byPlace)
 		if type(profile.bars) == "table" then profile.bars.hideTotems = true end
 		profile.styleVersion = 17
 	end
+	-- 2.0: Wanderer's own style in place of the first default (written in every profile), once, where the windows are
+	-- Wanderer's. With the game's look of the windows, the game's own tooltip stays.
+	if (profile.styleVersion or 0) < 18 then
+		local label = type(profile.label) == "table" and profile.label
+		if label and label.windowLook ~= "game" and (label.style or "blizzard") == "blizzard" then label.style = "wanderer" end
+		if label and label.windowLook == "game" and label.style == nil then label.style = "blizzard" end
+		profile.styleVersion = 18
+	end
 	Sanitize(DEFAULTS, profile)
 	if type(profile.threat) == "table" then profile.threat.colors = nil end -- 2026-12-15: the health colors gave way to the number
 	profile.cinema.combatBars = nil -- 0.18: replaced by combatOnly (every faded element)
@@ -2047,7 +2055,9 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		local chosen = ns.ChosenProfile()
 		OwnPlaceProfiles(WandererDB)
 		ns.SetProfile(chosen)
-		-- (the colours of this character's vision, before any window is built)
+		-- (the colours of its style, then those of this character's vision, before any window is built; the game's own
+		-- come with the first window: Skin.GameLook)
+		ns.Skin.UsePalette(false, ns.db.label.style ~= "wanderer")
 		ns.Util.Try(ns.Skin.ReadColorMode)
 		-- Modules are built once: frames, hooks and events must never be doubled.
 		if not ns.initialized then
@@ -2155,6 +2165,7 @@ SlashCmdList.WANDERER = function(msg)
 			names[#names + 1] = name
 			if name == style then
 				ns.ChangeEverywhere(function() ns.db.label.style = style end)
+				ns.StyleChosen()
 				ns.RefreshAll()
 				ns.Tell(L.MSG_STYLE:format(L["STYLE_" .. style:upper()]))
 				return

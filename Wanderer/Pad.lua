@@ -771,7 +771,7 @@ function SwitchHint()
 		switchHint:SetClampedToScreen(true)
 		switchHint.ground = switchHint:CreateTexture(nil, "BACKGROUND")
 		switchHint.ground:SetAllPoints()
-		switchHint.ground:SetColorTexture(0.055, 0.059, 0.071, 0.85)
+		switchHint.ground:SetColorTexture(ns.Skin.ScreenRGB("night", 0.85))
 		switchHint.text = Skin.Text(switchHint, "GameFontHighlight", "text")
 		switchHint.text:SetPoint("CENTER")
 	end

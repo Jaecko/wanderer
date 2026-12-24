@@ -791,7 +791,7 @@ for key, text in pairs({
 	MODULE_BAGS = "Deine Taschen und deine Bank in einem Wanderer-Fenster: nach Art geordnet, durchsuchbar, mit Gegenstandsstufe und grünem Pfeil, deine Bank überall einsehbar.",
 	REAGENT_USED_IN = "Verwendet in: %s",
 	TOOLTIPS_REAGENTS = "Berufe bei Handwerksmaterialien",
-	TOOLTIPS_REAGENTS_DESC = "Bei einem Handwerksmaterial sagt eine Zeile, welche Berufe es verwenden. Deine heben sich golden ab, mit der Zahl deiner bekannten Rezepte, die es brauchen (gelernt beim Öffnen des Berufsfensters). Nichts im Kampf.",
+	TOOLTIPS_REAGENTS_DESC = "Bei einem Handwerksmaterial sagt eine Zeile, welche Berufe es verwenden. Deine heben sich ab, mit der Zahl deiner bekannten Rezepte, die es brauchen (gelernt beim Öffnen des Berufsfensters). Nichts im Kampf.",
 	SECTION_METER = "Schadensmesser",
 	METER_LOOK = "Sein Aussehen",
 	METER_LOOK_DESC = "Das des Spiels: wie es ist. Nur Text: kein Rahmen, kein Hintergrund, kein Balken, nur die Namen (in ihrer Klassenfarbe) und die Zahlen; seine Menüs erscheinen unter der Maus.",
@@ -1079,7 +1079,7 @@ for key, text in pairs({
 	CRAFTS_CEILING_DESC = "Erreicht ein Beruf das Ende seiner Rangstufe (75, 150, 225), sagt dir ein Hinweis, dass ein Lehrer die nächste beibringt. Einmal pro Obergrenze, für jeden Charakter.",
 	PLACING_TITLE = "Elemente auf dem Bildschirm",
 	PLACING_BUTTON = "Platzieren",
-	PLACING_DESC = "Zeigt jedes Element, das Wanderer und seine Module auf den Bildschirm legen (Hinweise, Emoteleiste, Chatzeile, Routenpfeil...), in einem goldenen Rahmen: Zieh jedes dorthin, wo du es willst, und klick dann auf Fertig. Für diesen Charakter gespeichert.",
+	PLACING_DESC = "Zeigt jedes Element, das Wanderer und seine Module auf den Bildschirm legen (Hinweise, Emoteleiste, Chatzeile, Routenpfeil...), in einem leuchtenden Rahmen: Zieh jedes dorthin, wo du es willst, und klick dann auf Fertig. Für diesen Charakter gespeichert.",
 	PLACING_HINT = "Zieh jedes Element dorthin, wo du es willst: Es richtet sich an den Rändern, der Bildschirmmitte und den anderen Elementen aus. Rechtsklick: zurück an seinen Platz.",
 	PLACING_RESET_ALL = "Alles zurücksetzen",
 	PLACING_PIECE_TIP = "Ziehen, um es zu verschieben. Rechtsklick: zurück an seinen Platz.",
@@ -1484,7 +1484,7 @@ for key, text in pairs({
 	NOTICES_SILENCED_DESC_PAD = "Die Arten von Hinweisen, die du auf diesem Charakter dauerhaft stummgeschaltet hast (linker Knopf auf einem Hinweis). Hol hier einen zurück.",
 	SCENE_ENABLE_DESC_PAD = "Im Gespräch mit einem Charakter tritt die Oberfläche zurück und seine Worte kommen Seite für Seite in einem Feld unten. Der untere Knopf wählt oder geht weiter, der rechte Knopf geht.",
 	EMOTES_BAR_DESC_PAD = "Eine schmale Reihe freundlicher Emotes (Hallo, Verbeugung, Tanz...). Sie erscheint, während du in Wanderers Leiste oder Karte bist: das Steuerkreuz führt hin, der untere Knopf spielt eines.",
-	PLACING_DESC_PAD = "Zeigt jedes Element, das Wanderer und seine Module auf den Bildschirm legen, in einem goldenen Rahmen: wähle eines mit dem Steuerkreuz, nimm es mit dem unteren Knopf, bewege es mit dem linken Stick und lass es mit dem unteren Knopf dort. Für diesen Charakter gemerkt.",
+	PLACING_DESC_PAD = "Zeigt jedes Element, das Wanderer und seine Module auf den Bildschirm legen, in einem leuchtenden Rahmen: wähle eines mit dem Steuerkreuz, nimm es mit dem unteren Knopf, bewege es mit dem linken Stick und lass es mit dem unteren Knopf dort. Für diesen Charakter gemerkt.",
 	MINIMAP_HINT_PAD = "Ein Knopf am Rand der Minikarte, für die Maus: ein Klick öffnet Wanderers Karte oder die Einstellungen, Ziehen verschiebt ihn.",
 	LABEL_ENABLE_DESC_PAD = "Über der Figur, der du dich zuwendest, erscheint ein dezentes Schildchen.",
 	GESTURES_SIT_FIRE_DESC_PAD = "Ein Mausklick auf ein Lagerfeuer setzt deine Figur daneben; nie in Bewegung, auf einem Reittier oder im Kampf.",
@@ -2097,4 +2097,6 @@ for key, text in pairs({
 	MODULE_ADVENTURES_NAME = "Abenteuer",
 
 	MODULE_NEEDED = "das Modul %s",
+	STYLE_WANDERER = "Wanderer",
+	THEME_DESC_WANDERER = "Wanderers eigener Stil: tiefes Blaugrün, Akzente in Glut, eine feine Linie.",
 }) do L[key] = text end

@@ -22,7 +22,7 @@
 ## Notes-zhCN: 一眼看清你的公会：谁在线、在哪里，谁离开了多久，完整备注，加入、离开与职位变动的日志。
 ## Notes-zhTW: 一眼看清你的公會：誰在線上、在哪裡，誰離開了多久，完整備註，加入、離開與階級變動的日誌。
 ## Category: Chat & Communication
-## Version: 1.4.257
+## Version: 1.4.258
 ## Author: Jaekco
 ## X-Curse-Project-ID: 1720988
 ## IconTexture: Interface\Icons\INV_Shirt_GuildTabard_01

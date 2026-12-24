@@ -791,7 +791,7 @@ for key, text in pairs({
 	MODULE_BAGS = "你的背包和银行合在一个 Wanderer 窗口中：按类别排列，可搜索，显示物品等级和绿色箭头，随处查看银行。",
 	REAGENT_USED_IN = "用于：%s",
 	TOOLTIPS_REAGENTS = "在制造材料上显示专业",
-	TOOLTIPS_REAGENTS_DESC = "在制造材料上用一行说明哪些专业会用到它。你的专业以金色突出，并显示你已知配方中需要它的数量（打开专业窗口时记录）。战斗中不显示。",
+	TOOLTIPS_REAGENTS_DESC = "在制造材料上用一行说明哪些专业会用到它。你的专业会突出，并显示你已知配方中需要它的数量（打开专业窗口时记录）。战斗中不显示。",
 	SECTION_METER = "伤害统计",
 	METER_LOOK = "外观",
 	METER_LOOK_DESC = "游戏自带：保持原样。仅文字：无边框、无背景、无条，只有名字（职业颜色）和数字；鼠标悬停时显示菜单。",
@@ -1079,7 +1079,7 @@ for key, text in pairs({
 	CRAFTS_CEILING_DESC = "当专业技能达到当前阶段的上限（75、150、225）时，提示你训练师可传授下一阶段。每个上限一次，每个角色分别计算。",
 	PLACING_TITLE = "屏幕元素",
 	PLACING_BUTTON = "摆放",
-	PLACING_DESC = "以金色边框显示 Wanderer 及其模块放在屏幕上的每个元素（通知、表情栏、聊天行、路线箭头……）：把每个拖到你想要的位置，然后点击完成。按角色保存。",
+	PLACING_DESC = "以明亮边框显示 Wanderer 及其模块放在屏幕上的每个元素（通知、表情栏、聊天行、路线箭头……）：把每个拖到你想要的位置，然后点击完成。按角色保存。",
 	PLACING_HINT = "把每个元素拖到你想要的位置：它会对齐屏幕边缘、屏幕中线和其他元素。右键：回到原位。",
 	PLACING_RESET_ALL = "全部重置",
 	PLACING_PIECE_TIP = "拖动以移动。右键：回到原位。",
@@ -1484,7 +1484,7 @@ for key, text in pairs({
 	NOTICES_SILENCED_DESC_PAD = "你在此角色上永久屏蔽的提示类型（在提示上按左侧按钮）。可在此恢复。",
 	SCENE_ENABLE_DESC_PAD = "与角色交谈时，界面退开，对方的话语在底部面板中逐页出现。下方按钮选择或继续，右侧按钮离开。",
 	EMOTES_BAR_DESC_PAD = "一排友好的表情（你好、鞠躬、跳舞……）。当你在 Wanderer 的条或卡片中时出现：方向键过去，下方按钮做出表情。",
-	PLACING_DESC_PAD = "用金色边框显示 Wanderer 及其模块放在屏幕上的每个元素：用方向键选择，用下方按钮拿起，用左摇杆移动，再用下方按钮放下。为此角色保存。",
+	PLACING_DESC_PAD = "用明亮边框显示 Wanderer 及其模块放在屏幕上的每个元素：用方向键选择，用下方按钮拿起，用左摇杆移动，再用下方按钮放下。为此角色保存。",
 	MINIMAP_HINT_PAD = "小地图边缘的按钮，供鼠标使用：点击打开 Wanderer 卡片或设置，拖动可移动它。",
 	LABEL_ENABLE_DESC_PAD = "你转向的角色上方会出现一个低调的标签。",
 	GESTURES_SIT_FIRE_DESC_PAD = "用鼠标点击篝火，你的角色会坐在旁边；移动、骑乘或战斗中不会。",
@@ -2097,4 +2097,6 @@ for key, text in pairs({
 	MODULE_ADVENTURES_NAME = "冒险",
 
 	MODULE_NEEDED = "「%s」模块",
+	STYLE_WANDERER = "Wanderer",
+	THEME_DESC_WANDERER = "Wanderer 自己的风格：深青色，余烬色点缀，细线边框。",
 }) do L[key] = text end

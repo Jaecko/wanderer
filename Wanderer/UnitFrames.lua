@@ -81,7 +81,7 @@ Vision.cast = {
 	blueyellow = { cast = Hex("E3B34A"), channel = Hex("6BBF7A"), locked = Hex("8F8775"), failed = Hex("C8323C"), done = Hex("8FE0A3") },
 }
 local CAST_CLASSIC = { cast = { 1, 0.7, 0 }, channel = { 0, 1, 0 }, locked = { 0.7, 0.7, 0.7 }, failed = { 1, 0, 0 }, done = { 0, 1, 0 } }
-local GROUND = { dark = { 0.055, 0.059, 0.071, 0.85 }, classic = { 0, 0, 0, 0.6 } }
+local GROUND = { dark = ns.Skin.Tint({ 0.055, 0.059, 0.071, 0.85 }, { 0.027, 0.098, 0.106, 0.85 }), classic = { 0, 0, 0, 0.6 } }
 local INK = { 0, 0, 0, 0.9 }
 local VALUE_COLOR = { 0.95, 0.93, 0.9 }
 local NAME_COLOR = ns.Skin.SCREEN_COLORS.text

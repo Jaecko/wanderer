@@ -400,9 +400,9 @@ local BUBBLE_BACKDROP = {
 	insets = { left = 3, right = 3, top = 3, bottom = 3 },
 }
 local BUBBLE_LOOK = {
-	them = { bg = { 0.05, 0.05, 0.07, 0.88 }, edge = { 0.55, 0.55, 0.6, 0.9 }, text = Skin.COLORS.text },
-	me = { bg = { 0.2, 0.14, 0.04, 0.88 }, edge = { Skin.COLORS.gold[1], Skin.COLORS.gold[2], Skin.COLORS.gold[3], 0.75 },
-		text = Skin.COLORS.onGold or { 1, 0.96, 0.84 } },
+	them = { bg = Skin.Tint({ 0.05, 0.05, 0.07, 0.88 }, { 0.055, 0.19, 0.2, 0.92 }), edge = Skin.Tint({ 0.55, 0.55, 0.6, 0.9 }, { 0.3, 0.5, 0.48, 0.9 }), text = Skin.COLORS.text },
+	me = { bg = Skin.Tint({ 0.2, 0.14, 0.04, 0.88 }, { 0.27, 0.13, 0.04, 0.92 }), edge = Skin.Tint({ 1, 0.82, 0, 0.75 }, { 0.957, 0.569, 0.239, 0.75 }),
+		text = { 1, 0.96, 0.84 } },
 }
 
 -- How bright a color looks to the eye (the relative luminance of the web's contrast rules).

@@ -145,7 +145,7 @@ local function Overlay(entry, portrait)
 	local size = small and 12 or 16
 	overlay.rim = holder:CreateTexture(nil, layer, nil, Over(2))
 	overlay.rim:SetTexture(DISC)
-	overlay.rim:SetVertexColor(0.055, 0.059, 0.071, 0.9)
+	overlay.rim:SetVertexColor(ns.Skin.ScreenRGB("night", 0.9))
 	overlay.rim:SetSize(size + 2, size + 2)
 	overlay.badge = holder:CreateTexture(nil, layer, nil, Over(3))
 	overlay.badge:SetSize(size, size)
@@ -201,7 +201,7 @@ end
 
 local SQUARE = "Interface\\AddOns\\Wanderer\\Media\\PortraitSquare"
 local NARROW = "Fonts\\ARIALN.TTF"
-local TAB_GROUND = { 0.055, 0.059, 0.071, 0.92 }
+local TAB_GROUND = ns.Skin.Tint({ 0.055, 0.059, 0.071, 0.92 }, { 0.027, 0.098, 0.106, 0.92 })
 local LEVEL_COLOR = { 0.95, 0.93, 0.9 }
 local LEVEL_SIZE = 12 -- the level, a little larger than the resting tab to be read at a glance
 local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull" -- a level hidden as far above yours
@@ -307,7 +307,7 @@ local function MakeMedallion(entry, portrait)
 	local size = small and 10 or 14
 	medal.rim = medal:CreateTexture(nil, "OVERLAY")
 	medal.rim:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
-	medal.rim:SetVertexColor(0.055, 0.059, 0.071, 0.9)
+	medal.rim:SetVertexColor(ns.Skin.ScreenRGB("night", 0.9))
 	medal.rim:SetSize(size + 2, size + 2)
 	medal.badge = medal:CreateTexture(nil, "OVERLAY", nil, 1)
 	medal.badge:SetSize(size, size)
@@ -316,7 +316,7 @@ local function MakeMedallion(entry, portrait)
 	-- (the PvP sign in the bottom corner away from the bars, on a dark disc as the badge)
 	medal.pvpRim = medal:CreateTexture(nil, "OVERLAY", nil, 2)
 	medal.pvpRim:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
-	medal.pvpRim:SetVertexColor(0.055, 0.059, 0.071, 0.9)
+	medal.pvpRim:SetVertexColor(ns.Skin.ScreenRGB("night", 0.9))
 	medal.pvpRim:SetSize(size + 2, size + 2)
 	medal.pvp = medal:CreateTexture(nil, "OVERLAY", nil, 3)
 	medal.pvp:SetSize(size, size)

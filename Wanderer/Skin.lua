@@ -30,7 +30,7 @@ function Skin.GameLook()
 	if not label then return false end -- (before the settings are read: the default, not kept)
 	lookRead = label.windowLook == "game"
 	-- (the game's colors for the words, once its windows are there: Kit.lua)
-	if Skin.UsePalette then Skin.UsePalette(lookRead and Skin.HasTemplate("DefaultPanelTemplate")) end
+	if Skin.UsePalette then Skin.UsePalette(lookRead and Skin.HasTemplate("DefaultPanelTemplate"), label.style ~= "wanderer") end
 	return lookRead
 end
 local templates, atlases = {}, {}
@@ -71,8 +71,10 @@ end
 
 -- Styles ------------------------------------------------------------------------
 
-ns.STYLES = { "blizzard", "classic", "royal", "minimal", "frame", "parchment" }
+ns.STYLES = { "wanderer", "blizzard", "classic", "royal", "minimal", "frame", "parchment" }
 local STYLES = {
+	-- Wanderer's own (2.0): deep blue-green, a thin line. The words take its colors too (Skin.UsePalette).
+	wanderer = { kind = "lines", bg = { 0.027, 0.098, 0.106 }, border = { 0.25, 0.44, 0.43, 1 } },
 	-- The game's own tooltip frame (silver border, night-blue background).
 	-- (flat, flatEdge: its ground and edge when drawn flat, on the game's own windows, GameSkins.lua)
 	blizzard = { kind = "game", flatEdge = { 0.55, 0.56, 0.62, 1 } },
@@ -122,7 +124,7 @@ local HIGHLIGHTS = {
 Skin.HIGHLIGHTS = HIGHLIGHTS
 
 local function CurrentStyle()
-	return STYLES[ns.db.label.style] or STYLES.blizzard
+	return STYLES[ns.db.label.style] or STYLES.wanderer
 end
 
 -- Default colors of the game's tooltips.
@@ -354,10 +356,10 @@ function Skin.Sounds(window, open, close)
 end
 
 -- The lines of a sample label (the live preview and the style cards):
--- locale key, size, color.
+-- locale key, size, color (new: with Wanderer's own style).
 Skin.SAMPLE_LINES = {
-	{ "THEME_SAMPLE_NAME", 14, 1, 0.82, 0 },
-	{ "THEME_SAMPLE_ROLE", 12, 0.82, 0.75, 0.56 },
+	{ "THEME_SAMPLE_NAME", 14, 1, 0.82, 0, new = { 0.98, 0.62, 0.3 } },
+	{ "THEME_SAMPLE_ROLE", 12, 0.82, 0.75, 0.56, new = { 0.62, 0.78, 0.73 } },
 	{ "THEME_SAMPLE_DETAIL", 11, 0.8, 0.8, 0.8 },
 }
 

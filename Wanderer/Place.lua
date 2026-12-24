@@ -32,6 +32,8 @@ local proxies = {}
 local guides = {}
 local dragging -- { proxy, dx, dy, x, y, moved }
 
+local NIGHT = ns.Skin.Tint({ 0.02, 0.02, 0.03 }, { 0.027, 0.098, 0.106 }) -- (the ground: the style's own)
+
 local function Round(value) return math.floor(value + 0.5) end
 
 local function Screen()
@@ -199,7 +201,7 @@ local function Lay(proxy)
 	local width, height, scale, seen = Geometry(spec)
 	proxy.width, proxy.height, proxy.scale = width, height, scale
 	proxy:SetSize(width, height)
-	proxy.ground:SetColorTexture(0.02, 0.02, 0.03, seen and 0.35 or 0.72)
+	proxy.ground:SetColorTexture(NIGHT[1], NIGHT[2], NIGHT[3], seen and 0.35 or 0.72)
 	proxy.name:SetText(Read(spec.label) or spec.key)
 	proxy.note:SetText(seen and "" or L.PLACING_HIDDEN)
 	proxy.note:SetShown(not seen and height >= NOTE_FROM)

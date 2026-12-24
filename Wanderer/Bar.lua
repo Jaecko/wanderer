@@ -356,7 +356,7 @@ function ns.InitBar()
 	-- The band: dark, fading out to the right; a thin golden rule under it, fading the same way.
 	local ground = bar:CreateTexture(nil, "BACKGROUND")
 	ground:SetAllPoints()
-	ns.Skin.FadingRule(ground, 0.78, false, { 0.03, 0.03, 0.04 })
+	ns.Skin.FadingRule(ground, 0.78, false, ns.Skin.Tint({ 0.03, 0.03, 0.04 }, { 0.027, 0.098, 0.106 }))
 	local rule = bar:CreateTexture(nil, "BORDER")
 	rule:SetPoint("BOTTOMLEFT")
 	rule:SetPoint("BOTTOMRIGHT")

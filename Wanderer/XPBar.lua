@@ -31,6 +31,8 @@ local ready = false
 local gameHidden = {} -- the game's frames made invisible: frame -> true
 local reading = {}
 
+local NIGHT = ns.Skin.Tint({ 0.05, 0.045, 0.04 }, { 0.027, 0.098, 0.106 }) -- (the ground: the style's own)
+
 local function On()
 	return ns.db and ns.db.enabled and ns.db.world.xpBar and true or false
 end
@@ -294,7 +296,7 @@ function ns.InitXPBar()
 	edge:SetColorTexture(0, 0, 0, 0.9)
 	ground = bar:CreateTexture(nil, "BACKGROUND", nil, -1)
 	ground:SetAllPoints()
-	ground:SetColorTexture(0.05, 0.045, 0.04, 0.9)
+	ground:SetColorTexture(NIGHT[1], NIGHT[2], NIGHT[3], 0.9)
 	local function Piece(color, offset)
 		local piece = CreateFrame("StatusBar", nil, bar)
 		piece:SetAllPoints()

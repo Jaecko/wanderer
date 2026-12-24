@@ -75,7 +75,7 @@ end
 
 local FISHING_LINE = 356 -- (the fishing skill's line)
 local PALETTE = Wanderer.Skin.COLORS
-local GOOD, MIDDLE, LOW = PALETTE.good, PALETTE.gold, PALETTE.bad
+local GOOD, MIDDLE, LOW = PALETTE.good, { 1, 0.82, 0 }, PALETTE.bad -- (the middle: a yellow of its own, whatever the accent)
 
 -- Your fishing skill (nil: you do not fish).
 local function FishingSkill()
@@ -103,7 +103,7 @@ end
 function ns.ZoneGatherTip(map)
 	local lines = {}
 	for _, trade in ipairs(Gathered(map)) do
-		lines[#lines + 1] = { trade.job, MIDDLE[1], MIDDLE[2], MIDDLE[3] }
+		lines[#lines + 1] = { trade.job, PALETTE.gold[1], PALETTE.gold[2], PALETTE.gold[3] }
 		for _, node in ipairs(trade.nodes) do
 			local color = node.skill <= trade.rank and GOOD or LOW
 			lines[#lines + 1] = { node.name .. "  " .. node.skill, color[1], color[2], color[3] }

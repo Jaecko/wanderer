@@ -15,6 +15,8 @@ local NAME = "Wanderer" -- the launcher's name, LibDBIcon's key (its button: Lib
 local button -- the button in use: LibDBIcon's, or the one drawn by hand
 local libButton, byHand, proxy
 
+local NIGHT = ns.Skin.Tint({ 0.03, 0.03, 0.04 }, { 0.027, 0.098, 0.106 }) -- (the ground: the style's own)
+
 -- This character's: { hide, minimapPos (degrees, LibDBIcon's word), lock }. The angle of the former button is its
 -- position.
 local function ButtonSettings()
@@ -106,7 +108,7 @@ local function Crest(frame, icon)
 	local ground = frame:CreateTexture(nil, "BACKGROUND")
 	ground:SetSize(26, 26)
 	ground:SetPoint("CENTER")
-	ground:SetColorTexture(0.03, 0.03, 0.04, 0.85)
+	ground:SetColorTexture(NIGHT[1], NIGHT[2], NIGHT[3], 0.85)
 	if icon then
 		icon:SetSize(22, 22)
 		icon:ClearAllPoints()

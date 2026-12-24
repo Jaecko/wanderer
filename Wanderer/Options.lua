@@ -433,9 +433,9 @@ local function LabelPage()
 	for _, style in ipairs(ns.STYLES) do styleChoices[#styleChoices + 1] = { style, L["STYLE_" .. style:upper()] } end
 	-- (the style, the font, the size and the spacing are also those of the tooltips and Wanderer's windows: never
 	-- greyed with the label; only its background follows the label alone)
-	local style = Dropdown("LABEL_STYLE", L.LABEL_STYLE, L.LABEL_STYLE_DESC, "blizzard", styleChoices,
+	local style = Dropdown("LABEL_STYLE", L.LABEL_STYLE, L.LABEL_STYLE_DESC, "wanderer", styleChoices,
 		function() return ns.db.label.style end,
-		function(value) ns.db.label.style = value; ns.RefreshAll() end)
+		function(value) ns.db.label.style = value; ns.StyleChosen(); ns.RefreshAll() end)
 	-- (each style as a small picture of itself: SettingsWindow.lua)
 	style.pictures = "style"
 	local fontChoices = {}

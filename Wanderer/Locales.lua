@@ -805,7 +805,7 @@ local L = {
 	MODULE_BAGS = "Your bags and your bank in one Wanderer window: sorted by kind, searchable, the item level and the green arrow, your bank viewable anywhere.",
 	REAGENT_USED_IN = "Used in: %s",
 	TOOLTIPS_REAGENTS = "Professions over crafting reagents",
-	TOOLTIPS_REAGENTS_DESC = "Over a crafting reagent, one line says which professions use it. Yours stand out in gold, with how many of your known recipes need it (learned when you open the profession's window). Nothing in a fight.",
+	TOOLTIPS_REAGENTS_DESC = "Over a crafting reagent, one line says which professions use it. Yours stand out, with how many of your known recipes need it (learned when you open the profession's window). Nothing in a fight.",
 	SECTION_METER = "Damage meter",
 	METER_LOOK = "Its look",
 	METER_LOOK_DESC = "The game's: as it is. Text only: no frame, no background, no bar, only the names (in their class color) and the numbers; its menus show under the mouse.",
@@ -1093,7 +1093,7 @@ local L = {
 	CRAFTS_CEILING_DESC = "When a profession reaches the top of its rank (75, 150, 225), a notice says a trainer teaches the next one. Once for each ceiling, on each character.",
 	PLACING_TITLE = "Pieces on the screen",
 	PLACING_BUTTON = "Place",
-	PLACING_DESC = "Shows every piece Wanderer and its modules put on the screen (notices, emote bar, chat line, route arrow...) in a golden frame: drag each one where you want it, then click Done. Kept for this character.",
+	PLACING_DESC = "Shows every piece Wanderer and its modules put on the screen (notices, emote bar, chat line, route arrow...) in a bright frame: drag each one where you want it, then click Done. Kept for this character.",
 	PLACING_HINT = "Drag each piece where you want it: it holds to the edges, the middle of the screen and the other pieces. Right click: back to its own place.",
 	PLACING_RESET_ALL = "Reset all",
 	PLACING_PIECE_TIP = "Drag to move it. Right click: back to its own place.",
@@ -1498,7 +1498,7 @@ local L = {
 	NOTICES_SILENCED_DESC_PAD = "The kinds of notices you silenced for good on this character (the left button on a notice). Bring one back here.",
 	SCENE_ENABLE_DESC_PAD = "Talking to a character, the interface fades and their words come page by page in a panel at the bottom. The bottom button chooses or goes on, the right button leaves.",
 	EMOTES_BAR_DESC_PAD = "A slim row of friendly emotes (hello, bow, dance...). It appears while you are in Wanderer's bar or its card: the cross goes to it, the bottom button plays one.",
-	PLACING_DESC_PAD = "Shows every piece Wanderer and its modules put on the screen in a golden frame: choose one with the cross, take it with the bottom button, move it with the left stick, then keep it with the bottom button. Kept for this character.",
+	PLACING_DESC_PAD = "Shows every piece Wanderer and its modules put on the screen in a bright frame: choose one with the cross, take it with the bottom button, move it with the left stick, then keep it with the bottom button. Kept for this character.",
 	MINIMAP_HINT_PAD = "A button at the edge of the minimap, for the mouse: a click opens Wanderer's card or the settings, a drag moves it.",
 	LABEL_ENABLE_DESC_PAD = "A discreet label appears over the character you turn toward.",
 	GESTURES_SIT_FIRE_DESC_PAD = "A click of the mouse on a campfire seats your character beside it; never while moving, mounted or in a fight.",
@@ -2111,6 +2111,8 @@ local L = {
 	MODULE_ADVENTURES_NAME = "Adventures",
 
 	MODULE_NEEDED = "the %s module",
+	STYLE_WANDERER = "Wanderer",
+	THEME_DESC_WANDERER = "Wanderer's own: deep blue-green, ember accents, a thin line.",
 }
 
 

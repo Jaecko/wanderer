@@ -75,6 +75,8 @@ local button
 -- outside the game when a change fails.
 local Trace = U.TraceTo("layerTrace")
 
+local NIGHT = ns.Skin.Tint({ 0.04, 0.04, 0.06 }, { 0.027, 0.098, 0.106 }) -- (the ground: the style's own)
+
 local function On() return ns.db and ns.db.enabled and ns.db.world.layer and true or false end
 local function Hosting() return ns.db and ns.db.enabled and ns.db.social.layerHost and true or false end
 local Short = U.ShortName
@@ -961,7 +963,7 @@ function ns.InitLayer()
 		disc:SetTexture(DISC)
 		disc:SetPoint("TOPLEFT", 2, -2)
 		disc:SetPoint("BOTTOMRIGHT", -2, 2)
-		disc:SetVertexColor(0.04, 0.04, 0.06, 0.9)
+		disc:SetVertexColor(NIGHT[1], NIGHT[2], NIGHT[3], 0.9)
 		button.disc = disc
 		button:SetAlpha(REST)
 		button:HookScript("OnEnter", function(self)

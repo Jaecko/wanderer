@@ -791,7 +791,7 @@ for key, text in pairs({
 	MODULE_BAGS = "Vos sacs et votre banque dans une fenêtre Wanderer : rangés par genre, avec la recherche, le niveau d'objet et la flèche verte, votre banque consultable partout.",
 	REAGENT_USED_IN = "Utile en : %s",
 	TOOLTIPS_REAGENTS = "Métiers sur les composants d'artisanat",
-	TOOLTIPS_REAGENTS_DESC = "Sur un composant d'artisanat, une ligne dit quels métiers l'utilisent. Les vôtres ressortent en doré, avec le nombre de vos recettes connues qui en ont besoin (appris en ouvrant la fenêtre du métier). Rien en combat.",
+	TOOLTIPS_REAGENTS_DESC = "Sur un composant d'artisanat, une ligne dit quels métiers l'utilisent. Les vôtres ressortent, avec le nombre de vos recettes connues qui en ont besoin (appris en ouvrant la fenêtre du métier). Rien en combat.",
 	SECTION_METER = "Compteur de dégâts",
 	METER_LOOK = "Son apparence",
 	METER_LOOK_DESC = "Celle du jeu : tel quel. Texte seul : ni cadre, ni fond, ni barre, seulement les noms (à la couleur de leur classe) et les chiffres ; ses menus apparaissent sous la souris.",
@@ -1079,7 +1079,7 @@ for key, text in pairs({
 	CRAFTS_CEILING_DESC = "Quand un métier atteint le sommet de son rang (75, 150, 225), un avis vous dit qu'un maître enseigne le suivant. Une fois par plafond, pour chaque personnage.",
 	PLACING_TITLE = "Éléments à l'écran",
 	PLACING_BUTTON = "Placer",
-	PLACING_DESC = "Montre chaque élément que Wanderer et ses modules posent à l'écran (avis, barre d'émotes, ligne du chat, flèche de l'itinéraire...) dans un cadre doré : glissez chacun où vous voulez, puis cliquez sur Terminé. Gardé pour ce personnage.",
+	PLACING_DESC = "Montre chaque élément que Wanderer et ses modules posent à l'écran (avis, barre d'émotes, ligne du chat, flèche de l'itinéraire...) dans un cadre lumineux : glissez chacun où vous voulez, puis cliquez sur Terminé. Gardé pour ce personnage.",
 	PLACING_HINT = "Glissez chaque élément où vous le voulez : il s'aligne sur les bords, le milieu de l'écran et les autres éléments. Clic droit : retour à sa place d'origine.",
 	PLACING_RESET_ALL = "Tout remettre",
 	PLACING_PIECE_TIP = "Glissez pour le déplacer. Clic droit : retour à sa place d'origine.",
@@ -1484,7 +1484,7 @@ for key, text in pairs({
 	NOTICES_SILENCED_DESC_PAD = "Les genres d'avis que vous avez fait taire pour de bon sur ce personnage (bouton de gauche sur un avis). Rétablissez-en un ici.",
 	SCENE_ENABLE_DESC_PAD = "En parlant à un personnage, l'interface s'efface et ses mots viennent page par page dans un panneau en bas. Le bouton du bas choisit ou continue, le bouton de droite s'en va.",
 	EMOTES_BAR_DESC_PAD = "Une fine rangée d'émotes amicales (bonjour, révérence, danse...). Elle paraît quand vous êtes dans la barre de Wanderer ou dans sa carte : la croix va jusqu'à elle, le bouton du bas en joue une.",
-	PLACING_DESC_PAD = "Montre chaque élément que Wanderer et ses modules posent à l'écran dans un cadre doré : choisissez-en un avec la croix, prenez-le avec le bouton du bas, déplacez-le avec le stick gauche, puis laissez-le avec le bouton du bas. Gardé pour ce personnage.",
+	PLACING_DESC_PAD = "Montre chaque élément que Wanderer et ses modules posent à l'écran dans un cadre lumineux : choisissez-en un avec la croix, prenez-le avec le bouton du bas, déplacez-le avec le stick gauche, puis laissez-le avec le bouton du bas. Gardé pour ce personnage.",
 	MINIMAP_HINT_PAD = "Un bouton au bord de la minicarte, pour la souris : un clic ouvre la carte de Wanderer ou les réglages, un glisser le déplace.",
 	LABEL_ENABLE_DESC_PAD = "Une étiquette discrète apparaît au-dessus du personnage vers lequel vous vous tournez.",
 	GESTURES_SIT_FIRE_DESC_PAD = "Un clic de souris sur un feu de camp assoit votre personnage à côté ; jamais en mouvement, en monture ou en combat.",
@@ -2097,4 +2097,6 @@ for key, text in pairs({
 	MODULE_ADVENTURES_NAME = "Aventures",
 
 	MODULE_NEEDED = "le module %s",
+	STYLE_WANDERER = "Wanderer",
+	THEME_DESC_WANDERER = "Le style de Wanderer : bleu-vert profond, accents de braise, un trait fin.",
 }) do L[key] = text end

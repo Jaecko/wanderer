@@ -791,7 +791,7 @@ for key, text in pairs({
 	MODULE_BAGS = "Le tue borse e la tua banca in una finestra di Wanderer: ordinate per tipo, con la ricerca, il livello oggetto e la freccia verde, la banca consultabile ovunque.",
 	REAGENT_USED_IN = "Usato in: %s",
 	TOOLTIPS_REAGENTS = "Professioni sui materiali di artigianato",
-	TOOLTIPS_REAGENTS_DESC = "Su un materiale di artigianato, una riga dice quali professioni lo usano. Le tue risaltano in oro, con quante delle tue ricette conosciute ne hanno bisogno (appreso aprendo la finestra della professione). Nulla in combattimento.",
+	TOOLTIPS_REAGENTS_DESC = "Su un materiale di artigianato, una riga dice quali professioni lo usano. Le tue risaltano, con quante delle tue ricette conosciute ne hanno bisogno (appreso aprendo la finestra della professione). Nulla in combattimento.",
 	SECTION_METER = "Misuratore dei danni",
 	METER_LOOK = "Il suo aspetto",
 	METER_LOOK_DESC = "Quello del gioco: così com'è. Solo testo: niente cornice, niente sfondo, niente barra, solo i nomi (nel colore della loro classe) e i numeri; i suoi menu appaiono sotto il mouse.",
@@ -1079,7 +1079,7 @@ for key, text in pairs({
 	CRAFTS_CEILING_DESC = "Quando una professione raggiunge il massimo del suo grado (75, 150, 225), un avviso ti dice che un istruttore insegna il successivo. Una volta per limite, per ogni personaggio.",
 	PLACING_TITLE = "Elementi sullo schermo",
 	PLACING_BUTTON = "Posiziona",
-	PLACING_DESC = "Mostra ogni elemento che Wanderer e i suoi moduli mettono sullo schermo (avvisi, barra delle emote, riga della chat, freccia del percorso...) in una cornice dorata: trascina ognuno dove vuoi, poi clicca su Fatto. Salvato per questo personaggio.",
+	PLACING_DESC = "Mostra ogni elemento che Wanderer e i suoi moduli mettono sullo schermo (avvisi, barra delle emote, riga della chat, freccia del percorso...) in una cornice luminosa: trascina ognuno dove vuoi, poi clicca su Fatto. Salvato per questo personaggio.",
 	PLACING_HINT = "Trascina ogni elemento dove lo vuoi: si allinea ai bordi, al centro dello schermo e agli altri elementi. Clic destro: torna al suo posto.",
 	PLACING_RESET_ALL = "Ripristina tutto",
 	PLACING_PIECE_TIP = "Trascina per spostarlo. Clic destro: torna al suo posto.",
@@ -1484,7 +1484,7 @@ for key, text in pairs({
 	NOTICES_SILENCED_DESC_PAD = "I tipi di avviso che hai silenziato per sempre su questo personaggio (pulsante sinistro su un avviso). Recuperane uno qui.",
 	SCENE_ENABLE_DESC_PAD = "Parlando con un personaggio, l'interfaccia si fa da parte e le sue parole arrivano pagina per pagina in un pannello in basso. Il pulsante in basso sceglie o continua, il pulsante a destra se ne va.",
 	EMOTES_BAR_DESC_PAD = "Una sottile fila di emote amichevoli (ciao, inchino, danza...). Appare mentre sei nella barra di Wanderer o nella sua scheda: la croce ci arriva, il pulsante in basso ne esegue una.",
-	PLACING_DESC_PAD = "Mostra ogni elemento che Wanderer e i suoi moduli mettono sullo schermo in una cornice dorata: sceglilo con la croce, prendilo con il pulsante in basso, spostalo con la levetta sinistra e lascialo con il pulsante in basso. Conservato per questo personaggio.",
+	PLACING_DESC_PAD = "Mostra ogni elemento che Wanderer e i suoi moduli mettono sullo schermo in una cornice luminosa: sceglilo con la croce, prendilo con il pulsante in basso, spostalo con la levetta sinistra e lascialo con il pulsante in basso. Conservato per questo personaggio.",
 	MINIMAP_HINT_PAD = "Un pulsante sul bordo della minimappa, per il mouse: un clic apre la scheda di Wanderer o le impostazioni, trascinarlo lo sposta.",
 	LABEL_ENABLE_DESC_PAD = "Un'etichetta discreta appare sopra il personaggio verso cui ti volti.",
 	GESTURES_SIT_FIRE_DESC_PAD = "Un clic del mouse su un fuoco da campo fa sedere il tuo personaggio accanto; mai in movimento, in sella o in combattimento.",
@@ -2097,4 +2097,6 @@ for key, text in pairs({
 	MODULE_ADVENTURES_NAME = "Avventure",
 
 	MODULE_NEEDED = "il modulo %s",
+	STYLE_WANDERER = "Wanderer",
+	THEME_DESC_WANDERER = "Lo stile di Wanderer: verde acqua profondo, accenti di brace, una linea sottile.",
 }) do L[key] = text end

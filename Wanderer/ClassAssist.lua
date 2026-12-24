@@ -853,7 +853,7 @@ local function Build()
 	sparkFrame.spark = sparkFrame:CreateTexture(nil, "OVERLAY")
 	sparkFrame.spark:SetTexture(SPARK)
 	if sparkFrame.spark.SetBlendMode then sparkFrame.spark:SetBlendMode("ADD") end
-	sparkFrame.spark:SetVertexColor(ns.Skin.ScreenRGB("onGold", 1))
+	sparkFrame.spark:SetVertexColor(1, 0.96, 0.84, 1)
 	sparkFrame:Hide()
 	-- The pet's mood, beside its portrait.
 	local pet = _G.PetFrame

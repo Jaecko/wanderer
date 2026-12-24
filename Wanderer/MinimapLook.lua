@@ -229,7 +229,7 @@ local function MakeInfo()
 		half:SetPoint("BOTTOM")
 		half:SetPoint(side)
 		half:SetPoint(index == 1 and "RIGHT" or "LEFT", info, "CENTER")
-		ns.Skin.FadingRule(half, 0.62, index == 1, { 0.02, 0.02, 0.03 })
+		ns.Skin.FadingRule(half, 0.62, index == 1, ns.Skin.Tint({ 0.02, 0.02, 0.03 }, { 0.027, 0.098, 0.106 }))
 	end
 	info.zone = ns.Skin.ScreenText(info, "GameFontNormal", "gold")
 	info.zone:SetJustifyH("CENTER")

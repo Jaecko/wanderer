@@ -17,7 +17,7 @@ local PAD = 6
 local STATE_WIDTH = 150 -- at most: as wide as the widest of the lines shown, the names take the rest
 local MAX_ROWS = 8
 local CHECK_EVERY = 0.3
-local INK = { 0.035, 0.035, 0.045 }
+local INK = ns.Skin.Tint({ 0.035, 0.035, 0.045 }, { 0.02, 0.07, 0.076 })
 local CALM = { 0.78, 0.8, 0.84 }
 local EXTRA_UNITS = { "target", "focus", "boss1", "boss2", "boss3", "boss4", "boss5" }
 

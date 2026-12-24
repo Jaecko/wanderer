@@ -12,6 +12,7 @@ local U = W and W.Util
 local Skin = W and W.Skin
 
 local WIDTH = 380
+local CARD_GROUND = Skin.Tint({ 0.05, 0.06, 0.09, 0.85 }, { 0.055, 0.19, 0.2, 0.85 })
 local MODEL_HEIGHT = 210
 local MODEL_SHARE, MODEL_LEAST, MODEL_MOST = 0.35, 150, 380 -- the model: a share of the card's height, between two bounds
 local GAP = 4
@@ -370,7 +371,7 @@ local function MakeModel(parent)
 	holder:SetHeight(MODEL_HEIGHT)
 	holder.ground = holder:CreateTexture(nil, "BACKGROUND")
 	holder.ground:SetAllPoints()
-	holder.ground:SetColorTexture(0.05, 0.06, 0.09, 0.85)
+	holder.ground:SetColorTexture(unpack(CARD_GROUND))
 	-- (the game look: a quiet grey edge, as the game's own model frames, no golden one)
 	Skin.Edges(holder, Skin.RGB(Skin.GameWindows() and "muted" or "gold", 0.35))
 	local model = Skin.Model3D(holder, { rotate = true, facing = 0.6, turnStep = 0.35, zoomLeast = ZOOM_LEAST, zoomMost = ZOOM_MOST, zoomStep = 0.15,

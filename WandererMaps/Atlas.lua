@@ -12,6 +12,9 @@ local U = W and W.Util
 local Skin = W and W.Skin
 -- (the family's gold: its accents)
 local GOLD = Skin and Skin.COLORS.gold
+-- (the ground under the map, and the veil under words laid on it)
+ns.DEEP = Skin.Tint({ 0.04, 0.07, 0.11, 1 }, { 0.024, 0.086, 0.094, 1 })
+ns.VEIL = Skin.Tint({ 0.05, 0.08, 0.13, 0.82 }, { 0.027, 0.098, 0.106, 0.85 })
 local Safe, Clean = U and U.Safe, U and U.Clean
 -- (the maps the game ships but never shows, dungeon floors and caves, answered as its own: Underground.lua)
 local C_Map = ns.MapAPI or C_Map
@@ -382,7 +385,7 @@ local function DrawFloors()
 			if not Skin.GameWindows() then
 				local ground = button:CreateTexture(nil, "BACKGROUND", nil, -8)
 				ground:SetAllPoints()
-				ground:SetColorTexture(0.05, 0.08, 0.13, 0.82)
+				ground:SetColorTexture(unpack(ns.VEIL))
 			end
 			ui.floorButtons[index] = button
 		end
@@ -793,7 +796,7 @@ local function Build(self)
 	ui.clip = clip
 	local ground = clip:CreateTexture(nil, "BACKGROUND", nil, -8)
 	ground:SetAllPoints()
-	ground:SetColorTexture(0.04, 0.07, 0.11, 1)
+	ground:SetColorTexture(unpack(ns.DEEP))
 	-- (the game look: a quiet grey edge around the map, no golden one)
 	if Skin.GameWindows() then
 		Skin.Edges(clip, Skin.RGB("muted", 0.3))

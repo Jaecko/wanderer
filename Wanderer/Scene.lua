@@ -77,8 +77,8 @@ local QUEST_ICONS = {
 local ROLES = { name = "gold", title = "kicker", keys = "muted", accent = "gold", unusable = "bad", done = "good", open = "text" }
 -- The grounds and lines on the dark look and on parchment.
 local DARK = {
-	rule = { ns.Skin.RGB("gold", 0.25) }, hover = { ns.Skin.RGB("gold", ns.Skin.HOVER) },
-	picked = { ns.Skin.RGB("gold", ns.Skin.CHOSEN) }, mark = { ns.Skin.RGB("gold", 0.9) }, ring = { ns.Skin.RGB("gold", 0.55) },
+	rule = ns.Skin.TintOf("gold", 0.25), hover = ns.Skin.TintOf("gold", ns.Skin.HOVER),
+	picked = ns.Skin.TintOf("gold", ns.Skin.CHOSEN), mark = ns.Skin.TintOf("gold", 0.9), ring = ns.Skin.TintOf("gold", 0.55),
 }
 local PAPER = {
 	rule = { 0.35, 0.22, 0.08, 0.35 }, hover = { 0.35, 0.2, 0.05, 0.08 }, picked = { 0.45, 0.26, 0.05, 0.16 },

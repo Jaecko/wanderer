@@ -791,7 +791,7 @@ for key, text in pairs({
 	MODULE_BAGS = "가방과 은행을 Wanderer 창 하나에: 종류별 정리, 검색, 아이템 레벨과 초록 화살표, 어디서나 볼 수 있는 은행.",
 	REAGENT_USED_IN = "사용처: %s",
 	TOOLTIPS_REAGENTS = "제작 재료에 전문 기술 표시",
-	TOOLTIPS_REAGENTS_DESC = "제작 재료 위에 어떤 전문 기술이 사용하는지 한 줄로 표시합니다. 내 전문 기술은 금색으로, 그 재료가 필요한 내가 아는 제조법 수와 함께 표시됩니다 (전문 기술 창을 열 때 기억). 전투 중에는 표시하지 않습니다.",
+	TOOLTIPS_REAGENTS_DESC = "제작 재료 위에 어떤 전문 기술이 사용하는지 한 줄로 표시합니다. 내 전문 기술은 강조색으로, 그 재료가 필요한 내가 아는 제조법 수와 함께 표시됩니다 (전문 기술 창을 열 때 기억). 전투 중에는 표시하지 않습니다.",
 	SECTION_METER = "피해 측정기",
 	METER_LOOK = "모양",
 	METER_LOOK_DESC = "게임 그대로: 원래 모양. 글자만: 테두리, 배경, 막대 없이 이름(직업 색)과 숫자만; 메뉴는 마우스를 올리면 나타납니다.",
@@ -1079,7 +1079,7 @@ for key, text in pairs({
 	CRAFTS_CEILING_DESC = "전문 기술이 단계의 최대치(75, 150, 225)에 도달하면 전문가가 다음 단계를 가르쳐 준다고 알려 줍니다. 한계마다 한 번, 캐릭터별로.",
 	PLACING_TITLE = "화면 요소",
 	PLACING_BUTTON = "배치",
-	PLACING_DESC = "Wanderer와 모듈이 화면에 놓는 모든 요소(알림, 감정 표현 바, 채팅 줄, 경로 화살표...)를 금색 테두리로 보여 줍니다. 원하는 곳으로 끌어 놓은 뒤 완료를 누르세요. 이 캐릭터에 저장됩니다.",
+	PLACING_DESC = "Wanderer와 모듈이 화면에 놓는 모든 요소(알림, 감정 표현 바, 채팅 줄, 경로 화살표...)를 밝은 테두리로 보여 줍니다. 원하는 곳으로 끌어 놓은 뒤 완료를 누르세요. 이 캐릭터에 저장됩니다.",
 	PLACING_HINT = "각 요소를 원하는 곳으로 끌어 놓으세요. 화면 가장자리와 가운데, 다른 요소에 맞춰 정렬됩니다. 오른쪽 클릭: 원래 자리로.",
 	PLACING_RESET_ALL = "모두 초기화",
 	PLACING_PIECE_TIP = "끌어서 옮깁니다. 오른쪽 클릭: 원래 자리로.",
@@ -1484,7 +1484,7 @@ for key, text in pairs({
 	NOTICES_SILENCED_DESC_PAD = "이 캐릭터에서 영구히 꺼 둔 알림 종류입니다 (알림에서 왼쪽 버튼). 여기서 다시 켤 수 있습니다.",
 	SCENE_ENABLE_DESC_PAD = "캐릭터와 대화하면 인터페이스가 물러나고 말이 아래 패널에 한 쪽씩 나타납니다. 아래 버튼으로 선택하거나 계속하고, 오른쪽 버튼으로 떠납니다.",
 	EMOTES_BAR_DESC_PAD = "다정한 감정 표현의 얇은 줄(인사, 절, 춤...). Wanderer 바나 카드에 있는 동안 나타납니다. 방향키로 가서 아래 버튼으로 실행합니다.",
-	PLACING_DESC_PAD = "Wanderer와 모듈이 화면에 놓는 모든 요소를 금색 틀로 보여 줍니다. 방향키로 고르고, 아래 버튼으로 잡고, 왼쪽 스틱으로 옮긴 뒤 아래 버튼으로 놓으세요. 이 캐릭터에 저장됩니다.",
+	PLACING_DESC_PAD = "Wanderer와 모듈이 화면에 놓는 모든 요소를 밝은 틀로 보여 줍니다. 방향키로 고르고, 아래 버튼으로 잡고, 왼쪽 스틱으로 옮긴 뒤 아래 버튼으로 놓으세요. 이 캐릭터에 저장됩니다.",
 	MINIMAP_HINT_PAD = "미니맵 가장자리의 마우스용 버튼입니다. 클릭하면 Wanderer 카드나 설정이 열리고, 끌면 옮겨집니다.",
 	LABEL_ENABLE_DESC_PAD = "바라보는 캐릭터 위에 차분한 라벨이 나타납니다.",
 	GESTURES_SIT_FIRE_DESC_PAD = "마우스로 모닥불을 클릭하면 캐릭터가 그 옆에 앉습니다. 이동 중, 탈것 위, 전투 중에는 하지 않습니다.",
@@ -2097,4 +2097,6 @@ for key, text in pairs({
 	MODULE_ADVENTURES_NAME = "모험",
 
 	MODULE_NEEDED = "%s 모듈",
+	STYLE_WANDERER = "Wanderer",
+	THEME_DESC_WANDERER = "Wanderer 고유의 스타일: 깊은 청록색, 잉걸불빛 강조, 가는 선.",
 }) do L[key] = text end

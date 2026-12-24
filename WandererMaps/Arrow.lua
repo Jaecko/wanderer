@@ -290,7 +290,7 @@ local function Quiet(onCourse)
 	arrow:SetAlpha(quietAlpha)
 end
 
--- The arrow's color by how far off your heading is: gold on course, soft a little off, amber behind you.
+-- The arrow's color by how far off your heading is: the accent on course, soft a little off, the warning yellow behind you.
 local function Heading(rotation)
 	local off = math.abs((rotation + math.pi) % (2 * math.pi) - math.pi)
 	local role, alpha = "gold", 1

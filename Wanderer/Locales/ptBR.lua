@@ -791,7 +791,7 @@ for key, text in pairs({
 	MODULE_BAGS = "Suas bolsas e seu banco numa janela do Wanderer: organizados por tipo, com busca, o nível do item e a seta verde, seu banco consultável em qualquer lugar.",
 	REAGENT_USED_IN = "Usado em: %s",
 	TOOLTIPS_REAGENTS = "Profissões nos componentes de criação",
-	TOOLTIPS_REAGENTS_DESC = "Sobre um componente de criação, uma linha diz quais profissões o usam. As suas se destacam em dourado, com quantas das suas receitas conhecidas precisam dele (aprendido ao abrir a janela da profissão). Nada em combate.",
+	TOOLTIPS_REAGENTS_DESC = "Sobre um componente de criação, uma linha diz quais profissões o usam. As suas se destacam, com quantas das suas receitas conhecidas precisam dele (aprendido ao abrir a janela da profissão). Nada em combate.",
 	SECTION_METER = "Medidor de dano",
 	METER_LOOK = "Sua aparência",
 	METER_LOOK_DESC = "A do jogo: como está. Só texto: sem moldura, sem fundo, sem barra, só os nomes (na cor da classe) e os números; seus menus aparecem sob o mouse.",
@@ -1079,7 +1079,7 @@ for key, text in pairs({
 	CRAFTS_CEILING_DESC = "Quando uma profissão chega ao máximo do seu grau (75, 150, 225), um aviso diz que um instrutor ensina o próximo. Uma vez por limite, em cada personagem.",
 	PLACING_TITLE = "Elementos na tela",
 	PLACING_BUTTON = "Posicionar",
-	PLACING_DESC = "Mostra cada elemento que o Wanderer e seus módulos colocam na tela (avisos, barra de emotes, linha do chat, seta da rota...) numa moldura dourada: arraste cada um para onde quiser e clique em Pronto. Salvo para este personagem.",
+	PLACING_DESC = "Mostra cada elemento que o Wanderer e seus módulos colocam na tela (avisos, barra de emotes, linha do chat, seta da rota...) numa moldura luminosa: arraste cada um para onde quiser e clique em Pronto. Salvo para este personagem.",
 	PLACING_HINT = "Arraste cada elemento para onde quiser: ele se alinha às bordas, ao centro da tela e aos outros elementos. Clique direito: volta ao seu lugar.",
 	PLACING_RESET_ALL = "Redefinir tudo",
 	PLACING_PIECE_TIP = "Arraste para mover. Clique direito: volta ao seu lugar.",
@@ -1484,7 +1484,7 @@ for key, text in pairs({
 	NOTICES_SILENCED_DESC_PAD = "Os tipos de aviso que você silenciou de vez neste personagem (botão da esquerda em um aviso). Traga um de volta aqui.",
 	SCENE_ENABLE_DESC_PAD = "Ao falar com um personagem, a interface sai do caminho e as palavras dele vêm página a página num painel embaixo. O botão de baixo escolhe ou continua, o botão da direita vai embora.",
 	EMOTES_BAR_DESC_PAD = "Uma fina fileira de emotes amigáveis (olá, reverência, dança...). Aparece enquanto você está na barra do Wanderer ou no cartão dele: o direcional vai até ela, o botão de baixo faz um.",
-	PLACING_DESC_PAD = "Mostra cada elemento que Wanderer e seus módulos põem na tela numa moldura dourada: escolha um com o direcional, pegue-o com o botão de baixo, mova-o com a alavanca esquerda e deixe-o com o botão de baixo. Guardado para este personagem.",
+	PLACING_DESC_PAD = "Mostra cada elemento que Wanderer e seus módulos põem na tela numa moldura luminosa: escolha um com o direcional, pegue-o com o botão de baixo, mova-o com a alavanca esquerda e deixe-o com o botão de baixo. Guardado para este personagem.",
 	MINIMAP_HINT_PAD = "Um botão na borda do minimapa, para o mouse: um clique abre o cartão do Wanderer ou as configurações, arrastar o move.",
 	LABEL_ENABLE_DESC_PAD = "Uma etiqueta discreta aparece sobre o personagem para o qual você se vira.",
 	GESTURES_SIT_FIRE_DESC_PAD = "Um clique do mouse numa fogueira faz seu personagem sentar ao lado; nunca em movimento, montado ou em combate.",
@@ -2097,4 +2097,6 @@ for key, text in pairs({
 	MODULE_ADVENTURES_NAME = "Aventuras",
 
 	MODULE_NEEDED = "o módulo %s",
+	STYLE_WANDERER = "Wanderer",
+	THEME_DESC_WANDERER = "O estilo do Wanderer: verde-azulado profundo, detalhes em brasa, uma linha fina.",
 }) do L[key] = text end
