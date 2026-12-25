@@ -214,7 +214,7 @@ local function OnUpdate(_, elapsed)
 			DrawKind(other)
 		else
 			hint:ClearAllPoints()
-			hint:SetPoint("TOPLEFT", fight, "BOTTOMLEFT", 0, -10)
+			hint:SetPoint("TOPLEFT", fight, "BOTTOMLEFT", 0, -10 - math.floor(20 * math.max(0, ns.Skin.TextScale() - 1.3)))
 			hint:Show()
 			Draw()
 		end
@@ -294,7 +294,7 @@ function ns.InitPreview()
 	fightWords:SetPoint("LEFT", fight, "RIGHT", 8, 0)
 	hint = ns.Skin.Text(holder, "GameTooltipTextSmall", "muted")
 	hint:SetText(L.PREVIEW_HINT)
-	hint:SetPoint("TOPLEFT", fight, "BOTTOMLEFT", 0, -10)
+	hint:SetPoint("TOPLEFT", fight, "BOTTOMLEFT", 0, -10 - math.floor(20 * math.max(0, ns.Skin.TextScale() - 1.3)))
 	-- Watches only while the settings window is open (SettingsWindow.lua).
 	watcher = CreateFrame("Frame", nil, UIParent)
 	watcher:SetScript("OnUpdate", OnUpdate)

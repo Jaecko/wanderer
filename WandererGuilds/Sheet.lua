@@ -205,7 +205,7 @@ local function Create()
 			local top = (self.bodyTop or 60) + 16
 			local modelHeight = math.floor((height - top - margin) * 0.45)
 			-- (the character and the gear: wider with the sheet and with the words, the pieces' names are long)
-			local left = math.floor(Skin.Within(width * 0.38, LEFT, LEFT_MOST) * (1 + (math.max(1, Skin.TextScale()) - 1) * 0.6))
+			local left = math.floor(Skin.Within(width * 0.38, LEFT, LEFT_MOST) * (1 + (math.max(1, Skin.TextScale()) - 1) * 0.6 - math.max(0, Skin.TextScale() - 1.3) * 0.4))
 			self.model:ClearAllPoints()
 			self.model:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -top)
 			self.model:SetSize(left, modelHeight)

@@ -519,7 +519,7 @@ function Util.DebugNames()
 	local full = UnitFullName and { Util.Safe(UnitFullName, "player") } or {}
 	local function list(t)
 		local out = {}
-		for i = 1, 4 do out[i] = tostring(t[i]) end
+		for i = 1, 4 do out[i] = tostring(Util.Clean(t[i])) end
 		return table.concat(out, " | ")
 	end
 	return ("UnitName: %s  ·  record: %s  ·  UnitFullName: %s  ·  kept: %s"):format(

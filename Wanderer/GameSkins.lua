@@ -73,8 +73,8 @@ local WINDOWS = {
 	{ name = "OpenMailFrame", keep = { "OpenStationeryBackgroundLeft", "OpenStationeryBackgroundRight" } },
 	{ name = "AuctionHouseFrame" }, { name = "ClassTrainerFrame" }, { name = "ProfessionsFrame", pages = BOOK_PAGES },
 	{ name = "ProfessionsCustomerOrdersFrame" },
-	-- (the flight map is drawn on the window's own inner ground)
-	{ name = "TaxiFrame", keep = { "InsetBg", "TaxiMap", "TaxiRouteMap" } },
+	-- (the flight map is drawn on the window's own inner ground, on its MapTexture from 1.60.2)
+	{ name = "TaxiFrame", keep = { "InsetBg", "MapTexture", "TaxiMap", "TaxiRouteMap" } },
 	{ name = "GuildBankFrame" }, { name = "BankFrame" },
 	{ name = "TradeSkillFrame" }, { name = "CraftFrame" }, { name = "PetStableFrame" }, { name = "WorldStateScoreFrame" },
 }

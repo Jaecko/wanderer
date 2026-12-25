@@ -308,7 +308,7 @@ local function Place()
 	end
 	-- The places, the pieces.
 	-- (a place of the world has a longer name than one of yours)
-	local more = Next.Prefs().sites and 50 or 0
+	local more = (Next.Prefs().sites and 50 or 0) + math.floor(80 * math.max(0, Skin.TextScale() - 1.3) + 0.5) -- (very large words)
 	local left = math.max(LIST_LEAST + more, math.min(LIST_MOST + more, math.floor(room * 0.35) + more))
 	list:ClearAllPoints()
 	list:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -y)

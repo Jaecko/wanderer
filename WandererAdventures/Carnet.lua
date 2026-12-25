@@ -323,6 +323,8 @@ function Carnet.Layout(width, height)
 	-- (the extra height shared: most to the places' rows, the rest to the panels)
 	local avail = height - headH - GAP
 	local rows = math.max(LEAST_ROWS, math.min(MAIN_MOST, MAIN_ROWS + math.floor((avail - MAIN_FIRST) * 0.7 / mainRow + 0.5)))
+	-- (very large words: a row less rather than the panels under the window)
+	if Skin.TextScale() > 1.3 then rows = math.max(2, math.min(rows, math.floor((avail - 18 - GAP - PANEL_LEAST) / mainRow))) end
 	main:ClearAllPoints()
 	main:SetPoint("TOPLEFT", carnet, "TOPLEFT", 0, -headH)
 	main:Resize(width, 18 + rows * mainRow)

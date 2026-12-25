@@ -412,19 +412,22 @@ Fill = function()
 	-- The tiles, four by row.
 	local list = ns.CardTiles()
 	card.entries = list
-	local top = MARGIN + CREST + 14
+	-- (very large words: the heading takes more, a tile is taller and may be wider)
+	local larger = math.max(0, ns.Skin.TextScale() - 1.3)
+	local top = MARGIN + CREST + 14 + math.floor(40 * larger)
+	local tall, widest = TILE_H + math.floor(30 * larger), math.floor(TILE_MOST * math.max(1, ns.Skin.TextScale() / 1.3))
 	local tileWidth = TILE_W
 	for index, entry in ipairs(list) do
 		local tile = Tile(index)
 		tile.entry = entry
 		tile.icon:SetTexture(entry.icon)
 		tile.word:SetText(entry.label or "")
-		tileWidth = math.max(tileWidth, math.min(TILE_MOST, math.ceil(U.Measure(tile.word, "GetStringWidth", 0)) + 6))
+		tileWidth = math.max(tileWidth, math.min(widest, math.ceil(U.Measure(tile.word, "GetStringWidth", 0)) + 6))
 	end
 	local width = WIDTH + PER_ROW * (tileWidth - TILE_W)
 	for index, entry in ipairs(list) do
 		local tile = tiles[index]
-		tile:SetWidth(tileWidth)
+		tile:SetSize(tileWidth, tall)
 		tile.count:Set((entry.count or 0) > 0 and tostring(entry.count) or nil, "gold")
 		tile.dot:SetShown(entry.waits and (entry.count or 0) <= 0 or false)
 		tile.key:SetText(index <= 9 and tostring(index) or "")
@@ -432,12 +435,12 @@ Fill = function()
 		tile.key:SetShown(not U.UsingPad())
 		local column, line = (index - 1) % PER_ROW, math.floor((index - 1) / PER_ROW)
 		tile:ClearAllPoints()
-		tile:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN + column * (tileWidth + TILE_GAP), -(top + line * (TILE_H + TILE_GAP)))
+		tile:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN + column * (tileWidth + TILE_GAP), -(top + line * (tall + TILE_GAP)))
 		tile:Paint(false)
 		tile:Show()
 	end
 	for index = #list + 1, #tiles do tiles[index]:Hide() end
-	local y = top + math.ceil(#list / PER_ROW) * (TILE_H + TILE_GAP)
+	local y = top + math.ceil(#list / PER_ROW) * (tall + TILE_GAP)
 	card.hover:ClearAllPoints()
 	card.hover:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN, -(y + 2))
 	card.hover:SetWidth(width - MARGIN * 2)

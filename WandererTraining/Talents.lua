@@ -19,6 +19,8 @@ local BRANCH_GAP = 28
 local CLASSIC_COLUMNS, CLASSIC_TIERS = { 4, 4, 4 }, 7 -- (the window's bounds before the game gives its tree)
 local TOP_ROOM = 26 -- (the branches' names over the squares)
 local FOOT_ROOM = 160 -- (what the window holds besides the branches: heading, plan line, buttons)
+-- (very large words: the plan's line and the buttons take more)
+local function FootRoom() return FOOT_ROOM + math.floor(40 * math.max(0, Skin.TextScale() - 1.3)) end
 local GAME_TOP = 30 -- (the game look: the branches' names under the line of the "?" and the cog)
 local PLANNED = Skin.COLORS.blue
 
@@ -36,7 +38,7 @@ end
 -- A window's size for a pitch: what its branches take and what it holds besides.
 local function WindowSize(columns, tiers, step, shrink)
 	local wide, tall = TreeSize(columns, tiers, step)
-	return wide + Skin.Margin() * 2 + 16, tall + FOOT_ROOM - shrink
+	return wide + Skin.Margin() * 2 + 16, tall + FootRoom() - shrink
 end
 
 -- Where each branch and each square stands for the room the window gives: squares and the room between them grow and
@@ -53,7 +55,7 @@ local function Place()
 	end
 	local footer = FootHeight(0)
 	local roomW = window:GetWidth() - Skin.Margin() * 2 - 16
-	local roomH = window:GetHeight() - FOOT_ROOM + shrink - math.max(0, footer - Skin.LineHeight(Skin.FontFor("GameTooltipText")))
+	local roomH = window:GetHeight() - FootRoom() + shrink - math.max(0, footer - Skin.LineHeight(Skin.FontFor("GameTooltipText")))
 	local step = math.min((roomW - 2 * BRANCH_GAP) / math.max(1, columns[1] + columns[2] + columns[3]), (roomH - TOP_ROOM) / math.max(1, tiers))
 	step = math.floor(math.max(STEP_LEAST, math.min(STEP_MOST, step)))
 	local cell = math.floor(step * CELL / STEP + 0.5)

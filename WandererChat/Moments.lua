@@ -14,7 +14,6 @@ local W = Wanderer
 local U = W and W.Util
 local Skin = W and W.Skin
 
-local WIDTH = 330
 local GAP = 6
 local MOST = 3
 local BUTTON_HEIGHT = 22
@@ -65,7 +64,9 @@ end
 
 local function Make()
 	local card = Skin.CreateWindow(nil, "LOW", ns.Holder(), true)
-	card:SetWidth(WIDTH)
+	-- (very large words: a wider card)
+	local width = ns.CardWidth()
+	card:SetWidth(width)
 	card:EnableMouse(true)
 	local margin = Skin.Margin()
 	card.kicker = Skin.CreateKicker(card)
@@ -75,11 +76,11 @@ local function Make()
 	card.kicker:SetPoint("TOPLEFT", card, "TOPLEFT", margin, -margin)
 	card.title = Skin.Text(card, "GameFontNormal", "text")
 	card.title:SetPoint("TOPLEFT", card.kicker, "BOTTOMLEFT", 0, -3)
-	card.title:SetWidth(WIDTH - margin * 2 - 20)
+	card.title:SetWidth(width - margin * 2 - 20)
 	card.title:SetJustifyH("LEFT")
 	card.body = Skin.Text(card, "GameTooltipTextSmall", "soft")
 	card.body:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -4)
-	card.body:SetWidth(WIDTH - margin * 2)
+	card.body:SetWidth(width - margin * 2)
 	card.body:SetJustifyH("LEFT")
 	card.body:SetMaxLines(3)
 	Skin.CloseButton(card, function() Drop(card) end)

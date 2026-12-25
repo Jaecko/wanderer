@@ -353,7 +353,7 @@ local function Bars()
 	Skin.Dress(bars, { "CENTER", UIParent, "CENTER", 0, 60 })
 	local _, title, margin = Skin.Header(bars, "Wanderer", L.PAD_BAR_TITLE)
 	bars.title = title
-	local top = margin + 44
+	local top = margin + 44 + math.floor(30 * math.max(0, Skin.TextScale() - 1.3)) -- (very large words: a taller heading)
 	bars.words = Skin.Text(bars, "GameTooltipText", "soft")
 	bars.words:SetPoint("TOPLEFT", bars, "TOPLEFT", margin, -top)
 	bars.page = 1
@@ -364,9 +364,10 @@ local function Bars()
 	bars.pages:SetPoint("TOPRIGHT", bars, "TOPRIGHT", -margin, -(top - 6))
 	-- (a long name: on two lines beside the pages)
 	bars.words:SetPoint("TOPRIGHT", bars.pages, "TOPLEFT", -12, -6)
-	bars.words:SetMaxLines(2)
+	local lines = Skin.TextScale() > 1.3 and 3 or 2
+	bars.words:SetMaxLines(lines)
 	bars.cells = {}
-	top = top + math.max(34, Skin.LineHeight(bars.words) * 2 + 6)
+	top = top + math.max(34, Skin.LineHeight(bars.words) * lines + 6)
 	for bar, keys in ipairs(BARS) do
 		local y = top + (bar - 1) * (CELL + CELL_GAP)
 		local lead = Skin.Text(bars, "GameTooltipText", "muted")

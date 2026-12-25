@@ -15,6 +15,8 @@ local Safe, Clean = U and U.Safe, U and U.Clean
 
 local PAD = 14 -- the card's inner margin
 local ICON, TILE, TILE_GAP = 40, 48, 8 -- what the letter holds: the icon, a tile's height, the gap between tiles
+-- (two lines of very large words: a taller tile)
+local function Tile() return math.max(TILE, math.floor(35 * Skin.TextScale())) end
 local MAIN, SECOND = Skin and Skin.BUTTON and Skin.BUTTON.main or 36, Skin and Skin.BUTTON and Skin.BUTTON.normal or 30 -- the main button's height, the quiet ones'
 local COIN = "Interface\\Icons\\INV_Misc_Coin_01"
 local LINES = 4 -- the auction house's account, its lines at most
@@ -176,7 +178,7 @@ end
 -- its tooltip; a click takes it.
 local function Square(parent)
 	local square = CreateFrame("Button", nil, parent)
-	square:SetHeight(TILE)
+	square:SetHeight(Tile())
 	square:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	square.card = Skin.Panel(square)
 	square.card:SetAllPoints()
@@ -184,12 +186,12 @@ local function Square(parent)
 	square.icon:SetPoint("LEFT", square, "LEFT", 5, 0)
 	ns.DressSquare(square)
 	square.name = Skin.Text(square, "GameTooltipText", "text")
-	square.name:SetPoint("TOPLEFT", square.icon, "TOPRIGHT", 10, -4)
+	square.name:SetPoint("TOPLEFT", square.icon, "TOPRIGHT", 10, -4 + math.floor((Tile() - TILE) / 2))
 	square.name:SetPoint("RIGHT", square, "RIGHT", -8, 0)
 	square.name:SetJustifyH("LEFT")
 	if square.name.SetWordWrap then square.name:SetWordWrap(false) end
 	square.have = Skin.Text(square, "GameTooltipTextSmall", "muted")
-	square.have:SetPoint("BOTTOMLEFT", square.icon, "BOTTOMRIGHT", 10, 4)
+	square.have:SetPoint("BOTTOMLEFT", square.icon, "BOTTOMRIGHT", 10, 4 - math.floor((Tile() - TILE) / 2))
 	square.have:SetJustifyH("LEFT")
 	square:SetScript("OnEnter", function(self)
 		self.hover:Show()
@@ -534,7 +536,7 @@ function ns.DrawLetter(known)
 		top = receiptHeight + 8
 		pane.sale:ClearAllPoints()
 		pane.sale:SetPoint("TOPLEFT", pane.child, "TOPLEFT", 0, -top)
-		pane.sale:SetSize(room, TILE)
+		pane.sale:SetSize(room, Tile())
 		pane.sale.icon:Set(item and item.icon or "Interface\\Icons\\INV_Misc_QuestionMark", item and item.quality)
 		pane.sale.count:SetText(invoice.count and invoice.count > 1 and tostring(invoice.count) or "")
 		pane.sale.name:SetText(invoice.item or "?")
@@ -542,7 +544,7 @@ function ns.DrawLetter(known)
 		pane.sale.name:SetTextColor(r, g, b)
 		pane.sale.who:SetText(L.SALE_TO:format(invoice.who or L.INV_MANY))
 		pane.sale:Show()
-		top = top + TILE + 10
+		top = top + Tile() + 10
 		lines = ReceiptLines(invoice)
 	else
 		lines = invoice and InvoiceLines(invoice) or {}
@@ -597,12 +599,12 @@ function ns.DrawLetter(known)
 			end
 			local column, row = (number - 1) % columns, math.floor((number - 1) / columns)
 			square:ClearAllPoints()
-			square:SetPoint("TOPLEFT", pane.child, "TOPLEFT", column * (tileWidth + TILE_GAP), -(top + row * (TILE + TILE_GAP)))
+			square:SetPoint("TOPLEFT", pane.child, "TOPLEFT", column * (tileWidth + TILE_GAP), -(top + row * (Tile() + TILE_GAP)))
 			square:SetWidth(tileWidth)
 			square:SetEnabled(not running)
 			square:Show()
 		end
-		top = top + math.ceil(#squares / columns) * (TILE + TILE_GAP)
+		top = top + math.ceil(#squares / columns) * (Tile() + TILE_GAP)
 	end
 	pane.childHeight = top + 4
 	pane.viewHeight = viewHeight

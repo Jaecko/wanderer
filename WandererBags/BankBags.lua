@@ -23,8 +23,11 @@ local function Ask(name, ...) return C_Bank and Clean(Safe(C_Bank[name], ...)) e
 
 -- What the game says of a bank -----------------------------------------------------------------
 
--- Its places hold bags (Forever); else each is a tab of the game's own.
-function ns.BankHoldsBags() return Ask("ShouldUsePlayerBagsInBank") and true or false end
+-- Its places hold bags (Forever); else each is a tab of the game's own. (The game stops asking with 1.60.2: always bags.)
+function ns.BankHoldsBags()
+	if C_Bank and not C_Bank.ShouldUsePlayerBagsInBank then return true end
+	return Ask("ShouldUsePlayerBagsInBank") and true or false
+end
 
 -- Why it is closed to you for now (the game's own words), nil when it is not.
 function ns.BankLocked(kind)

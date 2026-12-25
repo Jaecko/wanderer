@@ -900,7 +900,7 @@ local function Card(index)
 		if self.fitted == fitted then return end
 		self.fitted = fitted
 		self:SetSize(width, CardHeight())
-		local slotW = math.max(52, math.min(math.floor(SLOT_W * math.max(1, Skin.TextScale()) + 0.5), math.floor((width - 285) / 5)))
+		local slotW = math.max(52, math.min(math.floor(SLOT_W * math.max(1, Skin.TextScale()) + 0.5), math.floor((width - 285 * math.max(1, Skin.TextScale() / 1.45)) / 5)))
 		for _, slot in ipairs(self.slots) do slot:Place(slotW) end
 		local start = 10 + 5 * slotW + 18
 		self.after = start
@@ -1539,7 +1539,7 @@ local function FillFilters()
 		end }
 	end
 	filterCard:Fill({ title = L.FILTERS_TITLE, now = ns.FilterCount() > 0 and L.FILTERS_ON:format(ns.FilterCount()) or L.FILTERS_NONE, rows = rows,
-		note = L.FILTERS_NOTE, minWidth = 260 })
+		note = L.FILTERS_NOTE, minWidth = math.floor(260 * math.max(1, Skin.TextScale() / 1.3)) })
 end
 
 local function ToggleFilters(button)

@@ -367,7 +367,7 @@ function Place.Layout(width, height)
 	if width == laidWidth and height == laidHeight then return end
 	laidWidth, laidHeight = width, height
 	area:SetSize(width, height)
-	local left = math.max(200, math.min(320, math.floor(width * 0.4)))
+	local left = math.max(200, math.min(math.floor(320 * math.max(1, Skin.TextScale() / 1.3)), math.floor(width * 0.4)))
 	bosses:Resize(left, height)
 	card:SetSize(width - left - GAP, height)
 	card:ClearAllPoints()

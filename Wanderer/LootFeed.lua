@@ -478,6 +478,9 @@ ns.Placeable({
 })
 
 function ns.InitLootFeed()
+	WIDTH = math.floor(250 * math.max(1, ns.Skin.TextScale() / 1.3) + 0.5) -- (very large words: a wider block)
+	size[1] = WIDTH
+	holder:SetWidth(WIDTH)
 	ROW_HEIGHT = ns.Skin.ROW.normal
 	size[2] = MAX_SHOWN * (ROW_HEIGHT + ROW_GAP)
 	holder:SetHeight(size[2])

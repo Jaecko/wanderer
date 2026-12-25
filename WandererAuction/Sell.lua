@@ -945,7 +945,7 @@ local function Build(page)
 		nameTitle = L.COL_ITEM, width = listWidth, rows = 12, most = 40, nameLeast = 100, onDraw = function() Draw() end,
 		onClick = function(entry) Select(entry) end,
 		-- (the price leaves first when the room is short)
-		columns = { { key = "qty", title = L.COL_QTY, width = 34 }, { key = "price", title = L.COL_PRICE, width = 92, drop = 1 } },
+		columns = { { key = "qty", title = L.COL_QTY, width = math.max(34, math.floor(24 * Skin.TextScale())) }, { key = "price", title = L.COL_PRICE, width = 92, drop = 1 } },
 	})
 	list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
 	list.empty:SetText(L.EMPTY)

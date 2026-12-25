@@ -25,6 +25,8 @@ local WEIGH_WAIT, WEIGH_STEP = 45, 2 -- seconds the pieces the game has not told
 local LOAD_WAIT, LOAD_STEP = 30, 2 -- seconds the items the game did not know yet are waited for, asked again every
 local ARMOR_CLASS, WEAPON_CLASS = 4, 2
 local CARD_W, CARD_H, CARD_GAP = 196, 42, 6 -- a place of the sheet (CARD_W: at the first size; wider with the room)
+-- (two lines of very large words are taller than a place: as much taller)
+local function Tall() return math.max(CARD_H, math.floor(33 * Skin.TextScale())) end
 local DOLL_W, SIDE_LEAST = 640, 270 -- the sheet's width at first (two columns, the model between them), the least of the piece chosen beside it
 local SHEET_LEAST, SHEET_MOST, SHEET_TOP = 556, 960, 86 -- the sheet's width within these; where it begins under the filters
 local OTHERS_MOST = 6 -- other choices listed for a place (more of them: a page of them, the last line to the next page)
@@ -915,7 +917,7 @@ ns.GearDraw = function() if Draw then Draw() end end
 -- left column the words stand right of the square, on the right column left of it, as on the game's sheet.
 local function Card(parent, place, mirrored)
 	local card = CreateFrame("Button", nil, parent)
-	card:SetSize(CARD_W, CARD_H)
+	card:SetSize(CARD_W, Tall())
 	card.place = place
 	card.chosen = card:CreateTexture(nil, "BACKGROUND")
 	card.chosen:SetAllPoints()
@@ -923,7 +925,7 @@ local function Card(parent, place, mirrored)
 	card.hover = card:CreateTexture(nil, "HIGHLIGHT")
 	card.hover:SetAllPoints()
 	Skin.HoverTint(card.hover)
-	card.icon = Skin.Icon(card, CARD_H - 4)
+	card.icon = Skin.Icon(card, Tall() - 4)
 	card.icon:SetPoint(mirrored and "RIGHT" or "LEFT", mirrored and -2 or 2, 0)
 	card.badgeGround = card:CreateTexture(nil, "OVERLAY", nil, 1)
 	card.badgeGround:SetColorTexture(0, 0, 0, 0.7)
@@ -932,7 +934,7 @@ local function Card(parent, place, mirrored)
 	card.badge = Skin.Text(card, "GameTooltipTextSmall", "good")
 	card.badge:SetDrawLayer("OVERLAY", 2)
 	card.badge:SetPoint("CENTER", card.badgeGround, "CENTER", 0, 0)
-	card.badge:SetWidth(CARD_H - 6)
+	card.badge:SetWidth(Tall() - 6)
 	card.badge:SetJustifyH("CENTER")
 	card.badge:SetWordWrap(false)
 	card.badgeGround:SetHeight(Skin.LineHeight(card.badge))
@@ -941,7 +943,7 @@ local function Card(parent, place, mirrored)
 	for _, text in ipairs({ card.title, card.sub }) do
 		if text.SetWordWrap then text:SetWordWrap(false) end
 		text:SetJustifyH(mirrored and "RIGHT" or "LEFT")
-		text:SetWidth(CARD_W - CARD_H - 8)
+		text:SetWidth(CARD_W - Tall() - 8)
 	end
 	if mirrored then
 		card.title:SetPoint("TOPRIGHT", card.icon, "TOPLEFT", -6, -3)
@@ -1052,7 +1054,7 @@ local function Build(built)
 	-- (another window in front over the auction house: your character put away meanwhile)
 	Skin.ShareModel(model, page:GetParent())
 	model:SetPoint("TOPLEFT", doll, "TOPLEFT", CARD_W + 20, -10)
-	model:SetPoint("BOTTOMRIGHT", doll, "BOTTOMRIGHT", -(CARD_W + 20), CARD_H + 24) -- (and from the room: Fit)
+	model:SetPoint("BOTTOMRIGHT", doll, "BOTTOMRIGHT", -(CARD_W + 20), Tall() + 24) -- (and from the room: Fit)
 	-- (the cards are placed from the room: Fit)
 	detail.doll, detail.sheet = doll, { left = {}, right = {}, bottom = {} }
 	for _, place in ipairs(LEFT) do table.insert(detail.sheet.left, Card(doll, place, false)) end
@@ -1161,20 +1163,20 @@ local function Build(built)
 		local cardWidth = math.max(190, math.min(280, CARD_W + math.floor((sheetWidth - DOLL_W) * 0.35)))
 		local room = height - SHEET_TOP
 		-- (the right column, the longest, from the top to just over the weapons)
-		local gap = math.max(CARD_GAP, math.min(30, math.floor((room - 8 - CARD_H - 10 - 8 - #RIGHT * CARD_H) / (#RIGHT - 1))))
+		local gap = math.max(CARD_GAP, math.min(30, math.floor((room - 8 - Tall() - 10 - 8 - #RIGHT * Tall()) / (#RIGHT - 1))))
 		local function Size(card, wide)
-			card:SetSize(wide, CARD_H)
-			card.title:SetWidth(wide - CARD_H - 8)
-			card.sub:SetWidth(wide - CARD_H - 8)
+			card:SetSize(wide, Tall())
+			card.title:SetWidth(wide - Tall() - 8)
+			card.sub:SetWidth(wide - Tall() - 8)
 			card:ClearAllPoints()
 		end
 		for index, card in ipairs(detail.sheet.left) do
 			Size(card, cardWidth)
-			card:SetPoint("TOPLEFT", detail.doll, "TOPLEFT", 8, -8 - (index - 1) * (CARD_H + gap))
+			card:SetPoint("TOPLEFT", detail.doll, "TOPLEFT", 8, -8 - (index - 1) * (Tall() + gap))
 		end
 		for index, card in ipairs(detail.sheet.right) do
 			Size(card, cardWidth)
-			card:SetPoint("TOPRIGHT", detail.doll, "TOPRIGHT", -8, -8 - (index - 1) * (CARD_H + gap))
+			card:SetPoint("TOPRIGHT", detail.doll, "TOPRIGHT", -8, -8 - (index - 1) * (Tall() + gap))
 		end
 		local bottomCard = math.min(cardWidth, math.floor((sheetWidth - 16 - (#BOTTOM - 1) * CARD_GAP) / #BOTTOM))
 		local bottomWidth = #BOTTOM * bottomCard + (#BOTTOM - 1) * CARD_GAP
@@ -1184,7 +1186,7 @@ local function Build(built)
 		end
 		if model then
 			model:SetPoint("TOPLEFT", detail.doll, "TOPLEFT", cardWidth + 20, -10)
-			model:SetPoint("BOTTOMRIGHT", detail.doll, "BOTTOMRIGHT", -(cardWidth + 20), CARD_H + 24)
+			model:SetPoint("BOTTOMRIGHT", detail.doll, "BOTTOMRIGHT", -(cardWidth + 20), Tall() + 24)
 		end
 		-- (the words how it is done: beside the button, or above it when the panel is narrow)
 		how:ClearAllPoints()

@@ -34,12 +34,14 @@ function Pad.On()
 end
 U.UsingPad = Pad.On
 
+-- (the sticks' own names change with 1.60.2: asked from the game's constants)
+local STICKS = { PADLSTICKAXIS = "GAMEPAD_STICK_LEFT", PADRSTICKAXIS = "GAMEPAD_STICK_RIGHT" }
 -- A button of the controller as the game draws it, for the controller plugged in (its own symbols): read from the
 -- game's list of icons only, never written. nil when the game has none.
 function Pad.Icon(key, size)
 	local util = _G.InputIconTextureSetUtility
 	if not (util and util.GetNormalActiveInputIconButtonTexture) then return nil end
-	local ok, atlas = pcall(util.GetNormalActiveInputIconButtonTexture, key)
+	local ok, atlas = pcall(util.GetNormalActiveInputIconButtonTexture, STICKS[key] and rawget(_G, STICKS[key]) or key)
 	if not ok or type(atlas) ~= "string" or atlas == "" then return nil end
 	-- (the game draws them on a wide canvas with a clear border: at 26, as big as the game's own prompts)
 	size = size or 26

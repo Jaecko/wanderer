@@ -1117,7 +1117,7 @@ local function CreateWindow()
 				if info.SetMaxLines then info:SetMaxLines(INFO_LINES) end
 				-- A click on the person (portrait or name): what can be done with them.
 				person = CreateFrame("Button", nil, window)
-				person:SetPoint("TOPLEFT", portrait, "TOPLEFT")
+				person:SetPoint("TOPLEFT", portrait, "TOPLEFT", 0, math.floor(10 * math.max(0, Skin.TextScale() - 1.3))) -- (the "?" of very large words inside it)
 				person:SetPoint("BOTTOMRIGHT", info, "BOTTOMRIGHT")
 				person:RegisterForClicks("LeftButtonUp", "RightButtonUp") -- (both open its menu: no top button)
 				person:SetScript("OnClick", function(self) OpenMenu(self, current) end)

@@ -32,13 +32,15 @@ end
 
 local function Place() W.PlaceApply("chatAlerts", holder) end
 
+-- (the cards' width: wider for very large words)
+function ns.CardWidth() return math.floor(WIDTH * math.max(1, Wanderer.Skin.TextScale() / 1.3) + 0.5) end
 function ns.Holder() return holder end
 
 function ns.InitHolder()
 	local db = ns.DB()
 	db.place = nil -- (the old subtitle line's place)
 	holder = CreateFrame("Frame", "WandererChatAlerts", UIParent)
-	holder:SetSize(WIDTH, HEIGHT)
+	holder:SetSize(ns.CardWidth(), HEIGHT)
 	holder:SetFrameStrata("LOW")
 	holder:SetClampedToScreen(true)
 	holder:SetMovable(true)

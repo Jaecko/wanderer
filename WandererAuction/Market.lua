@@ -10,7 +10,7 @@ local W = Wanderer
 local U = W and W.Util
 local Safe, Clean = U and U.Safe, U and U.Clean
 
-local VERSION = 1 -- what the companion writes, as read here
+local VERSION = 2 -- what the companion writes, as read here
 local HOUR, DAY = 3600, 86400
 local HABITS_FOR = 7 * DAY -- the hours' habits hold this long
 local TREND_FOR = 36 * HOUR -- where a price goes, not so long
@@ -25,15 +25,43 @@ local function Wants(key)
 	return not settings or settings[key] ~= false
 end
 
--- The companion's figures when they can be trusted, with their age (seconds); else nil.
+-- Where this character trades: its region and its kind of realm, nil when the game does not say (the player chose them in
+-- the companion: taken at their word).
+local REGIONS = { "us", "asia", "eu", "asia" } -- (Korea and Taiwan answer the same number)
+local function Region()
+	local id = tonumber(Clean(Safe(rawget(_G, "GetCurrentRegion"))))
+	return id and REGIONS[id > 90 and id - 90 or id]
+end
+local function Ruleset()
+	local rules, enum = rawget(_G, "C_GameRules"), rawget(_G, "Enum")
+	local names = enum and enum.GameRule
+	if not (rules and rules.IsGameRuleActive and names and names.PvPRuleset and names.RPRuleset) then return nil end
+	local function Active(rule) return rule and Clean(Safe(rules.IsGameRuleActive, rule)) == true end
+	if Active(names.HardcoreRuleset) then return "hardcore" end
+	local pvp = Active(names.PvPRuleset)
+	return Active(names.RPRuleset) and (pvp and "rppvp" or "rp") or pvp and "pvp" or "normal"
+end
+
+-- The companion's figures when they can be trusted ({ at, items }), with their age (seconds); else nil.
 local function There()
 	local data = rawget(_G, "WandererPricesData")
-	if type(data) ~= "table" or data.version ~= VERSION or type(data.items) ~= "table" then return nil end
-	local at = tonumber(data.at)
+	if type(data) ~= "table" or data.version ~= VERSION or type(data.houses) ~= "table" then return nil end
+	local region, ruleset = Region(), Ruleset()
+	local from = (data.region == "kr" or data.region == "tw") and "asia" or data.region
+	if region and from ~= region or ruleset and data.ruleset ~= ruleset then return nil end
+	local faction = Clean(Safe(UnitFactionGroup, "player"))
+	local house = faction and data.houses[faction]
+	local at = type(house) == "table" and tonumber(house.at)
 	local age = at and time() - at
 	if not age or age < -DAY or age > HABITS_FOR then return nil end
-	if data.faction ~= Clean(Safe(UnitFactionGroup, "player")) then return nil end
-	return data, age
+	-- (a side's items are made when first asked for, and the other side's are let go)
+	if type(house.items) == "function" then
+		local ok, items = pcall(house.items)
+		house.items = ok and items or nil
+		data.houses = { [faction] = house }
+	end
+	if type(house.items) ~= "table" then return nil end
+	return house, age
 end
 -- (used only while its option is on)
 local function Data()
@@ -43,7 +71,7 @@ end
 -- Its figures are there to be used, whatever the options say: what offers them is shown only then.
 function ns.MarketThere() return There() ~= nil end
 -- The companion's market price of an item this hour (copper), how long ago it was read (seconds) and how many sell in a
--- day (or nil): the auction house's prices without going there. Nil without the companion, or for another faction.
+-- day (or nil): the auction house's prices without going there. Nil without the companion, or for another auction house.
 function ns.MarketPrice(id)
 	local data, age = Data()
 	local item = data and tonumber(id) and data.items[tonumber(id)]
@@ -53,13 +81,17 @@ end
 function ns.HasMarket() return Data() ~= nil end
 
 -- The hours as the companion found them: p (24 numbers, percent around the day's price, from midnight), from and to
--- (the best hours), good of days (how often it held). Anything missing: nil.
+-- (the best hours), good of days (how often it held). Written in universal time, given in the player's own. Anything
+-- missing: nil.
 local function Hours(item)
 	local hours = item.hours
 	if type(hours) ~= "table" or type(hours.p) ~= "table" then return nil end
 	for index = 1, 24 do if type(hours.p[index]) ~= "number" then return nil end end
 	for _, key in ipairs({ "from", "to", "gain", "good", "days" }) do if type(hours[key]) ~= "number" then return nil end end
-	return hours
+	local ahead = ((tonumber(date("%H")) or 0) - (tonumber(date("!%H")) or 0)) % 24
+	local here = { from = (hours.from + ahead) % 24, to = (hours.to + ahead) % 24, gain = hours.gain, good = hours.good, days = hours.days, p = {} }
+	for hour = 0, 23 do here.p[(hour + ahead) % 24 + 1] = hours.p[hour + 1] end
+	return here
 end
 
 -- When to sell: "now", "wait" (with the gain against now), "any", or nil (its hours unknown).

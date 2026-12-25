@@ -6,6 +6,7 @@ Names leave the heads of everyone around you and a label appears right above som
 
 - **Download:** [CurseForge](https://www.curseforge.com/wow/addons/wanderer)
 - **Website:** [wanderer-addon.com](https://wanderer-addon.com)
+- **Discord, bug reports:** [discord.gg/YFENva387J](https://discord.gg/YFENva387J)
 - **Trailer:** [YouTube](https://youtu.be/iptaXzImWI4)
 - **Options:** Esc > Options > AddOns > Wanderer, or type `/wanderer`
 
@@ -25,6 +26,6 @@ Translated into English, Français, Deutsch, Español, Italiano, Português (Bra
 
 Free software under the [GNU General Public License, version 3 or later](LICENSE). The data and libraries of others keep their own licence, named in each folder's `CREDITS.md`.
 
-## Feedback
+## Bugs and ideas
 
-Bugs and ideas are welcome in the [issues](https://github.com/Jaecko/wanderer/issues) or in the [CurseForge comments](https://www.curseforge.com/wow/addons/wanderer/comments).
+Wanderer is updated regularly. Found a bug? **[Join the Discord](https://discord.gg/YFENva387J) and send a report**: what you were doing, what you saw, and what `/wanderer errors` says in game. The [issues](https://github.com/Jaecko/wanderer/issues) and the [CurseForge comments](https://www.curseforge.com/wow/addons/wanderer/comments) are read too.

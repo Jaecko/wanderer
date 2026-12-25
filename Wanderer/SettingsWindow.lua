@@ -1449,7 +1449,7 @@ local function ChangesView()
 				{ key = "default", title = L.CHANGES_COL_DEFAULT, width = 120, drop = 2 },
 			}
 			self.list = Skin.Table(self.canvas, {
-				width = 100, rows = ROWS, rowHeight = Skin.ROW.rich, icon = false, action = 70, nameTitle = L.CHANGES_COL_OPTION,
+				width = 100, rows = ROWS, rowHeight = Skin.ROW.rich, icon = false, action = math.floor(70 * math.max(1, Skin.TextScale() / 1.3)), nameTitle = L.CHANGES_COL_OPTION,
 				nameLeast = 200, columns = self.columns, onDraw = function() self:Draw() end,
 			})
 			-- (a setting's whole name and its values, on two lines when they are long)
@@ -1544,9 +1544,11 @@ end
 -- News (News.lua): every addon's news of its version ------------------------------------------------------------
 
 -- A line leading to a setting: its name, where it is (the search's results, the new settings). go(button.result).
+-- (two lines, taller with very large words)
+local function ResultHeight() return math.max(42, math.floor(33 * Skin.TextScale())) end
 local function ResultButton(canvas, go)
 	local button = CreateFrame("Button", nil, canvas)
-	button:SetHeight(42)
+	button:SetHeight(ResultHeight())
 	button.hover = button:CreateTexture(nil, "BACKGROUND")
 	button.hover:SetAllPoints()
 	Skin.HoverTint(button.hover)
@@ -1614,10 +1616,10 @@ local function NewsView()
 			local each = math.floor((width - 6) / columns)
 			for index, button in ipairs(self.new) do
 				button:ClearAllPoints()
-				button:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", ((index - 1) % columns) * each, -(y + math.floor((index - 1) / columns) * 44))
+				button:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", ((index - 1) % columns) * each, -(y + math.floor((index - 1) / columns) * (ResultHeight() + 2)))
 				button:SetWidth(each - 4)
 			end
-			y = y + math.ceil(#self.new / columns) * 44 + 14
+			y = y + math.ceil(#self.new / columns) * (ResultHeight() + 2) + 14
 		end
 		for index, block in ipairs(self.blocks) do
 			if index > 1 then y = y + 18 end
@@ -1736,7 +1738,7 @@ local function ResultsView()
 			button:ClearAllPoints()
 			button:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -y)
 			button:SetWidth(width - 6)
-			y = y + 44
+			y = y + ResultHeight() + 2
 		end
 		return y + 20
 	end
@@ -2034,7 +2036,7 @@ end
 
 local function Arrange(width, height)
 	local margin = Skin.Margin() + 8
-	local top = margin + 46
+	local top = margin + 46 + math.floor(30 * math.max(0, Skin.TextScale() - 1.3)) -- (very large words: a taller heading)
 	-- (the game look: the heading in the game's title bar, the search and the page just under its edge; the
 	-- version and the "?" on the page title's line, at its right)
 	if Skin.GameWindows() then top = 10 end

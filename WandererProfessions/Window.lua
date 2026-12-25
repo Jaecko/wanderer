@@ -40,8 +40,9 @@ local SKILL_COLORS = ns.SKILL_COLORS
 local GOLD = Skin and Skin.COLORS.gold
 -- (the game look drawn: the game's own rows, headers and pictures)
 local function GameLook() return Skin.GameWindows() end
+local function Grown(size) return math.floor(size * math.max(1, Skin.TextScale()) + 0.5) end -- (with the words chosen)
 -- (the game look: the name in the game's bar, everything as much higher, the window as much less tall)
-local function Top() return GameLook() and GAME_TOP or TOP end
+local function Top() return GameLook() and GAME_TOP or TOP + Grown(34) - 34 end
 local function Height() return HEIGHT - (TOP - Top()) end
 local SKILL_WORDS = { red = "COLOR_RED", orange = "COLOR_ORANGE", yellow = "COLOR_YELLOW", green = "COLOR_GREEN", grey = "COLOR_GREY" }
 local SKILL_TONES = { red = "red", orange = "gold", yellow = "gold", green = "green", grey = "grey" }
@@ -829,7 +830,7 @@ local function TreeRow(index)
 	local row = ui.treeRows[index]
 	if row then return row end
 	row = CreateFrame("Button", nil, ui.stage)
-	row:SetHeight(TREE_ROW - 1)
+	row:SetHeight(Grown(TREE_ROW) - 1)
 	row:SetPoint("TOPLEFT", ui.stage, "TOPLEFT", 0, -ui.m.cardsTop - (index - 1) * TREE_ROW)
 	row:SetPoint("TOPRIGHT", ui.stage, "TOPRIGHT", 0, -ui.m.cardsTop - (index - 1) * TREE_ROW)
 	row.icon = Skin.Icon(row, 18)
@@ -863,13 +864,13 @@ function DrawTree(recipe)
 	local rows = showTree and ns.Tree(recipe, times) or {}
 	local room = ui.m.cardsRoom
 	-- (more rows than the room holds at the least height: a page of them, the last line "+N" to the next page)
-	local capacity = math.floor(room / TREE_LEAST)
+	local capacity = math.floor(room / Grown(TREE_LEAST))
 	local paged = #rows > capacity
 	local per = paged and capacity - 1 or #rows
 	if (ui.treeRecipe and ui.treeRecipe.id) ~= recipe.id or not paged or (ui.treePage or 0) * per >= #rows then ui.treePage = 0 end
 	ui.treeRecipe = recipe
 	local first = (ui.treePage or 0) * per
-	local step = math.min(TREE_ROW, math.floor(room / math.max(1, paged and capacity or #rows)))
+	local step = math.min(Grown(TREE_ROW), math.floor(room / math.max(1, paged and capacity or #rows)))
 	for index = 1, math.max(capacity, #ui.treeRows) do
 		local data = rows[first + index]
 		local more = paged and index == capacity
@@ -1749,8 +1750,9 @@ local function Metrics(width, height)
 	m.cell = math.floor((m.listW - Skin.SCROLL_WIDTH) / m.perRow) -- (the row of icons fills the list's width)
 	m.cols = m.sw >= 760 and 3 or 2
 	m.cardW = math.floor((m.sw - 8 * (m.cols - 1)) / m.cols)
-	m.hero = HERO_HEIGHT + math.floor((Skin.TextScale() - 1) * 50) -- (bigger words, a taller piece shown)
-	m.cardsTop = m.hero + 26
+	local larger = math.max(0, Skin.TextScale() - 1.3) -- (very large words: the timeline and the buttons need more)
+	m.hero = HERO_HEIGHT + math.floor((Skin.TextScale() - 1) * 50 + larger * 60) -- (bigger words, a taller piece shown)
+	m.cardsTop = m.hero + 26 + math.floor(larger * 24)
 	local lines = math.ceil(MAX_CARDS / m.cols)
 	-- (the cards, the actions, the crafts that help under their title, the queue)
 	local function Natural(step) return m.cardsTop + lines * step + 2 + 36 + 22 + 42 + 8 + 54 end

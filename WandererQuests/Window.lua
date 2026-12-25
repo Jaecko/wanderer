@@ -418,6 +418,9 @@ local function DrawBar(bar, done, total) bar:Set(total > 0 and done / total or 0
 local questWidth, questRoom, filterExtra = nil, nil, 0 -- (as PlaceAll left them)
 local function SizeHeader()
 	local line = kind == "dungeons" and 0 or ENTRANCE
+	-- (very large words: the bar and what follows a little lower, under the counts)
+	local lower = math.floor(30 * math.max(0, Skin.TextScale() - 1.3))
+	line = line - lower
 	local height = header.search and SEARCH_HEADER or HEADER - line + filterExtra
 	header.bar:SetPoint("TOPLEFT", header, "TOPLEFT", 0, -(76 - line))
 	header.filter:SetPoint("TOPLEFT", header, "TOPLEFT", 0, -(90 - line))
@@ -856,7 +859,7 @@ local function BuildAll(self)
 	-- Left: the places, their levels, how many to take, a small bar of what is done.
 	dungeonList = Skin.Table(self, {
 		width = LEFT_WIDTH, rows = MAX_ROWS, rowHeight = Skin.ROW.compact, titles = false, icon = false, onClick = ChooseDungeon, onDraw = DrawPlaces,
-		columns = { { key = "range", width = 46 }, { key = "take", width = 20 }, { key = "bar", width = BAR_WIDTH } },
+		columns = { { key = "range", width = 46 }, { key = "take", width = math.max(20, math.floor(14 * Skin.TextScale())) }, { key = "bar", width = BAR_WIDTH } },
 	})
 	dungeonList:SetPoint("TOPLEFT", base, "BOTTOMLEFT", 0, under)
 	local rule = Skin.Rule(self, true, 0.2)

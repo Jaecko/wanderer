@@ -16,7 +16,7 @@ local function G(name) return rawget(_G, name) end
 local WIDTH, MIN_WIDTH, MAX_WIDTH = 440, 430, 800
 local BUTTON = 78 -- a choice's width: more for longer words, narrower when the cards are
 -- (larger words: each card a little taller)
-local function Extra() return math.ceil(12 * (math.max(1, Skin.TextScale()) - 1)) end
+local function Extra() return math.ceil(12 * (math.max(1, Skin.TextScale()) - 1) + 10 * math.max(0, Skin.TextScale() - 1.3)) end
 local CARD = 74
 local SHOWN = 6 -- cards at once; more said under them, and shown as the first ones end
 local ROLL = { pass = 0, need = 1, greed = 2, disenchant = 3, transmog = 4 }

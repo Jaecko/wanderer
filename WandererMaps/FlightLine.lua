@@ -478,7 +478,7 @@ local function Create()
 	bar:SetFrameStrata("MEDIUM")
 	if bar.SetIgnoreParentAlpha then bar:SetIgnoreParentAlpha(true) end
 	bar:Hide()
-	bar:SetSize(WIDTH, HEIGHT)
+	bar:SetSize(WIDTH, HEIGHT + math.floor(40 * math.max(0, Skin.TextScale() - 1.3))) -- (rows of very large names)
 	bar:SetClampedToScreen(true)
 	-- (never under the mouse: over it, the faded interface would come back and the line go)
 	bar:EnableMouse(false)
@@ -624,11 +624,13 @@ function ns.InitFlightLine()
 	driver:SetScript("OnUpdate", Look)
 	if TakeTaxiNode then hooksecurefunc("TakeTaxiNode", OnTakeTaxi) end
 	if TaxiRequestEarlyLanding then hooksecurefunc("TaxiRequestEarlyLanding", LandEarly) end
-	if TaxiNodeOnButtonEnter then
-		hooksecurefunc("TaxiNodeOnButtonEnter", function(button)
-			if type(button) == "table" and button.GetID then AddMapTime(Clean(Safe(button.GetID, button))) end
-		end)
+	local function Entered(button)
+		if type(button) == "table" and button.GetID then AddMapTime(Clean(Safe(button.GetID, button))) end
 	end
+	-- (from 1.60.2 the buttons share a mixin, taken by each when the map first opens)
+	local mixin = rawget(_G, "TaxiButtonMixin")
+	if TaxiNodeOnButtonEnter then hooksecurefunc("TaxiNodeOnButtonEnter", Entered)
+	elseif mixin and mixin.OnEnter then hooksecurefunc(mixin, "OnEnter", Entered) end
 	W.WhenLoaded("Blizzard_FlightMap", HookFlightMap)
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_CONTROL_LOST", "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do

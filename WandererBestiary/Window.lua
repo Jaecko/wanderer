@@ -326,7 +326,7 @@ local function Create()
 			Draw()
 		end })
 		search:SetPoint("TOPLEFT", rule, "BOTTOMLEFT", 0, -10)
-		search:SetWidth(240)
+		search:SetWidth(math.floor(240 * math.max(1, Skin.TextScale() / 1.3))) -- (its hint whole with very large words)
 		-- (as tall as the list of kinds beside it; the game's field keeps its own frame)
 		if not game then search:SetHeight(Skin.BUTTON.normal) end
 		kindBox = Skin.Dropdown(window, function()

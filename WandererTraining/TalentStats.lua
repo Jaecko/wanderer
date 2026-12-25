@@ -477,7 +477,7 @@ local function MakeSheet()
 			local honestyHeight = math.max(12, U.Measure(view.honesty, "GetStringHeight", 12))
 			view.honesty:SetHeight(honestyHeight)
 			view.scroll:ClearAllPoints()
-			view.scroll:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -(top + row))
+			view.scroll:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -(top + math.max(row, math.ceil(U.Measure(view.withTitle, "GetStringHeight", 12)) + 4)))
 			view.scroll:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -margin, margin + honestyHeight + 8)
 			-- (a long name on two lines rather than cut: its row grows)
 			local y = 0
