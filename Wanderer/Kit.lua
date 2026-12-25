@@ -174,7 +174,7 @@ function Skin.BarRGB(kind)
 end
 -- A level's difficulty color (the game's: grey, green, yellow, orange, red) in the mode's own set; the color
 -- itself in "normal" or when it is none of the five. The five are matched by value (QuestDifficultyColors of the
--- game, and the lifted tones of Wanderer Professions' skill words), with a small tolerance, never by hue: a gold
+-- game, and the lifted tones of the Professions module's skill words), with a small tolerance, never by hue: a gold
 -- or a blue of another use passes unchanged.
 local DIFFICULTY_TONES = {
 	{ 1, 0.5, 0.5, 0.5 }, { 1, 0.498, 0.498, 0.498 }, { 1, 0.6, 0.6, 0.6 }, -- trivial, disabled, Professions' grey

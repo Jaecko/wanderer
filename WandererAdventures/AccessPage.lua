@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- The page of the ways in: on the left the places whose entrance or doors ask something (AccessData.lua), the raids
 -- first, each with where you stand in a word; on the right the chosen one: what it asks, then its steps in order when a
--- quest leads there (Wanderer Quests keeps them), or the boss who has its key. States are Access.lua's. It listens only
+-- quest leads there (the Quests module keeps them), or the boss who has its key. States are Access.lua's. It listens only
 -- while shown; no alert.
 
 local W = Wanderer
@@ -61,7 +61,7 @@ local function PlaceName(map)
 	return "...", false
 end
 
--- The steps to a quest, nil without Wanderer Quests (or a quest it does not know), and how many are done.
+-- The steps to a quest, nil without the Quests module (or a quest it does not know), and how many are done.
 local function Steps(quest)
 	local quests = Quests()
 	local steps = quests and quest and quests.Steps(quest)
@@ -258,7 +258,7 @@ local function ToggleSheet(id)
 	if not quests.Sheet(id, window) then Skin.Play("refuse") end
 end
 
--- A quest the game names (Wanderer Quests not there): its title, asked for when the game does not have it yet.
+-- A quest the game names (the Quests module not there): its title, asked for when the game does not have it yet.
 local function QuestTitle(quest)
 	local title = Clean(Safe(C_QuestLog and C_QuestLog.GetTitleForQuestID, quest))
 	if title and title ~= "" then return Words(L.QUEST_NAMED:format(title), "GameTooltipText", "text", 6) end

@@ -20,7 +20,7 @@ local answers, asked, lastAsk = {}, {}, 0
 local function Live() return ns.On() and ns.Settings().guild and channel ~= nil end
 
 function ns.GuildAnswers(spell) return answers[spell] or {} end
-function ns.GuildAnswersAll() return answers end -- (Wanderer Guilds: the crafters found this session)
+function ns.GuildAnswersAll() return answers end -- (the Guilds module: the crafters found this session)
 
 -- Where your question about a recipe stands: "asking" while the answers may still come, "none" when nobody answered;
 -- nil when it was not asked, or was answered.

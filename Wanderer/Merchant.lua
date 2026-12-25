@@ -8,8 +8,8 @@ local L = ns.L
 -- * quick sale of junk: at a merchant who buys items (the game shows its
 --   "Sell all junk" button), the poor quality items (grey) are sold by
 --   themselves, one by one, and the gain is written in the chat. Better items
---   go by themselves only when you marked them junk yourself (Wanderer Bags);
---   one an addon made junk (Wanderer Auction) waits for your click.
+--   go by themselves only when you marked them junk yourself (the Bags module);
+--   one an addon made junk (the Auction module) waits for your click.
 -- Holding Shift while opening the merchant does nothing automatically.
 
 local U = ns.Util

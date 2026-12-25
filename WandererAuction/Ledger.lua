@@ -256,7 +256,7 @@ function ns.Sold(link, quantity, earned, arrived)
 	Take(out, quantity)
 end
 
--- What the item really fetched, net, by unit (earned over sold): nil when none was sold. For Wanderer Adventures' book.
+-- What the item really fetched, net, by unit (earned over sold): nil when none was sold. For the Adventures module's book.
 function ns.SoldAverage(link)
 	local item = ns.History(link)
 	local sold, earned = item and tonumber(item.sold), item and tonumber(item.earned)

@@ -4,7 +4,7 @@ local L = ns.L
 -- Your shopping list anywhere, in a small Wanderer window: what you carry against what you want, what for.
 -- A click opens its card (ShoppingCard.lua, as on the auction house's page: taken off there), a Shift+click on
 -- an item adds it (how many asked). At the auction house, a button searches them all there. Opened from the
--- bags' heading (Wanderer Bags), a tab on the merchant's window, Wanderer's menu, a key of yours or /wauction.
+-- bags' heading (the Bags module), a tab on the merchant's window, Wanderer's menu, a key of yours or /wauction.
 -- Under it, "Usual rebuys": what Wanderer learned you buy again and again at merchants (its provisions),
 -- to read, forget, or add to the list (then bought on arrival, as any line of it). Nothing more is bought.
 
@@ -103,7 +103,7 @@ end
 local names = CreateFrame("Frame")
 names:SetScript("OnEvent", U.Debounce(0.3, function() if window and window:IsShown() then Gather() end end))
 
--- How many you want to carry, asked (a click on its row, an item Shift+clicked, Wanderer Bags' menu): what the
+-- How many you want to carry, asked (a click on its row, an item Shift+clicked, the Bags module's menu): what the
 -- list wants already, else a stack. keep: always on you (true), once (false), as it is (nil).
 local function Ask(id, keep)
 	if not id then return end
@@ -317,7 +317,7 @@ local function MerchantTab()
 	Badges()
 end
 
--- For the other addons (Wanderer Bags' heading): the window, how many items it still lacks.
+-- For the other addons (the Bags module's heading): the window, how many items it still lacks.
 ns.public.ToggleList = function() ns.ToggleList() end
 ns.public.ShoppingLack = function() return ns.On() and ns.ShoppingLack() or 0 end -- (off: no count to show)
 ns.public.AskShopping = function(id, keep) if ns.TellOff() then Ask(tonumber(id), keep) end end

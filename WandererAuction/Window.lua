@@ -527,7 +527,6 @@ ns.Listen("PLAYER_REGEN_ENABLED", function() ns.Keys(true) end)
 
 function ns.Init()
 	if not (W and W.RegisterModule) then return end
-	-- An older Wanderer: said once, nothing taken.
 	MakeSwap()
 	-- A character let go in Wanderer (its characters window): its shopping list, buying and sales book let go here too.
 	W.OnCharacterForgotten(function(key)
@@ -544,7 +543,7 @@ function ns.Init()
 	-- (Wanderer's verdict on items: what this auction house made junk is worth more at a merchant)
 	W.ItemVerdict(function(item)
 		if not ns.On() then return end
-		-- (no longer junk in Wanderer Bags: its mark here goes with it)
+		-- (no longer junk in the Bags module: its mark here goes with it)
 		ns.JunkRule(item.id)
 		if ns.MadeJunk(item.id) then return { keep = false, text = L.VERDICT_BETTER_AT_MERCHANT, weight = 35 } end
 	end, "auction")
@@ -618,9 +617,9 @@ function ns.Init()
 				function(value) ns.FromBank(value) end), enabled, on)
 
 			o.Header(L.SECTION_AUTOMATIONS)
-			-- (with Wanderer Bags: set aside for the auction house, but more at a merchant: junk, sold at the next one)
+			-- (with the Bags module: set aside for the auction house, but more at a merchant: junk, sold at the next one)
 			local toMerchant = o.Under(o.Checkbox("auction", "toMerchant", L.TO_MERCHANT, L.TO_MERCHANT_DESC), enabled, on)
-			-- (it works through Wanderer Bags' marks: greyed with the reason without it)
+			-- (it works through the Bags module's marks: greyed with the reason without it)
 			o.Needs(toMerchant, ns.BagsLoaded, L.MODULE_NEEDED:format(W.ModuleName("bags")))
 		end,
 	})
@@ -655,5 +654,4 @@ function ns.Init()
 	end
 end
 
--- (an older Wanderer, without it: said once)
 if W and W.WhenLoaded then W.WhenLoaded(ADDON, ns.Init) end

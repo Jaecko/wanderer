@@ -4,7 +4,7 @@ local L = ns.L
 -- Wanderer's loot window (option, on): when the game opens its loot window (its auto loot off, or the key that
 -- reverses it held; what the bags could not hold), one window in its place. Each thing on its row: its square, its
 -- name in its quality's color, how many, the coins written plainly, what it is worth (at the auction house when
--- Wanderer Auction knows it, else at a merchant), and a mark: a quest item, better for you, binds when picked
+-- the Auction module knows it, else at a merchant), and a mark: a quest item, better for you, binds when picked
 -- up, being rolled for. A click takes it (the game asks first for what binds); Take all takes the rest at once,
 -- except what binds (a click on it, and the game asks). Master loot keeps the game's window (its menus need it),
 -- as the button that brings the game's window back (a link above it comes back here). The window stands under

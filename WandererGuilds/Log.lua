@@ -390,5 +390,5 @@ function ns.Hours()
 	return out, bestHour, best
 end
 
--- Your private notes, when Wanderer Chat is not there to keep them (it keeps them with its name card).
+-- Your private notes, when the Chat module is not there to keep them (it keeps them with its name card).
 function ns.OwnNotes() return Account().notes end

@@ -704,7 +704,7 @@ end
 function ns.GearFits(item) return (Fits(item)) end
 
 -- THE judgment of an item against what you wear, the one every display asks (tooltips, quest rewards in the scene
--- and in Wanderer Quests, loot, rolls, merchants, bags, the auction house): same link normalized, same scales, same
+-- and in the Quests module, loot, rolls, merchants, bags, the auction house): same link normalized, same scales, same
 -- rounding, same threshold. Returns nil when it is not gear you wear, when what you wear there cannot be weighed (a
 -- ring or a trinket of its "Use:" alone), or when the comparison is off, else
 -- { state, percent, results }: state "better", "same" (under MIN_GAIN either way), "worse", "new" (a place you leave

@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Bags: Português (Brasil).
+-- The Bags module: Português (Brasil).
 ns.LOCALES.ptBR = {
 		TITLE = "Bolsas",
 		SORT = "Organizar",

@@ -428,7 +428,7 @@ end
 
 local function DrawParts(mode, current)
 	local means = current.parts[mode]
-	-- (no Wanderer Auction, or turned off: no price of the auction to count, but in the runs of when it was there)
+	-- (no the Auction module, or turned off: no price of the auction to count, but in the runs of when it was there)
 	local auction = WandererAuction
 	local priced = type(auction) == "table" and auction.IsOn ~= nil and auction.IsOn() or false
 	local shown = {

@@ -1,10 +1,10 @@
 local _, ns = ...
 
 -- Sharing with the guild (off until the player turns it on, each part chosen): what the game does not share itself,
--- between members who use Wanderer Guilds. Each player publishes only their own card:
+-- between members who use the Guilds module. Each player publishes only their own card:
 --   main and characters (from Wanderer's ledger of your characters), roles, raids wanted and when (the Raids tab),
---   gear (what you wear, its average level), keys and attunements, the dungeon quests of your log (Wanderer Quests),
---   the recipes you know (Wanderer Professions); and, apart, what you saw in the guild bank.
+--   gear (what you wear, its average level), keys and attunements, the dungeon quests of your log (the Quests module),
+--   the recipes you know (the Professions module); and, apart, what you saw in the guild bank.
 -- By addon messages (nothing in any chat): a short "hello" in the guild channel with the date of your card; who has an
 -- older one asks you in a whisper, you answer in a whisper. A card is taken only from its own owner (the game says
 -- who sent a message: nobody can write another's card); a bank seen is taken from any member, shown only to members of
@@ -129,7 +129,7 @@ local function Decode(text)
 		end
 	end
 	if card.k then out.keys = Numbers(card.k) end
-	-- (only those known here: a newer Wanderer Guilds may send others)
+	-- (only those known here: a newer the Guilds module may send others)
 	if card.a then
 		local att = {}
 		for _, id in ipairs(Split(card.a, ",")) do
@@ -516,7 +516,7 @@ function ns.QuestPlaces()
 	return out
 end
 
--- How many members have quests in the dungeon of that name (Wanderer Adventures knows its places by name only).
+-- How many members have quests in the dungeon of that name (the Adventures module knows its places by name only).
 function ns.QuestCountByName(name)
 	local wanted = U.Fold(name or "")
 	if wanted == "" then return 0 end

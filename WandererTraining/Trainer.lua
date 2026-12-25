@@ -99,7 +99,7 @@ local function PutFiltersBack()
 	filters = nil
 end
 
--- The spells of the class known by Wanderer Training, by name and rank (to know what counts).
+-- The spells of the class known by the Training module, by name and rank (to know what counts).
 local model
 local function Entries()
 	local byName, ranks = {}, {}
@@ -188,7 +188,7 @@ ns.TrainerServices = function() Read() return services end -- (tests)
 local function AsideKey(service) return "trainer:" .. (service.name or "") .. "|" .. (service.sub or "") end
 local function Aside(service) return not service.entry and ns.DB().ignored[AsideKey(service)] == true end
 
--- What counts: on a class trainer, what Wanderer Training counts (what you play, counted anyway; not set aside);
+-- What counts: on a class trainer, what the Training module counts (what you play, counted anyway; not set aside);
 -- everything elsewhere, but what you set aside.
 local function Counts(service)
 	local entry = service.entry

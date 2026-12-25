@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Outfits: Italiano.
+-- The Outfits module: Italiano.
 ns.LOCALES.itIT = {
 	TITLE = "Completi",
 	OPEN_DESC = "Completi indossati con un clic, o da soli al momento giusto: il tuo monile da equitazione in sella, il tuo cappello da pesca con la canna.",
@@ -388,7 +388,7 @@ ns.LOCALES.itIT = {
 	NEXT_WHERE_ONE = "%d slot",
 	NEXT_WHERE = "%d slot",
 	NEXT_SEE_PLACE = "Vedi questo luogo",
-	NEXT_SEE_PLACE_DESC = "Apre questo luogo nell'addon che lo conosce: le sue missioni, i suoi boss o le sue aste.",
+	NEXT_SEE_PLACE_DESC = "Apre questo luogo nel modulo che lo conosce: le sue missioni, i suoi boss o le sue aste.",
 	NEXT_SHOW_RAIDS = "Mostra le incursioni",
 	NEXT_SHOW_RAIDS_DESC = "Le incursioni sono messe da parte: un clic le riporta, qui e nell'altra scheda.",
 	REP_TITLE = "Combattendo",

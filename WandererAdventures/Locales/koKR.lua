@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Adventures: 한국어.
+-- The Adventures module: 한국어.
 ns.LOCALES.koKR = {
 	TITLE = "모험",
 	INVITE = "초대",

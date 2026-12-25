@@ -322,7 +322,7 @@ local function Tools()
 			list[#list + 1] = { text = L.PAD_GAME_WINDOW, glyph = "move", onClick = Close(function() ns.PadMoveGame(window) end) }
 		end
 		local chat = rawget(_G, "WandererChat")
-		-- (Wanderer Chat switched off: nothing would open)
+		-- (the Chat module switched off: nothing would open)
 		if type(chat) == "table" and type(chat.OpenLines) == "function" and U.Safe(chat.Active) ~= false then
 			list[#list + 1] = { text = L.PAD_CHAT, glyph = "pencil", onClick = Close(function() chat.OpenLines() end) }
 		end

@@ -938,7 +938,7 @@ end
 BINDING_NAME_WANDERERMAPS_ATLAS = L.ATLAS
 BINDING_NAME_WANDERERMAPS_JOURNAL = L.ATLAS_TAB_JOURNAL
 local function PressKey(view)
-	-- (nothing until Wanderer Maps is set up; turned off, said as the command says it)
+	-- (nothing until the Maps module is set up; turned off, said as the command says it)
 	if ns.ready then ns.AtlasAsked(view) end
 end
 function WandererMaps_Atlas() PressKey("map") end

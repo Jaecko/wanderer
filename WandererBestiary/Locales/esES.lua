@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Bestiary: Español.
+-- The Bestiary module: Español.
 ns.LOCALES.esES = {
 	TITLE = "Bestiario",
 	OPEN_DESC = "Las criaturas del mundo que encontraste y combatiste: su modelo, su fuerza, sus hechizos y tu registro de caza.",

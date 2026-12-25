@@ -1814,7 +1814,7 @@ for key, text in pairs({
 	CTEXT_DUMP_START = "战斗数字：记录 %d 秒。期间请战斗，然后用 /reload 保存。",
 	CTEXT_DUMP_DONE = "战斗数字记录已写入：/reload 以保存。",
 	COLOR_MODE = "色觉辅助配色",
-	COLOR_MODE_DESC = "把 Wanderer 的绿色和红色（完成或失败、仇恨框、敌对或友好、等级难度、更好的装备）换成容易区分的颜色。红绿色觉异常最常见（绿色弱、红色弱）：用蓝色和橙色代替绿色和红色。蓝黄色觉异常较少见（蓝色弱）。按角色保存，所有 Wanderer 插件都会跟随。",
+	COLOR_MODE_DESC = "把 Wanderer 的绿色和红色（完成或失败、仇恨框、敌对或友好、等级难度、更好的装备）换成容易区分的颜色。红绿色觉异常最常见（绿色弱、红色弱）：用蓝色和橙色代替绿色和红色。蓝黄色觉异常较少见（蓝色弱）。按角色保存，所有模块都会跟随。",
 	COLOR_MODE_NORMAL = "正常",
 	COLOR_MODE_REDGREEN = "红绿",
 	COLOR_MODE_BLUEYELLOW = "蓝黄",

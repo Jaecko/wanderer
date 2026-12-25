@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Auction: 한국어.
+-- The Auction module: 한국어.
 ns.LOCALES.koKR = {
 		ALL_CATEGORIES = "모든 분류",
 		FAVORITES = "즐겨찾기",

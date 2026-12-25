@@ -35,7 +35,7 @@ end
 
 local function Gain(value) return "+" .. (value % 1 == 0 and ("%d"):format(value) or (tostring(value):gsub("%.", L.REP_POINT))) end
 
--- Where they live, on the atlas of Wanderer Maps; without it, the way to the first of them.
+-- Where they live, on the atlas of the Maps module; without it, the way to the first of them.
 local function Points(row)
 	local points = {}
 	for at = 1, #(row.at or {}) - 1, 2 do points[#points + 1] = { row.at[at] / 1000, row.at[at + 1] / 1000 } end

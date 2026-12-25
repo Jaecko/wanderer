@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Guilds: Deutsch.
+-- The Guilds module: Deutsch.
 ns.LOCALES.deDE = {
 	TAB_BANK = "Bank",
 	ENABLE_DESC = "Wanderers eigenes Gildenfenster: zuerst die Mitglieder, die online sind, samt Aufenthaltsort, die Abwesenden danach, wie lange sie her gesehen wurden, Notizen vollständig, das Journal deiner Gilde. Ausgeschaltet läuft nichts davon, und nur das Fenster des Spiels bleibt.",

@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Chat: 한국어.
+-- The Chat module: 한국어.
 ns.LOCALES.koKR = {
 	CHAT_COPY_BUTTON_TIP = "이 탭의 내용을 일반 텍스트로, Ctrl+C로 복사할 수 있게.",
 	CHAT_LOG_BEFORE = "이전 대화",

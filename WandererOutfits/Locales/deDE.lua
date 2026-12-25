@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Outfits: Deutsch.
+-- The Outfits module: Deutsch.
 ns.LOCALES.deDE = {
 	TITLE = "Ausrüstungen",
 	OPEN_DESC = "Outfits mit einem Klick angelegt oder von selbst im richtigen Moment: dein Reitschmuck auf dem Reittier, dein Anglerhut mit der Rute.",
@@ -388,7 +388,7 @@ ns.LOCALES.deDE = {
 	NEXT_WHERE_ONE = "%d Platz",
 	NEXT_WHERE = "%d Plätze",
 	NEXT_SEE_PLACE = "Ort ansehen",
-	NEXT_SEE_PLACE_DESC = "Öffnet diesen Ort im Addon, das ihn kennt: seine Quests, seine Bosse oder seine Auktionen.",
+	NEXT_SEE_PLACE_DESC = "Öffnet diesen Ort im Modul, das ihn kennt: seine Quests, seine Bosse oder seine Auktionen.",
 	NEXT_SHOW_RAIDS = "Schlachtzüge zeigen",
 	NEXT_SHOW_RAIDS_DESC = "Die Schlachtzüge sind ausgeblendet: Ein Klick holt sie zurück, hier und im anderen Reiter.",
 	REP_TITLE = "Durch Kämpfen",

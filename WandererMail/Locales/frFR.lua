@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Mail: Français.
+-- The Mail module: Français.
 ns.LOCALES.frFR = {
 	ENABLE_DESC = "La fenêtre de boîte aux lettres de Wanderer (ou sa carte à côté de celle du jeu), et vos destinataires à un clic. Désactivé, la fenêtre redevient celle du jeu seul.",
 	SUMMARY = "La carte de la boîte aux lettres",

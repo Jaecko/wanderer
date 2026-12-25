@@ -289,6 +289,8 @@ local function SwitchesPage()
 			function() return ns.ModuleOn(part.addon) end,
 			function(value) ns.SetModule(part.addon, value and true or false) end)
 		row.icon = part.icon
+		-- (loaded: the search finds the switch of its own page, once)
+		row.twin = function() return ns.ModuleLoaded(part.addon) end
 		row.hidden = function() return not ns.ModuleHere(part.addon) end
 	end
 end
@@ -571,7 +573,7 @@ local function InterfacePage()
 	-- (a square map: only in Wanderer's style, which draws the map's edge itself)
 	Under(TableCheckbox("world", "squareMinimap", L.MINIMAP_SQUARE, L.MINIMAP_SQUARE_DESC, ns.RefreshMinimapLook),
 		minimapLook, function() return ns.MinimapLook() == "wanderer" end)
-	-- (Wanderer Quests' own list in the game's place: nothing of the game's to dress)
+	-- (the Quests module's own list in the game's place: nothing of the game's to dress)
 	Yield(Dropdown("TRACKER_LOOK", L.TRACKER_LOOK, L.TRACKER_LOOK_DESC, "game", looks,
 		function() return ns.TrackerLook() end, function(value) ns.SetTrackerLook(value) end), "trackerLook")
 	Composite("MINIMAP_LOOK", ns.MinimapLook, { "world.cleanMinimap", "world.styledMinimap" })
@@ -874,7 +876,7 @@ end
 -- Immersion: travels, photos, the away ambiance, the camera, the emotes; gestures; the sounds (folded).
 local function ImmersionPage()
 	Page(L.PAGE_IMMERSION, "immersion", "world")
-	-- (a module naming the flight itself, Wanderer Maps: the card's title is its, the fade and the camera stay)
+	-- (a module naming the flight itself, the Maps module: the card's title is its, the fade and the camera stay)
 	local travel = Yield(TableCheckbox("travel", "enabled", L.TRAVEL_ENABLE, L.TRAVEL_ENABLE_DESC,
 		function() ns.RefreshCurtain() end), "flightCard", true)
 	travel.descPad = L.TRAVEL_ENABLE_DESC_PAD
@@ -934,7 +936,7 @@ local function PracticalPage()
 	TableCheckbox("merchant", "repairReminder", L.REPAIR_REMINDER, L.REPAIR_REMINDER_DESC)
 	TableCheckbox("world", "townCard", L.TOWN_CARD, L.TOWN_CARD_DESC)
 	TableCheckbox("merchant", "provisions", L.PROVISIONS_OPTION, L.PROVISIONS_OPTION_DESC, ns.RefreshProvisions)
-	-- (a module showing the trainers in its own window, Wanderer Training: its buttons buy there)
+	-- (a module showing the trainers in its own window, the Training module: its buttons buy there)
 	Yield(TableCheckbox("trainer", "learnAll", L.TRAINER_LEARN_ALL_OPTION, L.TRAINER_LEARN_ALL_DESC, ns.RefreshTrainer), "trainerWindow")
 
 	Header(L.SECTION_LOOT)
@@ -962,7 +964,7 @@ local function PracticalPage()
 
 	Header(L.SECTION_CRAFTS)
 	TableCheckbox("fishing", "doubleClick", L.FISHING_DOUBLE_CLICK, L.FISHING_DOUBLE_CLICK_DESC).descPad = L.FISHING_DOUBLE_CLICK_DESC_PAD
-	-- (Wanderer Outfits' pole, taken and given back by this double click: shown here too when it is installed)
+	-- (the Outfits module's pole, taken and given back by this double click: shown here too when it is installed)
 	Mirror("OUTFITS_POLEONCAST")
 	Mirror("OUTFITS_WEAPONSONMOUNT")
 	TableCheckbox("fishing", "tell", L.FISHING_TELL, L.FISHING_TELL_DESC)

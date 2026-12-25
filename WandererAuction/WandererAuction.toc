@@ -22,7 +22,7 @@
 ## Notes-zhCN: Wanderer 窗口中的拍卖行：出售、购买、你的拍卖和竞标；为你找到最低价，绝不低于商人收购价。
 ## Notes-zhTW: Wanderer 視窗中的拍賣場：出售、購買、你的拍賣和競標；為你找到最低價，絕不低於商人收購價。
 ## Category: Auction
-## Version: 1.4.258
+## Version: 1.4.259
 ## X-License: GPL-3.0-or-later
 ## X-Curse-Project-ID: 1720988
 ## Author: Jaekco

@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Quests: Português (Brasil).
+-- The Quests module: Português (Brasil).
 ns.LOCALES.ptBR = {
 		STATUS_DONE = "Concluída",
 		STATUS_ACTIVE = "No registro",

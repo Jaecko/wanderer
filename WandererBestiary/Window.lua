@@ -515,12 +515,12 @@ function ns.Init()
 	-- (its line under a creature's name: Wanderer's label, the game's tooltip)
 	W.UnitNote(ns.NoteFor)
 	GameTooltipNote()
-	-- For the other addons (Wanderer Quests' sheet, Wanderer Maps' atlas): a creature's card beside their window.
+	-- For the other addons (the Quests module's sheet, the Maps module's atlas): a creature's card beside their window.
 	-- (Bestiary off: nothing known, no habitat, no name, no portrait; Show says it is off)
 	WandererBestiary = {
 		IsOn = function() return On() end,
 		Known = function(id) return On() and ns.Known(id) or false end,
-		-- (where it lives, point by point, for Wanderer Maps' atlas: { { map, points = { { x, y } } } }; the surprise kept)
+		-- (where it lives, point by point, for the Maps module's atlas: { { map, points = { { x, y } } } }; the surprise kept)
 		Habitat = function(id)
 			if not On() then return {} end
 			local creature = ns.Creature(id)

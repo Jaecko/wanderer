@@ -132,7 +132,7 @@ local function BreakRing(member, sure)
 	ring[1].main = nil
 end
 
--- The mains the players declared themselves, with Wanderer Guilds's sharing (their characters of this guild): full name ->
+-- The mains the players declared themselves, with the Guilds module's sharing (their characters of this guild): full name ->
 -- main, and the characters whose own card says whose they are. Nobody speaks for another player's character: one with a
 -- card of its own (or yours) must name the sender back; one without is taken at the only word there is, two players
 -- claiming it link nothing. The newest word of a same player counts.

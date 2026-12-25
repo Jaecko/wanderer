@@ -92,9 +92,9 @@ local function Actions(offer)
 			if not U.Go(seller[1], seller[2], seller[3], (U.ItemInfo(offer.id))) then W.Print(L.NO_WAY_THERE) end
 		end }
 	end
-	-- (few of them: what this merchant still has, and when he has more, are on that page)
-	local professions = seller and offer.few and rawget(_G, "WandererProfessions")
-	if type(professions) == "table" and professions.OpenRare then
+	-- (few of them: what this merchant still has, and when he has more, are on that page; the Professions module on)
+	local professions = seller and offer.few and U.Sister("WandererProfessions")
+	if professions and professions.OpenRare then
 		list[2] = { text = L.GOLD_RARE, tip = L.GOLD_RARE_DESC, run = function() professions.OpenRare(offer.id) end }
 	end
 	if plan and offer.bags > 0 and ns.AtAuction() then list[1] = { text = L.PLAN_PREPARE, tip = L.PLAN_PREPARE_DESC, run = function() ns.PrepareSale(link) end } end

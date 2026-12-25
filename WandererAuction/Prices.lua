@@ -2,7 +2,7 @@ local _, ns = ...
 local L = ns.L
 
 -- What the auction house was seen asking for an item, remembered: the game
--- tells prices only there, so the ones shown elsewhere (Wanderer Bags, the
+-- tells prices only there, so the ones shown elsewhere (the Bags module, the
 -- tooltips) are those of your last visit, with how long ago. For the whole
 -- account and the realm's market, by item id.
 
@@ -15,7 +15,7 @@ local KEPT = 30 * DAY -- a price older than this says nothing more: let go
 -- An auction's three durations, in hours (the game's order).
 ns.DURATION_HOURS = { 2, 8, 24 }
 
--- What Wanderer Bags says of the items (kept, for the auction house, made junk...): its marks, or none.
+-- What the Bags module says of the items (kept, for the auction house, made junk...): its marks, or none.
 local NONE = {}
 function ns.Marks()
 	return type(WandererBags) == "table" and type(WandererBags.Marks) == "table" and WandererBags.Marks or NONE
@@ -42,7 +42,7 @@ function ns.Debug() end
 -- (the sales book, Ledger.lua: silent until that file says otherwise; Prices and Sell are read without it too)
 function ns.VerdictText() end
 
--- Wanderer Bags there and switched on (its marks: what "made junk" works with).
+-- The Bags module there and switched on (its marks: what "made junk" works with).
 function ns.BagsLoaded()
 	-- (Bags switched off answers nil: it does not know)
 	local isJunk = ns.Marks().IsJunk
@@ -172,7 +172,7 @@ end
 function ns.Market(id, beforeToday)
 	local seen = DB().prices[PriceKey(id) or -1]
 	local days = seen and seen.days
-	-- (never seen here: Wanderer Market's price of the hour, when it is there)
+	-- (never seen here: the price companion's price of the hour, when it is there)
 	if not (days and days[1]) then
 		if beforeToday or not ns.MarketPrice then return nil end
 		local price, age = ns.MarketPrice(id)
@@ -202,8 +202,8 @@ function ns.OddPrice(id, unit)
 	return nil
 end
 
--- The freshest auction house price known: yours seen there, or Wanderer Market's of the hour (when fresher); its age
--- in seconds; and how many sell in a day (Market's, or nil). For the tooltips and the other addons (Wanderer Bags).
+-- The freshest auction house price known: yours seen there, or the price companion's of the hour (when fresher); its age
+-- in seconds; and how many sell in a day (Market's, or nil). For the tooltips and the other addons (the Bags module).
 function ns.FreshPrice(id)
 	local price, age = ns.Price(id)
 	local market, marketAge, sold
@@ -233,7 +233,7 @@ function ns.Worth(id)
 	if seen.advised then return seen.advised, math.max(0, time() - (seen.advisedAt or 0)) end
 	local value = ns.Market(id)
 	if not value then return nil end
-	-- (no day of yours: the value is Wanderer Market's of the hour, with its age)
+	-- (no day of yours: the value is the price companion's of the hour, with its age)
 	if not (seen.days and seen.days[1]) then
 		local _, age = ns.MarketPrice(id)
 		return value, age or 0
@@ -354,7 +354,7 @@ ns.Mine = Mine
 
 function ns.Shopping() return Mine().shopping end
 
--- What this character's auction house made junk (Wanderer Bags' mark, set by Auction and not by you): item id
+-- What this character's auction house made junk (the Bags module's mark, set by Auction and not by you): item id
 -- -> when (on: set, false: forgotten). Uncommon or better, such an item is never sold at a merchant by itself.
 function ns.MadeJunk(id, on)
 	id = tonumber(id)
@@ -366,8 +366,8 @@ function ns.MadeJunk(id, on)
 end
 
 -- Wanderer's junk rule at merchants: what Auction made junk, uncommon or better, waits for your click (the
--- junk button) instead of being sold by itself ("ask"). No longer junk in Wanderer Bags (your mark changed or
--- taken off, Wanderer Bags gone): yours, forgotten.
+-- junk button) instead of being sold by itself ("ask"). No longer junk in the Bags module (your mark changed or
+-- taken off, the Bags module gone): yours, forgotten.
 local POOR = Enum and Enum.ItemQuality and Enum.ItemQuality.Poor or 0
 function ns.JunkRule(id, quality)
 	if not ns.MadeJunk(id) then return nil end
@@ -375,9 +375,9 @@ function ns.JunkRule(id, quality)
 	local isJunk = type(marks) == "table" and marks.IsJunk or nil
 	local ok, junk = true, false
 	if type(isJunk) == "function" then ok, junk = pcall(isJunk, id) end
-	-- (Wanderer Bags switched off: it says nothing, the mark kept for when it is back)
+	-- (the Bags module switched off: it says nothing, the mark kept for when it is back)
 	if ok and junk == nil then return nil end
-	-- (Wanderer Bags unable to say: still waiting for your click; only a clear no forgets it)
+	-- (the Bags module unable to say: still waiting for your click; only a clear no forgets it)
 	if ok and junk == false then
 		ns.MadeJunk(id, false)
 		return nil
@@ -410,7 +410,7 @@ local function ItemName(id) return (U.ItemLabel(id)) end
 -- (switched off: said as every addon of the family says it, Wanderer itself off told apart)
 function ns.SayOff() W.ModuleKit("auction").SayOff() end
 
--- Asked from another addon (Wanderer Bags, Quests, Wanderer's reminders): true while Auction is on; switched off,
+-- Asked from another addon (the Bags module, Quests, Wanderer's reminders): true while Auction is on; switched off,
 -- nothing taken and said so (unless quiet), as its list's window does.
 function ns.TellOff(quiet)
 	if ns.On and ns.On() then return true end
@@ -475,7 +475,7 @@ function ns.ShoppingWhat(entry)
 end
 
 -- The words on how to add an item (the list's page, its small window): the controller's while one is used, and without
--- Wanderer Bags those that never speak of its gestures in the bags.
+-- the Bags module those that never speak of its gestures in the bags.
 function ns.ShoppingWords(key)
 	return U.PadWords(L, ns.BagsLoaded() and key or key .. "_ALONE")
 end
@@ -571,14 +571,14 @@ ns.AtStart(function()
 	end))
 end)
 
--- For the other addons (Wanderer Bags): the price of an item by its link, and its age in days (switched off:
+-- For the other addons (the Bags module): the price of an item by its link, and its age in days (switched off:
 -- none, as everything else here). Given as WandererAuction by Init only.
 ns.public = {
 	-- An item's sheet: its sales, what it cost and brought, its price through the day, a plan to sell it (ItemSheet.lua).
 	ShowItemSheet = function(link) if ns.ShowItemSheet then ns.ShowItemSheet(link) end end,
 	Price = function(link)
 		if not (ns.On and ns.On()) then return nil end
-		-- (Wanderer Market's price of the hour when fresher than yours: the bags' values as the house is now)
+		-- (the price companion's price of the hour when fresher than yours: the bags' values as the house is now)
 		local price, age = ns.FreshPrice(ItemID(link))
 		return price, age and math.floor(age / DAY) or nil
 	end,
@@ -635,7 +635,7 @@ ns.public = {
 }
 
 -- Shift over an item priced: when and where to sell it, as the Sell page says (the sales book: the merchant or the
--- auction house with the deposits it risks; Wanderer Market: the hour, the chance it sells, where its price goes).
+-- auction house with the deposits it risks; the price companion: the hour, the chance it sells, where its price goes).
 -- withBook: the sales book's line (not when the copies back already said it). { { text, tone } }.
 local function Advice(link, price, withBook)
 	local vendor = ns.Vendor(link)
@@ -653,7 +653,7 @@ local function Advice(link, price, withBook)
 end
 
 -- Over an item: Auction's block, apart from the rest of the tooltip under its title: the price (the freshest of
--- yours and Wanderer Market's, an option) and how many sell in a day, the shopping list, the copies that came back
+-- yours and the price companion's, an option) and how many sell in a day, the shopping list, the copies that came back
 -- unsold; with Shift, when and where to sell (else a word says Shift tells it).
 function ns.InitTooltip()
 	U.OnItemTooltip(function(tooltip, id)
@@ -683,7 +683,7 @@ function ns.InitTooltip()
 			if advice[1] then
 				if U.PadShiftDown() then
 					for _, line in ipairs(advice) do Add(line[1], line[2] or "text", true) end
-					-- (the whole house, Wanderer Market's: what is listed, its prices, its day; the sheet's words)
+					-- (the whole house, the price companion's: what is listed, its prices, its day; the sheet's words)
 					local m = ns.MarketItem and ns.MarketItem(id)
 					if m and m.wholeHouse and (m.listed or m.low) then
 						local function Line(...)
@@ -718,7 +718,7 @@ end
 -- sale the game warned about (ConfirmPostItem, ConfirmPostCommodity), a cancel (CancelAuction). Each call is made
 -- inside the player's own click, the first thing done in it (Buy, Deals, Follow, Sell: the question's button, asked
 -- with inClick so the question is still shown), with plain numbers. A call the game drops raises no error: it is
--- heard as ADDON_ACTION_BLOCKED or ADDON_ACTION_FORBIDDEN, for Wanderer Auction (or Wanderer, whose question's
+-- heard as ADDON_ACTION_BLOCKED or ADDON_ACTION_FORBIDDEN, for the Auction module (or Wanderer, whose question's
 -- button runs it), possibly named "UNKNOWN()". Then that kind is kept refused for the session only (a /reload tries
 -- again): its buttons give the item as a link in the chat and show the game's own window, where the player does it.
 -- Single purchases (buy: PlaceBid) and lots (lot: the commodities' two calls) are two kinds, so one refused never

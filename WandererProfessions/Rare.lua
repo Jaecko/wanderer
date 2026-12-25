@@ -219,13 +219,13 @@ local function ByBack(a, b)
 	return a.npc < b.npc
 end
 
--- Wanderer Auction, its prices known: { Resale, HasPrices, ShowItemSheet }, or nil without it.
+-- The Auction module, its prices known: { Resale, HasPrices, ShowItemSheet }, or nil without it.
 function Rare.Auction()
-	local auction = rawget(_G, "WandererAuction")
-	return type(auction) == "table" and auction.Resale and auction.IsOn() and auction or nil
+	local auction = U.Sister("WandererAuction")
+	return auction and auction.Resale and auction or nil
 end
 
--- { learn, sell (nil without Wanderer Auction), empty, all: the lists of offers; visits: how many merchants with rare stock were met
+-- { learn, sell (nil without the Auction module), empty, all: the lists of offers; visits: how many merchants with rare stock were met
 -- these last two days }.
 function Rare.Gather()
 	local found, auction, stand = { learn = {}, empty = {}, all = {}, visits = 0 }, Rare.Auction(), U.Stand()

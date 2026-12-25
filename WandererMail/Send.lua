@@ -178,7 +178,7 @@ local function Give(name, subject, body, copper)
 	sending = { name = name, at = GetTime() }
 	lastError = nil
 	Say(L.SENDING, "muted")
-	-- (the game's own SendMail, looked up now: Wanderer Mail remembers the name once the game has taken it)
+	-- (the game's own SendMail, looked up now: the Mail module remembers the name once the game has taken it)
 	Safe(_G.SendMail, name, subject, body)
 	ns.DrawSend()
 end

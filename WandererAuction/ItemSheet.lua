@@ -2,13 +2,13 @@ local _, ns = ...
 local L = ns.L
 
 -- An item's sheet, as a ledger would keep it: how many you have and where (your bags and bank, your other characters with
--- Wanderer Bags), its price at the auction house (the freshest: yours or Wanderer Market's of the hour) and the
+-- the Bags module), its price at the auction house (the freshest: yours or the price companion's of the hour) and the
 -- merchant's; what it did for you (sold, earned net, deposits lost, how much better than the merchant), everything
 -- that happened to it (posted, sold, back unsold, canceled, sold at a merchant: the sales book, Ledger.lua); its
--- price through the day (Wanderer Market); and a plan: when, how many lots, at what price, for how long, how likely it
+-- price through the day (the price companion); and a plan: when, how many lots, at what price, for how long, how likely it
 -- sells, what it should bring over the merchant, and the floor it never goes under (the merchant, the house's cut and
 -- the deposit covered). No sale is ever sure: the plan aims at the hour and price that sell most often. Opened by
--- Wanderer Bags' Alt+click card, the Sell page, or "/wauction fiche <link>". A reminder at the hour advised (a notice).
+-- the Bags module's Alt+click card, the Sell page, or "/wauction fiche <link>". A reminder at the hour advised (a notice).
 
 local W = Wanderer
 local U = W and W.Util
@@ -22,7 +22,7 @@ local GAP = 14
 
 local window, sheet
 
--- How many you have: here (bags and bank), on your other characters (Wanderer Bags), their total.
+-- How many you have: here (bags and bank), on your other characters (the Bags module), their total.
 local function Have(id)
 	local here, bags = U.ItemCount(id, true), U.ItemCount(id)
 	local others = {}
@@ -38,7 +38,7 @@ local function Have(id)
 	return { here = here, bags = bags, bank = here - bags, others = others, total = total }
 end
 
--- How likely one sells (percent), as Wanderer Market's figures say, else your own sales of it (five tries at least: true then);
+-- How likely one sells (percent), as the price companion's figures say, else your own sales of it (five tries at least: true then);
 -- nil when nothing tells. And those figures.
 function ns.SaleChance(link)
 	local market = ns.MarketItem(U.ItemID(link) or tonumber(link))
@@ -207,7 +207,7 @@ function Fill(self)
 	sheet.tiles[3]:Set(L.SHEET_LOST, U.Coins(lost), L.SHEET_LOST_LINE:format(back), lost > 0 and "bad" or "text")
 	local better = earned - sold * plan.vendor - lost
 	sheet.tiles[4]:Set(L.SHEET_BETTER, (better >= 0 and "+ " or "- ") .. U.Coins(math.abs(better)), L.SHEET_BETTER_LINE, better >= 0 and "gold" or "bad")
-	-- The whole house (Wanderer Market): hidden without its figures.
+	-- The whole house (the price companion): hidden without its figures.
 	local market = ns.MarketItem(id)
 	local houseShown = market ~= nil and (market.listed or market.low or market.sold) ~= nil
 	sheet.houseTitle:SetShown(houseShown)
@@ -226,7 +226,7 @@ function Fill(self)
 	sheet.list.empty:SetText(L.SHEET_NO_LOG)
 	sheet.list.empty:SetShown(#sheet.log == 0)
 	DrawLog()
-	-- The day (Wanderer Market): hidden without its figures.
+	-- The day (the price companion): hidden without its figures.
 	sheet.day:SetShown(ns.HasMarket() and (ns.Settings() or {}).marketHours ~= false)
 	local hours = market and market.hours
 	DrawHours(hours)
@@ -235,7 +235,7 @@ function Fill(self)
 	if market and market.trend and math.abs(market.trend) >= 15 then
 		more[#more + 1] = Skin.Colorize((market.trend > 0 and L.MARKET_UP or L.MARKET_DOWN):format(math.abs(market.trend)), market.trend > 0 and "good" or "bad")
 	end
-	-- (the house's chance is in its row; yours, without Wanderer Market, here)
+	-- (the house's chance is in its row; yours, without the price companion, here)
 	if plan.chance and plan.yours then more[#more + 1] = L.SHEET_CHANCE_YOURS:format(plan.chance) end
 	sheet.trend:SetText(table.concat(more, "  "))
 	-- The plan.
@@ -397,7 +397,7 @@ local function Layout(self, width, height)
 		tile:ClearAllPoints()
 		tile:SetPoint("TOPLEFT", self, "TOPLEFT", m + (index - 1) * (tileW + 8), -y)
 	end
-	-- (the whole house's row under yours, when Wanderer Market gives it)
+	-- (the whole house's row under yours, when the price companion gives it)
 	local below = y + tileH + GAP
 	sheet.houseTitle:ClearAllPoints()
 	sheet.houseTitle:SetPoint("TOPLEFT", self, "TOPLEFT", m, -below)

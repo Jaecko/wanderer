@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Outfits speaks the ten languages of Wanderer. English is the base (here); the client's language
+-- The Outfits module speaks the ten languages of Wanderer. English is the base (here); the client's language
 -- comes in its own file, loaded after (Locales/<code>.lua); a word missing falls back to English, then to the
 -- words Wanderer shares with every module. Edited with module_locales.js.
 
@@ -392,7 +392,7 @@ local LOCALES = {
 		NEXT_WHERE_ONE = "%d slot",
 		NEXT_WHERE = "%d slots",
 		NEXT_SEE_PLACE = "See this place",
-		NEXT_SEE_PLACE_DESC = "Opens this place in the addon that knows it: its quests, its bosses or its auctions.",
+		NEXT_SEE_PLACE_DESC = "Opens this place in the module that knows it: its quests, its bosses or its auctions.",
 		NEXT_SHOW_RAIDS = "Show the raids",
 		NEXT_SHOW_RAIDS_DESC = "The raids are set aside: a click brings them back, here and in the other tab.",
 		REP_TITLE = "By fighting",
@@ -445,5 +445,4 @@ local LOCALES = {
 	},
 }
 ns.LOCALES = LOCALES
--- (an older Wanderer: English, enough to say it needs a newer one)
-ns.L = Wanderer and Wanderer.Locale and Wanderer.Locale(LOCALES) or setmetatable({}, { __index = function(_, key) return LOCALES.enUS[key] or key end })
+ns.L = Wanderer.Locale(LOCALES)

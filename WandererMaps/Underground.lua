@@ -58,7 +58,7 @@ function UG.Floors(id)
 	end
 end
 
--- The dungeon behind a door (its name as Wanderer Quests says it, the zone it stands in): its floor to open (the one
+-- The dungeon behind a door (its name as the Quests module says it, the zone it stands in): its floor to open (the one
 -- last looked at there, else the first), nil when it has no map. The name is matched as the game says it in your
 -- language (GetRealZoneText of the instance), or within it (a wing: "Scarlet Monastery Graveyard"), in its zone.
 local function Plain(text)

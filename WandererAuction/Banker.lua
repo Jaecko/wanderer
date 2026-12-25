@@ -109,7 +109,7 @@ local function Step()
 		taken = nil
 		return
 	end
-	-- (Wanderer Bags putting your marked items in: waited for, without spending a step)
+	-- (the Bags module putting your marked items in: waited for, without spending a step)
 	if type(WandererBags) == "table" and WandererBags.Moving and WandererBags.Moving() then return C_Timer.After(STEP, Step) end
 	local result = Move()
 	if result == true then

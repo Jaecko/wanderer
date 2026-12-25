@@ -18,7 +18,7 @@ local _, ns = ...
 -- secure environment once the button is clicked. Nothing is ever bound
 -- during a fight.
 --
--- No pole in hand, a module may put one there (Wanderer Outfits, W.OnFishingNoPole(fn)): asked as the
+-- No pole in hand, a module may put one there (the Outfits module, W.OnFishingNoPole(fn)): asked as the
 -- first click of what may be a double click is let go (a short click on the world, out of a fight, standing
 -- still: fn("first"), true when it takes the pole in hand), so the game equips it before the second click casts, in the same gesture (the game
 -- handles the two asks in their order; only near a place this character has fished from, never over a character or

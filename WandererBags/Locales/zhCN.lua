@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Bags: 简体中文.
+-- The Bags module: 简体中文.
 ns.LOCALES.zhCN = {
 		TITLE = "背包",
 		SORT = "整理",

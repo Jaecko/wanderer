@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Guilds: Português.
+-- The Guilds module: Português.
 ns.LOCALES.ptBR = {
 	TAB_BANK = "Banco",
 	ENABLE_DESC = "A janela de guilda própria do Wanderer: primeiro os membros online com a localização, os ausentes por quanto tempo faz que foram vistos, as notas inteiras, o diário da sua guilda. Desativada, nada disso funciona e só a janela do jogo permanece.",

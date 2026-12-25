@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Training: 简体中文.
+-- The Training module: 简体中文.
 ns.LOCALES.zhCN = {
 	TITLE = "训练",
 	PLAN_CLEAR = "清除",

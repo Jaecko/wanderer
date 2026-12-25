@@ -41,7 +41,7 @@ local function Stacks(id)
 	return U.ItemMaxStack(id) > 1
 end
 
--- What a module buys itself at merchants (Wanderer Auction: your shopping list): rule(item id) -> true. Those
+-- What a module buys itself at merchants (the Auction module: your shopping list): rule(item id) -> true. Those
 -- are left to it, never offered here too.
 local buyRules = {}
 function ns.AddBuyRule(rule)
@@ -156,7 +156,7 @@ local function Learn()
 		local have = U.ItemCount(id)
 		local before = store[id] and store[id].usual or 0
 		-- (a little bought on the way does not lower the usual: half of it at least; what a module buys
-		-- itself is its own: Wanderer Auction's shopping list; a new one only when bought by the stack, or
+		-- itself is its own: the Auction module's shopping list; a new one only when bought by the stack, or
 		-- 20 at least: a single potion bought once is no usual)
 		local enough = store[id] or count >= math.min(U.ItemMaxStack(id), 20)
 		if have > 0 and enough and Stacks(id) and not BoughtElsewhere(id) then
@@ -172,7 +172,7 @@ local function Forget(id)
 	Refresh()
 end
 
--- For the modules (Wanderer Auction's shopping list): what this character has learned, { id, name, usual,
+-- For the modules (the Auction module's shopping list): what this character has learned, { id, name, usual,
 -- have } by name, and one let go (true when it was known).
 function ns.ProvisionsList()
 	local list, store = {}, Store()

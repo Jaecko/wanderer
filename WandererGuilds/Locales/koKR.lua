@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Guilds: 한국어.
+-- The Guilds module: 한국어.
 ns.LOCALES.koKR = {
 	TAB_BANK = "은행",
 	ENABLE_DESC = "Wanderer 고유의 길드 창입니다. 접속 중인 길드원을 위치와 함께 먼저 보여주고, 자리를 비운 길드원은 마지막으로 본 시점순으로, 메모는 전체 내용으로, 길드 일지를 제공합니다. 끄면 아무것도 실행되지 않고 게임 기본 창만 남습니다.",

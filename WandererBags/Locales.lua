@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Bags speaks the ten languages of Wanderer. English is the base:
+-- The Bags module speaks the ten languages of Wanderer. English is the base:
 -- a word missing in a language falls back to it.
 
 local LOCALES = {
@@ -324,5 +324,4 @@ local LOCALES = {
 }
 -- The client's language comes in its own file, loaded after this one (Locales/<code>.lua).
 ns.LOCALES = LOCALES
--- (an older Wanderer: English, enough to say it needs a newer one)
-ns.L = Wanderer and Wanderer.Locale and Wanderer.Locale(LOCALES) or setmetatable({}, { __index = function(_, key) return LOCALES.enUS[key] or key end })
+ns.L = Wanderer.Locale(LOCALES)

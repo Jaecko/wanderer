@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Outfits: 한국어.
+-- The Outfits module: 한국어.
 ns.LOCALES.koKR = {
 	TITLE = "복장",
 	OPEN_DESC = "클릭 한 번에, 또는 알맞은 순간에 저절로 입는 옷차림: 탈것에는 승마용 장신구, 낚싯대와 함께 낚시 모자.",
@@ -388,7 +388,7 @@ ns.LOCALES.koKR = {
 	NEXT_WHERE_ONE = "부위 %d곳",
 	NEXT_WHERE = "부위 %d곳",
 	NEXT_SEE_PLACE = "이 장소 보기",
-	NEXT_SEE_PLACE_DESC = "이 장소를 아는 애드온에서 엽니다: 퀘스트, 우두머리 또는 경매.",
+	NEXT_SEE_PLACE_DESC = "이 장소를 아는 모듈에서 엽니다: 퀘스트, 우두머리 또는 경매.",
 	NEXT_SHOW_RAIDS = "공격대 보기",
 	NEXT_SHOW_RAIDS_DESC = "공격대가 제외되어 있습니다. 클릭하면 여기와 다른 탭에 다시 표시됩니다.",
 	REP_TITLE = "전투로",

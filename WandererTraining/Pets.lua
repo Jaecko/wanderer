@@ -5,8 +5,8 @@ local L = ns.L
 -- sections (learned from beasts, taught by your class trainer, the others) with how many ranks your pet knows; on the
 -- right, the one chosen: what your pet is and what it can learn, the pets that can learn it, then each rank (its
 -- pet level, whether your pet knows it, whether you can teach it, its price at the class trainer) with the beasts
--- that teach it, their level and where they live. A click on a beast shows the way (Wanderer Maps' arrow when it is
--- there, else the game's pin); its card opens its card in Wanderer Bestiary when that is there. The data is
+-- that teach it, their level and where they live. A click on a beast shows the way (the Maps module's arrow when it is
+-- there, else the game's pin); its card opens its card in the Bestiary module when that is there. The data is
 -- Data/Pets.lua and Data/PetBeasts.lua (built by a script from the game's tables, CMaNGOS and pfQuest).
 
 local W = Wanderer

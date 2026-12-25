@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Professions speaks the ten languages of Wanderer. English is the base (here); the client's language
+-- The Professions module speaks the ten languages of Wanderer. English is the base (here); the client's language
 -- comes in its own file, loaded after (Locales/<code>.lua); a word missing falls back to English, then to the
 -- words Wanderer shares with every module. Edited with module_locales.js.
 
@@ -96,10 +96,10 @@ local LOCALES = {
 		KNOWN_BY = "Known by: %s",
 		GUILD_KNOWN = "In the guild: %s",
 		GUILD_ASK = "Guild?",
-		GUILD_ASK_DESC = "Asks members using this addon who can make it. Only those who switched this on answer.",
+		GUILD_ASK_DESC = "Asks members using Wanderer who can make it. Only those who switched this on answer.",
 		GUILD_NONE = "You are not in a guild.",
 		GUILD = "Find crafters in the guild",
-		GUILD_DESC = "Off by default. Lets you ask, from a click, who can make a recipe. While on, this addon also answers such questions from your guild, invisibly.",
+		GUILD_DESC = "Off by default. Lets you ask, from a click, who can make a recipe. While on, Wanderer also answers such questions from your guild, invisibly.",
 		GATHER_AHEAD = "Also show gathering spots a little above my skill",
 		GATHER_AHEAD_DESC = "Off by default. On the atlas and the minimap, the herbs and veins your skill cannot gather yet, up to 50 points above it, are also marked, grayed.",
 		TRACK_REMINDER = "Remind me of my gathering tracking",
@@ -353,5 +353,4 @@ local LOCALES = {
 	},
 }
 ns.LOCALES = LOCALES
--- (an older Wanderer: English, enough to say it needs a newer one)
-ns.L = Wanderer and Wanderer.Locale and Wanderer.Locale(LOCALES) or setmetatable({}, { __index = function(_, key) return LOCALES.enUS[key] or key end })
+ns.L = Wanderer.Locale(LOCALES)

@@ -351,7 +351,7 @@ local DEFAULTS = {
 ns.DEFAULTS = DEFAULTS
 
 -- Modules --------------------------------------------------------------------------------
--- Another addon of the family (Wanderer Bags...) joins Wanderer through the
+-- Another addon of the family (the Bags module...) joins Wanderer through the
 -- global Wanderer: its settings live in Wanderer's profiles (spec.key), its
 -- options page among Wanderer's, it is refreshed with the rest, and it draws
 -- with the same engine (Skin) as every Wanderer window.
@@ -1494,6 +1494,7 @@ local REFRESH = { "RefreshOptions", "RefreshLabel", "RefreshMinimapButton", "Ref
 -- (one failing is reported, the others still refreshed)
 function ns.RefreshAll()
 	ns.Util.Try(ns.Apply)
+	ns.Util.Try(ns.FollowModules)
 	for _, module in ipairs(ns.LOADED) do
 		if module.refresh then ns.Util.Try(module.refresh) end
 	end
@@ -1541,7 +1542,7 @@ function ns.CharacterKey()
 end
 
 -- The tables kept by character (Characters.lua lets a forgotten one go from all of them). The chat's four
--- stay until each character's part has gone to Wanderer Chat.
+-- stay until each character's part has gone to the Chat module.
 ns.BY_CHARACTER = { "profileKeys", "placeProfiles", "welcomedBy", "characters", "chatHistory", "chatLog", "chatFontBefore",
 	"messages", "reagentsKnown", "todo", "playChoice", "provisions", "ownProfile", "mine", "cvarsLeft", "craftCeilings", "lootHistory", "supplies" }
 
@@ -1811,7 +1812,7 @@ function ns.SetProfile(name, byPlace)
 		if type(profile.label) == "table" then profile.label.gameSkins = false end
 		profile.styleVersion = 15
 	end
-	-- 1.4.181: the quests to take shown on the world map (Wanderer Quests), once for every profile (the option stays).
+	-- 1.4.181: the quests to take shown on the world map (the Quests module), once for every profile (the option stays).
 	if (profile.styleVersion or 0) < 16 then
 		if type(profile.quests) == "table" then profile.quests.mapGivers = true end
 		profile.styleVersion = 16
@@ -2186,7 +2187,7 @@ SlashCmdList.WANDERER = function(msg)
 	elseif msg == "copy" or msg == "copier" then
 		ns.CopyChat()
 	elseif msg == "messages" then
-		-- (the private messages' window is Wanderer Chat's now: opened there; without it, its page in the settings)
+		-- (the private messages' window is the Chat module's now: opened there; without it, its page in the settings)
 		if type(_G.WandererChat_ToggleMessages) == "function" then _G.WandererChat_ToggleMessages() else ns.OpenOptions("module:chat") end
 	elseif msg == "away" or msg == "absent" then
 		ns.GoAway()

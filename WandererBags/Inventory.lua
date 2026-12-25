@@ -168,7 +168,7 @@ function ns.Group(kind, id, inBank, done)
 	return group
 end
 
--- Wanderer Auction, loaded and switched on: its table, else nil.
+-- The Auction module, loaded and switched on: its table, else nil.
 function ns.Auction()
 	return U.Sister("WandererAuction")
 end

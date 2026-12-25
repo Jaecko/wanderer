@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- The chat itself is Wanderer Chat's (its tabs, its comforts, the private messages). Here only the
+-- The chat itself is the Chat module's (its tabs, its comforts, the private messages). Here only the
 -- Wanderer tab: in diagnostic mode everything Wanderer writes goes there, and nothing of the game's chat,
 -- ready to be copied as it is. Made once (out of a fight), then found again by its name; it is the
 -- player's like any tab.

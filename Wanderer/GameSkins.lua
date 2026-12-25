@@ -27,7 +27,7 @@ ns.GameSkins = GameSkins
 -- names or keys) whose own art is faded too. keep: its own textures that show something (a map, an emblem, a
 -- letter's paper), left as the game draws them.
 -- (Not dressed on purpose: the quest, gossip, book and quest log windows, whose dark words are written on the
--- game's parchment; the bags, Wanderer Bags' own; the world map.)
+-- game's parchment; the bags, the Bags module's own; the world map.)
 -- pages: a page's parchment or light art (a frame's own textures, or one texture; global names or keys down
 -- from the window), faded only while every word over it reads on the dark (GameSkins.Page).
 local BOOK_PAGES = {}

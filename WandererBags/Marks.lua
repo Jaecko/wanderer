@@ -111,7 +111,7 @@ function ns.QuestNeed(id)
 end
 
 -- What a quest item is of use to now: { state = "active" (a quest of your log), "later" (one you have not taken yet),
--- "done" (behind you), quest (its name), level (from which one), ... } (Wanderer Quests knows every quest: see its
+-- "done" (behind you), quest (its name), level (from which one), ... } (the Quests module knows every quest: see its
 -- ItemUse), else what the game alone says: your log, the quest the item starts. nil: not known.
 -- quest: what the game says of the item's square (GetContainerItemQuestInfo).
 local function QuestTitle(id) return U.Clean(U.Safe(C_QuestLog and C_QuestLog.GetTitleForQuestID, id)) end
@@ -165,12 +165,12 @@ function ns.NeverSold(id)
 end
 
 -- Not offered at the auction house: kept, or an outfit's piece (an item in a section of yours may be posted there).
--- The rule of the bags' squares there, of Auctionator's hidden list and of Wanderer Auction's Sell list.
+-- The rule of the bags' squares there, of Auctionator's hidden list and of the Auction module's Sell list.
 function ns.AuctionGuarded(id)
 	return id ~= nil and (ns.Mark(id) == "keep" or ns.InOutfit(id) ~= nil)
 end
 
--- With Wanderer Auction: its shopping list (how many you want to carry is asked there).
+-- With the Auction module: its shopping list (how many you want to carry is asked there).
 local function Shop()
 	local api = ns.Auction()
 	return api and api.AskShopping and api or nil
@@ -200,7 +200,7 @@ function ns.AuctionPrice(link)
 end
 
 -- Auctionator (an auction house addon) has its own list of items hidden from its selling tab: what is not offered
--- at the auction house (ns.AuctionGuarded) is put there, and taken out once freed (only what Wanderer Bags put there). Every call into it
+-- at the auction house (ns.AuctionGuarded) is put there, and taken out once freed (only what the Bags module put there). Every call into it
 -- guarded: a change of Auctionator never breaks the bags.
 local function SyncAuctionator()
 	local groups = type(Auctionator) == "table" and Auctionator.Groups
@@ -269,7 +269,7 @@ end
 local function Apply(db, id, mark)
 	db.marks[id] = mark
 	if mark == "junk" or mark == "auction" then db.placed[id] = nil end
-	-- (your own mark now: no longer the one Wanderer Auction set)
+	-- (your own mark now: no longer the one the Auction module set)
 	if type(db.madeJunk) == "table" then db.madeJunk[id] = nil end
 end
 
@@ -515,7 +515,7 @@ end
 
 -- Your outfits ----------------------------------------------------------------------------------------------------
 -- Their pieces are never sold (as BetterBags does: an outfit's piece is not junk), and gather in their own section
--- (an option). Read from Wanderer Outfits when it is there (the game's sets and its own), else from the game's
+-- (an option). Read from the Outfits module when it is there (the game's sets and its own), else from the game's
 -- equipment manager; once, again when the outfits change.
 
 local outfits -- item id -> { outfit names }
@@ -601,7 +601,7 @@ local function Entries(item, inSections)
 	if ns.Placed(id) then
 		list[#list + 1] = { text = L.SECTION_LEAVE, run = Close(function() Place(id, nil) end) }
 	end
-	-- With Wanderer Auction: to the shopping list (how many you want to carry), or off it.
+	-- With the Auction module: to the shopping list (how many you want to carry), or off it.
 	local auction0 = ns.Auction()
 	local shop = Shop()
 	if shop then
@@ -611,11 +611,11 @@ local function Entries(item, inSections)
 			list[#list + 1] = { text = L.SHOP_REMOVE, run = Close(function() shop.RemoveFromShopping(id) end) }
 		end
 	end
-	-- With Wanderer Auction: the item's sheet (its sales, what it cost and brought, a plan to sell it).
+	-- With the Auction module: the item's sheet (its sales, what it cost and brought, a plan to sell it).
 	if auction0 and auction0.ShowItemSheet then
 		list[#list + 1] = { text = L.ITEM_SHEET, sign = "chevron", run = Close(function() auction0.ShowItemSheet(item.link or id) end) }
 	end
-	-- At the auction house, with Wanderer Auction: its offers, searched at once.
+	-- At the auction house, with the Auction module: its offers, searched at once.
 	local frame = _G.AuctionHouseFrame
 	if auction0 and auction0.Search and frame and frame:IsShown() and item.name ~= "" then
 		list[#list + 1] = { text = L.SEARCH_AUCTION, run = Close(function() WandererAuction.Search(item.name) end) }
@@ -832,14 +832,14 @@ local function BankHas(id)
 end
 
 function ns.InitMarks()
-	-- For Wanderer Auction: what you keep, what you set aside for the auction house.
+	-- For the Auction module: what you keep, what you set aside for the auction house.
 	WandererBags = type(WandererBags) == "table" and WandererBags or {}
 	-- (Bags off: nothing set aside for the auction house, nothing made junk; what guards an item still answers)
 	WandererBags.Marks = { IsKept = ns.IsKept,
 		AuctionPrice = function(link) if ns.On() then return ns.AuctionPrice(link) end end,
 		-- (never offered at the auction house: kept or an outfit's piece; a section's items may be posted)
 		NotForAuction = ns.AuctionGuarded,
-		-- (marked junk now: what Wanderer Auction made junk stays so only while this mark does; Bags off: nil, unknown)
+		-- (marked junk now: what the Auction module made junk stays so only while this mark does; Bags off: nil, unknown)
 		IsJunk = function(id)
 			if not ns.On() then return nil end
 			return id ~= nil and ns.Mark(id) == "junk"
@@ -856,13 +856,13 @@ function ns.InitMarks()
 			db.madeJunk[id] = true
 			return true
 		end,
-		-- For Wanderer Outfits: what your bank held.
+		-- For the Outfits module: what your bank held.
 		BankHas = BankHas }
-	-- (Wanderer Outfits says when its outfits change; at the banker, it asks for an outfit's pieces)
+	-- (the Outfits module says when its outfits change; at the banker, it asks for an outfit's pieces)
 	WandererBags.OutfitsChanged = function() ns.OutfitsChanged() end
-	-- (Wanderer Auction's banker waits while the bags move items one by one)
+	-- (the Auction module's banker waits while the bags move items one by one)
 	WandererBags.Moving = function() return ns.Moving() end
-	-- (Wanderer Professions: your other characters holding an item)
+	-- (the Professions module: your other characters holding an item)
 	-- (Bags switched off: nothing said, nothing done; that option off: no longer counted, nothing said either)
 	WandererBags.Carriers = function(id) return ns.CountsOthers() and ns.Carriers(id) or {} end
 	WandererBags.AtBank = function() return ns.On() and ns.AtBank() end
@@ -886,7 +886,7 @@ function ns.InitMarks()
 		if ns.NeverSold(id) then return false end
 		if not ns.On() then return nil end
 		if ns.Mark(id) ~= "junk" then return nil end
-		-- (made junk by Wanderer Auction, common or better: only by your click, Auction there or not)
+		-- (made junk by the Auction module, common or better: only by your click, Auction there or not)
 		local made = DB().madeJunk
 		if type(made) == "table" and made[id] and (tonumber(quality) or 0) > 0 then return "ask" end
 		return true

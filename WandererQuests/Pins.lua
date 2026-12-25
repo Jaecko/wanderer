@@ -9,7 +9,7 @@ local L = ns.L
 -- map engine (a data provider), so the pins follow its zoom; nothing drawn in
 -- a fight (they come back after it). While a quest's sheet is open, the other
 -- givers fade. A pin hovered: who and what; clicked: the quest in Quests;
--- Ctrl+click: its giver a step of Wanderer Maps' route; Shift+click: a map
+-- Ctrl+click: its giver a step of the Maps module's route; Shift+click: a map
 -- link in the chat's box (the grammar of every place of Quests and Maps).
 
 local W = Wanderer
@@ -88,7 +88,7 @@ function Pin:OnMouseClickAction(button)
 	lastClick = GetTime()
 	Skin.Play("click")
 	local quest = data.quests[1]
-	-- (with Wanderer Maps: the route and the map link; without it, a click opens the quest whatever is held)
+	-- (with the Maps module: the route and the map link; without it, a click opens the quest whatever is held)
 	if ns.Maps() and IsShiftKeyDown() then return ns.SayLinkInChat(data.who) end
 	if ns.Maps() and IsControlKeyDown() then return ns.SayToRoute(data.who, { kind = "take", quest = quest.id, label = ns.QuestName(quest) }) end
 	ns.Reveal(quest.id)

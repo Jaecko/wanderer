@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Chat: Русский.
+-- The Chat module: Русский.
 ns.LOCALES.ruRU = {
 	CHAT_COPY_BUTTON_TIP = "Строки этой вкладки простым текстом, готовые для Ctrl+C.",
 	CHAT_LOG_BEFORE = "Ранее",

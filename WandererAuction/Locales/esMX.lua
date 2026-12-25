@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Auction: Español.
+-- The Auction module: Español.
 ns.LOCALES.esES = {
 		ALL_CATEGORIES = "Todas las categorías",
 		FAVORITES = "Favoritos",

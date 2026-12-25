@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Maps: Русский.
+-- The Maps module: Русский.
 ns.LOCALES.ruRU = {
 	TITLE = "Маршрут и заметки",
 	OPEN_DESC = "Ваш маршрут по этапам и заметки, оставленные на карте.",

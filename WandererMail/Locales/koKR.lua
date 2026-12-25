@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Mail: 한국어.
+-- The Mail module: 한국어.
 ns.LOCALES.koKR = {
 	ENABLE_DESC = "Wanderer만의 우편함 창(또는 게임 창 옆의 카드), 그리고 한 번의 클릭으로 고르는 수신자. 끄면 창은 게임의 것만 남습니다.",
 	SUMMARY = "우편함 카드",

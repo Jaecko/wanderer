@@ -3,8 +3,8 @@ local L = ns.L
 
 -- The books tab: the books of the libraries (LibraryData.lua), each with where it lies and where you stand
 -- with it: to find, in your bags (to hand in), handed in; those not in the game yet, apart. On top, how many
--- you have handed in and the next reward; your librarian on the map; with Wanderer Maps, a route through the
--- books still to find. A book clicked: followed (Wanderer Maps) or the game's own pin on it, one in your bags
+-- you have handed in and the next reward; your librarian on the map; with the Maps module, a route through the
+-- books still to find. A book clicked: followed (the Maps module) or the game's own pin on it, one in your bags
 -- to whoever takes it (the librarian, or for some the mage trainer); right click: its menu.
 
 local W = Wanderer
@@ -194,7 +194,7 @@ function ns.DrawLibrary()
 	view:Place()
 end
 
--- The books still to find as a route of Wanderer Maps (each the nearest from the last).
+-- The books still to find as a route of the Maps module (each the nearest from the last).
 local function BooksRoute()
 	local maps = ns.Maps()
 	if not (maps and maps.Route) then return end

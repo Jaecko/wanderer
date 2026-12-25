@@ -87,7 +87,7 @@ end
 -- The way -------------------------------------------------------------------------------------------------
 
 local masters -- node id -> its line of ns.FLIGHT_MASTERS
--- A flight node in the world: x, y, continent (Wanderer Maps' world), nil when unknown.
+-- A flight node in the world: x, y, continent (the Maps module's world), nil when unknown.
 local function NodePlace(id)
 	if not id then return nil end
 	if not masters then

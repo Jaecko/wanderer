@@ -2,7 +2,7 @@ local _, ns = ...
 local L = ns.L
 
 -- Your gear plan: for each place of your character the piece you aim at (two for the rings and the trinkets), and the others you
--- would take. Chosen from your next pieces, from every level (Next.lua's third tab), or on a boss's page (Wanderer Adventures).
+-- would take. Chosen from your next pieces, from every level (Next.lua's third tab), or on a boss's page (the Adventures module).
 -- Kept for this character: place's key -> { { id, item (its link when it has one of its own), from, note, need } }, the goals first.
 
 local W = Wanderer

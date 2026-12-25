@@ -343,7 +343,7 @@ function ns.PersonLines(info, opts)
 	end
 	local guild = info.guild and ("<" .. info.guild .. ">") or nil
 	if info.rank then guild = guild and (guild .. U.SEPARATOR .. info.rank) or info.rank end
-	-- (with Wanderer Guilds: "Alt of Kaelis" for a character of your guild linked to its main)
+	-- (with the Guilds module: "Alt of Kaelis" for a character of your guild linked to its main)
 	local guildAddon = rawget(_G, "WandererGuilds")
 	local main = guildAddon and guildAddon.MainLine and info.name and guildAddon.MainLine(info.name)
 	if main then guild = guild and (guild .. U.SEPARATOR .. main) or main end

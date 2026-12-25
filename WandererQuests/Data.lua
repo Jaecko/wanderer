@@ -10,10 +10,10 @@ local W = Wanderer
 local U = W.Util
 local Safe, Clean = U.Safe, U.Clean
 
--- The addon's switch, the family's way. (empty with an older Wanderer: Wanderer Quests then stays asleep)
+-- The addon's switch, the family's way. (empty with an older Wanderer: the Quests module then stays asleep)
 local kit = W.ModuleKit and W.ModuleKit("quests") or {}
 ns.SayOff = kit.SayOff
--- Its settings; nil when Wanderer or Wanderer Quests is off.
+-- Its settings; nil when Wanderer or the Quests module is off.
 function ns.Settings() return kit.On and kit.On() and kit.Settings() or nil end
 
 -- An item's modified click, the game's way: Shift links it, Ctrl tries it on; true when handled (the sheet, the
@@ -261,7 +261,7 @@ function ns.Asks(quest)
 end
 
 -- Where to go on a map ------------------------------------------------------------------------------------
--- For Wanderer Maps' atlas: where the creatures and objects your quests still ask for stand (SpawnData.lua, by
+-- For the Maps module's atlas: where the creatures and objects your quests still ask for stand (SpawnData.lua, by
 -- packs), and who takes back a quest that is done.
 
 -- The objects of the world that hold an item a quest asks (item -> objects), read the first time they are asked for.
@@ -522,7 +522,7 @@ function ns.LearnAllLog()
 	U.EachLogQuest(function(id) ns.LearnLog(id) end)
 end
 
--- The quests of your log done in a dungeon or raid: { area -> { quest ids } } (for Wanderer Guilds's sharing).
+-- The quests of your log done in a dungeon or raid: { area -> { quest ids } } (for the Guilds module's sharing).
 function ns.DungeonQuests()
 	local out = {}
 	if not ns.HasData() then return out end
@@ -536,7 +536,7 @@ function ns.DungeonQuests()
 	return out
 end
 
--- Heard once Wanderer Quests is set up (ns.Init), never at loading.
+-- Heard once the Quests module is set up (ns.Init), never at loading.
 function ns.InitLearn()
 	local learner = CreateFrame("Frame")
 	for _, event in ipairs({ "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE", "QUEST_ACCEPTED" }) do
@@ -663,7 +663,7 @@ local function Learn(unit, list, whole)
 	if changed and ns.ForgetSeen then ns.ForgetSeen() end
 end
 
--- Heard once Wanderer Quests is set up (ns.Init), never at loading.
+-- Heard once the Quests module is set up (ns.Init), never at loading.
 function ns.InitGivers()
 	local givers = CreateFrame("Frame")
 	for _, event in ipairs({ "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "QUEST_TURNED_IN" }) do
@@ -1150,7 +1150,7 @@ function ns.Ready(quest)
 end
 
 -- What an item is of use to ---------------------------------------------------------------------------------
--- For Wanderer Bags: the quests an item is for (QuestData.lua: asked, starting it, given by it, used on the way),
+-- For the Bags module: the quests an item is for (QuestData.lua: asked, starting it, given by it, used on the way),
 -- and where you stand with them.
 
 local usedBy -- item -> quest ids (negative: done again and again; 0: never said to be of no more use)
@@ -1446,7 +1446,7 @@ ns.Plain = Plain
 -- An area's map: Wanderer's own search, made once for every addon.
 local function MapOfArea(area) return U.MapOfArea(area) end
 
--- The way to a place of a map (x, y: 0 to 100): Wanderer Maps' arrow (a step that says why: info { kind, quest,
+-- The way to a place of a map (x, y: 0 to 100): the Maps module's arrow (a step that says why: info { kind, quest,
 -- label }; a route of several steps is asked about first), else the game's own pin. Said in the chat when it
 -- cannot; whether it could.
 function ns.GoOrSay(map, x, y, title, info)
@@ -1458,13 +1458,13 @@ function ns.GoOrSay(map, x, y, title, info)
 	return went
 end
 
--- Wanderer Maps, when it is there and on.
+-- The Maps module, when it is there and on.
 function ns.Maps()
 	local found = U.Sister("WandererMaps")
 	return found and found.Go and found or nil
 end
 
--- Wanderer Bestiary, when it is there and on; with someone: only when it knows that creature.
+-- The Bestiary module, when it is there and on; with someone: only when it knows that creature.
 function ns.Bestiary(who)
 	local found = U.Sister("WandererBestiary")
 	if not (found and found.Show) then return nil end
@@ -2083,8 +2083,8 @@ function ns.Follow(who, info)
 	return ns.GoOrSay(who and who.zone and ns.MapOf(who.zone), who and who.x, who and who.y, who and who.name, info)
 end
 
--- A place (a map id, x and y from 0 to 100) as one step more of Wanderer Maps' route (false without it, or
--- nowhere known; false, "full", "here" or "off": the route is full, you already stand there, Wanderer Maps is off; said).
+-- A place (a map id, x and y from 0 to 100) as one step more of the Maps module's route (false without it, or
+-- nowhere known; false, "full", "here" or "off": the route is full, you already stand there, the Maps module is off; said).
 function ns.StepAt(map, x, y, name, info)
 	local found = ns.Maps()
 	if not (found and found.AddStep and map and x and y) then return false end
@@ -2098,7 +2098,7 @@ function ns.AddToRoute(who, info)
 	return ns.StepAt(who.map or (who.zone and ns.MapOf(who.zone)), who.x, who.y, who.name, info)
 end
 
--- Someone's place as a map link in the chat's box (never sent), through Wanderer Maps.
+-- Someone's place as a map link in the chat's box (never sent), through the Maps module.
 function ns.LinkInChat(who)
 	local found = ns.Maps()
 	local map = who and who.zone and ns.MapOf(who.zone)
@@ -2106,7 +2106,7 @@ function ns.LinkInChat(who)
 	return found.ChatLink(map, who.x / 100, who.y / 100) and true or false
 end
 
--- The two above, said in the chat: added to the route (or why not; a full route is said by Wanderer Maps), a
+-- The two above, said in the chat: added to the route (or why not; a full route is said by the Maps module), a
 -- link that could not be made.
 function ns.SayToRoute(who, info)
 	local added, why = ns.AddToRoute(who, info)

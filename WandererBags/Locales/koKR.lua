@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Bags: 한국어.
+-- The Bags module: 한국어.
 ns.LOCALES.koKR = {
 		TITLE = "가방",
 		SORT = "정리",

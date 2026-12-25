@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Professions: Português.
+-- The Professions module: Português.
 ns.LOCALES.ptBR = {
 	TITLE = "Bancada",
 	ENABLE_DESC = "Suas profissões em uma só bancada. Desativado: nada é executado.",
@@ -92,10 +92,10 @@ ns.LOCALES.ptBR = {
 	KNOWN_BY = "Conhecida por: %s",
 	GUILD_KNOWN = "Na guilda: %s",
 	GUILD_ASK = "Guilda?",
-	GUILD_ASK_DESC = "Pergunta aos membros que usam este addon quem pode fabricar. Só respondem os que o ativaram.",
+	GUILD_ASK_DESC = "Pergunta aos membros que usam Wanderer quem pode fabricar. Só respondem os que o ativaram.",
 	GUILD_NONE = "Você não está em uma guilda.",
 	GUILD = "Procurar artesãos na guilda",
-	GUILD_DESC = "Desativado por padrão. Permite perguntar, com um clique, quem pode fabricar uma receita. Enquanto ativo, este addon também responde a essas perguntas da sua guilda, de forma invisível.",
+	GUILD_DESC = "Desativado por padrão. Permite perguntar, com um clique, quem pode fabricar uma receita. Enquanto ativo, Wanderer também responde a essas perguntas da sua guilda, de forma invisível.",
 	GATHER_AHEAD = "Mostrar também os locais um pouco acima do meu nível",
 	GATHER_AHEAD_DESC = "Desativado por padrão. No atlas e no minimapa, as ervas e os veios que o seu nível ainda não consegue coletar, até 50 pontos acima, também são marcados, em cinza.",
 	TRACK_REMINDER = "Lembrar do meu rastreamento de coleta",

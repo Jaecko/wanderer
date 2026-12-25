@@ -455,7 +455,7 @@ local function ShowDungeon()
 	local entrance = kind == "dungeons" and ns.Entrance(entry.dungeon) or nil
 	local around = entrance and ns.AreaName(entrance.area or entry.dungeon.zone) or "?"
 	header.entrance:SetText(entrance and L.ENTRANCE:format(L.WHERE:format(around, entrance.x, entrance.y)) or "")
-	-- One main action: the route through its quests with Wanderer Maps, else the way to its door.
+	-- One main action: the route through its quests with the Maps module, else the way to its door.
 	local maps = ns.Maps() ~= nil and ns.Maps().Route ~= nil
 	header.main.action = maps and "route" or entrance and "pin" or nil
 	header.main:SetText(maps and L.QUEST_ROUTE or L.PIN_ENTRANCE)
@@ -609,7 +609,7 @@ local function Fill()
 	ShowDungeon()
 end
 
--- The place's quests as a route of Wanderer Maps: who gives the ones you may take, who takes back the ones
+-- The place's quests as a route of the Maps module: who gives the ones you may take, who takes back the ones
 -- you carry; ordered from where you stand. Each step says why (to take, to hand in) and which quest.
 function ns.QuestRoute()
 	local maps = ns.Maps()
@@ -634,7 +634,7 @@ function ns.QuestRoute()
 			Add(ender, ender and ender.name or ns.QuestName(node.quest), "handin", node.quest)
 		end
 	end
-	-- (Wanderer Maps says the route made, or asks first when one of several steps would go)
+	-- (the Maps module says the route made, or asks first when one of several steps would go)
 	if not stops[1] or maps.Route(stops) == 0 then return W.Print(L.QUEST_ROUTE_NONE) end
 end
 
@@ -759,8 +759,8 @@ local function MakeHeader(right)
 	header.name:SetPoint("TOPLEFT")
 	header.name:SetJustifyH("LEFT")
 	if header.name.SetWordWrap then header.name:SetWordWrap(false) end
-	-- (the main action: the route through its quests with Wanderer Maps, else the way to the door)
-	-- (the way to the door of the place chosen: the main action without Wanderer Maps, the quiet pin with it)
+	-- (the main action: the route through its quests with the Maps module, else the way to the door)
+	-- (the way to the door of the place chosen: the main action without the Maps module, the quiet pin with it)
 	local function GoEntrance()
 		local entrance = chosenDungeon and ns.Entrance(chosenDungeon.dungeon)
 		if entrance then ns.GoOrSay(entrance.map, entrance.x, entrance.y, chosenDungeon.dungeon.name) end
@@ -778,7 +778,7 @@ local function MakeHeader(right)
 	header.entrance = Skin.Text(header, "GameTooltipTextSmall", "muted")
 	header.entrance:SetJustifyH("LEFT")
 	if header.entrance.SetWordWrap then header.entrance:SetWordWrap(false) end
-	-- (with Wanderer Maps the route is the main action: the door's pin stays at hand, quiet, at the line's right)
+	-- (with the Maps module the route is the main action: the door's pin stays at hand, quiet, at the line's right)
 	header.pin = Skin.SmallButton(header, L.PIN_ENTRANCE, GoEntrance, L.PIN_DESC, 20)
 	header.pin:SetPoint("TOPRIGHT", header, "TOPRIGHT", 0, -50)
 	header.pin:Hide()
@@ -1023,7 +1023,7 @@ end
 -- Init --------------------------------------------------------------------------------------------------
 
 -- fn run once, a moment after the last call (made at the first call, never at loading: an older Wanderer
--- loads Wanderer Quests too, which then stays asleep).
+-- loads the Quests module too, which then stays asleep).
 local function Later(delay, fn)
 	local run
 	return function()
@@ -1197,7 +1197,7 @@ function ns.Init()
 	ns.InitGearOffers()
 	-- (where the items asked come from: under their tooltips, a card on a click)
 	if ns.InitSources then ns.InitSources() end
-	-- For the other addons (Wanderer Maps): a quest shown here, its sheet open.
+	-- For the other addons (the Maps module): a quest shown here, its sheet open.
 	-- (Wanderer or Quests off: each answers nothing, quietly: no sheet, no quest, empty lists)
 	local function Live() return ns.Settings() ~= nil end
 	-- (what another addon gives may be anything: only a number is a quest's)
@@ -1206,9 +1206,9 @@ function ns.Init()
 		IsOn = Live, -- (turned off: nobody offers to open a quest here)
 		-- (a quest the old world did not have, the sign wanted; its sign after a title, "" for the others; its words)
 		IsForever = function(id) return Live() and ns.IsForever(id) end,
-		-- (the dungeon quests of your log, by the dungeon's area: Wanderer Guilds shares them with your guild)
+		-- (the dungeon quests of your log, by the dungeon's area: the Guilds module shares them with your guild)
 		DungeonQuests = function() return Live() and ns.DungeonQuests() or {} end,
-		-- (Wanderer Adventures: a dungeon's own quests for you, by its area, the lowest first: { id, name, level, finished, words (where you
+		-- (the Adventures module: a dungeon's own quests for you, by its area, the lowest first: { id, name, level, finished, words (where you
 		-- stand), chip, tone (the chip's, nil: none), Sign(texture) })
 		PlaceQuests = function(area)
 			local out = {}
@@ -1226,7 +1226,7 @@ function ns.Init()
 		end,
 		ForeverMark = function(id, size) return Live() and ns.ForeverMark(id, size) or "" end,
 		FOREVER_WORDS = L.FOREVER_WORDS,
-		-- (Wanderer Maps' atlas: the dungeon doors { name, map, x, y, raid } and the givers on a map { name, x, y, quests })
+		-- (the Maps module's atlas: the dungeon doors { name, map, x, y, raid } and the givers on a map { name, x, y, quests })
 		Front = function(id) if Live() then ns.PutInFront(id) end end,
 		-- (the quest in front of the list, the one you pinned: nil when none)
 		InFront = function() return Live() and ns.InFront() or nil end,
@@ -1243,7 +1243,7 @@ function ns.Init()
 			ns.ShowSheet(quest, beside)
 			return true
 		end,
-		-- (Wanderer Adventures' page of the ways in: the road to a quest, itself last, nil when unknown: { id, name, level
+		-- (the Adventures module's page of the ways in: the road to a quest, itself last, nil when unknown: { id, name, level
 		-- (its required one), state ("done", "active", "available", "level", "later"), Sign(texture) })
 		Steps = function(id)
 			local final = Known(id)
@@ -1276,7 +1276,7 @@ function ns.Init()
 			local quest = Known(id)
 			return quest and quest.zone and ns.MapOf(quest.zone) or nil
 		end,
-		-- (Wanderer Bags: what an item is of use to, see ns.ItemUse: nil when no quest is known for it)
+		-- (the Bags module: what an item is of use to, see ns.ItemUse: nil when no quest is known for it)
 		ItemUse = function(item) return Live() and ns.ItemUse(item) or nil end,
 		Entrances = function() return Live() and ns.EntranceList() or {} end,
 		-- (where the creatures your quests ask for stand, who takes a finished one back, on a map)
@@ -1314,8 +1314,7 @@ end
 -- Wanderer's key binding (the game's key options, W.ModuleName("quests"); none set by default).
 BINDING_HEADER_WANDERERQUESTS = "Wanderer: " .. W.ModuleName("quests")
 BINDING_NAME_WANDERERQUESTS_TOGGLE = L.QUESTS
--- (the key does nothing until Wanderer Quests is set up: an older Wanderer leaves it asleep)
+-- (the key does nothing until the Quests module is set up)
 function WandererQuests_Toggle() if ns.ready then ns.Toggle() end end
 
--- (an older Wanderer, without it: said once)
 if W and W.WhenLoaded then W.WhenLoaded(ADDON, ns.Init) end

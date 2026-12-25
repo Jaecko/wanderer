@@ -15,8 +15,8 @@ ns.MODULES = {
 	{ key = "quests", addon = "WandererQuests", word = "QUESTS", icon = "Interface\\Icons\\INV_Misc_Book_09", text = "MODULE_QUESTS", group = "world" },
 	{ key = "maps", addon = "WandererMaps", word = "MODULE_MAPS_NAME", icon = "Interface\\Icons\\INV_Misc_Map_01", text = "MODULE_MAPS", group = "world" },
 	{ key = "bestiary", addon = "WandererBestiary", word = "MODULE_BESTIARY_NAME", icon = "Interface\\Icons\\Ability_Tracking", text = "MODULE_BESTIARY", group = "world" },
-	{ key = "training", addon = "WandererTraining", word = "MODULE_TRAINING_NAME", icon = "Interface\\Icons\\INV_Misc_Book_11", text = "MODULE_TRAINING", group = "character" },
-	{ key = "outfits", addon = "WandererOutfits", word = "MODULE_OUTFITS_NAME", icon = "Interface\\Icons\\INV_Chest_Cloth_21", text = "MODULE_OUTFITS", group = "character" },
+	{ key = "training", addon = "WandererTraining", word = "MODULE_TRAINING_NAME", icon = "Interface\\Icons\\INV_Misc_Book_07", text = "MODULE_TRAINING", group = "character" },
+	{ key = "outfits", addon = "WandererOutfits", word = "MODULE_OUTFITS_NAME", icon = "Interface\\Icons\\INV_Chest_Cloth_17", text = "MODULE_OUTFITS", group = "character" },
 	{ key = "chat", addon = "WandererChat", word = "MODULE_CHAT_NAME", icon = CHAT_ICON, text = "MODULE_CHAT", group = "people" },
 	{ key = "guild", addon = "WandererGuilds", word = "GUILD", icon = "Interface\\Icons\\INV_Shirt_GuildTabard_01", text = "MODULE_GUILD", group = "people" },
 	{ key = "adventures", addon = "WandererAdventures", word = "MODULE_ADVENTURES_NAME", icon = "Interface\\Icons\\INV_Misc_GroupNeedMore", text = "MODULE_ADVENTURES", group = "people" },
@@ -56,18 +56,28 @@ end
 
 local function Settings(addon) return ns.db and PART[addon] and ns.db[PART[addon].key] or nil end
 
--- Wanted by this character: at work now, or after the next reload.
-function ns.ModuleOn(addon)
-	if ns.ModuleLoaded(addon) then
-		local settings = Settings(addon)
-		return not (settings and settings.enabled == false)
-	end
+local old = {} -- folder -> its name: those of another version, never started (OtherVersion)
+
+-- A copy of another version: never started, whatever its switch says.
+function ns.ModuleOld(addon) return old[addon] ~= nil end
+
+-- The game loads it for this character.
+local function Kept(addon)
 	local read = C_AddOns and C_AddOns.GetAddOnEnableState
 	if read then
 		local ok, state = pcall(read, addon, UnitGUID("player"))
 		if ok and type(state) == "number" then return state > 0 end
 	end
 	return false
+end
+
+-- Wanted by this character: at work now, or after the next reload.
+function ns.ModuleOn(addon)
+	if ns.ModuleLoaded(addon) then
+		local settings = Settings(addon)
+		return not (settings and settings.enabled == false)
+	end
+	return not old[addon] and Kept(addon)
 end
 
 -- The modules there but not at work in this session.
@@ -79,6 +89,8 @@ function ns.ModulesOff()
 	return list
 end
 
+local leftOut = {} -- those Wanderer itself took off the game's list in this session
+
 local function Write(addon, on)
 	local addons = C_AddOns or {}
 	local write = on and addons.EnableAddOn or not on and addons.DisableAddOn
@@ -86,6 +98,7 @@ local function Write(addon, on)
 	-- (never without a character: the game would change it for all of them)
 	if not (write and me) then return false end
 	local ok = pcall(write, addon, me)
+	if ok then leftOut[addon] = not on or nil end
 	if ok and addons.SaveAddOns then pcall(addons.SaveAddOns) end
 	return ok
 end
@@ -94,7 +107,7 @@ end
 -- loaded then. Turned off in a session where it runs, nothing waits for a reload.
 function ns.KeepModule(addon, on)
 	if not PART[addon] then return false end
-	if on or not next(ns.PlaceProfiles()) then
+	if on or not ns.ModuleLoaded(addon) or not next(ns.PlaceProfiles()) then
 		if not Write(addon, on) then return false end
 	end
 	local waiting = false
@@ -105,20 +118,35 @@ function ns.KeepModule(addon, on)
 	return true
 end
 
+-- The settings changed as a whole (another profile, one reset or copied, a way to play): a module at work again by its
+-- setting is loaded next time too. (one the player took off the game's own list is theirs: left as it is)
+function ns.FollowModules()
+	for _, part in ipairs(ns.MODULES) do
+		if leftOut[part.addon] and ns.ModuleLoaded(part.addon) and ns.ModuleOn(part.addon) then Write(part.addon, true) end
+	end
+end
+
 -- The one switch of a module, for this character: at once when it is loaded (its page's own row does it), else from
 -- the next reload.
 function ns.SetModule(addon, on)
 	local part = PART[addon]
-	if not part then return false end
+	if not part or old[addon] then return false end
 	local row = ns.ModuleLoaded(addon) and ns.ModuleSwitch(part.key)
 	if row then
 		row.set(on)
 		return true
 	end
 	if not ns.KeepModule(addon, on) then return false end
-	-- (turned off by its own setting before it was left out: wanted again)
-	local settings = Settings(addon)
-	if on and type(settings) == "table" and settings.enabled == false then settings.enabled = true end
+	-- (turned off by its own setting before it was left out: wanted again, in this character's places too)
+	if on then
+		local function Want(profile)
+			local settings = type(profile) == "table" and profile[part.key]
+			if type(settings) == "table" and settings.enabled == false then settings.enabled = true end
+		end
+		Want(ns.db)
+		Want(ns.root.profiles[ns.ChosenProfile()])
+		for _, name in pairs(ns.PlaceProfiles()) do Want(ns.root.profiles[name]) end
+	end
 	return true
 end
 
@@ -139,16 +167,14 @@ function ns.ReadModules(root, fresh)
 	end
 end
 
-local leftOff = {} -- those left off in this session
-local old = {} -- those of another version (the names)
-
 -- A module of another version than Wanderer's (a copy of the time each was an addon of its own, put back by an addon
 -- manager): never started, said once at each arrival.
 local function OtherVersion(addon)
 	if not PART[addon] then return false end
+	old[addon] = nil
 	local mine, its = ns.Util.AddonMeta("Wanderer", "Version"), ns.Util.AddonMeta(addon, "Version")
 	if type(mine) ~= "string" or type(its) ~= "string" or mine == its then return false end
-	old[#old + 1] = ns.ModuleName(addon)
+	old[addon] = ns.ModuleName(addon)
 	return true
 end
 
@@ -159,14 +185,15 @@ function ns.ModuleStaysOff(addon)
 	if not (PART[addon] and root and type(root.partsNew) == "table" and root.partsNew[addon]) then return false end
 	if ns.Mine().partsSettled then return false end
 	-- (its own saved file: it was used, its news never read)
-	for _, name in ipairs({ "DB", "AccountDB" }) do
+	for _, name in ipairs({ "DB", "AccountDB", "Book", "Gear" }) do
 		local kept = rawget(_G, addon .. name)
 		if type(kept) == "table" and next(kept) ~= nil then
 			root.partsNew[addon] = nil
 			return false
 		end
 	end
-	leftOff[#leftOff + 1] = addon
+	-- (kept until it is told: a fight or a logout may come first)
+	ns.Util.Sub(ns.Mine(), "partsLeft")[addon] = true
 	Write(addon, false)
 	return true
 end
@@ -215,12 +242,18 @@ end
 
 -- What there is to tell of the modules at an arrival: those the update brought, else the chat that waits.
 function ns.TellModules()
-	if old[1] and not InCombatLockdown() then
-		ns.Toast(ns.L.MODULES_OLD_TITLE, ns.L.MODULES_OLD_TEXT:format(table.concat(old, ", ")), { icon = "Interface\\Icons\\INV_Misc_Spyglass_03", kicker = "Wanderer", duration = 20 })
+	local copies, left = {}, 0
+	for _, part in ipairs(ns.MODULES) do copies[#copies + 1] = old[part.addon] end
+	if copies[1] and not InCombatLockdown() then
+		ns.Toast(ns.L.MODULES_OLD_TITLE, ns.L.MODULES_OLD_TEXT:format(table.concat(copies, ", ")), { icon = "Interface\\Icons\\INV_Misc_Spyglass_03", kicker = "Wanderer", duration = 20 })
 		return true
 	end
-	if leftOff[1] and not ns.Mine().partsTold then
-		return TellOnce("partsTold", ns.L.MODULES_TOLD_TITLE, ns.L.MODULES_TOLD_TEXT:format(#leftOff), "Interface\\Icons\\INV_Misc_Spyglass_03")
+	-- (those turned on since are not counted)
+	for addon in pairs(ns.Mine().partsLeft or {}) do
+		if not ns.ModuleOn(addon) then left = left + 1 end
+	end
+	if left > 0 and not ns.Mine().partsTold then
+		return TellOnce("partsTold", ns.L.MODULES_TOLD_TITLE, ns.L.MODULES_TOLD_TEXT:format(left), "Interface\\Icons\\INV_Misc_Spyglass_03")
 	end
 	return ns.TellChatWaiting()
 end

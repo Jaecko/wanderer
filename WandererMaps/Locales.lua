@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Maps speaks the ten languages of Wanderer. English is the base (here); the client's language
+-- The Maps module speaks the ten languages of Wanderer. English is the base (here); the client's language
 -- comes in its own file, loaded after (Locales/<code>.lua); a word missing falls back to English, then to the
 -- words Wanderer shares with every module. Edited with module_locales.js.
 
@@ -369,5 +369,4 @@ local LOCALES = {
 	},
 }
 ns.LOCALES = LOCALES
--- (an older Wanderer: English, enough to say it needs a newer one)
-ns.L = Wanderer and Wanderer.Locale and Wanderer.Locale(LOCALES) or setmetatable({}, { __index = function(_, key) return LOCALES.enUS[key] or key end })
+ns.L = Wanderer.Locale(LOCALES)

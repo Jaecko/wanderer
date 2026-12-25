@@ -343,7 +343,7 @@ function ns.AtlasAsked(view)
 	ns.AtlasToggle(view)
 end
 
--- Turned on or off (Wanderer Maps, or Wanderer with it): what runs without the window starts or stops, the way is
+-- Turned on or off (the Maps module, or Wanderer with it): what runs without the window starts or stops, the way is
 -- planned from where you stand now, a window open closes.
 local function Switched()
 	ns.RefreshFlightNotice()
@@ -358,12 +358,12 @@ end
 BINDING_HEADER_WANDERERMAPS = "Wanderer: " .. W.ModuleName("maps")
 BINDING_NAME_WANDERERMAPS_TOGGLE = L.BINDING_TOGGLE
 BINDING_NAME_WANDERERMAPS_HERE = L.BINDING_HERE
--- (the keys do nothing until Wanderer Maps is set up: an older Wanderer leaves it asleep)
+-- (the keys do nothing until the Maps module is set up: an older Wanderer leaves it asleep)
 function WandererMaps_Toggle() if ns.ready then ns.Toggle() end end
--- (Wanderer Maps off: said, no note card)
+-- (the Maps module off: said, no note card)
 function WandererMaps_Here() if ns.ready and not Off() then NoteHere() end end
 
--- A quest taken or handed in (Wanderer Quests' steps): its steps ticked, quietly (Shift held: left as they are).
+-- A quest taken or handed in (the Quests module's steps): its steps ticked, quietly (Shift held: left as they are).
 local function QuestDone(event, ...)
 	if U.IsSkipping() then return end
 	local first, second = ...
@@ -503,20 +503,20 @@ function ns.Init()
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "QUEST_TURNED_IN", "QUEST_ACCEPTED" }) do pcall(events.RegisterEvent, events, event) end
 	events:SetScript("OnEvent", function(_, event, ...) QuestDone(event, ...) end)
-	-- For the other addons (Wanderer Quests...): a place to go to (asked first when it would let a route of
+	-- For the other addons (the Quests module...): a place to go to (asked first when it would let a route of
 	-- several steps go: true all the same), a step more (false and why: "full", "here", "off", each said), a note, a map
 	-- link in the chat's box. Each place may say why it goes there: info { kind "take" / "handin" / "objective",
 	-- quest, label }.
-	-- (Wanderer Maps turned off: no route behind nothing shown; the way is the game's own pin, a step is refused and said)
-	-- (the atlas there to show a quest or a habitat: Wanderer Maps on, its atlas on)
+	-- (the Maps module turned off: no route behind nothing shown; the way is the game's own pin, a step is refused and said)
+	-- (the atlas there to show a quest or a habitat: the Maps module on, its atlas on)
 	local function AtlasOn() return ns.On() and ns.Settings().atlas and true or false end
 	-- (AddNote, Clear, Toggle and Steps serve no addon of the family: kept for the players' macros and for other addons)
 	_G.WandererMaps = {
 		-- (Wanderer's cinematic view: the seconds left of the flight, and whether they are guessed)
 		FlightLeft = function() if ns.FlightLeft then return ns.FlightLeft() end end,
-		-- (Wanderer Maps on: its route and notes offered; off, the others offer the game's own pin alone)
+		-- (the Maps module on: its route and notes offered; off, the others offer the game's own pin alone)
 		IsOn = ns.On,
-		-- (Wanderer Professions: its spots setting or a trade changed)
+		-- (the Professions module: its spots setting or a trade changed)
 		GatherChanged = function() if ns.GatherChanged then ns.GatherChanged() end end,
 		AtlasOn = AtlasOn,
 		Go = function(map, x, y, title, info)
@@ -552,7 +552,7 @@ function ns.Init()
 			return true
 		end,
 		Toggle = function() ns.Toggle() end,
-		-- (Wanderer Bestiary: a creature's habitat drawn on the atlas, opened on its map with the most of it)
+		-- (the Bestiary module: a creature's habitat drawn on the atlas, opened on its map with the most of it)
 		ShowHabitat = function(id, title, places)
 			if not AtlasOn() then return false end
 			-- (a part written wrong by another addon is left out)
@@ -565,13 +565,13 @@ function ns.Init()
 			ns.AtlasHabitat(id, title, parts)
 			return true
 		end,
-		-- (Wanderer Professions: a zone of its fishing book, on the atlas)
+		-- (the Professions module: a zone of its fishing book, on the atlas)
 		ShowMap = function(map)
 			if not (AtlasOn() and map) then return false end
 			ns.AtlasShow(map)
 			return true
 		end,
-		-- (Wanderer Adventures: a dungeon's floors on the atlas, by its instance's number; whether there are any)
+		-- (the Adventures module: a dungeon's floors on the atlas, by its instance's number; whether there are any)
 		HasPlan = function(instance) return AtlasOn() and ns.Underground.FirstFloor(instance) ~= nil end,
 		ShowPlan = function(instance)
 			local floor = AtlasOn() and ns.Underground.FirstFloor(instance)
@@ -579,7 +579,7 @@ function ns.Init()
 			ns.AtlasShow(floor)
 			return true
 		end,
-		-- (Wanderer Quests' list: a quest of your log opened on the atlas; false when the atlas is off)
+		-- (the Quests module's list: a quest of your log opened on the atlas; false when the atlas is off)
 		ShowQuest = function(id, title)
 			if not AtlasOn() then return false end
 			ns.AtlasShow()
@@ -588,8 +588,8 @@ function ns.Init()
 		end,
 		-- A whole route from places ({ { map, x, y, title } }), ordered from where you stand, each the nearest
 		-- from the last (a sensible tour); a route already there is asked about first. How many steps it made
-		-- (-1: asked, or Wanderer Maps off and said).
-		-- (Wanderer Maps off: no route made behind nothing shown, said; -1 as when asked)
+		-- (-1: asked, or the Maps module off and said).
+		-- (the Maps module off: no route made behind nothing shown, said; -1 as when asked)
 		Route = function(places)
 			if not ns.On() then
 				ns.SayOff()

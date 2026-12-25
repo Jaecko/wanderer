@@ -1,8 +1,8 @@
 local _, ns = ...
 local L = ns.L
 
--- Who does one of Wanderer's jobs: Wanderer, or a module of the family that takes it over (Wanderer Training's
--- trainer window, Wanderer Maps' flight name, Wanderer Quests' list). Never another addon: since 2026-12-15 Wanderer
+-- Who does one of Wanderer's jobs: Wanderer, or a module of the family that takes it over (the Training module's
+-- trainer window, the Maps module's flight name, the Quests module's list). Never another addon: since 2026-12-15 Wanderer
 -- takes its place whatever else is loaded, and its own options alone turn a thing off.
 -- Wanderer also offers its launchers to the addons that show launchers (LibDataBroker), only when one of them
 -- brought that library: nothing is shipped for it.

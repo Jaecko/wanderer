@@ -1,7 +1,7 @@
 local _, ns = ...
 local L = ns.L
 
--- Wanderer Professions, what is known. The game is the authority: an open profession is read through
+-- The Professions module, what is known. The game is the authority: an open profession is read through
 -- C_TradeSkillUI (widget calls only; nothing of its window is touched) and kept for this character, because a
 -- recipe's state can only be trusted once its profession was opened. Data/Recipes.lua adds what the game does not
 -- say (the skill thresholds, where a recipe comes from) and the recipes not learned yet. Each recipe says where
@@ -442,16 +442,13 @@ function ns.FitNames(text, names, room, words)
 	return true
 end
 
--- Your other characters holding it (Wanderer Bags keeps that): { name, class, bags, bank }.
+-- Your other characters holding it (the Bags module keeps that): { name, class, bags, bank }.
 function ns.Elsewhere(id)
 	local bags = _G.WandererBags
 	return type(bags) == "table" and bags.Carriers and bags.Carriers(id) or EMPTY
 end
 
-local function Auction()
-	local auction = _G.WandererAuction
-	return type(auction) == "table" and auction.IsOn and auction.IsOn() and auction or nil
-end
+local function Auction() return U.Sister("WandererAuction") end
 ns.Auction = Auction
 
 -- What one craft costs at the prices seen at the auction house (nil: a price is missing, or no Auction).

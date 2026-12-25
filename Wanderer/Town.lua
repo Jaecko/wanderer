@@ -79,7 +79,7 @@ local function Arrive()
 end
 
 -- Wanderer's own lines: the repairs (the repair reminder's, said here now; alone, in its own words), the
--- mailbox (the game's word; Wanderer Mail says more).
+-- mailbox (the game's word; the Mail module says more).
 ns.TownLine(function()
 	local db = ns.db
 	if not (db and db.merchant.repairReminder) then return nil end

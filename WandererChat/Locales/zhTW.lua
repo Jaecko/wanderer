@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Chat: 繁體中文.
+-- The Chat module: 繁體中文.
 ns.LOCALES.zhTW = {
 	CHAT_COPY_BUTTON_TIP = "以純文字顯示此分頁的內容，按 Ctrl+C 複製。",
 	CHAT_LOG_BEFORE = "此前",

@@ -9,7 +9,7 @@ local L = ns.L
 -- only says to wait.
 --
 -- Also here: a small button in the game's window, opening Wanderer's; and the game's guild key opening Wanderer's
--- window (setting takeKey, for this session only, as Wanderer Adventures does with the group finder key).
+-- window (setting takeKey, for this session only, as the Adventures module does with the group finder key).
 
 local W = Wanderer
 local Skin = W and W.Skin

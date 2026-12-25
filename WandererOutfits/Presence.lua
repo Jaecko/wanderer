@@ -10,7 +10,7 @@ local L = ns.L
 -- * A better piece put on by hand in place of one your outfits take: a notice offers to put it in them too (Wanderer's
 --   own outfits; the game's manager keeps its sets itself), so an upgrade never leaves an outfit behind.
 -- * A piece made for a moment still worn when you enter a dungeon or a ready check comes: said, one click undoes it.
--- * Without Wanderer Bags: their pieces never sold as junk; without its window (which says it already): your
+-- * Without the Bags module: their pieces never sold as junk; without its window (which says it already): your
 --   outfits named in an item's tooltip.
 
 local W = Wanderer
@@ -222,7 +222,7 @@ function ns.StillWorn()
 	end
 end
 
--- Without Wanderer Bags -----------------------------------------------------------------------------------------------
+-- Without the Bags module -----------------------------------------------------------------------------------------------
 
 local function BagsThere() return type(WandererBags) == "table" end
 -- (its own squares say it: only while its window has the bags, not turned off)

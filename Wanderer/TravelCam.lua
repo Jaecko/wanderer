@@ -13,7 +13,7 @@ local _, ns = ...
 -- no reading of it), the distance by CameraZoomIn/Out (they add up on the destination, so the distance wanted is
 -- followed from the one sent, never a reading taken while the camera moves); the tilt is never touched.
 --
--- Home before the landing (the flight's seconds left, from Wanderer Maps): the camera glides back to where it stood
+-- Home before the landing (the flight's seconds left, from the Maps module): the camera glides back to where it stood
 -- when the view began. The view also ends, everything put back (the turns undone, the distance given back), at the
 -- landing (seen by the view itself too), in a fight, a conversation, by its button or its setting. When you turn or
 -- zoom the camera yourself it stops at once and leaves it to you; its own turns are undone at the landing.
@@ -60,7 +60,7 @@ local zoomTarget -- while gliding: the distance the glide goes to (the rate stop
 -- turn (nil while drifting); yawRate: degrees a second, signed.
 local yawLeft, yawRate = nil, 0
 local yawDriver
--- Home before the landing: the flight's seconds left (Wanderer Maps follows the flight) bring the camera back to where
+-- Home before the landing: the flight's seconds left (the Maps module follows the flight) bring the camera back to where
 -- it stood when the view began, gliding, before the landing; the landing then finds it home.
 local HOME_BEFORE, HOME_GUESSED = 15, 25 -- seconds before the landing, the time learned or guessed
 local homing = false

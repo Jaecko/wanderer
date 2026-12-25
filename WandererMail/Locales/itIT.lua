@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Mail: Italiano.
+-- The Mail module: Italiano.
 ns.LOCALES.itIT = {
 	ENABLE_DESC = "La finestra della cassetta di Wanderer (o la sua scheda accanto a quella del gioco), e i tuoi destinatari a un clic. Disattivato, la finestra è solo quella del gioco.",
 	SUMMARY = "La scheda della cassetta",

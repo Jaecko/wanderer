@@ -1436,7 +1436,7 @@ end
 -- map (Blizzard_MapCanvas) rebuilds its quest and pin marks in that answer, and the game refuses it ("action
 -- blocked": SetPassThroughButtons is protected). Its quest marks are rebuilt by "Supertracking.OnChanged" at every
 -- change of the game's focus, the map shown or not: so the game's focus (C_SuperTrack) is written in two places only, as
--- Questie does (the quest in front: Wanderer Quests, Maps' atlas without it), out of a fight, the player having accepted
+-- Questie does (the quest in front: the Quests module, Maps' atlas without it), out of a fight, the player having accepted
 -- the quiet refusals that may follow in a fight (2026-12-21); Wanderer
 -- writes the rest only while none of the game's maps is open (their marks listen only then), else once it closes.
 local MAP_FRAMES = { "WorldMapFrame", "FlightMapFrame" }
@@ -1486,7 +1486,7 @@ local function PinFollowed()
 end
 
 -- The game's own pin on a map (x, y: 0 to 1); false when it cannot. A pin on its map only: the game's focus is
--- never set from here, the arrow in the world is Wanderer Maps'.
+-- never set from here, the arrow in the world is the Maps module's.
 function Util.Pin(map, x, y)
 	if not (map and x and y and UiMapPoint and C_Map and C_Map.SetUserWaypoint) then return false end
 	local point = Util.Safe(UiMapPoint.CreateFromCoordinates, map, x, y)
@@ -1534,7 +1534,7 @@ function Util.Nearest(ids, first, places, stand)
 	return best, who, least
 end
 
--- The way to a place (map, x, y from 0 to 1): followed by Wanderer Maps' arrow when it is there, else the
+-- The way to a place (map, x, y from 0 to 1): followed by the Maps module's arrow when it is there, else the
 -- game's own pin. Whether it could.
 function Util.Go(map, x, y, title, info)
 	local maps = Util.Sister("WandererMaps")
@@ -1883,7 +1883,7 @@ end
 -- A link in the chat's box (never sent: the player sends it or not); false when no box opens.
 function Util.ChatInsert(link)
 	if type(link) ~= "string" or link == "" then return false end
-	-- (Wanderer Chat's answer line first, when it is the one being written in: the link lands once)
+	-- (the Chat module's answer line first, when it is the one being written in: the link lands once)
 	local chat = rawget(_G, "WandererChat")
 	if type(chat) == "table" and type(chat.Insert) == "function" and chat.Insert(link) then return true end
 	-- (a controller writes in no chat line of the game's: who hears it is chosen on a card, PadHands.lua)

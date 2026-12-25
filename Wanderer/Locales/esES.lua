@@ -1814,7 +1814,7 @@ for key, text in pairs({
 	CTEXT_DUMP_START = "Cifras de combate: grabando durante %d segundos. Combate mientras tanto y luego /reload para conservarlo.",
 	CTEXT_DUMP_DONE = "Registro de las cifras de combate escrito: /reload para guardarlo.",
 	COLOR_MODE = "Colores para la visión del color",
-	COLOR_MODE_DESC = "Los verdes y rojos de Wanderer (hecho o perdido, el marco de amenaza, hostil o amigo, la dificultad de un nivel, mejor equipo) pasan a colores que se distinguen bien. Rojo-verde es el caso común (deuteranopía, protanopía): azul y naranja en lugar de verde y rojo. Azul-amarillo es el más raro (tritanopía). Se guarda para este personaje; todos los addons de Wanderer lo siguen.",
+	COLOR_MODE_DESC = "Los verdes y rojos de Wanderer (hecho o perdido, el marco de amenaza, hostil o amigo, la dificultad de un nivel, mejor equipo) pasan a colores que se distinguen bien. Rojo-verde es el caso común (deuteranopía, protanopía): azul y naranja en lugar de verde y rojo. Azul-amarillo es el más raro (tritanopía). Se guarda para este personaje; todos los módulos lo siguen.",
 	COLOR_MODE_NORMAL = "Normal",
 	COLOR_MODE_REDGREEN = "Rojo-verde",
 	COLOR_MODE_BLUEYELLOW = "Azul-amarillo",

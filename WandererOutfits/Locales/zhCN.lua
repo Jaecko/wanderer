@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Outfits: 简体中文.
+-- The Outfits module: 简体中文.
 ns.LOCALES.zhCN = {
 	TITLE = "套装",
 	OPEN_DESC = "一键穿上的套装，或在合适时机自动穿上：骑乘时的骑术饰品，拿鱼竿时的钓鱼帽。",
@@ -388,7 +388,7 @@ ns.LOCALES.zhCN = {
 	NEXT_WHERE_ONE = "%d个部位",
 	NEXT_WHERE = "%d个部位",
 	NEXT_SEE_PLACE = "查看此地点",
-	NEXT_SEE_PLACE_DESC = "在了解此地点的插件中打开：任务、首领或拍卖。",
+	NEXT_SEE_PLACE_DESC = "在了解此地点的模块中打开：任务、首领或拍卖。",
 	NEXT_SHOW_RAIDS = "显示团队副本",
 	NEXT_SHOW_RAIDS_DESC = "团队副本已被搁置：点击即可在此处和另一个标签页中恢复。",
 	REP_TITLE = "通过战斗",

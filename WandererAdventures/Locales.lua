@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Adventures speaks the ten languages of Wanderer. English is the base (here); the client's language comes in
+-- The Adventures module speaks the ten languages of Wanderer. English is the base (here); the client's language comes in
 -- its own file, loaded after (Locales/<code>.lua); a word missing falls back to English, then to the words Wanderer
 -- shares with every module (DUNGEONS, RAIDS, OPEN, GAME_WINDOW...). Edited with module_locales.js.
 
@@ -368,4 +368,4 @@ local LOCALES = {
 
 ns.LOCALES = LOCALES
 
-ns.L = Wanderer and Wanderer.Locale and Wanderer.Locale(LOCALES) or setmetatable({}, { __index = function(_, key) return LOCALES.enUS[key] or key end })
+ns.L = Wanderer.Locale(LOCALES)

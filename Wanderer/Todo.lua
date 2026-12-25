@@ -12,7 +12,7 @@ local L = ns.L
 -- the game's own map pin shows the way), crossed out.
 --
 -- The other addons may add lines (Wanderer.AddTodo): an item to gather says
--- how many you carry; such a line can go to Wanderer Auction's shopping list.
+-- how many you carry; such a line can go to the Auction module's shopping list.
 
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
@@ -127,7 +127,7 @@ local OpenMenu = function(row)
 		root:CreateButton(L.MOVE_DOWN, function() Move(item, 1) Refresh() end)
 		root:CreateDivider()
 		if item.place then
-			-- (with Wanderer Maps: followed by its arrow; else the game's own pin)
+			-- (with the Maps module: followed by its arrow; else the game's own pin)
 			root:CreateButton(L.GO_THERE, function() U.Go(item.place.map, item.place.x, item.place.y, item.text) end)
 			root:CreateButton(L.TODO_UNPLACE, function() item.place = nil Refresh() end)
 		else

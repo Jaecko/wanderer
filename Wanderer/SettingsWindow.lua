@@ -1506,7 +1506,7 @@ local function ModuleView(part)
 		self.text = Skin.Text(self.card, "GameTooltipText", "text")
 		self.text:SetText(L[part.text])
 		self.how = Skin.Text(self.card, "GameTooltipTextSmall", "muted")
-		self.how:SetText(L.MODULES_RELOAD_DESC)
+		self.how:SetText(ns.ModuleOld(part.addon) and L.MODULES_OLD_TEXT:format(ns.ModuleName(part)) or L.MODULES_RELOAD_DESC)
 		-- (turned on: the reload is offered at once, and again by the same button)
 		self.get = Skin.Button(self.card, L.MODULE_TURN_ON, function()
 			if not ns.ModuleOn(part.addon) and not ns.SetModule(part.addon, true) then return Skin.Play("refuse") end
@@ -1536,6 +1536,7 @@ local function ModuleView(part)
 		local on = ns.ModuleOn(part.addon)
 		self.chip:Set(on and L.MODULE_ON_SOON or L.MODULE_OFF, on and "gold" or "grey")
 		self.get:SetText(on and L.RELOAD_NOW or L.MODULE_TURN_ON)
+		self.get:SetEnabled(not ns.ModuleOld(part.addon))
 	end
 	return view
 end
@@ -1664,8 +1665,8 @@ function ns.SearchSettings(query)
 		if not page.part and U.Matches(page.name, folded, true) then Add(named, { key = page.key, label = page.name }) end
 		for _, row in ipairs(page.rows) do
 			-- (a shortcut of the home page: the setting is found on its own page)
-			-- (nor a row not offered now)
-			if row.kind ~= "header" and row.kind ~= "block" and not row.shortcut and not (row.hidden and row.hidden()) then
+			-- (nor a row not offered now, nor one whose twin is found on another page)
+			if row.kind ~= "header" and row.kind ~= "block" and not row.shortcut and not (row.twin and row.twin()) and not (row.hidden and row.hidden()) then
 				local where = page.name
 				if row.section and row.section ~= page.name then where = where .. " · " .. row.section end
 				local result = { key = page.key, row = row, label = row.label, where = where }

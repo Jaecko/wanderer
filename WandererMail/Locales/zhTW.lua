@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Mail: 繁體中文.
+-- The Mail module: 繁體中文.
 ns.LOCALES.zhTW = {
 	ENABLE_DESC = "Wanderer 自己的郵箱視窗（或遊戲視窗旁的卡片），一鍵選擇收件人。關閉後，只剩遊戲自己的視窗。",
 	SUMMARY = "信箱卡片",

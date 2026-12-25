@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Training: Русский.
+-- The Training module: Русский.
 ns.LOCALES.ruRU = {
 	TITLE = "Обучение",
 	PLAN_CLEAR = "Очистить",

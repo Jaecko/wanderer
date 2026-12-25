@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Mail: Español.
+-- The Mail module: Español.
 ns.LOCALES.esES = {
 	ENABLE_DESC = "La ventana de buzón propia de Wanderer (o su tarjeta junto a la del juego), y tus destinatarios a un clic. Desactivado, la ventana es solo la del juego.",
 	SUMMARY = "La tarjeta del buzón",

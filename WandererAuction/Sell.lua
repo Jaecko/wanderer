@@ -2,7 +2,7 @@ local _, ns = ...
 local L = ns.L
 
 -- Selling, as plain as it can be. On the left, what your bags can sell (what
--- Wanderer Bags sets aside for the auction house first). In the middle, the
+-- the Bags module sets aside for the auction house first). In the middle, the
 -- item chosen: one price, how many, how long, the total, one big button (Space)
 -- and one to pass to the next (Shift+Space). On the right, what is for sale now,
 -- one line per price with how many are sold at it: a click on a line puts you
@@ -45,7 +45,7 @@ local Draw, DrawLevels, UpdateSale, Select, Pump, FitDetail -- (below)
 
 ns.sellDetail = detail -- (tests)
 
--- What Wanderer Bags says ----------------------------------------------------------------------------------------
+-- What the Bags module says ----------------------------------------------------------------------------------------
 
 local Marks = ns.Marks
 local function Mark(name, ...)
@@ -54,7 +54,7 @@ local function Mark(name, ...)
 	local ok, value = pcall(fn, ...)
 	return ok and value or nil
 end
--- Not offered: what Wanderer Bags keeps (an outfit's piece too), or an outfit's piece without Bags. Kept when it
+-- Not offered: what the Bags module keeps (an outfit's piece too), or an outfit's piece without Bags. Kept when it
 -- cannot say: an item you keep is never offered by mistake.
 local function NotForAuction(id)
 	local fn = Marks().NotForAuction or Marks().IsKept
@@ -62,7 +62,7 @@ local function NotForAuction(id)
 	local ok, kept = pcall(fn, id)
 	return not ok or kept and true or false
 end
--- The pieces of your outfits (Wanderer Outfits), nil without it.
+-- The pieces of your outfits (the Outfits module), nil without it.
 local function Pieces()
 	local api = type(WandererOutfits) == "table" and WandererOutfits.Pieces
 	if type(api) ~= "function" then return nil end

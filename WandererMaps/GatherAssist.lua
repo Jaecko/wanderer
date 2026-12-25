@@ -2,7 +2,7 @@ local _, ns = ...
 local L = ns.L
 
 -- The gathering assistant: what is known of each place where an herb or a vein may grow, so the minimap does not lie.
--- The data (Wanderer Professions) only says where a node MAY be: the game turns its nodes over a set of possible places,
+-- The data (the Professions module) only says where a node MAY be: the game turns its nodes over a set of possible places,
 -- and only some are taken at a time. So each place has a state:
 --   possible   the data's word alone: a small pale dot, never a big icon;
 --   confirmed  you, or one of your characters, gathered there: the real icon;
@@ -102,7 +102,7 @@ function ns.GatherState(spot, now)
 	return "possible"
 end
 
--- What each item is (herb or ore, its rank, its name), from Wanderer Professions (asked once it answers).
+-- What each item is (herb or ore, its rank, its name), from the Professions module (asked once it answers).
 local kinds
 local function Kinds()
 	if kinds then return kinds end
@@ -433,7 +433,7 @@ local function Watch(elapsed)
 end
 ns.GatherWatch = Watch
 
--- Registered once Wanderer Maps starts (nothing is listened to before).
+-- Registered once the Maps module starts (nothing is listened to before).
 function ns.InitGatherAssist()
 	local events = CreateFrame("Frame")
 	-- (your own spells only: the game says every unit's otherwise)
@@ -583,7 +583,7 @@ function ns.GatherTourToggle(map)
 end
 
 -- The gathering tour from a key, without the atlas: begun on the map you are on (the arrow leads from herb to herb,
--- vein to vein), ended when one goes on. Nothing to visit, no gathering trade, Wanderer Maps off: said.
+-- vein to vein), ended when one goes on. Nothing to visit, no gathering trade, the Maps module off: said.
 BINDING_NAME_WANDERERMAPS_GATHER = L.GATHER_TOUR
 function WandererMaps_GatherTour()
 	if not ns.ready then return end

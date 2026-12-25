@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Chat: Français.
+-- The Chat module: Français.
 ns.LOCALES.frFR = {
 	CHAT_COPY_BUTTON_TIP = "Les lignes de cet onglet en texte simple, prêtes pour Ctrl+C.",
 	CHAT_LOG_BEFORE = "Auparavant",

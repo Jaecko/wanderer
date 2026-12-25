@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Training: Deutsch.
+-- The Training module: Deutsch.
 ns.LOCALES.deDE = {
 	TITLE = "Ausbildung",
 	PLAN_CLEAR = "Leeren",

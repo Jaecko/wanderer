@@ -48,7 +48,7 @@ local ZONE_SHAPE = { margin = 3, alone = 4.5, link = 7, slope = 0.2, span = 22, 
 local ZONE_COLOR = { 0.25, 0.55, 1 } -- the blue of the game's own quest areas
 local ZONE_FILL, ZONE_FILL_CHOSEN = 0.3, 0.46 -- the blue inside the zones (seen on snow too)
 local SHADOW_ALPHA, SHADOW_EXTRA = 0.6, 2.4 -- the dark line under each light one (and how much wider, in pixels)
--- A creature's habitat (Wanderer Bestiary): the same soft zones, in the red of enemies, a clear red edge.
+-- A creature's habitat (the Bestiary module): the same soft zones, in the red of enemies, a clear red edge.
 local HABITAT_COLOR, HABITAT_EDGE = { 0.86, 0.24, 0.2 }, { 1, 0.5, 0.42 }
 local HABITAT_FILL = 0.24
 local ROUND_COLOR = { 1, 0.78, 0.7 } -- (the round it walks, over its zones)
@@ -101,9 +101,9 @@ local LAYERS = {
 	{ "poi", "ATLAS_POI", POI_PLACE, true },
 	-- (the marks of other addons, GatherMate2 and HandyNotes: its button shows only while one is loaded and the option is on)
 	{ "others", "ATLAS_OTHERS", "Interface\\Icons\\INV_Misc_Spyglass_02", true },
-	-- (the herbs and veins of your trades, Wanderer Professions' data: its button shows only with a gathering trade; the same switch as the option)
+	-- (the herbs and veins of your trades, the Professions module's data: its button shows only with a gathering trade; the same switch as the option)
 	{ "gather", "ATLAS_GATHER", "Interface\\Icons\\Trade_Herbalism", true },
-	-- (the rares of the zone, Wanderer Bestiary's: its button shows only with it; off to begin with)
+	-- (the rares of the zone, the Bestiary module's: its button shows only with it; off to begin with)
 	{ "rares", "ATLAS_RARES", "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01", false },
 }
 
@@ -222,7 +222,7 @@ end
 
 local function Add(list, data) list[#list + 1] = data end
 
--- A creature's habitat (Wanderer Bestiary): { id, title, list = { { map, points, rounds } } }, drawn as soft dots on its
+-- A creature's habitat (the Bestiary module): { id, title, list = { { map, points, rounds } } }, drawn as soft dots on its
 -- maps until the atlas closes or another one is asked for.
 local habitat
 
@@ -255,7 +255,7 @@ local function HabitatHere()
 end
 ns.AtlasHabitatHere = HabitatHere
 
--- The creatures your quests ask for on this map (their ids): their cards in Wanderer Bestiary.
+-- The creatures your quests ask for on this map (their ids): their cards in the Bestiary module.
 local hunted = {}
 local function Bestiary()
 	local found = _G.WandererBestiary
@@ -334,7 +334,7 @@ local function AddQuests(list, map)
 	end
 end
 
--- The quests to take: Wanderer Quests' givers, and what the game itself shows on its map; one mark for a place, a quest told once.
+-- The quests to take: the Quests module's givers, and what the game itself shows on its map; one mark for a place, a quest told once.
 local SAME_PLACE = 0.006 -- (of the map: the game's place for a giver and the data's)
 local function AddGivers(list, map)
 	if not Shown("givers") or Far(map) then return end
@@ -358,7 +358,7 @@ local function AddGivers(list, map)
 				marks[#marks + 1] = at
 			end
 			at.titles[#at.titles + 1] = offer.title
-			-- (opened in Wanderer Quests when it knows the quest)
+			-- (opened in the Quests module when it knows the quest)
 			if not at.quest and quests.QuestMap and quests.QuestMap(offer.id) then at.quest = offer.id end
 		end
 	end
@@ -415,7 +415,7 @@ local function AddTravel(list, map)
 	end
 end
 
--- The dungeons' and raids' doors Wanderer Quests knows, as places of ours (it counts a map in hundredths, we from 0 to 1).
+-- The dungeons' and raids' doors the Quests module knows, as places of ours (it counts a map in hundredths, we from 0 to 1).
 function ns.Doors()
 	local quests, doors = _G.WandererQuests, {}
 	for _, door in ipairs(type(quests) == "table" and quests.Entrances and quests.Entrances() or {}) do
@@ -492,8 +492,8 @@ local function AddGather(list, map)
 	for _, data in ipairs(ns.GatherAtlasPins(map)) do Add(list, data) end
 end
 
--- The rares of the zone shown (Wanderer Bestiary): a mark at the middle of its points, and, when it ranges wide, a
--- small dot on each. Nothing without Wanderer Bestiary; no alert, nothing on the minimap.
+-- The rares of the zone shown (the Bestiary module): a mark at the middle of its points, and, when it ranges wide, a
+-- small dot on each. Nothing without the Bestiary module; no alert, nothing on the minimap.
 -- (spread: a share of the map, wider than this is a roamer; dots: how many a rare may have)
 local Rares = { icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01", spread = 0.04, dots = 12 }
 local function RaresApi()
@@ -560,8 +560,8 @@ end
 
 -- The pins ---------------------------------------------------------------------------------------------------------
 
--- The quest you follow now: the one pinned in front of Wanderer Quests' list, else the game's own focus.
--- (given to the game's own focus too, as Questie does: by Wanderer Quests, or here without it, out of a fight and with
+-- The quest you follow now: the one pinned in front of the Quests module's list, else the game's own focus.
+-- (given to the game's own focus too, as Questie does: by the Quests module, or here without it, out of a fight and with
 -- the game's map closed; its map's marks rebuilt under our name may be refused quietly in a later fight, accepted by
 -- the player; in a fight the quest followed here is ours, until the game's own focus changes)
 -- (ns.follow: { id, game: the game's focus when it was chosen })
@@ -599,7 +599,7 @@ local function KeepPinned()
 	return true
 end
 
--- A quest chosen on the map is the one you follow: in front of Wanderer Quests' list, else (without it, or its list
+-- A quest chosen on the map is the one you follow: in front of the Quests module's list, else (without it, or its list
 -- off) kept here.
 local function FollowQuest(id)
 	local quests = _G.WandererQuests
@@ -614,7 +614,7 @@ local function FollowQuest(id)
 	ns.follow = { id = id, game = ns.GameFocus() }
 end
 
--- A quest chosen by you (not the one kept chosen for you): its sheet, Wanderer Quests', opens beside the atlas.
+-- A quest chosen by you (not the one kept chosen for you): its sheet, the Quests module's, opens beside the atlas.
 local sheetAsked, onSheet = false, nil
 local function Quests() local quests = _G.WandererQuests return type(quests) == "table" and quests or nil end
 local function HideSheet()
@@ -659,7 +659,7 @@ local function PinClick(self, button)
 		if button == "RightButton" then return ns.AtlasUp() end
 		return
 	end
-	-- (a rare: its sheet in Wanderer Bestiary, Ctrl+click a step of the route, Shift+click a map link)
+	-- (a rare: its sheet in the Bestiary module, Ctrl+click a step of the route, Shift+click a map link)
 	if data.kind == "rare" then
 		if button == "RightButton" then return ns.AtlasUp() end
 		if IsShiftKeyDown() then return ns.ChatLink(data.place.map, data.place.x, data.place.y, data.title) end
@@ -2873,7 +2873,7 @@ function ns.AtlasPlaceCard(data, pin)
 end
 
 -- As on the game's own map: a left click opens the map under the mouse, a right click goes back to the one around.
--- Alt+click: a note (or a way there, from its card), as Wanderer Maps does on the game's map.
+-- Alt+click: a note (or a way there, from its card), as the Maps module does on the game's map.
 function ns.AtlasClick(button, x, y)
 	local map = ns.AtlasMap()
 	if button == "RightButton" then return ns.AtlasUp() end
@@ -2929,7 +2929,7 @@ local function ClearPanel()
 	ui.voice:Hide()
 end
 
--- Followed in your objectives list (the game's own watch list, Wanderer Quests' list too): a box to tick, as in the
+-- Followed in your objectives list (the game's own watch list, the Quests module's list too): a box to tick, as in the
 -- game's quest log.
 -- (the game's map open, the change waits for its closing: the box shows what was asked meanwhile)
 ns.watchAsked = {}
@@ -3006,7 +3006,7 @@ local function SelectLine(row)
 	row.line:Hide()
 end
 
--- Quests shown on Wanderer Quests' sheet (it is there, and knows them): the panel keeps its list.
+-- Quests shown on the Quests module's sheet (it is there, and knows them): the panel keeps its list.
 local noSheet = {}
 local function OnSheets(id)
 	local quests = Quests()
@@ -3032,7 +3032,7 @@ local function OpenJournalQuest(entry)
 	if not data.noPlace then ns.AtlasFocus(data.x, data.y) end
 end
 
--- A quest of your log shown from another addon (Wanderer Quests' list): its map, the quest chosen there, without
+-- A quest of your log shown from another addon (the Quests module's list): its map, the quest chosen there, without
 -- changing which quest you follow.
 function ns.AtlasOpenQuest(id, title)
 	if not (ui and id) then return end
@@ -3082,7 +3082,7 @@ local function JournalEntries()
 	return out
 end
 
--- The lines of this map's list: its quests, then (with Wanderer Bestiary) the creatures they ask for, under a small
+-- The lines of this map's list: its quests, then (with the Bestiary module) the creatures they ask for, under a small
 -- title of their own.
 local function MapEntries()
 	local out = {}
@@ -3140,7 +3140,7 @@ local function Filtered(entries)
 	return out
 end
 
--- A creature your quests ask for: its card in Wanderer Bestiary, beside the atlas (again: closed).
+-- A creature your quests ask for: its card in the Bestiary module, beside the atlas (again: closed).
 local function OpenCreature(unit, title)
 	local bestiary = Bestiary()
 	if not bestiary then return end
@@ -3460,8 +3460,8 @@ local function AbandonQuest(id, title)
 end
 
 -- A quest of the list, right click (the top button with a controller): where it is, then the quest's own actions,
--- the same as on Wanderer Quests' list and window (its sheet, the way to who takes it, the chat, share, follow or
--- not, abandon); without Wanderer Quests, the chat, share and abandon here.
+-- the same as on the Quests module's list and window (its sheet, the way to who takes it, the chat, share, follow or
+-- not, abandon); without the Quests module, the chat, share and abandon here.
 function ns.AtlasQuestCard(id, title, data, row)
 	if not id then return end
 	local rows = {}
@@ -3581,13 +3581,13 @@ function DrawPanel()
 	if quests and quests.SheetQuest and quests.SheetQuest(ns.AtlasFrame()) ~= onSheet then onSheet = nil end
 	-- (another quest chosen, or none: the sheet beside goes; it opens again on a quest you choose)
 	if not (chosen and chosen.kind == "quest" and (sheetAsked or chosen.quest == onSheet)) then HideSheet() end
-	-- (a quest you choose: all it says and gives on Wanderer Quests' sheet beside, the list kept here with the quest
+	-- (a quest you choose: all it says and gives on the Quests module's sheet beside, the list kept here with the quest
 	-- lit in it; without that sheet, all of it here)
 	if sheetAsked then
 		sheetAsked = false
 		local wanted = ChosenQuest()
 		local open = wanted and OnSheets(wanted) and Quests().Sheet(wanted, ns.AtlasFrame())
-		-- (a quest Wanderer Quests does not know: all of it here)
+		-- (a quest the Quests module does not know: all of it here)
 		if wanted and not open then noSheet[wanted] = true end
 		onSheet = open and wanted or nil
 	end
@@ -3737,7 +3737,7 @@ local function DrawLayers()
 			end
 		end
 		if button.key == "gather" then
-			-- (no gathering trade, or no Wanderer Professions: no button, no room kept for it)
+			-- (no gathering trade, or no the Professions module: no button, no room kept for it)
 			local here = ns.GatherAvailable()
 			if (button.unavailable or false) == here then
 				button.unavailable = not here
@@ -3746,7 +3746,7 @@ local function DrawLayers()
 			end
 		end
 		if button.key == "rares" then
-			-- (no Wanderer Bestiary with its rares: no button, no room kept for it)
+			-- (no the Bestiary module with its rares: no button, no room kept for it)
 			local here = RaresApi() ~= nil
 			if (button.unavailable or false) == here then
 				button.unavailable = not here

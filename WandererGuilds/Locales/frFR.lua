@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Guilds: Français.
+-- The Guilds module: Français.
 ns.LOCALES.frFR = {
 	TAB_BANK = "Banque",
 	ENABLE_DESC = "La fenêtre de guilde de Wanderer : les membres en ligne d'abord avec leur lieu, les absents selon leur dernière venue, les notes entières, le journal de votre guilde. Désactivé, rien ne tourne et la fenêtre du jeu reste la seule.",

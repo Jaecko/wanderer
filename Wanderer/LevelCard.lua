@@ -4,7 +4,7 @@ local L = ns.L
 -- The level card: at each new level, a card in the manner of the role-playing games tells what the level brought.
 -- At its head the character's portrait in its ring, the new level in large numerals, its name and class; then what
 -- grew (each characteristic from its old value to the new one, the health, the mana, the talent points, as the game
--- says them); then the parts the modules add (Wanderer Training: what waits at your trainer, the talent your plan
+-- says them); then the parts the modules add (the Training module: what waits at your trainer, the talent your plan
 -- takes); at its foot the time the past level took, in played time.
 -- Never in a fight: it waits for the end of it, and levels gained meanwhile are one card. It never takes the
 -- controller, never plays a sound of its own (the game's fanfare is enough) and paints nothing over the world: a

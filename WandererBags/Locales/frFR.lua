@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Bags: Français.
+-- The Bags module: Français.
 ns.LOCALES.frFR = {
 		TITLE = "Sacs",
 		SORT = "Trier",

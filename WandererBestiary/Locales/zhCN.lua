@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Bestiary: 简体中文.
+-- The Bestiary module: 简体中文.
 ns.LOCALES.zhCN = {
 	TITLE = "怪物图鉴",
 	OPEN_DESC = "你遇到并战斗过的世界生物：它们的模型、实力、法术，以及你的狩猎记录。",

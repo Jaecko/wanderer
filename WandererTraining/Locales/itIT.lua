@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Training: Italiano.
+-- The Training module: Italiano.
 ns.LOCALES.itIT = {
 	TITLE = "Addestramento",
 	PLAN_CLEAR = "Cancella",

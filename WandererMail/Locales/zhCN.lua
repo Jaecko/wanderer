@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Mail: 简体中文.
+-- The Mail module: 简体中文.
 ns.LOCALES.zhCN = {
 	ENABLE_DESC = "Wanderer 自己的邮箱窗口（或游戏窗口旁的卡片），一键选择收件人。关闭后，只剩游戏自己的窗口。",
 	SUMMARY = "邮箱卡片",

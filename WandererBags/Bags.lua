@@ -43,11 +43,11 @@ local bags = ns.NewInventory({
 	sort = function() Safe(C_Container.SortBags) end,
 	canSort = function() return C_Container ~= nil and C_Container.SortBags ~= nil end,
 	-- In the heading, only what depends on where you are, each with its sign: the bank as you left it (away from
-	-- the banker), the shopping list (with Wanderer Auction).
+	-- the banker), the shopping list (with the Auction module).
 	actions = function(window, add)
 		window.bank = W.Skin.SmallButton(window, ns.WithSign(BANK_SIGN, L.BANK_TITLE), function() ns.ToggleSavedBank() end, L.BANK_SEEN_DESC)
 		add(window.bank)
-		-- With Wanderer Auction: the shopping list, and how many items it still lacks.
+		-- With the Auction module: the shopping list, and how many items it still lacks.
 		window.shop = W.Skin.SmallButton(window, ns.WithSign(SHOP_SIGN, L.SHOP_LINK), function()
 			if type(WandererAuction) == "table" and WandererAuction.ToggleList then WandererAuction.ToggleList() end
 		end, L.SHOP_LINK_DESC)
@@ -65,7 +65,7 @@ local bags = ns.NewInventory({
 })
 ns.Bags = bags
 
--- The shopping list's link: shown with Wanderer Auction, its count of items still missing.
+-- The shopping list's link: shown with the Auction module, its count of items still missing.
 local shopWindow
 function ns.ShopLink(window)
 	shopWindow = window or shopWindow
@@ -80,7 +80,7 @@ function ns.ShopLink(window)
 	link:SetLabel(ns.WithSign(SHOP_SIGN, lack > 0 and L.SHOP_LINK_COUNT:format(lack) or L.SHOP_LINK))
 end
 
--- The list changed (Wanderer Auction says it): the link alone, the heading's links placed again.
+-- The list changed (the Auction module says it): the link alone, the heading's links placed again.
 function ns.ShopRefresh()
 	if not (shopWindow and shopWindow:IsShown()) then return end
 	ns.ShopLink()
@@ -245,7 +245,6 @@ end
 
 function ns.Init()
 	if not (W and W.RegisterModule) then return end
-	-- An older Wanderer: said once, nothing taken.
 	-- (a weight, what you play, your talents changed: the green arrows judged again at once)
 	W.OnComparisonChanged(function() ns.RefreshAll() end)
 	W.RegisterModule({
@@ -375,5 +374,4 @@ function ns.Init()
 	end)
 end
 
--- (an older Wanderer, without it: said once)
 if W and W.WhenLoaded then W.WhenLoaded(ADDON, ns.Init) end

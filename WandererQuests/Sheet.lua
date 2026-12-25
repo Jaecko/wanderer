@@ -9,9 +9,9 @@ local L = ns.L
 -- items with how many you carry and who drops them, the creatures and objects;
 -- its rewards; who gives it and who takes it back; what comes after; its
 -- story. A line with a place is followed by a click (Shift+click: a map link
--- in the chat's box, never sent; Ctrl+click: a step of Wanderer Maps' route);
+-- in the chat's box, never sent; Ctrl+click: a step of the Maps module's route);
 -- its small actions show under the mouse. Below, quietly: everything to
--- Wanderer's reminders, every item to Wanderer Auction's shopping list. Read
+-- Wanderer's reminders, every item to the Auction module's shopping list. Read
 -- ahead: a quest still far off is prepared as well as one in your log.
 
 local W = Wanderer
@@ -40,7 +40,7 @@ local C = W.Skin.COLORS -- (Wanderer's colors, by role)
 local READY_YES = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t"
 local READY_NO = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:14:14|t"
 
--- Wanderer Auction's list, only while Auction is on (off: nothing it would take is offered). evenOff: the
+-- The Auction module's list, only while Auction is on (off: nothing it would take is offered). evenOff: the
 -- addon itself, to have it say it is off.
 local function Shopping(evenOff)
 	local auction = evenOff and _G.WandererAuction or U.Sister("WandererAuction")
@@ -82,7 +82,7 @@ local function AddQuest(quest)
 	return W.AddTodo(L.QUEST_NAMED:format(ns.QuestName(quest)), { key = "wquests:" .. quest.id, place = TodoPlace(who) })
 end
 
--- Why a step of the route goes there: { kind, quest, label } (Wanderer Maps says it on the step).
+-- Why a step of the route goes there: { kind, quest, label } (the Maps module says it on the step).
 local function Why(quest, kind) return { kind = kind, quest = quest.id, label = ns.QuestName(quest) } end
 
 local function Where(who)
@@ -207,7 +207,7 @@ local function Row()
 		row.more = W.Skin.RowMore(row, RowMenu)
 		row.route = Action(row, "plus", function() return U.UsingPad() and L.ACTION_ROUTE_MENU or L.ACTION_ROUTE end, ToRoute)
 		row.go = Action(row, "chevron", L.ACTION_FOLLOW, Follow)
-		-- (a creature Wanderer Bestiary knows: its card beside the sheet)
+		-- (a creature the Bestiary module knows: its card beside the sheet)
 		row.beast = Action(row, "grid", L.ACTION_BESTIARY, function(who)
 			local bestiary = ns.Bestiary(who)
 			if bestiary then bestiary.Show(who.id, sheet) end
@@ -243,7 +243,7 @@ local function Row()
 			if not data then return end
 			if button == "RightButton" then return RowMenu(self, true) end
 			local who = data.who and data.who.x and data.who or nil
-			-- (with Wanderer Maps: the map link and the route; without it, a click is a click whatever is held)
+			-- (with the Maps module: the map link and the route; without it, a click is a click whatever is held)
 			if ns.Maps() and IsShiftKeyDown() then
 				if who then LinkInChat(who) end
 				return
@@ -308,7 +308,7 @@ local function PlaceTip(title, who)
 	return tip
 end
 
--- A place line's menu: what it adds (reminders, the shopping list), with Wanderer Maps the route and a map link in
+-- A place line's menu: what it adds (reminders, the shopping list), with the Maps module the route and a map link in
 -- the chat.
 local function PlaceMenu(who, extra, info)
 	local menu = {}
@@ -837,7 +837,7 @@ function ns.ShowSheet(quest, window)
 	if not quest then return end
 	owner = window
 	if not sheet then Create() end
-	-- (one sheet for every window that asks: Quests' own, Wanderer Maps' atlas; it goes and comes with the one it is beside)
+	-- (one sheet for every window that asks: Quests' own, the Maps module's atlas; it goes and comes with the one it is beside)
 	if owner and sheet:GetParent() ~= owner then
 		sheet:SetParent(owner)
 		sheet:SetFrameLevel(owner:GetFrameLevel() + 10)

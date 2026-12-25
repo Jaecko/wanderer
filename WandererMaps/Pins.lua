@@ -304,7 +304,7 @@ function ns.NotePins(map)
 end
 
 -- The notes' button on the world map: its card filters them by sign or hides them all (the minimap the same).
--- Shown while there are notes, Wanderer Maps on.
+-- Shown while there are notes, the Maps module on.
 local mapButton
 
 -- (made once at login, never while the game's map is open: the controller interface watches what is made in it)
@@ -332,7 +332,7 @@ function ns.RefreshMapButton()
 end
 
 -- The fight's line on the world map: the notes and the route leave it while in a fight (the map engine can't take
--- them then); a short line says they come back after it. Shown while in a fight with the map open, Wanderer Maps
+-- them then); a short line says they come back after it. Shown while in a fight with the map open, the Maps module
 -- on and something to show. Made once at login, never while the map is open; it takes no click (nothing for the
 -- controller to reach).
 local fightLine

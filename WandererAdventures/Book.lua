@@ -383,7 +383,7 @@ local function Info(link)
 		class = tonumber(Clean(classID)), bind = U.ItemBind(link) }
 end
 
--- Its value now, by unit: what a merchant pays (vendor), and the probable value: the auction price (Wanderer Auction,
+-- Its value now, by unit: what a merchant pays (vendor), and the probable value: the auction price (the Auction module,
 -- seen within 7 days, 5% off) when it is worth more and the item can be sold there, else the merchant's.
 local function Fill(entry, link)
 	local info = Info(link)
@@ -711,7 +711,7 @@ end
 
 -- The sums ---------------------------------------------------------------------------------------------------------------
 
--- What an item sold at the auction really fetched (Wanderer Auction's sales book), net, by unit: nil when unknown or
+-- What an item sold at the auction really fetched (the Auction module's sales book), net, by unit: nil when unknown or
 -- when Auction is not there (then nothing changes).
 local function RealPrice(key)
 	local auction = WandererAuction
@@ -856,7 +856,7 @@ function ns.BookRuns(charGUID, key)
 	return list
 end
 
--- Where this character earns the most, for Wanderer Auction's page of where the money is: { name, perHour, runs, mean (words), last,
+-- Where this character earns the most, for the Auction module's page of where the money is: { name, perHour, runs, mean (words), last,
 -- open() }, by the way of counting chosen in the book. Nil when Adventures is off.
 _G.WandererAdventures = { GoldPlaces = function()
 	if not (ns.ready and ns.On()) then return nil end

@@ -2,7 +2,7 @@ local _, ns = ...
 local L = ns.L
 
 -- The market through the day: when an item sells best, how often it sells at all, where its price goes. An addon has
--- no way to the internet: these figures come from a small companion, WandererMarket, whose only file (its global
+-- no way to the internet: these figures come from a small companion on your PC, whose only file (its global
 -- WandererMarketData) is written outside the game. Without it (almost everyone), or when it is broken, too old, or
 -- another auction house's: nothing here says a word and the Sell page stays as it is.
 

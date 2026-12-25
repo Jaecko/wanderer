@@ -1,7 +1,7 @@
 local _, ns = ...
 local L = ns.L
 
--- Your shopping list: what you want to buy (added from Wanderer Quests, a profession's window, the
+-- Your shopping list: what you want to buy (added from the Quests module, a profession's window, the
 -- reminders, a result of the buying page, or a Shift+click on an item here),
 -- searched all at once. Each says what for, how many you carry against how
 -- many you want, your highest price (yours to set, a right click), the best

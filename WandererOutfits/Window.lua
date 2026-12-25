@@ -28,7 +28,7 @@ local window, list, pole, foot
 -- (Outfits off: neither its window nor its keys)
 local On, SayOff = ns.On, ns.SayOff
 
--- Wanderer Bags, when it is there: what it offers to an outfit (its pieces taken from the bank).
+-- The Bags module, when it is there: what it offers to an outfit (its pieces taken from the bank).
 local function Bags()
 	return type(WandererBags) == "table" and WandererBags or nil
 end
@@ -395,7 +395,7 @@ function ns.FillCard()
 	}
 	local rows = {}
 	local bags = Bags()
-	-- At the banker, with Wanderer Bags: its pieces waiting there, taken in one click.
+	-- At the banker, with the Bags module: its pieces waiting there, taken in one click.
 	if bags and summary.bank[1] and type(bags.TakeFromBank) == "function" and type(bags.AtBank) == "function" and bags.AtBank() then
 		local wants = {}
 		for _, piece in ipairs(summary.bank) do if piece.id then wants[piece.id] = (wants[piece.id] or 0) + 1 end end
@@ -697,7 +697,6 @@ function WandererOutfits_Undo() if not ns.ready then return end if On() then ns.
 
 function ns.Init()
 	if not (W and W.RegisterModule) then return end
-	-- (an older Wanderer is only asked to update, nothing of it is called)
 	W.RegisterModule({
 		key = "outfits",
 		addon = ADDON,
@@ -772,7 +771,7 @@ function ns.Init()
 		if not (switcher and switcher:IsShown()) then return end
 		if On() then ns.FillSwitcher() else switcher:Hide() end
 	end)
-	-- For Wanderer Bags: your outfits' pieces (never sold, their own section), those waiting in the bank.
+	-- For the Bags module: your outfits' pieces (never sold, their own section), those waiting in the bank.
 	WandererOutfits = { Pieces = function() return ns.PieceMap() end, BankPieces = function() return On() and ns.BankPieces() or {} end }
 	ns.TellBags()
 	ns.ready = true

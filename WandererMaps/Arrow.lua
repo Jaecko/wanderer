@@ -34,7 +34,7 @@ local arrow, since, reachedAt, arrivedUntil = nil, 0, 0, 0
 local ending -- the end of the way, shown a moment: { title, at }
 local ended -- where the last way ended: { map, x, y } (a pin still there is not followed again)
 local quietSince, quietAlpha = nil, 1
-local placed -- the game's pin set by Wanderer Maps on the point followed: { map, x, y } (kept for the next session)
+local placed -- the game's pin set by the Maps module on the point followed: { map, x, y } (kept for the next session)
 local restored = false
 local driver -- the look, every moment a route is followed, the arrow shown or not
 
@@ -56,7 +56,7 @@ end
 
 -- The game's own marker in the world (its floating pin, with the distance) on the point followed (an
 -- option): moved leg by leg, taken away when nothing of yours is followed any more. The game has one pin
--- only: one set by you or by another addon (a guide's waypoint) is never moved nor taken away; Wanderer Maps
+-- only: one set by you or by another addon (a guide's waypoint) is never moved nor taken away; the Maps module
 -- puts its own back only once that one is gone.
 -- (the game keeps its pin's place in single precision: compared within a hair)
 -- Two places of maps one (within yards): by the world when the game knows it (the game may keep its pin on
@@ -92,7 +92,7 @@ local function GamePin()
 	return map, x, y
 end
 
--- A pin someone else set (you, another addon), not Wanderer Maps'.
+-- A pin someone else set (you, another addon), not the Maps module's.
 function ns.ForeignPin()
 	Restore()
 	local map, x, y = GamePin()
@@ -566,7 +566,7 @@ function ns.InitArrow()
 		"PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }) do
 		pcall(events.RegisterEvent, events, event)
 	end
-	-- (back in the world: the way planned again from where you stand; Wanderer Maps off: nothing to plan)
+	-- (back in the world: the way planned again from where you stand; the Maps module off: nothing to plan)
 	events:SetScript("OnEvent", function(_, event)
 		if event == "PLAYER_ENTERING_WORLD" and ns.On() then return ns.Replan() end
 		ns.RefreshArrow()

@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Bestiary: 한국어.
+-- The Bestiary module: 한국어.
 ns.LOCALES.koKR = {
 	TITLE = "도감",
 	OPEN_DESC = "만나고 싸운 세상의 생물들: 그 모델, 힘, 주문, 그리고 내 사냥 기록.",

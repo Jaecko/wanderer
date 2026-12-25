@@ -1,7 +1,7 @@
 local _, ns = ...
 local L = ns.L
 
--- Wanderer Professions, what goes beyond this profession now: what your other characters know and when their
+-- The Professions module, what goes beyond this profession now: what your other characters know and when their
 -- cooldowns end (a ledger for the account, written by each character as it opens its professions), the next rank,
 -- Merchant's Favor (the database, corrected by what the merchants really ask), the sub-recipes of a reagent.
 

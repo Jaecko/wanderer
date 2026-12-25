@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Professions: 한국어.
+-- The Professions module: 한국어.
 ns.LOCALES.koKR = {
 	TITLE = "작업대",
 	ENABLE_DESC = "전문 기술을 하나의 작업대에서 다룹니다. 끄면 아무것도 실행되지 않습니다.",
@@ -92,10 +92,10 @@ ns.LOCALES.koKR = {
 	KNOWN_BY = "배운 캐릭터: %s",
 	GUILD_KNOWN = "길드: %s",
 	GUILD_ASK = "길드?",
-	GUILD_ASK_DESC = "이 애드온을 쓰는 길드원에게 제작할 수 있는 사람을 묻습니다. 이 기능을 켠 길드원만 응답합니다.",
+	GUILD_ASK_DESC = "Wanderer를 쓰는 길드원에게 제작할 수 있는 사람을 묻습니다. 이 기능을 켠 길드원만 응답합니다.",
 	GUILD_NONE = "길드에 속해 있지 않습니다.",
 	GUILD = "길드에서 제작자 찾기",
-	GUILD_DESC = "기본적으로 꺼져 있습니다. 클릭 한 번으로 제작법을 만들 수 있는 사람을 물을 수 있습니다. 켜 두면 이 애드온이 길드의 같은 질문에도 보이지 않게 응답합니다.",
+	GUILD_DESC = "기본적으로 꺼져 있습니다. 클릭 한 번으로 제작법을 만들 수 있는 사람을 물을 수 있습니다. 켜 두면 Wanderer가 길드의 같은 질문에도 보이지 않게 응답합니다.",
 	GATHER_AHEAD = "내 숙련도보다 조금 높은 장소도 표시",
 	GATHER_AHEAD_DESC = "기본적으로 꺼져 있습니다. 아틀라스와 미니맵에 아직 채집할 수 없는 약초와 광맥도 최대 50점 높은 것까지 회색으로 표시합니다.",
 	TRACK_REMINDER = "채집 추적 알림",

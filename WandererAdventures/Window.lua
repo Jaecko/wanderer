@@ -48,7 +48,7 @@ local ROLE_FALLBACK = { TANK = "Interface\\Icons\\Ability_Defend", HEALER = "Int
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 local window, tabs, roleButtons, placeList, placeBar, banner, views, tiles, list, bar, ageText, refreshButton, languageButton, mineText, signUp, languageCard, empty
-local guildButton -- (with Wanderer Guilds: the members online at the chosen place's levels)
+local guildButton -- (with the Guilds module: the members online at the chosen place's levels)
 local filterButton, showAllButton, filterCard, gameWindow, footRule
 local searchParts, searchStates = {}, {} -- what the group search pages show and the carnet page hides (always there / drawn by their page)
 local tileW, tileH, listW, listH, bannerH = 240, TILE_LEAST, 100, 256, 124
@@ -1333,7 +1333,7 @@ local function DrawFoot()
 	signUp:Fit()
 	signUp:SetEnabled(action ~= nil)
 	languageButton:SetLabel(LanguageLabel())
-	-- With Wanderer Guilds: how many of your guild online are at this place's levels; a click shows them there.
+	-- With the Guilds module: how many of your guild online are at this place's levels; a click shows them there.
 	local guild = rawget(_G, "WandererGuilds")
 	local count = activity and activity.low and activity.low > 0 and type(guild) == "table" and guild.CountBetween
 		and guild.CountBetween(activity.low, activity.high > 0 and activity.high or activity.low) or nil
@@ -1806,7 +1806,7 @@ function ns.ShowBoss(activity, boss)
 	Draw()
 end
 
--- A place of a page opened on what it shows ("groups", "bosses", "quests"), a boss chosen (from Wanderer Outfits).
+-- A place of a page opened on what it shows ("groups", "bosses", "quests"), a boss chosen (from the Outfits module).
 function ns.OpenPlace(pageKey, id, what, boss)
 	if not ns.On() then return SayOff() end
 	page = pageKey

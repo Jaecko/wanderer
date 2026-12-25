@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
--- The game's group finder, read for Wanderer Adventures' window. Nothing here is written in the game: the places, their
+-- The game's group finder, read for the Adventures module's window. Nothing here is written in the game: the places, their
 -- levels and the listings all come from C_LFGList. A search is only ever asked by the player's click (Refresh), never
 -- by a timer, and never twice within GAP seconds (the game's own searches counted too). The results are read when the
 -- game sends them (whoever asked) and kept per category, grouped by place: groups and players alone. Values the game
@@ -579,7 +579,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 	end
 	if event == "CHAT_MSG_WHISPER_INFORM" or event == "CHAT_MSG_WHISPER" then
 		local text, who = ...
-		-- (a candidate: from Wanderer Chat's own feed when it is there, which leaves out gold sellers; else from here)
+		-- (a candidate: from the Chat module's own feed when it is there, which leaves out gold sellers; else from here)
 		if event == "CHAT_MSG_WHISPER" and ns.OnWhisper and not ns.Fed() then ns.OnWhisper(Clean(text), Clean(who), Clean((select(12, ...)))) end
 		local key = Key(Clean(who))
 		if not key then return end
@@ -678,7 +678,7 @@ end
 -- Chat, candidates, where -------------------------------------------------------------------------------------
 -- What comes from the public chat and from whispers, kept in memory only (never written to the disk): the group ads of the
 -- last minutes, the candidates who whisper you while your group is listed, and where a name is found by /who. All
--- of it is read through Wanderer Chat (its recognition of ads, its quiet channels, its one /who): without it, only the
+-- of it is read through the Chat module (its recognition of ads, its quiet channels, its one /who): without it, only the
 -- candidates (read here from your whispers) work. Nothing is sent, invited or searched without the player's click.
 
 local AD_KEEP = 15 * 60 -- seconds an ad of the chat stays
@@ -697,7 +697,7 @@ local function Excerpt(text)
 end
 
 
--- Wanderer Chat's feed -----------------------------------------------------------------------------------------------
+-- The Chat module's feed -----------------------------------------------------------------------------------------------
 
 local attached = false
 
@@ -740,7 +740,7 @@ local function OnAd(line)
 	if ns.Changed then ns.Changed() end
 end
 
--- The listening begins once Wanderer Chat's table is there (it is made when the game has logged in, after the addons).
+-- The listening begins once the Chat module's table is there (it is made when the game has logged in, after the addons).
 function ns.AdsAttach()
 	local chat = Chat()
 	if attached or type(chat) ~= "table" or not (chat.Heard and chat.ReadAd and chat.Active) then return attached end
@@ -914,7 +914,7 @@ function ns.Dismiss(key)
 end
 
 -- Where is it? -----------------------------------------------------------------------------------------------------------
--- A /who on one name, asked by the player's click only, through Wanderer Chat's piece (the game's delay, the game's own list
+-- A /who on one name, asked by the player's click only, through the Chat module's piece (the game's delay, the game's own list
 -- of friends left closed). The answer is kept 5 minutes: { at, zone, level, class } or { at, miss = true, silent }.
 
 local located = {} -- a name's key -> the answer
@@ -976,7 +976,7 @@ function ns.LocatedClass(name)
 	return found and found.class or nil
 end
 
--- Listening begins when the world is there (Wanderer Chat's table is made at login).
+-- Listening begins when the world is there (the Chat module's table is made at login).
 local entering = CreateFrame("Frame")
 entering:RegisterEvent("PLAYER_ENTERING_WORLD")
 entering:SetScript("OnEvent", function() ns.AdsAttach() end)

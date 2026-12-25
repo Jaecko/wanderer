@@ -22,7 +22,7 @@
 ## Notes-zhCN: 邮箱中的 Wanderer：全部收取或只收取金币，一眼看清邮箱内容，一键将其他角色和最近联系人填为收件人。
 ## Notes-zhTW: 郵箱中的 Wanderer：全部收取或只收取金幣，一眼看清郵箱內容，一鍵將其他角色和最近聯絡人填為收件人。
 ## Category: Mail
-## Version: 1.4.258
+## Version: 1.4.259
 ## Author: Jaekco
 ## IconTexture: Interface\Icons\INV_Letter_15
 ## RequiredDeps: Wanderer

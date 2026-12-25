@@ -701,7 +701,7 @@ local function DrawRecords(page, who)
 	Layout(page)
 end
 
--- Wanderer Training, there and awake (its own switch; one from before it had none).
+-- The Training module, there and awake (its own switch; one from before it had none).
 local function Calculator()
 	local settings = W.Settings("training")
 	return settings and settings.enabled ~= false and rawget(_G, "WandererTraining") or nil
@@ -729,7 +729,7 @@ local function DrawTalents(page, who)
 	else
 		Note(page, L.TALENTS_NONE)
 	end
-	-- Your calculator (Wanderer Training): theirs copied into it when of your class, yours shown.
+	-- Your calculator (the Training module): theirs copied into it when of your class, yours shown.
 	local training, button = Calculator(), page.button
 	if who then
 		local can = training and training.CanCopy and who.unit and talents and Clean(Safe(UnitGUID, who.unit)) == who.guid and training.CanCopy(who.unit)

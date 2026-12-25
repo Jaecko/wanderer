@@ -1,7 +1,7 @@
 local _, ns = ...
 local L = ns.L
 
--- The small cards of Wanderer Maps, opened where you click (never in the
+-- The small cards of the Maps module, opened where you click (never in the
 -- middle of the screen), all made of Wanderer's own card (Skin.Card, the
 -- Bags mark card's look): the note card (Alt+click on the world map, a note's
 -- pin, a note's row): its name, eight signs to choose from (keys 1 to 8, Alt
@@ -162,7 +162,7 @@ local ARROW_TILES = {
 }
 
 -- The arrow's card at the mouse: the step followed named, the tiles (those of the route dimmed without one), its
--- quest one click away when it is one of Wanderer Quests.
+-- quest one click away when it is one of the Quests module.
 function ns.ArrowCard()
 	arrowCard = arrowCard or Skin.Card("WandererMapsArrowCard")
 	local route = ns.Route()

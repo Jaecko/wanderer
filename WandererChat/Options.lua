@@ -1,7 +1,7 @@
 local _, ns = ...
 local L = ns.L
 
--- Wanderer Chat's page among Wanderer's options: the chat itself first (what most want), then the tabs and the
+-- The Chat module's page among Wanderer's options: the chat itself first (what most want), then the tabs and the
 -- public channels, then the finer settings, each beside what it belongs to, folded away under "More settings".
 
 local W = Wanderer

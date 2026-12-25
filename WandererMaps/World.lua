@@ -12,7 +12,7 @@ local _, ns = ...
 -- Beside the zone's name in the map's bar (options): how many of its areas you have explored ("explored
 -- 12 / 18"), from the same pieces; and the zone's facts the game never says on Forever: its levels, in the
 -- color of their difficulty for you, and the fishing skill its waters ask, when you fish (Wanderer's world data),
--- and the skill its herbs and veins ask, for your gathering trades (Wanderer Professions').
+-- and the skill its herbs and veins ask, for your gathering trades (the Professions module's).
 
 local W = Wanderer
 local U = W and W.Util
@@ -93,7 +93,7 @@ end
 
 local GATHER_WORDS = { herb = "ZONE_HERBS", ore = "ZONE_MINING" }
 
--- What grows on a map for your gathering trades (Gather.lua; nothing without Wanderer Professions).
+-- What grows on a map for your gathering trades (Gather.lua; nothing without the Professions module).
 local function Gathered(map)
 	return ns.GatherZoneOn and ns.GatherZoneOn(map) or {}
 end

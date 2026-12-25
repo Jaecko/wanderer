@@ -12,7 +12,7 @@ local Skin = W and W.Skin
 
 local MAX_NOTES, MAX_STEPS = 200, 40
 
--- This character's settings of Wanderer Maps (nil: Wanderer has none for it yet), whether it is on, and "it is off" said.
+-- This character's settings of the Maps module (nil: Wanderer has none for it yet), whether it is on, and "it is off" said.
 local kit = W and W.ModuleKit and W.ModuleKit("maps") or {}
 ns.Settings, ns.SayOff = kit.Settings, kit.SayOff
 function ns.On()
@@ -243,7 +243,7 @@ function ns.IsHere(map, x, y)
 	return math.sqrt((tx - px) ^ 2 + (ty - py) ^ 2) <= HERE_REACH
 end
 
--- What a step goes there for (Wanderer Quests says it): a quest to take, to hand in, an objective of it.
+-- What a step goes there for (the Quests module says it): a quest to take, to hand in, an objective of it.
 local KINDS = { take = true, handin = true, objective = true }
 
 -- A place as kept: { map, x, y, title }; a step also why (info: { kind, quest, label }), a note its sign.
@@ -497,7 +497,7 @@ function ns.GoTo(place, info)
 end
 
 -- A place clicked anywhere ({ map, x, y, title }: a row, a pin, a service, another addon's line), the family's one
--- grammar, as on Wanderer Quests' sheet: Shift+click a map link in the chat, Ctrl+click a step more of the route,
+-- grammar, as on the Quests module's sheet: Shift+click a map link in the chat, Ctrl+click a step more of the route,
 -- else followed. info: why it goes there; quiet: the caller already played the click. False when it is no place.
 function ns.PlaceClick(place, info, quiet)
 	if not (type(place) == "table" and tonumber(place.map) and tonumber(place.x) and tonumber(place.y)) then return false end
@@ -797,7 +797,7 @@ function ns.Changed(...)
 	if changed then changed.Fire(...) end
 end
 
--- Wanderer Quests' sheet of a quest, when it is there and turned on.
+-- The Quests module's sheet of a quest, when it is there and turned on.
 function ns.CanOpenQuest()
 	local quests = _G.WandererQuests
 	return type(quests) == "table" and type(quests.Reveal) == "function" and (type(quests.IsOn) ~= "function" or quests.IsOn() == true)

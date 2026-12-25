@@ -1,9 +1,9 @@
 local _, ns = ...
 local L = ns.L
 
--- Wanderer Professions, the plan to a skill wanted: from where you stand, the crafts that take you there, each as
+-- The Professions module, the plan to a skill wanted: from where you stand, the crafts that take you there, each as
 -- many times as it takes about, then what they ask in all (carried, in the bank, missing) and what it costs at the
--- prices Wanderer Auction knows. The recipes you know come first; one to learn only where it changes the cost or
+-- prices the Auction module knows. The recipes you know come first; one to learn only where it changes the cost or
 -- opens the way. Worked out when the sheet opens and when the target changes, never in a fight; nothing is made.
 
 local W = Wanderer
@@ -236,7 +236,7 @@ local function Step(delta)
 	Recalc()
 end
 
--- What is missing, to Wanderer Auction's list (a click: the whole need minus what waits in the bank).
+-- What is missing, to the Auction module's list (a click: the whole need minus what waits in the bank).
 local function ToShopping()
 	local plan, auction = sheet.plan, ns.Auction()
 	if not (plan and auction and auction.AddToShopping) then return end

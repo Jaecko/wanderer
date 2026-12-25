@@ -44,7 +44,7 @@ function U.MinimapVisible() return masked and not square and FADE_VISIBLE or 1 e
 -- The shape drawn now, as the game's own GetMinimapShape tells it ("SQUARE" or "ROUND").
 function U.MinimapShape() return square and "SQUARE" or "ROUND" end
 
--- The shape announced to the other addons (LibDBIcon, HereBeDragons, Wanderer Maps...) by the game's usual global
+-- The shape announced to the other addons (LibDBIcon, HereBeDragons, the Maps module...) by the game's usual global
 -- function; never over the one another addon already gave, taken back when the square goes.
 local function OurShape() return "SQUARE" end
 local function Announce(on)

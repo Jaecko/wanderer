@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Adventures: Français.
+-- The Adventures module: Français.
 ns.LOCALES.frFR = {
 	TITLE = "Aventures",
 	INVITE = "Inviter",

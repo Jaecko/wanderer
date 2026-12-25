@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Professions: Italiano.
+-- The Professions module: Italiano.
 ns.LOCALES.itIT = {
 	TITLE = "Banco da lavoro",
 	ENABLE_DESC = "Le tue professioni su un unico banco da lavoro. Disattivato: non gira nulla.",
@@ -92,10 +92,10 @@ ns.LOCALES.itIT = {
 	KNOWN_BY = "Conosciuta da: %s",
 	GUILD_KNOWN = "In gilda: %s",
 	GUILD_ASK = "Gilda?",
-	GUILD_ASK_DESC = "Chiede ai membri che usano questo addon chi può realizzarla. Rispondono solo quelli che lo hanno attivato.",
+	GUILD_ASK_DESC = "Chiede ai membri che usano Wanderer chi può realizzarla. Rispondono solo quelli che lo hanno attivato.",
 	GUILD_NONE = "Non fai parte di una gilda.",
 	GUILD = "Cerca artigiani in gilda",
-	GUILD_DESC = "Disattivato per impostazione predefinita. Ti permette di chiedere, con un clic, chi può realizzare una ricetta. Se attivo, questo addon risponde anche a tali domande della tua gilda, in modo invisibile.",
+	GUILD_DESC = "Disattivato per impostazione predefinita. Ti permette di chiedere, con un clic, chi può realizzare una ricetta. Se attivo, Wanderer risponde anche a tali domande della tua gilda, in modo invisibile.",
 	GATHER_AHEAD = "Mostra anche i luoghi poco sopra il mio livello",
 	GATHER_AHEAD_DESC = "Disattivato per impostazione predefinita. Sull'atlante e sulla minimappa vengono segnati, in grigio, anche le erbe e i filoni che il tuo livello non può ancora raccogliere, fino a 50 punti sopra.",
 	TRACK_REMINDER = "Ricordami il tracciamento di raccolta",

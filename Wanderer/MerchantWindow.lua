@@ -103,7 +103,7 @@ local function Known(o)
 	return found
 end
 
--- How many your shopping list (Wanderer Auction) still lacks of it (your bags alone counted, as the list does), or nil.
+-- How many your shopping list (the Auction module) still lacks of it (your bags alone counted, as the list does), or nil.
 local function ShoppingLack(id)
 	local auction = rawget(_G, "WandererAuction")
 	if not (id and type(auction) == "table" and auction.Lacking) then return nil end

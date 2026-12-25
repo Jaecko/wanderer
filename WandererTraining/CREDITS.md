@@ -1,11 +1,11 @@
-# Wanderer Training: credits
+# Wanderer, Training module: credits
 
 This module of Wanderer is free software under the GNU General Public License, version 3 or later (see LICENSE).
 
 - What's Training by Sveng, https://www.curseforge.com/wow/addons/whats-training (MIT licence, in
   Data/WhatsTraining/LICENSE): the class spells of World of Warcraft Forever with their levels, prices and
   requirements, the quest spells, the trainers' factions, the demon tomes and the weapon skills with their
-  masters (Data/WhatsTraining and Data/Weapons.lua). Wanderer Training began as a different take on it.
+  masters (Data/WhatsTraining and Data/Weapons.lua). The Training module began as a different take on it.
 - The CMaNGOS classic database, https://github.com/cmangos/classic-db (GNU GPL v3): where the class trainers and
   the weapon masters stand in the world (Data/Places.lua).
 - pfQuest by Shagu, https://github.com/shagu/pfQuest (MIT licence, notice below): which side each trainer serves, and where the beasts of the pet page stand (Data/PetBeasts.lua); what they are called comes from Wanderer, which holds the creatures' names for the whole family.

@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Guilds: Español.
+-- The Guilds module: Español.
 ns.LOCALES.esES = {
 	TAB_BANK = "Banco",
 	ENABLE_DESC = "La ventana de hermandad propia de Wanderer: primero los miembros conectados con su ubicación, los ausentes según hace cuánto se les vio, las notas completas, el diario de tu hermandad. Desactivada, nada de esto funciona y solo queda la ventana del juego.",

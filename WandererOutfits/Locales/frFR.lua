@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Outfits: Français.
+-- The Outfits module: Français.
 ns.LOCALES.frFR = {
 	TITLE = "Tenues",
 	OPEN_DESC = "Des tenues mises en un clic, ou d'elles-mêmes au bon moment : votre bijou d'équitation en monture, votre chapeau de pêche avec la canne.",

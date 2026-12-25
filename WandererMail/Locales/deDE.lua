@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Mail: Deutsch.
+-- The Mail module: Deutsch.
 ns.LOCALES.deDE = {
 	ENABLE_DESC = "Wanderers eigenes Briefkastenfenster (oder seine Karte neben dem des Spiels), und eure Empfänger einen Klick entfernt. Aus, ist das Fenster allein das des Spiels.",
 	SUMMARY = "Die Briefkasten-Karte",

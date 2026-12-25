@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Professions: Français.
+-- The Professions module: Français.
 ns.LOCALES.frFR = {
 	TITLE = "Établi",
 	ENABLE_DESC = "Vos métiers sur un seul établi. Désactivé : plus rien ne tourne.",
@@ -92,10 +92,10 @@ ns.LOCALES.frFR = {
 	KNOWN_BY = "Connue de : %s",
 	GUILD_KNOWN = "Dans la guilde : %s",
 	GUILD_ASK = "Guilde ?",
-	GUILD_ASK_DESC = "Demande qui peut la créer aux membres qui utilisent cet addon. Seuls ceux qui l'ont activé répondent.",
+	GUILD_ASK_DESC = "Demande qui peut la créer aux membres qui utilisent Wanderer. Seuls ceux qui l'ont activé répondent.",
 	GUILD_NONE = "Vous n'êtes pas dans une guilde.",
 	GUILD = "Chercher des artisans dans la guilde",
-	GUILD_DESC = "Désactivé par défaut. Permet de demander, d'un clic, qui peut créer une recette. Activé, cet addon répond aussi à ces questions de votre guilde, de façon invisible.",
+	GUILD_DESC = "Désactivé par défaut. Permet de demander, d'un clic, qui peut créer une recette. Activé, Wanderer répond aussi à ces questions de votre guilde, de façon invisible.",
 	GATHER_AHEAD = "Montrer aussi les lieux un peu au-dessus de mon niveau",
 	GATHER_AHEAD_DESC = "Désactivé par défaut. Sur l'atlas et la minicarte, les herbes et les filons que votre niveau ne permet pas encore de récolter, jusqu'à 50 points au-dessus, sont aussi marqués, en grisé.",
 	TRACK_REMINDER = "Me rappeler mon pistage de récolte",

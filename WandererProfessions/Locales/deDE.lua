@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Professions: Deutsch.
+-- The Professions module: Deutsch.
 ns.LOCALES.deDE = {
 	TITLE = "Werkbank",
 	ENABLE_DESC = "Deine Berufe an einer Werkbank. Aus: Es läuft nichts davon.",
@@ -92,10 +92,10 @@ ns.LOCALES.deDE = {
 	KNOWN_BY = "Bekannt bei: %s",
 	GUILD_KNOWN = "In der Gilde: %s",
 	GUILD_ASK = "Gilde?",
-	GUILD_ASK_DESC = "Fragt Mitglieder mit diesem Addon, wer es herstellen kann. Nur wer es aktiviert hat, antwortet.",
+	GUILD_ASK_DESC = "Fragt Mitglieder mit Wanderer, wer es herstellen kann. Nur wer es aktiviert hat, antwortet.",
 	GUILD_NONE = "Du bist in keiner Gilde.",
 	GUILD = "Handwerker in der Gilde suchen",
-	GUILD_DESC = "Standardmäßig aus. Erlaubt dir, per Klick zu fragen, wer ein Rezept herstellen kann. Solange aktiv, beantwortet dieses Addon solche Fragen deiner Gilde unsichtbar.",
+	GUILD_DESC = "Standardmäßig aus. Erlaubt dir, per Klick zu fragen, wer ein Rezept herstellen kann. Solange aktiv, beantwortet Wanderer solche Fragen deiner Gilde unsichtbar.",
 	GATHER_AHEAD = "Auch Sammelorte knapp über meinem Können zeigen",
 	GATHER_AHEAD_DESC = "Standardmäßig aus. Auf dem Atlas und der Minikarte werden auch die Kräuter und Adern markiert, die dein Können noch nicht sammeln kann (bis zu 50 Punkte darüber), ausgegraut.",
 	TRACK_REMINDER = "Mich an meine Sammel-Spurensuche erinnern",

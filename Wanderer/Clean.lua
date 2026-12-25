@@ -74,8 +74,8 @@ local function TrackerHeaders(alpha)
 	end
 end
 
--- The tracker's look taken by another (Wanderer Quests' own list, Kaliel's Tracker): the game's list's opacity is
--- theirs (Wanderer Quests holds it at 0 in a fight, out of sight).
+-- The tracker's look taken by another (the Quests module's own list, Kaliel's Tracker): the game's list's opacity is
+-- theirs (the Quests module holds it at 0 in a fight, out of sight).
 local function TrackerTaken() return ns.Yields("trackerLook") ~= nil end
 
 -- Motion -------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Bags: 繁體中文.
+-- The Bags module: 繁體中文.
 ns.LOCALES.zhTW = {
 		TITLE = "背包",
 		SORT = "整理",

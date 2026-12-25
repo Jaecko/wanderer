@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Quests: Русский.
+-- The Quests module: Русский.
 ns.LOCALES.ruRU = {
 		STATUS_DONE = "Выполнено",
 		STATUS_ACTIVE = "В журнале",

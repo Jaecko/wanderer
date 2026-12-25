@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Outfits: Português.
+-- The Outfits module: Português.
 ns.LOCALES.ptBR = {
 	TITLE = "Trajes",
 	OPEN_DESC = "Trajes vestidos com um clique, ou sozinhos na hora certa: seu berloque de montaria na montaria, seu chapéu de pesca com a vara.",
@@ -388,7 +388,7 @@ ns.LOCALES.ptBR = {
 	NEXT_WHERE_ONE = "%d espaço",
 	NEXT_WHERE = "%d espaços",
 	NEXT_SEE_PLACE = "Ver este local",
-	NEXT_SEE_PLACE_DESC = "Abre este local no addon que o conhece: suas missões, seus chefes ou seus leilões.",
+	NEXT_SEE_PLACE_DESC = "Abre este local no módulo que o conhece: suas missões, seus chefes ou seus leilões.",
 	NEXT_SHOW_RAIDS = "Mostrar as raides",
 	NEXT_SHOW_RAIDS_DESC = "As raides estão de lado: um clique as traz de volta, aqui e na outra aba.",
 	REP_TITLE = "Combatendo",

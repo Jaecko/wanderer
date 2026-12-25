@@ -44,8 +44,8 @@ end
 
 function ns.InitWorth() U.OnItemTooltip(AddLine) end
 
--- What count of an item is worth (copper): at a merchant, and at the auction house when Wanderer Auction knows
--- its price (each nil when unknown; Wanderer Auction never needed).
+-- What count of an item is worth (copper): at a merchant, and at the auction house when the Auction module knows
+-- its price (each nil when unknown; the Auction module never needed).
 function ns.ItemWorth(link, count)
 	if not link then return nil, nil end
 	count = math.max(1, tonumber(count) or 1)

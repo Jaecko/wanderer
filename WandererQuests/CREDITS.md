@@ -1,4 +1,4 @@
-# Wanderer Quests: credits
+# Wanderer, Quests module: credits
 
 This module of Wanderer is free software under the GNU General Public License, version 3 or later (see LICENSE).
 

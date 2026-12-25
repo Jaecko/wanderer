@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Maps: 繁體中文.
+-- The Maps module: 繁體中文.
 ns.LOCALES.zhTW = {
 	TITLE = "路線與筆記",
 	OPEN_DESC = "你的分段路線，以及留在地圖上的筆記。",

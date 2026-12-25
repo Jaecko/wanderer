@@ -46,7 +46,7 @@ local function Read()
 	lastRead = GetTime()
 	if DoEmote then Safe(DoEmote, "READ") end
 end
--- (a map of a module's own in place of the game's, Wanderer Maps' atlas: told when it opens)
+-- (a map of a module's own in place of the game's, the Maps module's atlas: told when it opens)
 ns.ReadGesture = Read
 
 -- A nod to the character you start talking to (once in a while, not at

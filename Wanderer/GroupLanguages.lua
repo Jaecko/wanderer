@@ -13,7 +13,7 @@ local L = ns.L
 local U = ns.Util
 local Safe, Clean = U.Safe, U.Clean
 
-local GAP = 5 -- seconds between two searches, as Wanderer Adventures waits
+local GAP = 5 -- seconds between two searches, as the Adventures module waits
 local button, card
 local hooked, again = false, false
 local lastSearch = -math.huge -- (any search: the game's, ours)
@@ -183,7 +183,7 @@ local function Toggle()
 	card:Present(button)
 end
 
--- One choice for every search of Wanderer's: Wanderer Adventures' window reads and writes this one (Wanderer's API),
+-- One choice for every search of Wanderer's: the Adventures module's window reads and writes this one (Wanderer's API),
 -- then says so, so that the game's filter and this button follow it.
 ns.LanguageChoice, ns.LanguageSet = Choice, Wanted
 function ns.LanguagesChanged()

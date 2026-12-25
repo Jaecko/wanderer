@@ -1814,7 +1814,7 @@ for key, text in pairs({
 	CTEXT_DUMP_START = "Kampfzahlen: Aufzeichnung für %d Sekunden. Kämpfe in der Zwischenzeit und lade dann mit /reload neu, um sie zu behalten.",
 	CTEXT_DUMP_DONE = "Kampfzahlen-Protokoll geschrieben: /reload zum Speichern.",
 	COLOR_MODE = "Farben für Farbsehschwäche",
-	COLOR_MODE_DESC = "Die Grün- und Rottöne von Wanderer (erledigt oder verloren, der Bedrohungsrahmen, feindlich oder freundlich, die Schwierigkeit einer Stufe, bessere Ausrüstung) werden durch Farben ersetzt, die sich gut unterscheiden lassen. Rot-Grün ist der häufige Fall (Deuteranopie, Protanopie): Blau und Orange statt Grün und Rot. Blau-Gelb ist der seltenere (Tritanopie). Gilt für diesen Charakter; alle Wanderer-Addons folgen dem.",
+	COLOR_MODE_DESC = "Die Grün- und Rottöne von Wanderer (erledigt oder verloren, der Bedrohungsrahmen, feindlich oder freundlich, die Schwierigkeit einer Stufe, bessere Ausrüstung) werden durch Farben ersetzt, die sich gut unterscheiden lassen. Rot-Grün ist der häufige Fall (Deuteranopie, Protanopie): Blau und Orange statt Grün und Rot. Blau-Gelb ist der seltenere (Tritanopie). Gilt für diesen Charakter; alle Module folgen dem.",
 	COLOR_MODE_NORMAL = "Normal",
 	COLOR_MODE_REDGREEN = "Rot-Grün",
 	COLOR_MODE_BLUEYELLOW = "Blau-Gelb",

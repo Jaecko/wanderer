@@ -15,7 +15,7 @@ function ns.PlaceName(continent, x, y)
 	return map and U.MapName(map) or nil
 end
 
--- (title: the step's name on Wanderer Maps' route; a pin the game refuses is said, once, here)
+-- (title: the step's name on the Maps module's route; a pin the game refuses is said, once, here)
 local function Pin(place, title)
 	local map, x, y
 	if place then map, x, y = U.WorldToMap(place[3], place[4], place[5]) end

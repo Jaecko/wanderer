@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- What the place chosen holds, beside its groups: its bosses with their loot (Loot.lua), each item with its chance and whether
--- it is better for you; and its quests (Wanderer Quests, when it is there). Two views under the place's banner, in
+-- it is better for you; and its quests (the Quests module, when it is there). Two views under the place's banner, in
 -- the room of the groups' list.
 
 local W = Wanderer
@@ -34,7 +34,7 @@ local function OnlyBetter() return ns.DB().onlyBetter and true or false end
 
 function Place.HasBosses(activity) return activity ~= nil and ns.Loot.Has(activity.map) end
 
--- The place's quests for you, from Wanderer Quests: nil without it (or an older one), or when it knows none there.
+-- The place's quests for you, from the Quests module: nil without it (or an older one), or when it knows none there.
 function Place.Quests(activity)
 	local addon = Addon("WandererQuests")
 	local where = activity and ns.Loot.Area(activity.map)

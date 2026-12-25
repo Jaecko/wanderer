@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Outfits: Español.
+-- The Outfits module: Español.
 ns.LOCALES.esES = {
 	TITLE = "Conjuntos",
 	OPEN_DESC = "Conjuntos puestos en un clic, o solos en el momento justo: tu abalorio de equitación en montura, tu sombrero de pesca con la caña.",
@@ -388,7 +388,7 @@ ns.LOCALES.esES = {
 	NEXT_WHERE_ONE = "%d hueco",
 	NEXT_WHERE = "%d huecos",
 	NEXT_SEE_PLACE = "Ver este lugar",
-	NEXT_SEE_PLACE_DESC = "Abre este lugar en el addon que lo conoce: sus misiones, sus jefes o sus subastas.",
+	NEXT_SEE_PLACE_DESC = "Abre este lugar en el módulo que lo conoce: sus misiones, sus jefes o sus subastas.",
 	NEXT_SHOW_RAIDS = "Mostrar las bandas",
 	NEXT_SHOW_RAIDS_DESC = "Las bandas están apartadas: un clic las recupera, aquí y en la otra pestaña.",
 	REP_TITLE = "Combatiendo",

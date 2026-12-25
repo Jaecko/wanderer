@@ -44,7 +44,7 @@ function ns.QuestSceneTag(questID)
 	return text and U.Upper(text) or nil
 end
 
--- The little sign of a quest born with Forever, from Wanderer Quests (its mark, and its words for the tip): "" when it
+-- The little sign of a quest born with Forever, from the Quests module (its mark, and its words for the tip): "" when it
 -- is not one, when the setting is off there, or when that addon is not here (or older: no call made).
 local FOREVER_SIZE = 14
 function ns.QuestForeverMark(questID, size)

@@ -5,7 +5,7 @@ local L = ns.L
 -- the game's own loot history tells it (C_LootHistory: who chose need, greed, transmog or pass, their roll, who won),
 -- kept for this character beyond the game's session. A drop chosen on the left: on the right each one who rolled, their
 -- choice and roll, and the piece they wear where that item goes, with its level beside the item's: who it would help
--- most. Their piece: yours as you wear it; a member of your guild who shares their gear (Wanderer Guilds); else, while
+-- most. Their piece: yours as you wear it; a member of your guild who shares their gear (the Guilds module); else, while
 -- they are in your group and in reach, the game's own inspection, asked one at a time and never in a fight.
 -- Opened from the roll window (History), /wanderer loot, or its key.
 

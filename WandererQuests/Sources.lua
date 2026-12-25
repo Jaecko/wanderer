@@ -4,8 +4,8 @@ local L = ns.L
 -- Where an item your quests ask for comes from: the creatures that drop it, the merchants that sell it, the objects
 -- of the world that hold it. Under the item's tooltip while a quest of your log still asks for it (in your bags, on
 -- the sheet, on the objectives' list): the nearest of each, with its zone. A click on the item (the sheet, the
--- objectives' list) opens a card: the way to the nearest, a step of the route (with Wanderer Maps), its card in the
--- bestiary (with Wanderer Bestiary), the others. Nothing of it needs another addon.
+-- objectives' list) opens a card: the way to the nearest, a step of the route (with the Maps module), its card in the
+-- bestiary (with the Bestiary module), the others. Nothing of it needs another addon.
 
 local W = Wanderer
 local U = W and W.Util

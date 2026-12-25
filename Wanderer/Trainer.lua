@@ -24,7 +24,7 @@ local function Learnable()
 	return list
 end
 
--- (a module showing the trainers in its own window, Wanderer Training: its buttons buy there)
+-- (a module showing the trainers in its own window, the Training module: its buttons buy there)
 local function Replaced() return ns.Yields("trainerWindow") ~= nil end
 
 -- (a hunter's pet trainer: its prices are the pet's training points, not gold; the game's window counts them, Learn all
@@ -41,7 +41,7 @@ local function Update()
 	button:SetEnabled(count > 0 and not learning)
 end
 
--- The cheapest first while your gold lasts (Wanderer's plan, as Wanderer Training's), one after the other while
+-- The cheapest first while your gold lasts (Wanderer's plan, as the Training module's), one after the other while
 -- the trainer is open; what was really bought said at the end.
 local open = false
 local function LearnAll()

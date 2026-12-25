@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Adventures: 简体中文.
+-- The Adventures module: 简体中文.
 ns.LOCALES.zhCN = {
 	TITLE = "冒险",
 	INVITE = "邀请",

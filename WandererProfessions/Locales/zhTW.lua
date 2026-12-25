@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Professions: 繁體中文.
+-- The Professions module: 繁體中文.
 ns.LOCALES.zhTW = {
 	TITLE = "工作台",
 	ENABLE_DESC = "你的專業技能集中在一個工作台上。關閉後：一切都不會執行。",
@@ -92,10 +92,10 @@ ns.LOCALES.zhTW = {
 	KNOWN_BY = "已學會：%s",
 	GUILD_KNOWN = "公會內：%s",
 	GUILD_ASK = "問公會？",
-	GUILD_ASK_DESC = "向使用此插件的成員詢問誰能製作。只有開啟此功能的成員會回應。",
+	GUILD_ASK_DESC = "向使用 Wanderer 的成員詢問誰能製作。只有開啟此功能的成員會回應。",
 	GUILD_NONE = "你不在公會中。",
 	GUILD = "在公會中尋找工匠",
-	GUILD_DESC = "預設關閉。可一鍵詢問誰能製作某個配方。開啟後，此插件也會在背景悄悄回應公會的此類詢問。",
+	GUILD_DESC = "預設關閉。可一鍵詢問誰能製作某個配方。開啟後，Wanderer 也會在背景悄悄回應公會的此類詢問。",
 	GATHER_AHEAD = "同時顯示略高於我技能的採集地點",
 	GATHER_AHEAD_DESC = "預設關閉。在地圖集和小地圖上，也會用灰色標出你的技能尚不能採集、高出最多 50 點的草藥和礦脈。",
 	TRACK_REMINDER = "提醒我採集追蹤",

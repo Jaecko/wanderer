@@ -115,7 +115,7 @@ function Wanderer_TogglePhoto() ns.TogglePhotoMode() end
 
 -- Travel -------------------------------------------------------------------------------
 
--- (a module naming the flight itself, Wanderer Maps' flight line: the title is its; the fade and the camera stay)
+-- (a module naming the flight itself, the Maps module's flight line: the title is its; the fade and the camera stay)
 local function ShowCard()
 	if not destination or ns.Yields("flightCard") then return end
 	cardText:SetText(destination)

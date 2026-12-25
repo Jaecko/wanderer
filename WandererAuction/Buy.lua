@@ -1498,7 +1498,7 @@ end
 ns.AddPage("buy", L.BUY, Build, Shown, Closed)
 ns.PageHelp("buy", L.HELP_BUY, L.HELP_BUY_PAD)
 
--- From another addon (Wanderer Bags): this name searched at once (at the auction house, Wanderer's
+-- From another addon (the Bags module): this name searched at once (at the auction house, Wanderer's
 -- window in use; true when done).
 function ns.SearchFor(text)
 	if not (ns.AtAuction() and ns.On()) then return false end

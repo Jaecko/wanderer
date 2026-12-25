@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Auction: 简体中文.
+-- The Auction module: 简体中文.
 ns.LOCALES.zhCN = {
 		ALL_CATEGORIES = "全部类别",
 		FAVORITES = "收藏",

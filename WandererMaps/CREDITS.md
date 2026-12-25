@@ -1,4 +1,4 @@
-# Wanderer Maps: credits
+# Wanderer, Maps module: credits
 
 This module of Wanderer is free software under the GNU General Public License, version 3 or later (see LICENSE).
 

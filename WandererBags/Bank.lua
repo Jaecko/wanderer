@@ -258,8 +258,8 @@ end
 -- What is marked for the bank ----------------------------------------------------------------------
 
 -- What your bags hold marked for the bank, or in a section that always goes there: { { bag, slot, id, count } }.
--- What a quest asks you to carry, and what Wanderer Auction's shopping list wants on you, stays in the bags.
--- (Wanderer Auction turned off: its list holds nothing back)
+-- What a quest asks you to carry, and what the Auction module's shopping list wants on you, stays in the bags.
+-- (the Auction module turned off: its list holds nothing back)
 function ns.MarkedInBags()
 	local list = {}
 	local auction = ns.Auction()
@@ -457,7 +457,7 @@ function ns.DepositChosen(items, done)
 end
 
 -- An outfit's pieces out of the bank ------------------------------------------------------------------------
--- With Wanderer Outfits: at the banker, the pieces an outfit lacks that wait in the bank come into your bags in
+-- With the Outfits module: at the banker, the pieces an outfit lacks that wait in the bank come into your bags in
 -- one click, one after another, as the deposit goes (never in a fight).
 
 -- The bank's items at hand, read once: { { bag, slot, id } } (what the cursor holds aside).
@@ -502,7 +502,7 @@ function ns.TakeFromBank(wants)
 	end)
 end
 
--- The first outfit (Wanderer Outfits' order) whose missing pieces wait in this bank: { name, wants, count }.
+-- The first outfit (the Outfits module's order) whose missing pieces wait in this bank: { name, wants, count }.
 local function OutfitInBank()
 	local api = type(WandererOutfits) == "table" and WandererOutfits.BankPieces
 	if not (atBank and type(api) == "function") then return nil end
@@ -600,7 +600,7 @@ bank = ns.NewInventory({
 	end,
 	-- The heading: what depends on where you are (an outfit's pieces here, which bank).
 	actions = function(window, add)
-		-- At the banker, an outfit's pieces left in the bank (with Wanderer Outfits): taken in one click (a quiet link,
+		-- At the banker, an outfit's pieces left in the bank (with the Outfits module): taken in one click (a quiet link,
 		-- as the bags' own: the window's one gold call is the footer's).
 		window.outfit = W.Skin.SmallButton(window, "", function() ns.TakeOutfit() end, function() return ns.OutfitTip() end, 22)
 		add(window.outfit)

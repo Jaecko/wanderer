@@ -238,7 +238,7 @@ local function Square(parent)
 	return square
 end
 
--- The link of the item a letter is about (the sheet of Wanderer Auction opens on it): the item it holds, else the one
+-- The link of the item a letter is about (the sheet of the Auction module opens on it): the item it holds, else the one
 -- of the auction house's account when the game knows it by name.
 local function SheetLink(letter, invoice)
 	local first = letter.items[1]
@@ -247,11 +247,10 @@ local function SheetLink(letter, invoice)
 	return known and known.link or nil
 end
 
--- Wanderer Auction, there and switched on (its item sheet opens), else nil.
+-- The Auction module, there and switched on (its item sheet opens), else nil.
 local function Auction()
-	local auction = rawget(_G, "WandererAuction")
-	if type(auction) ~= "table" or type(auction.ShowItemSheet) ~= "function" then return nil end
-	return (type(auction.IsOn) ~= "function" or auction.IsOn()) and auction or nil
+	local auction = U.Sister("WandererAuction")
+	return auction and type(auction.ShowItemSheet) == "function" and auction or nil
 end
 
 function ns.BuildLetter(frame)

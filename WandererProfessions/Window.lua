@@ -649,7 +649,7 @@ local function DrawPeople(recipe)
 	local guild = {}
 	local seen = {}
 	for name in pairs(ns.GuildAnswers(recipe.id)) do seen[name] = true end
-	-- (with Wanderer Guilds: the members who share the recipes they know)
+	-- (with the Guilds module: the members who share the recipes they know)
 	local shared = rawget(_G, "WandererGuilds")
 	if type(shared) == "table" and shared.Crafters then
 		for _, name in ipairs(shared.Crafters(recipe.id) or {}) do seen[name] = true end
@@ -2110,7 +2110,7 @@ function ns.Init()
 			o.Under(o.Checkbox("professions", "takeKey", L.TAKE_KEY, L.TAKE_KEY_DESC, ns.Changed), enabled, on)
 			o.Under(o.Checkbox("professions", "guild", L.GUILD, L.GUILD_DESC, ns.Changed), enabled, on)
 			o.Under(o.Checkbox("professions", "recipeTip", L.RECIPE_TIP, L.RECIPE_TIP_DESC), enabled, on)
-			-- (greyed without a gathering trade; it needs the layer of Wanderer Maps, which draws the spots)
+			-- (greyed without a gathering trade; it needs the layer of the Maps module, which draws the spots)
 			local ahead = o.Under(o.Checkbox("professions", "gatherAhead", L.GATHER_AHEAD, L.GATHER_AHEAD_DESC, ns.GatherChanged), enabled, on)
 			ahead.usable = function() return ns.GatherJobs()[1] ~= nil end
 			o.Needs(ahead, function()

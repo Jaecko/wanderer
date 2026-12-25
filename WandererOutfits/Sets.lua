@@ -94,7 +94,7 @@ function ns.ToggleLeft(entry, slot)
 	mine[slot] = not mine[slot] or nil
 	left[entry.name] = next(mine) and mine or nil
 	ns.Changed()
-	-- (a piece left aside is no longer the outfit's for Wanderer Bags, and back again: read there anew)
+	-- (a piece left aside is no longer the outfit's for the Bags module, and back again: read there anew)
 	ns.TellBags()
 end
 
@@ -142,12 +142,12 @@ function ns.PieceName(piece)
 	return U.LinkName(piece.link) or (piece.id and U.ItemName(piece.id)) or U.SlotName(piece.slot, true) or "?"
 end
 
--- Your bank holds it (as last seen): Wanderer Bags' memory of it, else the game's own count with the bank.
+-- Your bank holds it (as last seen): the Bags module's memory of it, else the game's own count with the bank.
 local function BankHas(id)
 	if not id then return false end
 	local marks = type(WandererBags) == "table" and type(WandererBags.Marks) == "table" and WandererBags.Marks
 	if marks and type(marks.BankHas) == "function" then
-		-- (none there, or a bank Wanderer Bags never saw: the game's own count still asked)
+		-- (none there, or a bank the Bags module never saw: the game's own count still asked)
 		local ok, count = pcall(marks.BankHas, id)
 		if ok and type(count) == "number" and count > 0 then return true end
 	end
@@ -250,7 +250,7 @@ function ns.AllWorn(entry, index)
 	return true
 end
 
--- Every outfit's pieces: item id -> { outfit names } (for Wanderer Bags: never sold, their own section). A slot
+-- Every outfit's pieces: item id -> { outfit names } (for the Bags module: never sold, their own section). A slot
 -- an outfit leaves aside is not its piece (an outfit for a moment keeps all you wore, most of it left aside).
 function ns.PieceMap()
 	local map = {}
@@ -283,7 +283,7 @@ function ns.BankPieces()
 	return list
 end
 
--- Wanderer Bags told that the outfits changed (their pieces read again there).
+-- The Bags module told that the outfits changed (their pieces read again there).
 local function TellBags()
 	if type(WandererBags) == "table" and type(WandererBags.OutfitsChanged) == "function" then pcall(WandererBags.OutfitsChanged) end
 end

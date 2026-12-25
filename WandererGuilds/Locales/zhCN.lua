@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Guilds: 简体中文.
+-- The Guilds module: 简体中文.
 ns.LOCALES.zhCN = {
 	TAB_BANK = "银行",
 	ENABLE_DESC = "Wanderer 自己的公会窗口：在线成员优先并显示所在位置，离开的成员按上次出现的时间排列，备注完整显示，还有你的公会日志。关闭后这些都不会运行，只剩游戏自带的窗口。",

@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Bags: Deutsch.
+-- The Bags module: Deutsch.
 ns.LOCALES.deDE = {
 		TITLE = "Taschen",
 		SORT = "Sortieren",

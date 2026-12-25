@@ -1814,7 +1814,7 @@ for key, text in pairs({
 	CTEXT_DUMP_START = "Numeri di combattimento: registrazione per %d secondi. Combatti nel frattempo, poi /reload per conservarla.",
 	CTEXT_DUMP_DONE = "Registro dei numeri di combattimento scritto: /reload per salvarlo.",
 	COLOR_MODE = "Colori per la visione dei colori",
-	COLOR_MODE_DESC = "I verdi e i rossi di Wanderer (fatto o perso, il riquadro della minaccia, ostile o amico, la difficoltà di un livello, un equipaggiamento migliore) cambiano in colori ben distinguibili. Rosso-verde è il caso comune (deuteranopia, protanopia): blu e arancione al posto di verde e rosso. Blu-giallo è il più raro (tritanopia). Salvato per questo personaggio; tutti gli addon Wanderer lo seguono.",
+	COLOR_MODE_DESC = "I verdi e i rossi di Wanderer (fatto o perso, il riquadro della minaccia, ostile o amico, la difficoltà di un livello, un equipaggiamento migliore) cambiano in colori ben distinguibili. Rosso-verde è il caso comune (deuteranopia, protanopia): blu e arancione al posto di verde e rosso. Blu-giallo è il più raro (tritanopia). Salvato per questo personaggio; tutti i moduli lo seguono.",
 	COLOR_MODE_NORMAL = "Normale",
 	COLOR_MODE_REDGREEN = "Rosso-verde",
 	COLOR_MODE_BLUEYELLOW = "Blu-giallo",

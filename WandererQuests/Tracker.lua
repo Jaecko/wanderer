@@ -58,7 +58,7 @@ local settled = false -- the game's list read and put away only once the world i
 
 local NIGHT = Skin.Tint({ 0.04, 0.035, 0.03 }, { 0.027, 0.098, 0.106 }) -- (the ground: the style's own)
 
--- Wanderer Maps there, its atlas on: a click on a title shows the quest there, the pin on hover puts it in front.
+-- The Maps module there, its atlas on: a click on a title shows the quest there, the pin on hover puts it in front.
 function ns.OnAtlas()
 	local maps = U.Sister("WandererMaps")
 	return maps and maps.ShowQuest and maps.AtlasOn() and true or false
@@ -174,7 +174,7 @@ local function TimeLeft(id, index)
 	return nil
 end
 
--- A quest as Wanderer Quests' own data knows it (nil when it does not).
+-- A quest as the Quests module's own data knows it (nil when it does not).
 local function DataOf(id)
 	if not ns.HasData() then return nil end
 	local ok, quest = pcall(ns.Quest, id)
@@ -397,7 +397,7 @@ local function FocusChosen()
 	local map = _G.WorldMapFrame
 	if not (map and map.IsShown and map:IsShown()) then return end
 	local super = _G.C_SuperTrack
-	-- (a pin followed on the map, Wanderer Maps' arrow: not a quest let go)
+	-- (a pin followed on the map, the Maps module's arrow: not a quest let go)
 	if super and super.IsSuperTrackingUserWaypoint and Clean(Safe(super.IsSuperTrackingUserWaypoint)) then return end
 	local id = super and super.GetSuperTrackedQuestID and Clean(Safe(super.GetSuperTrackedQuestID)) or 0
 	-- (none: a choice only when nothing else is followed either)
@@ -418,7 +418,7 @@ function ns.Feature(id)
 	Refresh()
 end
 
--- In front, whatever was there (a quest chosen on Wanderer Maps' atlas); followed first if it was not.
+-- In front, whatever was there (a quest chosen on the Maps module's atlas); followed first if it was not.
 function ns.PutInFront(id)
 	local log = Log()
 	if not (id and log) then return end
@@ -598,7 +598,7 @@ function ns.Fold(key)
 	Refresh()
 end
 
--- Who takes a quest done (Wanderer Quests' data): { name, zone, x, y } or nil.
+-- Who takes a quest done (the Quests module's data): { name, zone, x, y } or nil.
 local function Ender(id)
 	local quest = DataOf(id)
 	if not quest then return nil end
@@ -606,7 +606,7 @@ local function Ender(id)
 	return ok and who or nil
 end
 
--- The way to who takes it, as one of Wanderer Maps' steps to hand in (its sign, its words, ticked once handed in).
+-- The way to who takes it, as one of the Maps module's steps to hand in (its sign, its words, ticked once handed in).
 local function GoHandIn(who, quest)
 	return ns.Follow(who, { kind = "handin", quest = quest.id, label = quest.title })
 end
@@ -639,7 +639,7 @@ function ns.QuestActions(quest, where)
 	if inLog and open and type(_G.OBJECTIVES_VIEW_IN_QUESTLOG) == "string" and not U.UsingPad() then
 		Add(_G.OBJECTIVES_VIEW_IN_QUESTLOG, "chevron", function() Safe(open, quest.id) end)
 	end
-	-- (Wanderer Maps: the quest on its map in the atlas)
+	-- (the Maps module: the quest on its map in the atlas)
 	if where ~= "atlas" and inLog and ns.OnAtlas() then
 		Add(L.TRACKER_ATLAS, "chevron", function() _G.WandererMaps.ShowQuest(quest.id, quest.title) end)
 	end
@@ -778,7 +778,7 @@ local function Row()
 	end)
 	row.handle:SetScript("OnMouseUp", function() ns.EndDrag() end)
 	row.handle.row = row
-	-- The pin, shown on hover of a title while a click shows the quest on the atlas (Wanderer Maps): it puts the quest
+	-- The pin, shown on hover of a title while a click shows the quest on the atlas (the Maps module): it puts the quest
 	-- in front, or takes it back.
 	row.atlas = CreateFrame("Button", nil, row)
 	row.atlas:SetSize(14, 14)
@@ -985,7 +985,7 @@ end
 local function DrawQuest(parent, quest, y, featured, compact)
 	local title = Line(parent, "quest", TitleWords(quest), TitleColor(quest), featured and (_G.GameFontNormalMed3 and "GameFontNormalMed3" or "GameFontNormalLarge") or "GameFontNormal")
 	title.quest, title.featured = quest, featured
-	-- (with Wanderer Maps the click shows the quest on the atlas: pinning it in front is the pin on hover, or the
+	-- (with the Maps module the click shows the quest on the atlas: pinning it in front is the pin on hover, or the
 	-- controller's left button)
 	if ns.OnAtlas() then
 		title.padAlt, title.padAltWord = function() ns.Feature(quest.id) end, "PIN"
@@ -1702,7 +1702,7 @@ function ns.InitTracker()
 	local function ControllerIn()
 		local map = _G.WorldMapFrame
 		if not U.UsingPad() or not root:IsShown() or (map and map:IsShown()) then return end
-		-- (with Wanderer Maps, the bottom button shows the chosen quest on the atlas and the left one pins it; else the
+		-- (with the Maps module, the bottom button shows the chosen quest on the atlas and the left one pins it; else the
 		-- left button is the game's map)
 		local onAtlas = ns.OnAtlas()
 		local taken = Skin.PadEnter(root, { actions = not onAtlas and { PAD3 = "TOGGLEWORLDMAP" } or nil,

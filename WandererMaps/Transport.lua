@@ -75,7 +75,7 @@ function ns.LearnTaxi()
 		end
 	end
 	local learned = ns.Data().learned
-	-- (Wanderer Maps off: noted quietly, said the first time it is on)
+	-- (the Maps module off: noted quietly, said the first time it is on)
 	local settings = ns.Settings()
 	if count > 0 and not learned[map] and settings and settings.enabled then
 		learned[map] = true

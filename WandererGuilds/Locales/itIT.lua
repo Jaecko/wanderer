@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Guilds: Italiano.
+-- The Guilds module: Italiano.
 ns.LOCALES.itIT = {
 	TAB_BANK = "Banca",
 	ENABLE_DESC = "La finestra di gilda propria di Wanderer: prima i membri online con la loro posizione, gli assenti in base a quanto tempo fa sono stati visti, le note intere, il diario della tua gilda. Disattivata, nulla di tutto ciò funziona e resta solo la finestra del gioco.",

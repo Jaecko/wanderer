@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Where the herbs and the veins grow, for Wanderer Maps (the atlas and the minimap): GatherData.lua holds the places by
+-- Where the herbs and the veins grow, for the Maps module (the atlas and the minimap): GatherData.lua holds the places by
 -- packs, read the first time they are asked for. Only the trades you have count: herbs for an herbalist, veins for a
 -- miner; what your rank cannot gather yet is told apart (and left out unless you asked for it).
 
@@ -207,7 +207,7 @@ function ns.GatherZone(map)
 end
 
 -- What each node gives, by item: { [item] = { kind = "herb" | "ore", skill, name } } (the lowest rank when several nodes give
--- the same item). Wanderer Maps tells a gathered item from the others by it, and names a place it learned.
+-- the same item). The Maps module tells a gathered item from the others by it, and names a place it learned.
 function ns.GatherKinds()
 	local out = {}
 	for index, node in ipairs(Data().t) do
@@ -267,12 +267,12 @@ function ns.GatherTip(name, line, written)
 	return { skill = skill, rank = job.rank, color = color, word = word, r = r, g = g, b = b }
 end
 
-_G.WandererProfessions = { GatherJobs = function() return ns.GatherJobs() end, GatherSpots = function(map) return ns.GatherSpots(map) end,
+_G.WandererProfessions = { IsOn = function() return Live() and true or false end, GatherJobs = function() return ns.GatherJobs() end, GatherSpots = function(map) return ns.GatherSpots(map) end,
 	GatherKinds = function() return Live() and ns.GatherKinds() or {} end, GatherZone = function(map) return ns.GatherZone(map) end,
 	GatherTip = function(name, line, written) return ns.GatherTip(name, line, written) end,
 	-- (spell -> { name = true }: who in the guild said they can make it, this session)
 	GuildAnswers = function() return Live() and ns.GuildAnswersAll and ns.GuildAnswersAll() or {} end,
-	-- (the recipes this character learned, as the game showed them: their spell ids, for Wanderer Guilds's sharing)
+	-- (the recipes this character learned, as the game showed them: their spell ids, for the Guilds module's sharing)
 	KnownRecipes = function()
 		local out = {}
 		if not Live() then return out end
@@ -284,13 +284,13 @@ _G.WandererProfessions = { GatherJobs = function() return ns.GatherJobs() end, G
 		table.sort(out)
 		return out
 	end,
-	-- (what this character can make, for Wanderer Auction's page of where the money is: { id (the item), made, name, trade, reagents,
+	-- (what this character can make, for the Auction module's page of where the money is: { id (the item), made, name, trade, reagents,
 	-- can (how many now), open(), shop() })
 	Crafts = function() return Live() and ns.LearnedCrafts() or nil end,
 	-- (the merchants' rare stock, opened on an item)
 	OpenRare = function(item) if Live() then ns.OpenRare(item) end end }
 
--- The setting changed: the maps draw their spots again (Wanderer Maps, when it is there).
+-- The setting changed: the maps draw their spots again (the Maps module, when it is there).
 function ns.GatherChanged()
 	local maps = _G.WandererMaps
 	if type(maps) == "table" and maps.GatherChanged then maps.GatherChanged() end

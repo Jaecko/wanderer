@@ -340,7 +340,7 @@ function ns.Init()
 	if ns.InitTown then ns.InitTown() end
 	-- Wanderer's card of a new level: its parts.
 	CardParts()
-	-- For Wanderer Outfits' sheet: whether a player's talents can go into your plan (your class, inspected), copying them
+	-- For the Outfits module's sheet: whether a player's talents can go into your plan (your class, inspected), copying them
 	-- there (Undo brings yours back) with your calculator shown, or only showing it.
 	WandererTraining = {
 		CanCopy = function(unit)

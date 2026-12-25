@@ -4,7 +4,7 @@ local Clean = U.Clean
 
 -- Where gear can come from, for the whole family (2026-12-22): an item judged for you once, by its id or its link (its name,
 -- icon, level and what it is worth to you, kept until your gear or your way of playing changes), and the sources of gear the
--- modules know (the quests of Wanderer Quests, the bosses of Wanderer Adventures...), each answering for itself. Wanderer
+-- modules know (the quests of the Quests module, the bosses of the Adventures module...), each answering for itself. Wanderer
 -- Outfits gathers them on its page of the next piece; nothing here is drawn.
 
 local BETTER = { better = true, new = true, useful = true }
@@ -53,7 +53,7 @@ function ns.GearSource(key) return sources[key] end
 ns.OnGearSource = moved.On
 ns.GearSourceChanged = moved.Fire
 
--- The gear plan: the pieces this character wants, kept by one addon (Wanderer Outfits), asked by all of them.
+-- The gear plan: the pieces this character wants, kept by one addon (the Outfits module), asked by all of them.
 local plan
 local planned = U.Signal()
 function ns.OwnGearPlan(owner)

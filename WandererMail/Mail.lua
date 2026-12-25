@@ -613,7 +613,7 @@ local function AskReturn(index)
 	local asked = run
 	Skin.Ask(L.ASK_RETURN:format(sender or "?"), function()
 		-- (still that letter, at that place, and no take started meanwhile: one moves the letters under the index)
-		-- (nor Wanderer Mail switched off meanwhile)
+		-- (nor the Mail module switched off meanwhile)
 		if not On() or running or run ~= asked or not SameLetter(index, sender, subject, money, cod, held) then return end
 		Safe(rawget(_G, "ReturnInboxItem"), index)
 		local letter = _G.OpenMailFrame
@@ -1081,7 +1081,7 @@ local function Recipients()
 	end
 	for _, member in ipairs(Guild()) do
 		if member.online then
-			-- (with Wanderer Guilds: "Alt of Kaelis" under the word)
+			-- (with the Guilds module: "Alt of Kaelis" under the word)
 			local guild = rawget(_G, "WandererGuilds")
 			local main = guild and guild.MainLine and guild.MainLine(member.name)
 			Add("guild", { name = member.name, label = member.name:match("^([^%-]+)"), tip = main and (L.GUILD_TIP .. "\n" .. main) or L.GUILD_TIP, class = member.class })
@@ -1470,7 +1470,6 @@ end
 
 function ns.Init()
 	if not (W and W.RegisterModule) then return end
-	-- (an older Wanderer is only asked to update, nothing of it is called)
 	W.RegisterModule({
 		key = "mail",
 		addon = ADDON,

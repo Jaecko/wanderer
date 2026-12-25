@@ -1,9 +1,9 @@
 local _, ns = ...
 
--- Where the herbs and the veins grow, from Wanderer Professions (its public table: GatherJobs, GatherSpots), drawn on the
+-- Where the herbs and the veins grow, from the Professions module (its public table: GatherJobs, GatherSpots), drawn on the
 -- atlas (a layer) and on the minimap (Minimap.lua). One setting, per character, for both (settings.gather, the layer's
 -- button and the option are the same switch). Only the trades you have: nothing at all (and no layer offered) with
--- neither herbalism nor mining, or without Wanderer Professions. A trade learned, forgotten or a rank gained is
+-- neither herbalism nor mining, or without the Professions module. A trade learned, forgotten or a rank gained is
 -- followed from the game's skill event.
 
 local W = Wanderer
@@ -28,7 +28,7 @@ local function Jobs()
 	return jobs
 end
 
--- The layer can be offered: Wanderer Maps on, Wanderer Professions there, a gathering trade learned.
+-- The layer can be offered: the Maps module on, the Professions module there, a gathering trade learned.
 function ns.GatherAvailable()
 	local settings = ns.Settings()
 	return settings and settings.enabled and Api() ~= nil and Jobs()[1] ~= nil or false
@@ -51,7 +51,7 @@ end
 -- The gathering trades you have (for the tour and the places learned).
 function ns.GatherJobList() return Jobs() end
 
--- The spots of a map, for your trades: Wanderer Professions' (nothing when it fails), each with its key (GatherAssist.lua
+-- The spots of a map, for your trades: the Professions module's (nothing when it fails), each with its key (GatherAssist.lua
 -- keeps what is known of it), and the places you or your other characters found that the data does not have.
 function ns.GatherSpotsIn(map)
 	local api = map and Api()
@@ -63,7 +63,7 @@ function ns.GatherSpotsIn(map)
 	return list
 end
 
--- What grows on a map for your trades, whatever your rank (World.lua's zone facts): Wanderer Professions'
+-- What grows on a map for your trades, whatever your rank (World.lua's zone facts): the Professions module's
 -- GatherZone, empty without it.
 function ns.GatherZoneOn(map)
 	local api = map and Api()
@@ -184,7 +184,7 @@ local function Skills()
 	soon = soon or U.Debounce(1, ns.GatherSkillsChanged)
 	soon()
 end
--- (listened to once Wanderer Maps starts, not at load)
+-- (listened to once the Maps module starts, not at load)
 function ns.InitGather()
 	local events = CreateFrame("Frame")
 	events:RegisterEvent("SKILL_LINES_CHANGED")

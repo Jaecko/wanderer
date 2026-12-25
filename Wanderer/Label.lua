@@ -176,7 +176,7 @@ local function IsRed(r, g, b)
 end
 
 -- lines: list of { text, r, g, b }. Returns the detected action or nil.
--- An herb or a vein of your trade: Wanderer Professions knows the skill it asks, and its color for you as for a recipe
+-- An herb or a vein of your trade: the Professions module knows the skill it asks, and its color for you as for a recipe
 -- (red, orange, yellow, green, grey): action.gather = { skill, color, word, r, g, b }.
 local function DetectProfessionAction(lines)
 	for _, line in ipairs(lines) do
@@ -554,7 +554,7 @@ end
 
 -- The closer look, while Shift is held over a player: role, talents, item
 -- level, rank in the guild. Waits for the inspection, says why when it cannot come.
--- A creature's notes from the modules (Wanderer Bestiary: "Killed ×12"): fn(guid) -> a short line or nil.
+-- A creature's notes from the modules (the Bestiary module: "Killed ×12"): fn(guid) -> a short line or nil.
 local unitNotes = {}
 function ns.UnitNote(fn) if type(fn) == "function" then unitNotes[#unitNotes + 1] = fn end end
 
@@ -576,7 +576,7 @@ local function BuildMoreLines(a)
 	if itemLevel then second[#second + 1] = Inspect.ItemLevelText(itemLevel) end
 	local guild, rank = Safe(GetGuildInfo, UNIT)
 	if Clean(guild) and Clean(rank) then second[#second + 1] = Paint(L.DETAILS_RANK, "label") .. "  " .. rank end
-	-- (with Wanderer Guilds: "Alt of Kaelis" for a character of your guild linked to its main)
+	-- (with the Guilds module: "Alt of Kaelis" for a character of your guild linked to its main)
 	local guildAddon = rawget(_G, "WandererGuilds")
 	local main = type(guildAddon) == "table" and type(guildAddon.MainLine) == "function" and Clean(Safe(UnitName, UNIT))
 	main = main and Safe(guildAddon.MainLine, main)

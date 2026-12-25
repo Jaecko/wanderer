@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Adventures: 繁體中文.
+-- The Adventures module: 繁體中文.
 ns.LOCALES.zhTW = {
 	TITLE = "冒險",
 	INVITE = "邀請",

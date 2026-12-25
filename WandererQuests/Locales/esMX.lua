@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Quests: Español.
+-- The Quests module: Español.
 ns.LOCALES.esES = {
 		STATUS_DONE = "Hecha",
 		STATUS_ACTIVE = "En tu registro",

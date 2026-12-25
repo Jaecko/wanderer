@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
--- Wanderer Chat: presence without taking room. The chat stays the one place to read. In the chat, the lines
+-- The Chat module: presence without taking room. The chat stays the one place to read. In the chat, the lines
 -- that name you are in gold and the guild and the group stand out a little (Highlight.lua). Alerts, beside the
 -- chat (Alerts.lua), come only for you or for something to do: your name said where you could not read it, a
 -- greeting to answer (Moments.lua; a group sought or a word of yours when asked for: Channels.lua). The chat keeps its comforts (Comfort.lua), its tabs
@@ -636,7 +636,7 @@ local function Start()
 		ReadAd = function(text) return ns.ReadAd(text) end,
 		Who = function(name, done) return ns.On() and ns.AskWho(name, done) or false end,
 		Active = function() return ns.On() end,
-		-- (your private note on a player, the one of its name card, for Wanderer Guilds's member card: by guid, else by name)
+		-- (your private note on a player, the one of its name card, for the Guilds module's member card: by guid, else by name)
 		Note = function(name, guid)
 			name = type(name) == "string" and (name:match("^([^%-]+)") or name) or nil
 			return ns.PlayerNote({ name = name, guid = guid })

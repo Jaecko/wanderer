@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Quests: 한국어.
+-- The Quests module: 한국어.
 ns.LOCALES.koKR = {
 		STATUS_DONE = "완료",
 		STATUS_ACTIVE = "퀘스트 목록",

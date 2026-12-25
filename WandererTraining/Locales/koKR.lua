@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Training: 한국어.
+-- The Training module: 한국어.
 ns.LOCALES.koKR = {
 	TITLE = "수련",
 	PLAN_CLEAR = "지우기",

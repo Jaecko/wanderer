@@ -7,7 +7,7 @@ local L = ns.L
 -- game's own group finder button (the micro menu's), the game answering in its own clean run. In a fight secure
 -- buttons cannot be shown: the button then only says so.
 --
--- Also here: a small button in the game's window, opening Wanderer Adventures (the game's window stays as it is).
+-- Also here: a small button in the game's window, opening the Adventures module (the game's window stays as it is).
 
 local W = Wanderer
 local Skin = W and W.Skin
@@ -56,7 +56,7 @@ function ns.WatchGameWindow()
 		end })
 end
 
--- The game's group finder key (the kit's Skin.TakeGameKeys): it opens Wanderer Adventures (setting takeKey, on unless
+-- The game's group finder key (the kit's Skin.TakeGameKeys): it opens the Adventures module (setting takeKey, on unless
 -- turned off), for this session only; the player's key bindings stay as they are. The game's button in the menu bar still
 -- opens the game's window, and so do our buttons that open it.
 

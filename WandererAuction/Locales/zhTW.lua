@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Auction: 繁體中文.
+-- The Auction module: 繁體中文.
 ns.LOCALES.zhTW = {
 		ALL_CATEGORIES = "全部類別",
 		FAVORITES = "收藏",

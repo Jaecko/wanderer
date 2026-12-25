@@ -4,7 +4,7 @@ local L = ns.L
 -- Where the money is today: a few things worth doing with what this character has, each with what it brings and what it risks. What
 -- you own and would sell better here than at a merchant (your bags, what stacks in your bank), what your professions make for less
 -- than it sells, what merchants sell for less than the auction house gives (ns.Goods), and the runs that brought you the
--- most (Wanderer Adventures). Only prices of less than two days, never the price asked alone: the lower of it and of what the item
+-- most (the Adventures module). Only prices of less than two days, never the price asked alone: the lower of it and of what the item
 -- usually fetches. Gathered a little at a time, never a frame held; drawn by GoldPage.lua.
 
 local W = Wanderer
@@ -64,7 +64,7 @@ local function Left(id, cost, count)
 end
 local function Worth(offer) return offer and offer.gain >= LEAST and offer.gain >= offer.cost * SHARE and offer or nil end
 
--- For the other addons (Wanderer Professions' rare stock): an item bought at this price and sold here, { gain, value, rank (its gain
+-- For the other addons (the Professions module's rare stock): an item bought at this price and sold here, { gain, value, rank (its gain
 -- by its chance), said (what is known of its sale, in sentences) }, nil when it is not worth it; whether any price is known.
 function ns.public.Resale(id, cost)
 	local offer = ns.On() and Worth(Left(id, cost))

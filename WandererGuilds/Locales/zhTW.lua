@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Guilds: 繁體中文.
+-- The Guilds module: 繁體中文.
 ns.LOCALES.zhTW = {
 	TAB_BANK = "銀行",
 	ENABLE_DESC = "Wanderer 自己的公會視窗：線上成員優先並顯示所在位置，離開的成員依上次出現的時間排列，備註完整顯示，還有你的公會日誌。關閉後這些都不會執行，只剩遊戲內建的視窗。",

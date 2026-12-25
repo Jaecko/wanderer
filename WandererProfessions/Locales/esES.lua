@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Professions: Español.
+-- The Professions module: Español.
 ns.LOCALES.esES = {
 	TITLE = "Banco de trabajo",
 	ENABLE_DESC = "Tus profesiones en un solo banco de trabajo. Desactivado: no se ejecuta nada.",
@@ -92,10 +92,10 @@ ns.LOCALES.esES = {
 	KNOWN_BY = "Lo conoce: %s",
 	GUILD_KNOWN = "En la hermandad: %s",
 	GUILD_ASK = "¿Hermandad?",
-	GUILD_ASK_DESC = "Pregunta a los miembros que usan este addon quién puede crearlo. Solo responden quienes lo han activado.",
+	GUILD_ASK_DESC = "Pregunta a los miembros que usan Wanderer quién puede crearlo. Solo responden quienes lo han activado.",
 	GUILD_NONE = "No perteneces a ninguna hermandad.",
 	GUILD = "Buscar artesanos en la hermandad",
-	GUILD_DESC = "Desactivado por defecto. Te permite preguntar, con un clic, quién puede crear una receta. Mientras esté activo, este addon también responde a estas preguntas de tu hermandad, de forma invisible.",
+	GUILD_DESC = "Desactivado por defecto. Te permite preguntar, con un clic, quién puede crear una receta. Mientras esté activo, Wanderer también responde a estas preguntas de tu hermandad, de forma invisible.",
 	GATHER_AHEAD = "Mostrar también los lugares algo por encima de mi nivel",
 	GATHER_AHEAD_DESC = "Desactivado por defecto. En el atlas y el minimapa también se marcan, en gris, las hierbas y los filones que tu nivel aún no puede recolectar, hasta 50 puntos por encima.",
 	TRACK_REMINDER = "Recordarme mi rastreo de recolección",

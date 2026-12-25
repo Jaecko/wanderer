@@ -249,7 +249,7 @@ function ns.InitWindow()
 			ns.OpenWindow(tab)
 		end,
 	})
-	-- Wanderer Mail's own refresh (a setting changed, Wanderer switched off): the window follows it; switched off at
+	-- the Mail module's own refresh (a setting changed, Wanderer switched off): the window follows it; switched off at
 	-- a mailbox, the game's window comes back.
 	local refresh = ns.Refresh
 	function ns.Refresh()

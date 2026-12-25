@@ -1814,7 +1814,7 @@ for key, text in pairs({
 	CTEXT_DUMP_START = "Chiffres de combat : enregistrement pendant %d secondes. Battez-vous entre-temps, puis /reload pour le garder.",
 	CTEXT_DUMP_DONE = "Relevé des chiffres de combat écrit : /reload pour l'enregistrer.",
 	COLOR_MODE = "Couleurs pour la vision des couleurs",
-	COLOR_MODE_DESC = "Les verts et les rouges de Wanderer (fait ou perdu, le cadre de menace, hostile ou ami, la difficulté d'un niveau, un meilleur équipement) laissent la place à des couleurs qui se distinguent. Rouge-vert est le cas courant (deutéranopie, protanopie) : du bleu et de l'orange à la place du vert et du rouge. Bleu-jaune est le plus rare (tritanopie). Gardé pour ce personnage ; tous les addons Wanderer le suivent.",
+	COLOR_MODE_DESC = "Les verts et les rouges de Wanderer (fait ou perdu, le cadre de menace, hostile ou ami, la difficulté d'un niveau, un meilleur équipement) laissent la place à des couleurs qui se distinguent. Rouge-vert est le cas courant (deutéranopie, protanopie) : du bleu et de l'orange à la place du vert et du rouge. Bleu-jaune est le plus rare (tritanopie). Gardé pour ce personnage ; tous les modules le suivent.",
 	COLOR_MODE_NORMAL = "Normale",
 	COLOR_MODE_REDGREEN = "Rouge-vert",
 	COLOR_MODE_BLUEYELLOW = "Bleu-jaune",

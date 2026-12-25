@@ -1814,7 +1814,7 @@ for key, text in pairs({
 	CTEXT_DUMP_START = "Números de combate: gravando por %d segundos. Lute enquanto isso e depois use /reload para guardar.",
 	CTEXT_DUMP_DONE = "Registro dos números de combate escrito: /reload para salvar.",
 	COLOR_MODE = "Cores para a visão de cores",
-	COLOR_MODE_DESC = "Os verdes e vermelhos do Wanderer (feito ou perdido, a moldura de ameaça, hostil ou amigo, a dificuldade de um nível, equipamento melhor) passam para cores que se distinguem bem. Vermelho-verde é o caso comum (deuteranopia, protanopia): azul e laranja no lugar de verde e vermelho. Azul-amarelo é o mais raro (tritanopia). Guardado para este personagem; todos os addons Wanderer o seguem.",
+	COLOR_MODE_DESC = "Os verdes e vermelhos do Wanderer (feito ou perdido, a moldura de ameaça, hostil ou amigo, a dificuldade de um nível, equipamento melhor) passam para cores que se distinguem bem. Vermelho-verde é o caso comum (deuteranopia, protanopia): azul e laranja no lugar de verde e vermelho. Azul-amarelo é o mais raro (tritanopia). Guardado para este personagem; todos os módulos o seguem.",
 	COLOR_MODE_NORMAL = "Normal",
 	COLOR_MODE_REDGREEN = "Vermelho-verde",
 	COLOR_MODE_BLUEYELLOW = "Azul-amarelo",

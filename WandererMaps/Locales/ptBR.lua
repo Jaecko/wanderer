@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Maps: Português.
+-- The Maps module: Português.
 ns.LOCALES.ptBR = {
 	TITLE = "Rota e notas",
 	OPEN_DESC = "Sua rota, etapa por etapa, e as notas deixadas no mapa.",

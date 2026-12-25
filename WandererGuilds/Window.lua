@@ -341,7 +341,7 @@ function ns.Init()
 		CountBetween = function(low, high) return ns.On() and ns.CountBetween(low, high) or nil end,
 		-- (the members who know a recipe, by its spell id; who has quests in a dungeon, by its name)
 		Crafters = function(spell) return ns.On() and ns.Crafters(spell) or {} end,
-		-- (the piece a member who shares their gear wears there: "item:..." or nil; Wanderer Adventures' loot page)
+		-- (the piece a member who shares their gear wears there: "item:..." or nil; the Adventures module's loot page)
 		GearOf = function(name, slot)
 			local member = ns.On() and ns.Member(name)
 			local card = member and ns.Card(member.full)

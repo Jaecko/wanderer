@@ -1,7 +1,7 @@
 local _, ns = ...
 local L = ns.L
 
--- A creature's card, beside the window that asked (the bestiary, Wanderer Quests' sheet, the atlas), or in the
+-- A creature's card, beside the window that asked (the bestiary, the Quests module's sheet, the atlas), or in the
 -- middle of the screen. At its top its name, its rank, its levels and its kind, then its model, turned by
 -- dragging, brought closer by the wheel. Below, scrolled: where it lives (a click: the way there), its strength
 -- and its spells, what it carries, and your hunting log with it. A creature you never met: its silhouette only,
@@ -110,7 +110,7 @@ local function Item(at)
 	return square
 end
 
--- A place: the family's one grammar through Wanderer Maps (Shift+click a map link in the chat, Ctrl+click a step of
+-- A place: the family's one grammar through the Maps module (Shift+click a map link in the chat, Ctrl+click a step of
 -- the route, else followed); without it, the game's own pin.
 local function Maps()
 	local maps = U.Sister("WandererMaps")
@@ -247,7 +247,7 @@ local function Draw()
 		local map, x, py = ns.PlaceOnMap(creature, index > 1 and area or nil)
 		row.more:SetShown(map ~= nil and x ~= nil)
 		if map and x then
-			-- (the family's grammar for a place, with Wanderer Maps: Shift a map link, Ctrl a step of the route)
+			-- (the family's grammar for a place, with the Maps module: Shift a map link, Ctrl a step of the route)
 			row.tip = PlaceTip()
 			row.onClick = function() GoTo(map, x, py, creature.name) end
 		end
@@ -351,7 +351,7 @@ local function Draw()
 	local map, x = ns.PlaceOnMap(creature)
 	-- (the surprise kept: no way there either)
 	card.go:SetShown(map ~= nil and x ~= nil and not hidden)
-	-- (Wanderer Maps there and its atlas on)
+	-- (the Maps module there and its atlas on)
 	local maps = U.Sister("WandererMaps")
 	local atlas = maps and maps.ShowHabitat and maps.AtlasOn()
 	local canShow = met and not hidden and atlas and ns.Habitat(shown)[1] ~= nil
@@ -473,7 +473,7 @@ local function Create()
 			end, "main")
 			self.go:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", margin, margin)
 			Skin.Tooltip(self.go, function() return PlaceTip() end)
-			-- Its habitat drawn on Wanderer Maps' atlas, point by point.
+			-- Its habitat drawn on the Maps module's atlas, point by point.
 			self.atlas = Skin.SmallButton(self, L.ON_ATLAS, function()
 				local maps = _G.WandererMaps
 				local creature = shown and ns.Creature(shown)

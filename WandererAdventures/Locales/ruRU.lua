@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Adventures: Русский.
+-- The Adventures module: Русский.
 ns.LOCALES.ruRU = {
 	TITLE = "Приключения",
 	INVITE = "Пригласить",

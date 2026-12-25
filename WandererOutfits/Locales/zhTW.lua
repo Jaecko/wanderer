@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Outfits: 繁體中文.
+-- The Outfits module: 繁體中文.
 ns.LOCALES.zhTW = {
 	TITLE = "套裝",
 	OPEN_DESC = "一鍵穿上的套裝，或在合適時機自動穿上：騎乘時的騎術飾品，拿魚竿時的釣魚帽。",
@@ -388,7 +388,7 @@ ns.LOCALES.zhTW = {
 	NEXT_WHERE_ONE = "%d個部位",
 	NEXT_WHERE = "%d個部位",
 	NEXT_SEE_PLACE = "查看此地點",
-	NEXT_SEE_PLACE_DESC = "在了解此地點的插件中開啟：任務、首領或拍賣。",
+	NEXT_SEE_PLACE_DESC = "在了解此地點的模組中開啟：任務、首領或拍賣。",
 	NEXT_SHOW_RAIDS = "顯示團隊副本",
 	NEXT_SHOW_RAIDS_DESC = "團隊副本已被擱置：點擊即可在此處和另一個分頁中恢復。",
 	REP_TITLE = "透過戰鬥",

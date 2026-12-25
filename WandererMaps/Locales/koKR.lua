@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Maps: 한국어.
+-- The Maps module: 한국어.
 ns.LOCALES.koKR = {
 	TITLE = "경로와 메모",
 	OPEN_DESC = "단계별 경로와 지도에 남긴 메모.",

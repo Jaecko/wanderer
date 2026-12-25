@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Maps: Deutsch.
+-- The Maps module: Deutsch.
 ns.LOCALES.deDE = {
 	TITLE = "Route und Notizen",
 	OPEN_DESC = "Deine Route, Etappe für Etappe, und die Notizen auf der Karte.",

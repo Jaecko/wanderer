@@ -77,7 +77,7 @@ local function FinishFor(entry, kind)
 	end
 	ns.DB().left[name] = next(left) and left or nil
 	ns.SetWhen(entry, kind)
-	-- (Wanderer Bags read the new outfit before its slots were left aside: told again)
+	-- (the Bags module read the new outfit before its slots were left aside: told again)
 	ns.TellBags()
 end
 

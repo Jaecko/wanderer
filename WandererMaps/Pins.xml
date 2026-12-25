@@ -1,5 +1,5 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\..\FrameXML\UI.xsd">
-	<!-- A pin of Wanderer Maps on the world map: a mark, a number for a step of the route. -->
+	<!-- A pin of the Maps module on the world map: a mark, a number for a step of the route. -->
 	<Frame name="WandererMapsPinTemplate" mixin="WandererMapsPinMixin" enableMouse="true" virtual="true">
 		<Size x="20" y="20"/>
 		<Layers>

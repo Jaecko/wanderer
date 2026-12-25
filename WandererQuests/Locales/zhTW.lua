@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Quests: 繁體中文.
+-- The Quests module: 繁體中文.
 ns.LOCALES.zhTW = {
 		STATUS_DONE = "已完成",
 		STATUS_ACTIVE = "已接受",

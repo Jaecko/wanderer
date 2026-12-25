@@ -69,12 +69,12 @@ end
 
 function ns.CardMember() return chosen and ns.Member(chosen) or nil end
 
--- Your note on someone: kept by Wanderer Chat with its name card when it is there, else by Guild.
+-- Your note on someone: kept by the Chat module with its name card when it is there, else by Guild.
 local function MyNote(member)
 	local chat = rawget(_G, "WandererChat")
 	local kept = type(chat) == "table" and type(chat.Note) == "function" and chat.Note(member.full, member.guid)
 	if kept and kept ~= "" then return kept end
-	-- (written before Wanderer Chat came: still yours)
+	-- (written before the Chat module came: still yours)
 	local notes = ns.OwnNotes()
 	return (member.guid and notes[member.guid]) or notes[member.full]
 end
@@ -196,7 +196,7 @@ function ns.CountBetween(low, high)
 end
 
 
--- The members page on a span of levels (Wanderer Adventures' place, which knows its levels but not its zone): the search.
+-- The members page on a span of levels (the Adventures module's place, which knows its levels but not its zone): the search.
 function ns.ShowLevels(low, high)
 	if ns.Open then ns.Open("members") end
 	placeChosen, rankChosen, classChosen = 0, -1, ""
@@ -787,7 +787,7 @@ end
 
 function ns.DrawMembers()
 	if not page then return end
-	-- (filters set from elsewhere, Wanderer Adventures' levels: the menus' words follow)
+	-- (filters set from elsewhere, the Adventures module's levels: the menus' words follow)
 	for _, box in ipairs({ rankBox, classBox, placeBox }) do box:Refresh() end
 	PlaceTools()
 	if not frozen or regather or not entries[1] then

@@ -177,7 +177,7 @@ local function Counts()
 	return players, online, byRank, onlineByRank
 end
 
--- The crafters Wanderer Professions found in the guild this session: "Recipe: names" lines; nil without Professions, or
+-- The crafters the Professions module found in the guild this session: "Recipe: names" lines; nil without Professions, or
 -- while its "Guild?" is off (its settings).
 local function Crafters()
 	local professions, settings = rawget(_G, "WandererProfessions"), W.Settings("professions")
@@ -295,7 +295,7 @@ local function DrawGuild()
 	left.edit:ClearAllPoints()
 	left.edit:SetPoint("TOPLEFT", guildPage.body.canvas, "TOPLEFT", 0, 4 - y)
 	if left.edit:IsShown() then y = y - 4 + left.edit:GetHeight() + 12 end
-	-- The guild's crafters found with Wanderer Professions this session (its "Guild?" on a recipe).
+	-- The guild's crafters found with the Professions module this session (its "Guild?" on a recipe).
 	local crafters = Crafters()
 	-- The dungeons members have quests in (shared with the guild): the most wanted first.
 	local places = {}

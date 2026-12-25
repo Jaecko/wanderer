@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Mail: Português.
+-- The Mail module: Português.
 ns.LOCALES.ptBR = {
 	ENABLE_DESC = "A janela de caixa de correio do Wanderer (ou o cartão dele ao lado da do jogo), e seus destinatários a um clique. Desligado, a janela é só a do jogo.",
 	SUMMARY = "O cartão da caixa de correio",

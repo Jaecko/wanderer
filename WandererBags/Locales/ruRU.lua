@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Bags: Русский.
+-- The Bags module: Русский.
 ns.LOCALES.ruRU = {
 		TITLE = "Сумки",
 		SORT = "Сортировать",

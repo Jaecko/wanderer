@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Auction: Русский.
+-- The Auction module: Русский.
 ns.LOCALES.ruRU = {
 		ALL_CATEGORIES = "Все категории",
 		FAVORITES = "Избранное",

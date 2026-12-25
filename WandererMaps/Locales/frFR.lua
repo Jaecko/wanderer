@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Wanderer Maps: Français.
+-- The Maps module: Français.
 ns.LOCALES.frFR = {
 	TITLE = "Trajet et notes",
 	OPEN_DESC = "Votre trajet, étape par étape, et les notes laissées sur la carte.",

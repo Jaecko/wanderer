@@ -445,7 +445,7 @@ function ns.GuildMoneyLog()
 	return list
 end
 
--- The log shown, in the family's table (an item's line: its tooltip, Shift links it; as Wanderer Guilds' own log).
+-- The log shown, in the family's table (an item's line: its tooltip, Shift links it; as the Guilds module's own log).
 -- lines, key: another log, else the same drawn again (scrolled, another size).
 local function DrawLog(lines, key)
 	local log = window.log
@@ -1238,7 +1238,7 @@ function ns.InitGuildBank()
 	if not ns.HasGuildBank() then return end
 	MakeSwap()
 	drawSoon = U.Debounce(DRAW_DELAY, ns.GuildDraw)
-	-- Wanderer Bags' own refresh (a setting changed): this window follows.
+	-- the Bags module's own refresh (a setting changed): this window follows.
 	local refreshAll = ns.RefreshAll
 	function ns.RefreshAll(...)
 		refreshAll(...)
