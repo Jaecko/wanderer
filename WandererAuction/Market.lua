@@ -3,7 +3,7 @@ local L = ns.L
 
 -- The market through the day: when an item sells best, how often it sells at all, where its price goes. An addon has
 -- no way to the internet: these figures come from a small companion on your PC, whose only file (its global
--- WandererMarketData) is written outside the game. Without it (almost everyone), or when it is broken, too old, or
+-- WandererPricesData) is written outside the game. Without it (almost everyone), or when it is broken, too old, or
 -- another auction house's: nothing here says a word and the Sell page stays as it is.
 
 local W = Wanderer
@@ -27,7 +27,7 @@ end
 
 -- The companion's figures when they can be trusted, with their age (seconds); else nil.
 local function There()
-	local data = rawget(_G, "WandererMarketData")
+	local data = rawget(_G, "WandererPricesData")
 	if type(data) ~= "table" or data.version ~= VERSION or type(data.items) ~= "table" then return nil end
 	local at = tonumber(data.at)
 	local age = at and time() - at

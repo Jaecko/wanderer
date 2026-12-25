@@ -22,7 +22,7 @@
 ## Notes-zhCN: 在 Wanderer 窗口中寻找队伍，地下城优先：适合你等级的地点、队伍与各职责空位、写好的密语、可邀请的单人玩家。
 ## Notes-zhTW: 在 Wanderer 視窗中尋找隊伍，地城優先：適合你等級的地點、隊伍與各職責空位、寫好的密語、可邀請的單人玩家。
 ## Category: Social
-## Version: 1.4.259
+## Version: 1.4.260
 ## X-Curse-Project-ID: 1720988
 ## Author: Jaekco
 ## IconTexture: Interface\Icons\INV_Misc_GroupNeedMore
