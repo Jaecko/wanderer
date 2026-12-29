@@ -3089,7 +3089,8 @@ function Skin.Scroller(parent, opts)
 	opts = opts or {}
 	local area = CreateFrame("ScrollFrame", opts.name, parent)
 	area.offset, area.total = 0, 0
-	area.bar = Skin.ScrollBar(parent, function(offset) area:ScrollTo(offset) end)
+	-- (the area's own child, as the game's: hidden with it, never left alone over another page; a scroll frame only cuts its page)
+	area.bar = Skin.ScrollBar(area, function(offset) area:ScrollTo(offset) end)
 	local at, gap = opts.inside and "RIGHT" or "LEFT", opts.inside and 0 or 4
 	area.bar:SetPoint("TOP" .. at, area, "TOPRIGHT", gap, 0)
 	area.bar:SetPoint("BOTTOM" .. at, area, "BOTTOMRIGHT", gap, 0)
