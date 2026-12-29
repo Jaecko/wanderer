@@ -239,7 +239,7 @@ function ns.Init()
 			end), enabled, on)
 			o.Under(o.Checkbox("training", "trainer", L.TRAINER_OPTION, L.TRAINER_OPTION_DESC), enabled, on)
 			o.Under(o.Checkbox("training", "spellTips", L.SPELL_TIPS, L.SPELL_TIPS_DESC), enabled, on)
-			o.Under(o.Checkbox("training", "ranksAuto", L.RANKS_AUTO, L.RANKS_AUTO_DESC), enabled, on)
+			o.Automations(function() o.Under(o.Checkbox("training", "ranksAuto", L.RANKS_AUTO, L.RANKS_AUTO_DESC), enabled, on) end)
 
 			-- (a new level: the talent your plan takes, on Wanderer's card or in a notice)
 			o.Header(L.SECTION_AT_LEVEL)

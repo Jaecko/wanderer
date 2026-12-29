@@ -310,10 +310,10 @@ function ns.Init()
 			Check("others", L.OTHERS, L.OTHERS_DESC)
 
 			-- (on: the mark itself is your choice; Shift held at the banker skips it once)
-			o.Header(L.SECTION_AUTOMATIONS)
-			local toBank = Check("toBank", L.TO_BANK, L.TO_BANK_DESC)
-			-- (with a controller: the left button marks, its own Shift skips)
-			if type(toBank) == "table" then toBank.descPad = L.TO_BANK_DESC_PAD end
+			o.Automations(function()
+				-- (with a controller: the left button marks, its own Shift skips)
+				Check("toBank", L.TO_BANK, L.TO_BANK_DESC).descPad = L.TO_BANK_DESC_PAD
+			end)
 		end,
 	})
 	-- (Wanderer's verdict on items: what Bags knows of their use)

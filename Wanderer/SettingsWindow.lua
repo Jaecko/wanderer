@@ -39,7 +39,7 @@ local PAGE_ICONS = {
 	names = "INV_Misc_Head_Human_01", label = "INV_Misc_Note_02", tooltips = "INV_Misc_Note_06",
 	interface = "Trade_Engineering", image = "Spell_Holy_SurgeOfLight", unitframes = "Spell_Holy_Heal",
 	bars = "INV_Sword_04", conversations = "INV_Misc_Book_08", immersion = "INV_Misc_Spyglass_02",
-	practical = "INV_Misc_Key_03", group = "Ability_Defend", social = "INV_Misc_GroupLooking",
+	practical = "INV_Misc_Key_03", group = "Ability_Defend", automations = "INV_Misc_PocketWatch_01", signals = "INV_Misc_Herb_07",
 	profiles = "INV_Misc_Note_01", keys = "INV_Misc_Key_13", changes = "INV_Misc_Rune_01",
 	place = "Ability_Marksmanship", news = "INV_Scroll_03",
 }
@@ -104,7 +104,7 @@ end
 local function Depth(row)
 	local depth, at = 0, row.parent
 	while at and depth < 4 do
-		if (at.advanced and true or false) == (row.advanced and true or false) then depth = depth + 1 end
+		if at.page == row.page and (at.advanced and true or false) == (row.advanced and true or false) then depth = depth + 1 end
 		at = at.parent
 	end
 	return depth
@@ -1631,12 +1631,12 @@ end
 
 -- The sidebar by subject, Wanderer's own pages and its modules' together; a module keeps its place turned on or off.
 local GROUPS = {
-	{ "wanderer", "ADDON_TITLE", { "home", "modules", "themes", "playstyles", "profiles" } },
+	{ "wanderer", "ADDON_TITLE", { "home", "modules", "themes", "automations", "playstyles", "profiles" } },
 	{ "screen", "GROUP_SCREEN", { "interface", "unitframes", "bars", "tooltips", "image" } },
-	{ "world", "SECTION_IN_WORLD", { "names", "label", "conversations", "immersion", "module:adventures", "module:maps", "module:bestiary" } },
+	{ "world", "SECTION_IN_WORLD", { "names", "label", "signals", "conversations", "immersion", "module:adventures", "module:maps", "module:bestiary" } },
 	{ "character", "GROUP_CHARACTER", { "practical", "module:outfits", "module:training", "module:professions" } },
 	{ "goods", "GROUP_GOODS", { "module:bags", "module:auction", "module:mail" } },
-	{ "people", "GROUP_PEOPLE", { "group", "social", "module:chat", "module:guild" } },
+	{ "people", "GROUP_PEOPLE", { "group", "module:chat", "module:guild" } },
 	{ "more", "SETTINGS_GROUP_MORE", {} },
 }
 
@@ -1998,12 +1998,12 @@ function ns.SettingRow(variable)
 	end
 end
 
--- The switches a window shows, ticked from its cog (Skin.Header): list = { page, variable, ... }. Then every setting.
+-- The switches and lists a window shows, chosen from its cog (Skin.Header): list = { page, variable, ... }. Then every setting.
 function ns.QuickSettings(owner, list, title)
 	local rows = {}
 	for index = 2, #list do
 		local row = ns.SettingRow(list[index])
-		if row and row.kind == "check" then rows[#rows + 1] = row end
+		if row and (row.kind == "check" or row.kind == "dropdown") then rows[#rows + 1] = row end
 	end
 	local function All() ns.OpenOptions(list[1]) end
 	if not rows[1] or U.Menu(owner, function(_, root)
@@ -2011,11 +2011,21 @@ function ns.QuickSettings(owner, list, title)
 		for _, row in ipairs(rows) do
 			-- (what it needs and lacks said on its line: the controller's menu leaves out what cannot be chosen)
 			local needs = ns.SettingsRowNeeds(row)
-			root:CreateCheckbox(needs and (row.label .. " (" .. needs .. ")") or row.label, function() return row.get() and true or false end, function()
+			local words = needs and (row.label .. " (" .. needs .. ")") or row.label
+			if row.kind == "dropdown" then
+				root:CreateTitle(words)
+				for _, choice in ipairs(Choices(row)) do
+					root:CreateRadio(choice.label, function() return row.get() == choice.id end, function()
+						if not ns.SettingsRowUsable(row) then return end
+						row.set(choice.id)
+						ns.RefreshOptions()
+					end):SetEnabled(ns.SettingsRowUsable(row))
+				end
+			else root:CreateCheckbox(words, function() return row.get() and true or false end, function()
 				if not ns.SettingsRowUsable(row) then return end
 				row.set(not row.get())
 				ns.RefreshOptions()
-			end):SetEnabled(ns.SettingsRowUsable(row))
+			end):SetEnabled(ns.SettingsRowUsable(row)) end
 		end
 		root:CreateButton(L.WELCOME_OPTIONS, All)
 	end, true) == false then All() end
@@ -2027,7 +2037,10 @@ function ns.OpenOptions(key)
 	local variable, row = type(key) == "string" and key:match("#(.+)$")
 	if variable then
 		key = key:match("^[^#]+")
-		row = ns.SettingRow(variable)
+		-- (the setting's own page, wherever it is now)
+		local at
+		row, at = ns.SettingRow(variable)
+		key = at or key
 	end
 	-- (a part of a module: on its module's page, at its heading when no setting is named)
 	local part = type(key) == "string" and ns.ModuleOf(key:match("^module:(.+)$") or "")

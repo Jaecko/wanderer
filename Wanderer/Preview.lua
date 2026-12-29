@@ -26,7 +26,7 @@ local focus -- what the setting under the mouse changes: "whole", "lines" or "fi
 
 -- The settings' rows and what each changes in the sample (their variables, Options.lua).
 local FOCUS = {
-	LABEL_CONTENT = "lines", LABEL_COMBATLIGHT = "fight", LABEL_HIDEINCOMBAT = "fight", LABEL_STYLE = "whole",
+	LABEL_CONTENT = "lines", LABEL_FIGHT = "fight", LABEL_STYLE = "whole",
 	LABEL_FONT = "whole", LABEL_SCALE = "whole", LABEL_PADDING = "whole", LABEL_BG_OPACITY = "whole",
 	LABEL_ANCHOR = "whole", LABEL_ENABLED = "whole",
 }

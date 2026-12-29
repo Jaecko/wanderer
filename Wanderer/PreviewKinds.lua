@@ -63,7 +63,7 @@ local TIP_SETTING = { upgrade = "upgrade", verdict = "verdict", fresh = "fresh",
 
 ns.RegisterPreview("tooltips", {
 	Focus = {
-		TOOLTIPS_ENABLED = "whole", TOOLTIPS_QUALITY = "whole", TOOLTIPS_ICON = "icon", TOOLTIPS_UPGRADE = "upgrade",
+		TOOLTIPS_CURSOR = "whole", TOOLTIPS_UPGRADE = "upgrade",
 		TOOLTIPS_VERDICT = "verdict", TOOLTIPS_FRESH = "fresh", TOOLTIPS_REAGENTS = "reagents", TOOLTIPS_SELLPRICE = "price",
 	},
 	Make = function(parent)
@@ -291,7 +291,7 @@ local function Kicker(frame, words)
 end
 
 ns.RegisterPreview("styles", {
-	Focus = { LABEL_STYLE = "label", LABEL_FONT = "all", LABEL_SCALE = "all", LABEL_BG_OPACITY = "label", LABEL_PADDING = "label",
+	Focus = { LABEL_STYLE = "label", LABEL_FONT = "all", LABEL_SCALE = "all", LABEL_BG_OPACITY = "label", LABEL_PADDING = "label", TOOLTIPS_ENABLED = "label",
 		WINDOW_LOOK = "window", LABEL_TEXT_SCALE = "window", LABEL_WINDOW_SCALE = "window", COLOR_MODE = "words", SCENE_PARCHMENT = "scene" },
 	Make = function(parent)
 		local frame = CreateFrame("Frame", nil, parent)

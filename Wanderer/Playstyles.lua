@@ -229,7 +229,10 @@ end
 
 -- A way written into a profile: its values, its names, Wanderer on, the way remembered.
 local function ApplyTo(profile, way)
+	-- (a profile never opened holds nothing of before: the way's camera is no old choice for Core's step 13)
+	local fresh = not profile.styleVersion and type(profile.scene) ~= "table"
 	Assign(profile, way.values)
+	if fresh and profile.scene then profile.scene.cameraFrame = false end
 	local names = ns.PRESETS[way.names] or {}
 	profile.preset = way.names
 	profile.show = type(profile.show) == "table" and profile.show or {}

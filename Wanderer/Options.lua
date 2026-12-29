@@ -180,6 +180,38 @@ local function StylesLink()
 	return Shortcut(L.SECTION_LOOK, L.PAGE_THEMES, L.STYLES_LINK_DESC, function() ns.OpenOptions("themes") end)
 end
 
+-- Several yes or no that are one question: one list, kept in the same settings as ever (paths). read(profile) gives the
+-- choice, write(section, choice) sets them.
+local function OneChoice(variable, label, desc, choices, paths, read, write)
+	local section = ns.Util.SplitPath(paths[1])
+	local row = Dropdown(variable, label, desc, read(ns.DEFAULTS), choices, function() return read(ns.db) end,
+		function(value) write(ns.db[section], value) end)
+	Composite(variable, function(profile) return read(profile or ns.db) end, paths)
+	return row
+end
+
+-- The page of what is done for the player, whoever does it: Wanderer's own rows, then each module's (its options call
+-- Automations(build)); the pages they came from lead here.
+local automations
+local function AutomationsLink()
+	return Shortcut(L.SECTION_AUTOMATIONS, L.OPEN, L.AUTOMATIONS_LINK_DESC, function() ns.OpenOptions("automations") end)
+end
+
+local function Automations(build)
+	local home, homeName = page, pageName
+	page, pageName = automations, automations.name
+	Header(homeName)
+	local first = #page.rows + 1
+	build()
+	for index = first, #page.rows do
+		local row = page.rows[index]
+		-- (the module's switch is on its own page: greyed while it is off, saying so)
+		if row.parent and row.parent.page == home and not row.needs then row.needs = { isOn = row.isOn, words = homeName } end
+	end
+	page, pageName, sectionName, advanced = home, homeName, nil, false
+	AutomationsLink()
+end
+
 -- Checkbox bound to a key of a sub-table of the active profile.
 local function TableCheckbox(tableName, key, label, tooltip, onChange)
 	local variable = tableName:upper() .. "_" .. key:upper()
@@ -357,6 +389,9 @@ local function ThemesPage()
 	Slider("LABEL_SCALE", L.LABEL_SCALE, "label.scale", "%.1f", ns.RefreshAll)
 	Slider("LABEL_BG_OPACITY", L.LABEL_BG_OPACITY, "label.bgOpacity", "%d %%", ns.RefreshAll)
 	Slider("LABEL_PADDING", L.LABEL_PADDING, "label.padding", "%d", ns.RefreshAll)
+	local styled = TableChoice("tooltips", "enabled", L.STYLES_TIPS, L.TOOLTIPS_STYLE_DESC, L.LOOK_WANDERER, L.STYLES_TIPS_OWN, ns.RefreshTooltips)
+	Under(TableCheckbox("tooltips", "icon", L.TOOLTIPS_ICON, L.TOOLTIPS_ICON_DESC), styled, IsOn("tooltips", "enabled"))
+	Under(TableCheckbox("tooltips", "quality", L.TOOLTIPS_QUALITY, L.TOOLTIPS_QUALITY_DESC), styled, IsOn("tooltips", "enabled"))
 
 	Header(L.STYLES_GAME)
 	-- (the game's windows dressed once: off, their own look comes back at the next /reload)
@@ -383,6 +418,15 @@ local function ThemesPage()
 		function() return ns.TrackerLook() end, function(value) ns.SetTrackerLook(value) end), "trackerLook")
 	Composite("MINIMAP_LOOK", Minimap, { "world.cleanMinimap", "world.styledMinimap", "world.squareMinimap" })
 	Composite("TRACKER_LOOK", ns.TrackerLook, { "world.cleanTracker", "world.styledTracker" })
+	OneChoice("XPBAR_LOOK", L.PLACING_XPBAR, L.XPBAR_OPTION_DESC,
+		{ { "game", L.WINDOW_LOOK_GAME }, { "thread", L.XPBAR_HEIGHT_THREAD }, { "fine", L.XPBAR_HEIGHT_FINE }, { "normal", L.XPBAR_HEIGHT_NORMAL } },
+		{ "world.xpBar", "world.xpBarHeight" },
+		function(profile) return profile.world.xpBar and (profile.world.xpBarHeight or ns.DEFAULTS.world.xpBarHeight) or "game" end,
+		function(world, value)
+			world.xpBar = value ~= "game"
+			if value ~= "game" then world.xpBarHeight = value end
+			ns.RefreshXPBar()
+		end)
 	Needs(Dropdown("METER_LOOK", L.STYLES_METER, L.METER_LOOK_DESC, "game",
 		{ { "game", L.LOOK_GAME }, { "text", L.METER_LOOK_TEXT } },
 		function() return ns.db.meter.look end,
@@ -407,6 +451,48 @@ local function ThemesPage()
 	Dropdown("COLOR_MODE", L.COLOR_MODE, L.COLOR_MODE_DESC, "normal", visions,
 		function() return ns.Skin.ColorMode() end,
 		ns.Skin.ChooseColorMode)
+end
+
+-- Everything done for you, in one place: at merchants, with quests, with the other players, your own hands; then the modules'
+-- (Automations).
+local function AutomationsPage()
+	automations = Page(L.SECTION_AUTOMATIONS, "automations", "wanderer")
+	page.desc = L.AUTOMATIONS_DESC
+	Header(L.MERCHANT)
+	TableCheckbox("merchant", "sellJunk", L.MERCHANT_SELL_JUNK, L.MERCHANT_SELL_JUNK_DESC)
+	OneChoice("MERCHANT_REPAIR", L.MERCHANT_REPAIR, L.MERCHANT_REPAIR_DESC,
+		{ { "none", L.REPAIR_NEVER }, { "own", L.REPAIR_OWN }, { "guild", L.MERCHANT_GUILD_REPAIR } },
+		{ "merchant.repair", "merchant.guildRepair" },
+		function(profile) return profile.merchant.repair and (profile.merchant.guildRepair and "guild" or "own") or "none" end,
+		function(merchant, value)
+			merchant.repair = value ~= "none"
+			if value ~= "none" then merchant.guildRepair = value == "guild" end
+		end)
+
+	Header(L.QUESTS)
+	TableCheckbox("quest", "autoAccept", L.QUEST_AUTO_ACCEPT, L.QUEST_AUTO_ACCEPT_DESC)
+	TableCheckbox("quest", "autoTurnIn", L.QUEST_AUTO_TURNIN, L.QUEST_AUTO_TURNIN_DESC)
+	TableCheckbox("quest", "skipGossip", L.QUEST_SKIP_GOSSIP, L.QUEST_SKIP_GOSSIP_DESC)
+
+	-- What other players ask of you: each answer off until asked.
+	Header(L.PAGE_SOCIAL)
+	TableCheckbox("social", "acceptInvites", L.SOCIAL_INVITES, L.SOCIAL_INVITES_DESC)
+	TableCheckbox("social", "acceptResurrect", L.SOCIAL_RESURRECT, L.SOCIAL_RESURRECT_DESC)
+	TableCheckbox("social", "acceptSummon", L.SOCIAL_SUMMON, L.SOCIAL_SUMMON_DESC)
+	TableCheckbox("social", "declineDuels", L.SOCIAL_DUELS, L.SOCIAL_DUELS_DESC)
+	TableCheckbox("social", "layerHost", L.SOCIAL_LAYER_HOST, L.SOCIAL_LAYER_HOST_DESC, function() ns.RefreshLayer() end)
+	local inviteWord = TableCheckbox("social", "inviteOnWord", L.SOCIAL_INVITE_WORD, L.SOCIAL_INVITE_WORD_DESC)
+	Under(Button(L.SOCIAL_INVITE_WORD_PICK, L.CHOOSE, L.SOCIAL_INVITE_WORD_PICK_DESC, function()
+		ns.Skin.AskText(L.SOCIAL_INVITE_WORD_PROMPT, ns.db.social.inviteWord or "", function(word)
+			-- (a button, not a setting's control: carried to every profile of this character here)
+			ns.ChangeEverywhere(function() ns.db.social.inviteWord = word end)
+		end, 24)
+	end), inviteWord, IsOn("social", "inviteOnWord"))
+
+	Header(L.AUTOMATIONS_HANDS)
+	TableCheckbox("hands", "bagsClosed", L.HANDS_BAGS, L.HANDS_BAGS_DESC)
+	TableCheckbox("hands", "standUp", L.HANDS_STAND, L.HANDS_STAND_DESC)
+	TableCheckbox("hands", "easyDestroy", L.HANDS_DESTROY, L.HANDS_DESTROY_DESC)
 end
 
 -- The ways to play: the cards of Playstyles.lua, drawn by the window (no rows either).
@@ -529,11 +615,26 @@ local function LabelPage()
 			ns.Apply()
 			ns.RefreshPlates()
 		end), enabled, labelOn)
+	Under(OneChoice("LABEL_FIGHT", L.LABEL_FIGHT, L.LABEL_FIGHT_DESC,
+		{ { "full", L.LABEL_FIGHT_FULL }, { "light", L.LABEL_FIGHT_LIGHT }, { "hidden", L.LABEL_FIGHT_HIDDEN } },
+		{ "label.hideInCombat", "label.combatLight" },
+		function(profile) return profile.label.hideInCombat and "hidden" or profile.label.combatLight and "light" or "full" end,
+		function(label, value)
+			label.hideInCombat, label.combatLight = value == "hidden", value == "light"
+			ns.RefreshLabel()
+		end), enabled, labelOn)
 	Checkbox("HIDE_TOOLTIP", L.HIDE_TOOLTIP, L.HIDE_TOOLTIP_DESC, ns.DEFAULTS.hideUnitTooltip,
 		function() return ns.db.hideUnitTooltip end,
 		function(value) ns.db.hideUnitTooltip = value end)
-	Under(LabelCheckbox("combatLight", L.LABEL_COMBAT_LIGHT, L.LABEL_COMBAT_LIGHT_DESC), enabled, labelOn)
-	Under(LabelCheckbox("hideInCombat", L.LABEL_COMBAT, L.LABEL_COMBAT_DESC), enabled, labelOn)
+	OneChoice("LABEL_ALERT", L.SECTION_THREAT, L.LABEL_ALERT_DESC,
+		{ { "none", L.LABEL_ALERT_NONE }, { "red", L.LABEL_ALERT_RED }, { "sound", L.LABEL_ALERT_SOUND } },
+		{ "label.threatAlert", "label.threatSound" },
+		function(profile) return profile.label.threatAlert and (profile.label.threatSound and "sound" or "red") or "none" end,
+		function(label, value)
+			label.threatAlert = value ~= "none"
+			if value ~= "none" then label.threatSound = value == "sound" end
+			ns.RefreshLabel()
+		end)
 
 	StylesLink()
 
@@ -542,11 +643,6 @@ local function LabelPage()
 	LabelCheckbox("highlightQuest", L.LABEL_HIGHLIGHT_QUEST, L.LABEL_HIGHLIGHT_QUEST_DESC)
 	LabelCheckbox("highlightRelations", L.LABEL_HIGHLIGHT_RELATIONS, L.LABEL_HIGHLIGHT_RELATIONS_DESC)
 	LabelCheckbox("highlightRank", L.LABEL_HIGHLIGHT_RANK, L.LABEL_HIGHLIGHT_RANK_DESC)
-
-	Header(L.SECTION_THREAT)
-	local threat = LabelCheckbox("threatAlert", L.LABEL_THREAT, L.LABEL_THREAT_DESC)
-	local threatOn = IsOn("label", "threatAlert")
-	Under(LabelCheckbox("threatSound", L.LABEL_THREAT_SOUND, L.LABEL_THREAT_SOUND_DESC), threat, threatOn)
 
 	-- Folded: where exactly, then each line of what it says.
 	Header(L.SECTION_POSITION, { advanced = true })
@@ -603,11 +699,10 @@ end
 local function TooltipsPage()
 	Page(L.PAGE_TOOLTIPS, "tooltips", "screen")
 	page.preview = "tooltips" -- (its live sample: PreviewKinds.lua)
-	local styled = TableCheckbox("tooltips", "enabled", L.TOOLTIPS_STYLE, L.TOOLTIPS_STYLE_DESC, ns.RefreshTooltips)
-	local styledOn = IsOn("tooltips", "enabled")
-	Under(TableCheckbox("tooltips", "cursor", L.TOOLTIPS_CURSOR, L.TOOLTIPS_CURSOR_DESC), styled, styledOn)
-	Under(TableCheckbox("tooltips", "icon", L.TOOLTIPS_ICON, L.TOOLTIPS_ICON_DESC), styled, styledOn)
-	Under(TableCheckbox("tooltips", "quality", L.TOOLTIPS_QUALITY, L.TOOLTIPS_QUALITY_DESC), styled, styledOn)
+	-- (their look: on the Styles page; the game's own follow the game's place)
+	Needs(TableCheckbox("tooltips", "cursor", L.TOOLTIPS_CURSOR, L.TOOLTIPS_CURSOR_DESC), IsOn("tooltips", "enabled"),
+		L.STYLES_TIPS .. " · " .. L.LOOK_WANDERER)
+	StylesLink()
 
 	Header(L.SECTION_TOOLTIP_LINES)
 	TableCheckbox("tooltips", "sellPrice", L.TOOLTIPS_SELL_PRICE, L.TOOLTIPS_SELL_PRICE_DESC)
@@ -634,8 +729,7 @@ local function TooltipsPage()
 		function(value) ns.db.hideTargetTooltip = value end)
 end
 
--- The screen: the game's windows; the minimap and the tracker; the fade when calm; signs in the world; Wanderer's
--- windows (folded).
+-- The screen: the game's windows; the minimap; the fade when calm; a new level's card (folded).
 local function InterfacePage()
 	Page(L.PAGE_INTERFACE, "interface", "screen")
 	Header(L.SECTION_GAME_WINDOWS)
@@ -650,14 +744,6 @@ local function InterfacePage()
 	TableCheckbox("world", "layer", L.LAYER_OPTION, L.LAYER_OPTION_DESC, function() ns.RefreshLayer() end)
 
 	Header(L.SECTION_BARS_NOTICES, { advanced = true })
-	local xpBar = TableCheckbox("world", "xpBar", L.XPBAR_OPTION, L.XPBAR_OPTION_DESC, ns.RefreshXPBar)
-	Under(Dropdown("XPBAR_HEIGHT", L.XPBAR_HEIGHT, L.XPBAR_HEIGHT_DESC, ns.DEFAULTS.world.xpBarHeight,
-		{ { "thread", L.XPBAR_HEIGHT_THREAD }, { "fine", L.XPBAR_HEIGHT_FINE }, { "normal", L.XPBAR_HEIGHT_NORMAL } },
-		function() return ns.db.world.xpBarHeight or ns.DEFAULTS.world.xpBarHeight end,
-		function(value)
-			ns.db.world.xpBarHeight = value
-			ns.RefreshXPBar()
-		end), xpBar, IsOn("world", "xpBar"))
 	-- (the card of a new level, and a look at it without waiting for one)
 	local levelCard = TableCheckbox("world", "levelCard", L.LEVEL_CARD_OPTION, L.LEVEL_CARD_OPTION_DESC, ns.RefreshLevelCard)
 	Under(Button(L.LEVEL_CARD_OPTION, L.LEVEL_CARD_SHOW, L.LEVEL_CARD_SHOW_DESC, function()
@@ -676,13 +762,22 @@ local function InterfacePage()
 	Under(Slider("CINEMA_ALPHA", L.CINEMA_ALPHA, "cinema.alpha", "%d %%"), fade, fading)
 	Under(Slider("CINEMA_DELAY", L.CINEMA_DELAY, "cinema.delay", "%d s"), fade, fading)
 
-	Header(L.SECTION_IN_WORLD)
+end
+
+-- The signs in the world: herbs, veins, quest objects and chests near you, then the look of the sign.
+local function SignalsPage()
+	Page(L.PAGE_SIGNALS, "signals", "world")
+	Header(L.SIGNALS_WHAT)
 	local nodes = TableCheckbox("sparkles", "nodes", L.SPARKLE_NODES, L.SPARKLE_NODES_DESC, ns.RefreshSparkles)
 	Under(TableCheckbox("sparkles", "questObjects", L.SPARKLE_QUEST_OBJECTS, L.SPARKLE_QUEST_OBJECTS_DESC,
 		ns.RefreshSparkles), nodes, IsOn("sparkles", "nodes"))
 	-- (chests, the look, its colour and size, where it stays off, the names left aside: 2026-12-20)
 	local marking = function() return ns.db and (ns.db.sparkles.nodes or ns.db.sparkles.questObjects) and true or false end
 	Under(TableCheckbox("sparkles", "chests", L.SPARKLE_CHESTS, L.SPARKLE_CHESTS_DESC, ns.RefreshSparkles), nodes, marking)
+	TableCheckbox("world", "lootSparkle", L.LOOT_SPARKLE, L.LOOT_SPARKLE_DESC, ns.Apply)
+	TableCheckbox("world", "navigation", L.NAV_MARKER, L.NAV_MARKER_DESC, ns.Apply)
+
+	Header(L.SECTION_LOOK)
 	local styles = {}
 	for _, key in ipairs(ns.SPARKLE_STYLES) do styles[#styles + 1] = { key, L["SPARKLE_STYLE_" .. key:upper()] } end
 	Under(Dropdown("SPARKLE_STYLE", L.SPARKLE_STYLE, L.SPARKLE_STYLE_DESC, ns.DEFAULTS.sparkles.style, styles,
@@ -702,8 +797,6 @@ local function InterfacePage()
 		ns.RefreshSparkles()
 		ns.Tell(L.SPARKLE_FORGOTTEN:format(count))
 	end), nodes, marking)
-	TableCheckbox("world", "lootSparkle", L.LOOT_SPARKLE, L.LOOT_SPARKLE_DESC, ns.Apply)
-	TableCheckbox("world", "navigation", L.NAV_MARKER, L.NAV_MARKER_DESC, ns.Apply)
 end
 
 -- The game's picture settings (Image.lua declares its rows).
@@ -882,7 +975,7 @@ local function ActionBarsPage()
 		end)
 end
 
--- Conversations: the scenes and the reading window, the quests in them, what is done for you (off).
+-- Conversations: the scenes and the reading window, the quests in them.
 local function ConversationsPage()
 	Page(L.PAGE_CONVERSATIONS, "conversations", "world")
 	page.preview = "scene" -- (its live sample: PreviewKinds.lua)
@@ -897,23 +990,24 @@ local function ConversationsPage()
 	TableCheckbox("scene", "hush", L.SCENE_HUSH, L.SCENE_HUSH_DESC)
 	TableCheckbox("scene", "reader", L.SCENE_READER, L.SCENE_READER_DESC, ns.RefreshReader)
 	StylesLink()
-	local camera = TableCheckbox("scene", "camera", L.SCENE_CAMERA, L.SCENE_CAMERA_DESC)
+	local camera = OneChoice("SCENE_CAMERA", L.SCENE_CAMERA_MODE, L.SCENE_CAMERA_MODE_DESC,
+		{ { "still", L.SCENE_CAMERA_STILL }, { "near", L.SCENE_CAMERA_NEAR }, { "frame", L.SCENE_CAMERA_FRAMED } },
+		{ "scene.camera", "scene.cameraFrame" },
+		function(profile) return profile.scene.camera and (profile.scene.cameraFrame and "frame" or "near") or "still" end,
+		function(settings, value)
+			settings.camera = value ~= "still"
+			if value ~= "still" then settings.cameraFrame = value == "frame" end
+		end)
 	Under(TableCheckbox("scene", "cameraShops", L.SCENE_CAMERA_SHOPS, L.SCENE_CAMERA_SHOPS_DESC),
 		camera, IsOn("scene", "camera"))
 	Under(TableCheckbox("scene", "cameraSide", L.SCENE_CAMERA_SIDE, L.SCENE_CAMERA_SIDE_DESC,
 		function() ns.root.experimentalRefused = nil end),
 		camera, IsOn("scene", "camera"))
-	Under(TableCheckbox("scene", "cameraFrame", L.SCENE_CAMERA_FRAME, L.SCENE_CAMERA_FRAME_DESC),
-		camera, IsOn("scene", "camera"))
 
 	Header(L.QUESTS)
 	TableCheckbox("quest", "tags", L.QUEST_TAGS, L.QUEST_TAGS_DESC)
 	TableCheckbox("quest", "bestReward", L.QUEST_BEST_REWARD, L.QUEST_BEST_REWARD_DESC)
-
-	Header(L.SECTION_AUTOMATIONS)
-	TableCheckbox("quest", "autoAccept", L.QUEST_AUTO_ACCEPT, L.QUEST_AUTO_ACCEPT_DESC)
-	TableCheckbox("quest", "autoTurnIn", L.QUEST_AUTO_TURNIN, L.QUEST_AUTO_TURNIN_DESC)
-	TableCheckbox("quest", "skipGossip", L.QUEST_SKIP_GOSSIP, L.QUEST_SKIP_GOSSIP_DESC)
+	AutomationsLink()
 end
 
 -- Immersion: travels, photos, the away ambiance, the camera, the emotes; gestures; the sounds (folded).
@@ -965,22 +1059,41 @@ local function ImmersionPage()
 		sounds, IsOn("sounds", "enabled"))
 end
 
--- Every day: merchants and trainers; loot; professions and fishing; what is done by hand (off); the todo
--- list (folded).
+-- Fishing and the trades' progress: at the end of the Professions module's page, or with the every day's when it is off.
+local function Crafts()
+	local home, trades
+	for _, each in ipairs(ns.SETTINGS_PAGES) do
+		if each.key == "practical" then home = each elseif each.key == "module:professions" then trades = each end
+	end
+	page = trades or home
+	pageName = page.name
+	local first = #page.rows + 1
+	Header(L.CRAFTS_FISHING)
+	TableCheckbox("fishing", "doubleClick", L.FISHING_DOUBLE_CLICK, L.FISHING_DOUBLE_CLICK_DESC).descPad = L.FISHING_DOUBLE_CLICK_DESC_PAD
+	TableCheckbox("fishing", "tell", L.FISHING_TELL, L.FISHING_TELL_DESC)
+	TableCheckbox("fishing", "splash", L.FISHING_SPLASH, L.FISHING_SPLASH_DESC)
+	TableCheckbox("crafts", "gatherReach", L.CRAFTS_GATHER_REACH, L.CRAFTS_GATHER_REACH_DESC)
+	TableCheckbox("crafts", "ceiling", L.CRAFTS_CEILING, L.CRAFTS_CEILING_DESC)
+	TableCheckbox("crafts", "skillUps", L.CRAFTS_SKILL_UPS, L.CRAFTS_SKILL_UPS_DESC)
+	if trades then return end
+	-- (declared last: set before the folded rows)
+	local made = {}
+	while page.rows[first] do made[#made + 1] = table.remove(page.rows, first) end
+	for index, row in ipairs(made) do table.insert(page.rows, home.craftsAt + index - 1, row) end
+end
+
+-- Every day: merchants and trainers; loot; the reminders and the errors (folded).
 local function PracticalPage()
 	Page(L.PAGE_PRACTICAL, "practical", "character")
 	page.preview = "loot" -- (its live sample: PreviewKinds.lua)
 	-- Wanderer's merchant window (MerchantWindow.lua); off: the game's own, the automations below still there.
 	TableCheckbox("merchant", "window", L.MERCHANT_WINDOW, L.MERCHANT_WINDOW_DESC, function() ns.RefreshMerchantWindow() end)
-	TableCheckbox("merchant", "sellJunk", L.MERCHANT_SELL_JUNK, L.MERCHANT_SELL_JUNK_DESC)
-	local repair = TableCheckbox("merchant", "repair", L.MERCHANT_REPAIR, L.MERCHANT_REPAIR_DESC)
-	Under(TableCheckbox("merchant", "guildRepair", L.MERCHANT_GUILD_REPAIR, L.MERCHANT_GUILD_REPAIR_DESC),
-		repair, IsOn("merchant", "repair"))
 	TableCheckbox("merchant", "repairReminder", L.REPAIR_REMINDER, L.REPAIR_REMINDER_DESC)
 	TableCheckbox("world", "townCard", L.TOWN_CARD, L.TOWN_CARD_DESC)
 	TableCheckbox("merchant", "provisions", L.PROVISIONS_OPTION, L.PROVISIONS_OPTION_DESC, ns.RefreshProvisions)
 	-- (a module showing the trainers in its own window, the Training module: its buttons buy there)
 	Yield(TableCheckbox("trainer", "learnAll", L.TRAINER_LEARN_ALL_OPTION, L.TRAINER_LEARN_ALL_DESC, ns.RefreshTrainer), "trainerWindow")
+	AutomationsLink()
 
 	Header(L.SECTION_LOOT)
 	TableCheckbox("loot", "fast", L.LOOT_FAST, L.LOOT_FAST_DESC)
@@ -1005,22 +1118,7 @@ local function PracticalPage()
 	-- (a few lines picked up as an example, at their place: LootFeed.lua)
 	Under(Button(L.PREVIEW_TEST_LOOT, L.PREVIEW_TEST, L.PREVIEW_TEST_LOOT_DESC, function() ns.LootFeedTry() end), feed, feedOn)
 
-	Header(L.SECTION_CRAFTS)
-	TableCheckbox("fishing", "doubleClick", L.FISHING_DOUBLE_CLICK, L.FISHING_DOUBLE_CLICK_DESC).descPad = L.FISHING_DOUBLE_CLICK_DESC_PAD
-	-- (the Outfits module's pole, taken and given back by this double click: shown here too when it is installed)
-	Mirror("OUTFITS_POLEONCAST")
-	Mirror("OUTFITS_WEAPONSONMOUNT")
-	TableCheckbox("fishing", "tell", L.FISHING_TELL, L.FISHING_TELL_DESC)
-	TableCheckbox("fishing", "splash", L.FISHING_SPLASH, L.FISHING_SPLASH_DESC)
-	TableCheckbox("crafts", "gatherReach", L.CRAFTS_GATHER_REACH, L.CRAFTS_GATHER_REACH_DESC)
-	TableCheckbox("crafts", "ceiling", L.CRAFTS_CEILING, L.CRAFTS_CEILING_DESC)
-	TableCheckbox("crafts", "skillUps", L.CRAFTS_SKILL_UPS, L.CRAFTS_SKILL_UPS_DESC)
-
-	-- What the game makes you do by hand, done for you: off until asked.
-	Header(L.SECTION_AUTOMATIONS)
-	TableCheckbox("hands", "bagsClosed", L.HANDS_BAGS, L.HANDS_BAGS_DESC)
-	TableCheckbox("hands", "standUp", L.HANDS_STAND, L.HANDS_STAND_DESC)
-	TableCheckbox("hands", "easyDestroy", L.HANDS_DESTROY, L.HANDS_DESTROY_DESC)
+	page.craftsAt = #page.rows + 1 -- (Crafts: here without the Professions module)
 
 	-- The kinds of notices silenced for good on this character (a right click on one): taken back here; the
 	-- reminders. One quiet section for both.
@@ -1064,6 +1162,7 @@ local function GroupPage()
 		function() return ns.db.buffs.suppliesWhere end,
 		function(value) ns.db.buffs.suppliesWhere = value end), supplies, function() return ns.db.buffs.supplies end)
 	TableCheckbox("world", "threshold", L.THRESHOLD, L.THRESHOLD_DESC)
+	AutomationsLink()
 
 	-- The game's damage meter: shown by profile (the dungeons' one: shown), text only is Wanderer's.
 	Header(L.SECTION_METER)
@@ -1077,36 +1176,46 @@ local function GroupPage()
 	StylesLink()
 
 	Header(L.SECTION_DOTS)
-	local dots = TableCheckbox("dots", "enabled", L.DOTS_ENABLE, L.DOTS_ENABLE_DESC, ns.RefreshDots)
-	-- (where it shows, then the skull: each part on unless turned off)
-	for _, part in ipairs({ "target", "focus", "tot", "plates", "mark" }) do
-		local key = "DOTS_" .. part:upper()
-		Under(TableCheckbox("dots", part, L[key], L[key .. "_DESC"], ns.RefreshDots), dots,
-			IsOn("dots", "enabled"))
+	-- (where it shows, in one choice; the skull and the plus; each place by itself, folded)
+	local function Places(name, label, desc, few, parts, refresh)
+		local paths = { name .. ".enabled" }
+		for _, part in ipairs(parts) do paths[#paths + 1] = name .. "." .. part end
+		local function Read(profile)
+			local settings, all, some = profile[name], true, true
+			if not settings.enabled then return "none" end
+			for _, part in ipairs(parts) do
+				all = all and settings[part] and true or false
+				some = some and (settings[part] and true or false) == (few[part] or false)
+			end
+			return all and "all" or some and "few" or "custom"
+		end
+		local where = OneChoice(name:upper() .. "_WHERE", label, desc, function()
+			local list = { { "none", L.WHERE_NONE }, { "few", few.words }, { "all", L.WHERE_ALL } }
+			if ns.db and Read(ns.db) == "custom" then list[#list + 1] = { "custom", L.WELCOME_SUM_CUSTOM } end
+			return list
+		end, paths, Read, function(settings, value)
+			if value == "custom" then return end
+			settings.enabled = value ~= "none"
+			if value ~= "none" then for _, part in ipairs(parts) do settings[part] = value == "all" or few[part] or false end end
+			refresh()
+		end)
+		local key = name:upper() .. "_MARK"
+		Under(TableCheckbox(name, "mark", L[key], L[key .. "_DESC"], refresh), where, IsOn(name, "enabled"))
+		return function()
+			Header(L[name:upper() .. "_PLACES"], { advanced = true })
+			for _, part in ipairs(parts) do
+				key = name:upper() .. "_" .. part:upper()
+				Under(TableCheckbox(name, part, L[key], L[key .. "_DESC"], refresh), where, IsOn(name, "enabled"))
+			end
+			-- (one line for all of them in "What you changed")
+			Composite(name:upper() .. "_WHERE", function(profile) return Read(profile or ns.db) end, paths)
+		end
 	end
-	local hots = TableCheckbox("hots", "enabled", L.HOTS_ENABLE, L.HOTS_ENABLE_DESC, ns.RefreshHots)
-	-- (where it shows, then the plus: each part on unless turned off)
-	for _, part in ipairs({ "player", "group", "target", "plates", "mark" }) do
-		local key = "HOTS_" .. part:upper()
-		Under(TableCheckbox("hots", part, L[key], L[key .. "_DESC"], ns.RefreshHots), hots, IsOn("hots", "enabled"))
-	end
-end
-
--- What other players ask of you: each answer off until asked.
-local function SocialPage()
-	Page(L.PAGE_SOCIAL, "social", "people")
-	TableCheckbox("social", "acceptInvites", L.SOCIAL_INVITES, L.SOCIAL_INVITES_DESC)
-	TableCheckbox("social", "acceptResurrect", L.SOCIAL_RESURRECT, L.SOCIAL_RESURRECT_DESC)
-	TableCheckbox("social", "acceptSummon", L.SOCIAL_SUMMON, L.SOCIAL_SUMMON_DESC)
-	TableCheckbox("social", "declineDuels", L.SOCIAL_DUELS, L.SOCIAL_DUELS_DESC)
-	TableCheckbox("social", "layerHost", L.SOCIAL_LAYER_HOST, L.SOCIAL_LAYER_HOST_DESC, function() ns.RefreshLayer() end)
-	local inviteWord = TableCheckbox("social", "inviteOnWord", L.SOCIAL_INVITE_WORD, L.SOCIAL_INVITE_WORD_DESC)
-	Under(Button(L.SOCIAL_INVITE_WORD_PICK, L.CHOOSE, L.SOCIAL_INVITE_WORD_PICK_DESC, function()
-		ns.Skin.AskText(L.SOCIAL_INVITE_WORD_PROMPT, ns.db.social.inviteWord or "", function(word)
-			-- (a button, not a setting's control: carried to every profile of this character here)
-			ns.ChangeEverywhere(function() ns.db.social.inviteWord = word end)
-		end, 24)
-	end), inviteWord, IsOn("social", "inviteOnWord"))
+	local dots = Places("dots", L.DOTS_ENABLE, L.DOTS_ENABLE_DESC, { target = true, words = L.DOTS_TARGET }, { "target", "focus", "tot", "plates" }, ns.RefreshDots)
+	local hots = Places("hots", L.HOTS_ENABLE, L.HOTS_ENABLE_DESC, { player = true, group = true, words = L.HOTS_FEW },
+		{ "player", "group", "target", "plates" }, ns.RefreshHots)
+	dots()
+	hots()
 end
 
 -- Profiles: the one in use and its care, your characters; a profile by place; sharing.
@@ -1201,9 +1310,10 @@ function ns.InitOptions()
 	HomePage()
 	SwitchesPage()
 	ThemesPage()
+	AutomationsPage()
 	PlaystylesPage()
-	for _, each in ipairs({ NamesPage, LabelPage, TooltipsPage, InterfacePage, ImagePage, UnitFramesPage, ActionBarsPage, ConversationsPage, ImmersionPage,
-		PracticalPage, GroupPage, SocialPage }) do
+	for _, each in ipairs({ NamesPage, LabelPage, TooltipsPage, InterfacePage, SignalsPage, ImagePage, UnitFramesPage, ActionBarsPage, ConversationsPage, ImmersionPage,
+		PracticalPage, GroupPage }) do
 		each()
 	end
 end
@@ -1267,8 +1377,9 @@ function ns.FinishOptions()
 	-- whose job a module may take, see Compat.lua; Header(text, { advanced = true }): the rows after it
 	-- folded under "More settings", see the top of this file)
 	local tools = { Header = Header, Checkbox = TableCheckbox, Toggle = Checkbox, Slider = Slider, Dropdown = Dropdown,
-		Button = Button, Under = Under, IsOn = IsOn, CloseSettings = CloseSettings, Yield = Yield, Needs = Needs }
+		Button = Button, Under = Under, IsOn = IsOn, CloseSettings = CloseSettings, Yield = Yield, Needs = Needs, Automations = Automations }
 	ModulePages(tools)
+	Crafts()
 	-- (the mirrors linked once every page is there, the modules' too: a mirror of a missing one is dropped)
 	LinkMirrors()
 	-- The modules turned off: a page each (one card: what it does, its switch), muted in the sidebar.

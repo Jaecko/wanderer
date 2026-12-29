@@ -2122,17 +2122,19 @@ function ns.Init()
 			-- (the tracking: a notice when it is gone, on; the two taking turns for who has both trades, off)
 			local remind = o.Under(o.Checkbox("professions", "trackReminder", L.TRACK_REMINDER, L.TRACK_REMINDER_DESC, ns.TrackingChanged), enabled, on)
 			remind.usable = function() return ns.GatherJobs()[1] ~= nil end
-			local alternate = o.Under(o.Checkbox("professions", "trackSwap", L.TRACK_SWAP, L.TRACK_SWAP_DESC, ns.TrackingChanged), enabled, on)
-			alternate.usable = function() return ns.TrackingBoth() end
-			local every = o.Under(o.Dropdown("PROFESSIONS_TRACK_EVERY", L.TRACK_EVERY, L.TRACK_EVERY_DESC, "12",
-				{ { "8", L.TRACK_SECONDS:format(8) }, { "12", L.TRACK_SECONDS:format(12) }, { "20", L.TRACK_SECONDS:format(20) },
-					{ "30", L.TRACK_SECONDS:format(30) } },
-				function() return tostring(tonumber(ns.Settings().trackEvery) or 12) end,
-				function(value)
-					local settings = W.Settings("professions")
-					if settings then settings.trackEvery = tonumber(value) or 12 end
-				end), alternate, o.IsOn("professions", "trackSwap"))
-			every.usable = function() return ns.TrackingBoth() end
+			o.Automations(function()
+				local alternate = o.Under(o.Checkbox("professions", "trackSwap", L.TRACK_SWAP, L.TRACK_SWAP_DESC, ns.TrackingChanged), enabled, on)
+				alternate.usable = function() return ns.TrackingBoth() end
+				local every = o.Under(o.Dropdown("PROFESSIONS_TRACK_EVERY", L.TRACK_EVERY, L.TRACK_EVERY_DESC, "12",
+					{ { "8", L.TRACK_SECONDS:format(8) }, { "12", L.TRACK_SECONDS:format(12) }, { "20", L.TRACK_SECONDS:format(20) },
+						{ "30", L.TRACK_SECONDS:format(30) } },
+					function() return tostring(tonumber(ns.Settings().trackEvery) or 12) end,
+					function(value)
+						local settings = W.Settings("professions")
+						if settings then settings.trackEvery = tonumber(value) or 12 end
+					end), alternate, o.IsOn("professions", "trackSwap"))
+				every.usable = function() return ns.TrackingBoth() end
+			end)
 		end,
 	})
 	SLASH_WANDERERPROFESSIONS1 = "/wprofessions"

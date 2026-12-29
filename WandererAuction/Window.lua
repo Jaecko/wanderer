@@ -606,22 +606,22 @@ function ns.Init()
 			o.Under(o.Button(L.SHOPPING, L.OPEN_LIST, L.OPEN_LIST_DESC, function() ns.ToggleList() end), enabled, on)
 			-- The sales book's totals, written in the chat (also /wauction bilan).
 			o.Under(o.Button(L.LEDGER_BUTTON, L.LEDGER_SHOW, L.LEDGER_BUTTON_DESC, function() ns.LedgerReport() end), enabled, on)
-			-- At merchants: what the shopping list lacks, bought on arrival (off), for this character (its cap: in
-			-- the shopping list's window).
-			o.Under(o.Toggle("AUCTION_AUTOBUY", L.AUTOBUY .. " " .. L.THIS_CHARACTER, L.AUTOBUY_DESC, false, function() return ns.AutoBuy() end,
-				function(value) ns.AutoBuy(value) end), enabled, on)
-			-- (its cap, the shopping list's own setting: here too, a click asks the new one)
-			o.Under(o.Button(L.AUTOBUY_CAP, function() return U.Coins(ns.BuyCap() * 10000) end, L.LIST_CAP_DESC, function() ns.AskBuyCap() end),
-				enabled, function() return on() and ns.AutoBuy() end)
-			-- At the banker: what the list lacks, taken from the bank first (off), for this character.
-			o.Under(o.Toggle("AUCTION_FROMBANK", L.FROMBANK .. " " .. L.THIS_CHARACTER, L.FROMBANK_DESC, false, function() return ns.FromBank() end,
-				function(value) ns.FromBank(value) end), enabled, on)
-
-			o.Header(L.SECTION_AUTOMATIONS)
-			-- (with the Bags module: set aside for the auction house, but more at a merchant: junk, sold at the next one)
-			local toMerchant = o.Under(o.Checkbox("auction", "toMerchant", L.TO_MERCHANT, L.TO_MERCHANT_DESC), enabled, on)
-			-- (it works through the Bags module's marks: greyed with the reason without it)
-			o.Needs(toMerchant, ns.BagsLoaded, L.MODULE_NEEDED:format(W.ModuleName("bags")))
+			o.Automations(function()
+				-- At merchants: what the shopping list lacks, bought on arrival (off), for this character (its cap: in
+				-- the shopping list's window).
+				local autoBuy = o.Under(o.Toggle("AUCTION_AUTOBUY", L.AUTOBUY .. " " .. L.THIS_CHARACTER, L.AUTOBUY_DESC, false, function() return ns.AutoBuy() end,
+					function(value) ns.AutoBuy(value) end), enabled, on)
+				-- (its cap, the shopping list's own setting: here too, a click asks the new one)
+				o.Under(o.Button(L.AUTOBUY_CAP, function() return U.Coins(ns.BuyCap() * 10000) end, L.LIST_CAP_DESC, function() ns.AskBuyCap() end),
+					type(autoBuy) == "table" and autoBuy or enabled, function() return on() and ns.AutoBuy() end)
+				-- At the banker: what the list lacks, taken from the bank first (off), for this character.
+				o.Under(o.Toggle("AUCTION_FROMBANK", L.FROMBANK .. " " .. L.THIS_CHARACTER, L.FROMBANK_DESC, false, function() return ns.FromBank() end,
+					function(value) ns.FromBank(value) end), enabled, on)
+				-- (with the Bags module: set aside for the auction house, but more at a merchant: junk, sold at the next one)
+				local toMerchant = o.Under(o.Checkbox("auction", "toMerchant", L.TO_MERCHANT, L.TO_MERCHANT_DESC), enabled, on)
+				-- (it works through the Bags module's marks: greyed with the reason without it)
+				o.Needs(toMerchant, ns.BagsLoaded, L.MODULE_NEEDED:format(W.ModuleName("bags")))
+			end)
 		end,
 	})
 	pcall(events.RegisterEvent, events, "AUCTION_HOUSE_SHOW")

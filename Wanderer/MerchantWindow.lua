@@ -661,7 +661,7 @@ local function Layout(self, width, height)
 end
 
 local function Create()
-	Skin.Window({ name = "WandererMerchantWindow", title = "", kicker = L.MERCHANT, settings = { "practical", "MERCHANT_SELLJUNK", "MERCHANT_REPAIR", "MERCHANT_GUILDREPAIR", "MERCHANT_PROVISIONS" },
+	Skin.Window({ name = "WandererMerchantWindow", title = "", kicker = L.MERCHANT, settings = { "practical", "MERCHANT_SELLJUNK", "MERCHANT_REPAIR", "MERCHANT_PROVISIONS" },
 		point = { "TOPLEFT", UIParent, "TOPLEFT", 24, -110 }, save = "merchantPos", key = "merchant", sounds = { "IG_CHARACTER_INFO_OPEN", "IG_CHARACTER_INFO_CLOSE" },
 		width = WIDTH, height = HEIGHT, minWidth = MIN_WIDTH, minHeight = MIN_HEIGHT, maxWidth = MAX_WIDTH, maxHeight = MAX_HEIGHT,
 		Build = Build, Layout = Layout })
