@@ -205,8 +205,17 @@ local function Automations(build)
 	build()
 	for index = first, #page.rows do
 		local row = page.rows[index]
-		-- (the module's switch is on its own page: greyed while it is off, saying so)
-		if row.parent and row.parent.page == home and not row.needs then row.needs = { isOn = row.isOn, words = homeName } end
+		-- (the module's switch is on its own page: greyed while it is off, saying so, before anything else it needs)
+		if row.parent and row.parent.page == home then
+			local own, moduleOn = row.needs, row.isOn
+			local needs = { words = homeName }
+			function needs.isOn()
+				local on = moduleOn() and true or false
+				needs.words = on and own and own.words or homeName
+				return on and (not own or own.isOn())
+			end
+			row.needs = needs
+		end
 	end
 	page, pageName, sectionName, advanced = home, homeName, nil, false
 	AutomationsLink()
@@ -1180,23 +1189,23 @@ local function GroupPage()
 	local function Places(name, label, desc, few, parts, refresh)
 		local paths = { name .. ".enabled" }
 		for _, part in ipairs(parts) do paths[#paths + 1] = name .. "." .. part end
-		local function Read(profile)
+		local function Chosen(profile)
 			local settings, all, some = profile[name], true, true
-			if not settings.enabled then return "none" end
 			for _, part in ipairs(parts) do
 				all = all and settings[part] and true or false
 				some = some and (settings[part] and true or false) == (few[part] or false)
 			end
 			return all and "all" or some and "few" or "custom"
 		end
+		local function Read(profile) return profile[name].enabled and Chosen(profile) or "none" end
 		local where = OneChoice(name:upper() .. "_WHERE", label, desc, function()
 			local list = { { "none", L.WHERE_NONE }, { "few", few.words }, { "all", L.WHERE_ALL } }
-			if ns.db and Read(ns.db) == "custom" then list[#list + 1] = { "custom", L.WELCOME_SUM_CUSTOM } end
+			if ns.db and Chosen(ns.db) == "custom" then list[#list + 1] = { "custom", L.WELCOME_SUM_CUSTOM } end
 			return list
 		end, paths, Read, function(settings, value)
-			if value == "custom" then return end
 			settings.enabled = value ~= "none"
-			if value ~= "none" then for _, part in ipairs(parts) do settings[part] = value == "all" or few[part] or false end end
+			-- (your own places are kept while it is off: chosen again, they come back as they were)
+			if value ~= "none" and value ~= "custom" then for _, part in ipairs(parts) do settings[part] = value == "all" or few[part] or false end end
 			refresh()
 		end)
 		local key = name:upper() .. "_MARK"

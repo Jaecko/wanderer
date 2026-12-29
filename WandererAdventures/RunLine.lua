@@ -18,7 +18,7 @@ local LATE = 720 -- a run closed longer ago than this (the 10 minutes and a litt
 local AVERAGE_AGE = 60 -- seconds a place's average is kept
 
 local line, card, driver
-local lastDraw, clock = -100, 0
+local lastDraw = -100
 local queue = {} -- runs closed, waiting for the end of a fight
 local average = { key = nil, at = -100, row = nil }
 local placed = false
@@ -284,12 +284,7 @@ function ns.RunLineListen(on)
 	if on then
 		if not driver then
 			driver = CreateFrame("Frame")
-			driver:SetScript("OnUpdate", function(_, elapsed)
-				clock = clock + elapsed
-				if clock < TICK then return end
-				clock = 0
-				Tick()
-			end)
+			driver:SetScript("OnUpdate", U.Throttled(TICK, function() Tick() end))
 			driver:SetScript("OnEvent", function() Offer() end)
 		end
 		driver:RegisterEvent("PLAYER_REGEN_ENABLED")

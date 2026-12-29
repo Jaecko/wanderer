@@ -87,7 +87,6 @@ for key, text in pairs({
 	SECTION_RP = "Total RP 3",
 	SCENE_ENABLE = "Conversations en scènes",
 	SCENE_ENABLE_DESC = "En parlant à un personnage, l'interface s'efface et ses mots viennent page par page dans un panneau en bas. Espace continue ou accepte, 1 à 9 choisissent (une récompense se choisit, puis se prend avec Espace), la molette revient en arrière, Échap ou un clic droit ferme. Maj en parlant : la fenêtre du jeu.",
-	SCENE_CAMERA = "Rapprocher la caméra des personnages à qui vous parlez",
 	REWARDS = "Récompenses",
 	GEAR = "Équipement",
 	SELL = "Vendre",
@@ -356,7 +355,6 @@ for key, text in pairs({
 	CINEMA_ALPHA = "Opacité une fois estompés",
 	CINEMA_DELAY = "Délai avant de s'estomper",
 
-	TOOLTIPS_STYLE = "Style Wanderer pour toutes les infobulles",
 	TOOLTIPS_STYLE_DESC = "Objets, sorts, améliorations, monnaies, montures, objets du monde... prennent le même fond et le même fin liseré que l'étiquette.",
 	TOOLTIPS_CURSOR = "Infobulles au curseur",
 	TOOLTIPS_CURSOR_DESC = "Les infobulles affichées à la place par défaut du jeu suivent le curseur, comme l'étiquette. Celles attachées à un bouton ou un objet restent à côté.",

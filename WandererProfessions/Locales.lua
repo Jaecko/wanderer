@@ -317,7 +317,6 @@ local LOCALES = {
 		FISH_KEPT_ALL = "Nothing gets away from you there.",
 		FISH_KEPT = "You keep %d%% of the bites there; all of them at %d skill.",
 		FISH_ASKED = "Nothing gets away from %d skill.",
-		FISH_ALSO = "Also: %s.",
 		FISH_SCHOOL_ONE = "One school known in the zone.",
 		FISH_SCHOOL_MANY = "%d places for schools in the zone.",
 		FISH_SCHOOLS = "The schools",

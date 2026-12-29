@@ -313,7 +313,6 @@ ns.LOCALES.ptBR = {
 	FISH_KEPT_ALL = "Lá nada escapa de você.",
 	FISH_KEPT = "Lá você fica com %d%% das fisgadas; todas com %d de pesca.",
 	FISH_ASKED = "A partir de %d de pesca nada escapa.",
-	FISH_ALSO = "Também: %s.",
 	FISH_SCHOOL_ONE = "Um cardume conhecido na zona.",
 	FISH_SCHOOL_MANY = "%d pontos de cardumes na zona.",
 	FISH_SCHOOLS = "Os cardumes",

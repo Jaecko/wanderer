@@ -313,7 +313,6 @@ ns.LOCALES.koKR = {
 	FISH_KEPT_ALL = "이곳에서는 놓치지 않습니다.",
 	FISH_KEPT = "입질의 %d%%를 낚으며, 숙련도 %d이면 모두 낚습니다.",
 	FISH_ASKED = "숙련도 %d부터는 놓치지 않습니다.",
-	FISH_ALSO = "다른 곳: %s.",
 	FISH_SCHOOL_ONE = "이 지역에 알려진 물고기 떼 하나.",
 	FISH_SCHOOL_MANY = "이 지역의 물고기 떼 장소: %d.",
 	FISH_SCHOOLS = "물고기 떼",

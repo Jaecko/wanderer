@@ -86,7 +86,6 @@ local L = {
 	SECTION_RP = "Total RP 3",
 	SCENE_ENABLE = "Conversations as quiet scenes",
 	SCENE_ENABLE_DESC = "Talking to a character, the interface fades and their words come page by page in a panel at the bottom. Space continues or accepts, 1 to 9 choose (a reward is picked, then taken with Space), the mouse wheel goes back, Escape or a right click closes. Shift while talking: the game's own window.",
-	SCENE_CAMERA = "Bring the camera closer to the characters you talk to",
 	REWARDS = "Rewards",
 	GEAR = "Gear",
 	SELL = "Sell",
@@ -368,7 +367,6 @@ local L = {
 	CINEMA_DELAY = "Delay before fading",
 
 	-- Tooltips
-	TOOLTIPS_STYLE = "Wanderer style for every tooltip",
 	TOOLTIPS_STYLE_DESC = "Items, spells, auras, currencies, mounts, world objects... all get the same background and border as the label.",
 	TOOLTIPS_CURSOR = "Tooltips at the cursor",
 	TOOLTIPS_CURSOR_DESC = "Tooltips shown at the game's default place follow the cursor, like the label. Those attached to a button or an item stay next to it.",

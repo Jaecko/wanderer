@@ -313,7 +313,6 @@ ns.LOCALES.zhTW = {
 	FISH_KEPT_ALL = "在那裡你不會失手。",
 	FISH_KEPT = "你能保住%d%%的咬鉤；釣魚技能%d時全部保住。",
 	FISH_ASKED = "釣魚技能達到%d後不會失手。",
-	FISH_ALSO = "另有：%s。",
 	FISH_SCHOOL_ONE = "該地區有1處已知魚群。",
 	FISH_SCHOOL_MANY = "該地區有%d處魚群地點。",
 	FISH_SCHOOLS = "魚群",

@@ -313,7 +313,6 @@ ns.LOCALES.zhCN = {
 	FISH_KEPT_ALL = "在那里你不会失手。",
 	FISH_KEPT = "你能保住%d%%的咬钩；钓鱼技能%d时全部保住。",
 	FISH_ASKED = "钓鱼技能达到%d后不会失手。",
-	FISH_ALSO = "另有：%s。",
 	FISH_SCHOOL_ONE = "该地区有1处已知鱼群。",
 	FISH_SCHOOL_MANY = "该地区有%d处鱼群地点。",
 	FISH_SCHOOLS = "鱼群",

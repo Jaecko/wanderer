@@ -313,7 +313,6 @@ ns.LOCALES.deDE = {
 	FISH_KEPT_ALL = "Dort entwischt dir nichts.",
 	FISH_KEPT = "Dort bleiben dir %d %% der Bisse, alle ab Angeln %d.",
 	FISH_ASKED = "Ab Angeln %d entwischt nichts.",
-	FISH_ALSO = "Auch: %s.",
 	FISH_SCHOOL_ONE = "Ein bekannter Schwarm in der Zone.",
 	FISH_SCHOOL_MANY = "%d Stellen für Schwärme in der Zone.",
 	FISH_SCHOOLS = "Die Schwärme",

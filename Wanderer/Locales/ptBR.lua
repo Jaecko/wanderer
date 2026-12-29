@@ -87,7 +87,6 @@ for key, text in pairs({
 	SECTION_RP = "Total RP 3",
 	SCENE_ENABLE = "Conversas como cenas tranquilas",
 	SCENE_ENABLE_DESC = "Ao falar com um personagem, a interface sai do caminho e as palavras dele vêm página a página num painel embaixo. Espaço continua ou aceita, 1 a 9 escolhem (uma recompensa é escolhida e depois pega com Espaço), a roda do mouse volta, Esc ou um clique direito fecha. Shift ao falar: a janela do jogo.",
-	SCENE_CAMERA = "Aproximar a câmera dos personagens com quem você fala",
 	REWARDS = "Recompensas",
 	GEAR = "Equipamento",
 	SELL = "Vender",
@@ -356,7 +355,6 @@ for key, text in pairs({
 	CINEMA_ALPHA = "Opacidade depois de esmaecido",
 	CINEMA_DELAY = "Atraso antes de esmaecer",
 
-	TOOLTIPS_STYLE = "Estilo Wanderer para todas as dicas",
 	TOOLTIPS_STYLE_DESC = "Itens, feitiços, auras, moedas, montarias, objetos do mundo... recebem o mesmo fundo e a mesma borda da etiqueta.",
 	TOOLTIPS_CURSOR = "Dicas junto ao cursor",
 	TOOLTIPS_CURSOR_DESC = "As dicas exibidas na posição padrão do jogo seguem o cursor, como a etiqueta. As ligadas a um botão ou a um item ficam ao lado dele.",

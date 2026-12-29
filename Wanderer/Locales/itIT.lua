@@ -87,7 +87,6 @@ for key, text in pairs({
 	SECTION_RP = "Total RP 3",
 	SCENE_ENABLE = "Conversazioni come scene tranquille",
 	SCENE_ENABLE_DESC = "Parlando con un personaggio, l'interfaccia si fa da parte e le sue parole arrivano pagina per pagina in un pannello in basso. Spazio continua o accetta, 1 a 9 scelgono (una ricompensa si sceglie, poi si prende con Spazio), la rotella torna indietro, Esc o un clic destro chiude. Maiusc parlando: la finestra del gioco.",
-	SCENE_CAMERA = "Avvicina la visuale ai personaggi con cui parli",
 	REWARDS = "Ricompense",
 	GEAR = "Equipaggiamento",
 	SELL = "Vendi",
@@ -356,7 +355,6 @@ for key, text in pairs({
 	CINEMA_ALPHA = "Opacità una volta dissolti",
 	CINEMA_DELAY = "Ritardo prima della dissolvenza",
 
-	TOOLTIPS_STYLE = "Stile Wanderer per tutti i suggerimenti",
 	TOOLTIPS_STYLE_DESC = "Oggetti, incantesimi, aure, valute, cavalcature, oggetti del mondo... ricevono lo stesso sfondo e bordo dell'etichetta.",
 	TOOLTIPS_CURSOR = "Suggerimenti accanto al cursore",
 	TOOLTIPS_CURSOR_DESC = "I suggerimenti mostrati nella posizione predefinita del gioco seguono il cursore, come l'etichetta. Quelli legati a un pulsante o a un oggetto restano accanto.",

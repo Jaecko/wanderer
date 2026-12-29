@@ -87,7 +87,6 @@ for key, text in pairs({
 	SECTION_RP = "Total RP 3",
 	SCENE_ENABLE = "以安静场景呈现对话",
 	SCENE_ENABLE_DESC = "与角色交谈时，界面退开，对方的话语在底部面板中逐页出现。空格继续或接受，1 到 9 选择（奖励先挑选，再按空格拿取），鼠标滚轮返回，Esc 或右键关闭。交谈时按住 Shift：使用游戏原窗口。",
-	SCENE_CAMERA = "镜头拉近你交谈的角色",
 	REWARDS = "奖励",
 	GEAR = "装备",
 	SELL = "出售",
@@ -356,7 +355,6 @@ for key, text in pairs({
 	CINEMA_ALPHA = "淡出后的不透明度",
 	CINEMA_DELAY = "淡出前的延迟",
 
-	TOOLTIPS_STYLE = "所有提示使用 Wanderer 风格",
 	TOOLTIPS_STYLE_DESC = "物品、法术、光环、货币、坐骑、世界物体……都使用与标签相同的背景和边框。",
 	TOOLTIPS_CURSOR = "提示跟随鼠标指针",
 	TOOLTIPS_CURSOR_DESC = "在游戏默认位置显示的提示会像标签一样跟随鼠标指针。附着在按钮或物品上的提示则留在其旁边。",

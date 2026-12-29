@@ -87,7 +87,6 @@ for key, text in pairs({
 	SECTION_RP = "Total RP 3",
 	SCENE_ENABLE = "조용한 장면으로 보는 대화",
 	SCENE_ENABLE_DESC = "캐릭터와 대화하면 인터페이스가 물러나고 말이 아래 패널에 한 쪽씩 나타납니다. 스페이스로 계속하거나 수락, 1~9로 선택(보상은 먼저 고른 뒤 스페이스로 받음), 마우스 휠로 뒤로, Esc나 오른쪽 클릭으로 닫기. 대화 중 Shift: 게임 기본 창.",
-	SCENE_CAMERA = "대화 상대에게 카메라 가까이 가져가기",
 	REWARDS = "보상",
 	GEAR = "장비",
 	SELL = "판매",
@@ -356,7 +355,6 @@ for key, text in pairs({
 	CINEMA_ALPHA = "흐려진 뒤의 불투명도",
 	CINEMA_DELAY = "흐려지기 전 대기 시간",
 
-	TOOLTIPS_STYLE = "모든 툴팁에 Wanderer 스타일",
 	TOOLTIPS_STYLE_DESC = "아이템, 주문, 효과, 화폐, 탈것, 세상의 사물 등 모든 툴팁이 라벨과 같은 배경과 테두리를 갖습니다.",
 	TOOLTIPS_CURSOR = "커서 옆의 툴팁",
 	TOOLTIPS_CURSOR_DESC = "게임 기본 위치에 나타나는 툴팁이 라벨처럼 커서를 따라갑니다. 버튼이나 아이템에 붙은 툴팁은 그 옆에 남습니다.",

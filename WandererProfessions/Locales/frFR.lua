@@ -313,7 +313,6 @@ ns.LOCALES.frFR = {
 	FISH_KEPT_ALL = "Rien ne vous y échappe.",
 	FISH_KEPT = "Vous y gardez %d %% des prises, toutes avec %d en pêche.",
 	FISH_ASKED = "Rien ne s'échappe à partir de %d en pêche.",
-	FISH_ALSO = "Aussi : %s.",
 	FISH_SCHOOL_ONE = "Un banc connu dans la zone.",
 	FISH_SCHOOL_MANY = "%d endroits à bancs dans la zone.",
 	FISH_SCHOOLS = "Les bancs",

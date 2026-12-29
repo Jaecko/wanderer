@@ -313,7 +313,6 @@ ns.LOCALES.esES = {
 	FISH_KEPT_ALL = "Allí no se te escapa nada.",
 	FISH_KEPT = "Allí conservas el %d %% de las picadas; todas con %d de pesca.",
 	FISH_ASKED = "Con %d de pesca no se escapa nada.",
-	FISH_ALSO = "También: %s.",
 	FISH_SCHOOL_ONE = "Un banco conocido en la zona.",
 	FISH_SCHOOL_MANY = "%d lugares con bancos en la zona.",
 	FISH_SCHOOLS = "Los bancos",

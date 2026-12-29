@@ -151,7 +151,8 @@ local function Press(button, which)
 		button:Click(which)
 		return true
 	end
-	local click = button.GetScript and button:GetScript("OnClick")
+	-- (asked first: the game refuses to be asked for a click a plain frame cannot have)
+	local click = button.GetScript and button.HasScript and button:HasScript("OnClick") and button:GetScript("OnClick")
 	if click then
 		click(button, which, false)
 		return true
@@ -247,7 +248,8 @@ local function Usable(frame)
 end
 
 -- Every button of a window that can be reached now: shown, inside what clips it. A window opened inside another
--- is a window of its own, a piece covering most of the window is its background.
+-- is a window of its own, a piece covering most of the window is its background (but one with something to read or to
+-- turn, padTip: a long text, a character in 3D).
 local function Walk(frame, window, area, clipLeft, clipRight, clipTop, clipBottom, found)
 	for _, child in ipairs({ frame:GetChildren() }) do
 		local skipped = windows[child] or child.padIgnored or (child.IsForbidden and child:IsForbidden()) or not child:IsVisible()
@@ -258,7 +260,7 @@ local function Walk(frame, window, area, clipLeft, clipRight, clipTop, clipBotto
 				local x, y = (left + right) / 2, (top + bottom) / 2
 				-- (padOutside: a button that stands beside its window on purpose)
 				local inside = child.padOutside or (x >= clipLeft and x <= clipRight and y <= clipTop and y >= clipBottom)
-				if inside and not child.padPass and child ~= window.closeButton and Usable(child) and (right - left) * (top - bottom) < area * 0.6 then
+				if inside and not child.padPass and child ~= window.closeButton and Usable(child) and (child.padTip or (right - left) * (top - bottom) < area * 0.6) then
 					-- (seen: what its scrolling area shows of it, all it can hide of the others)
 					found[#found + 1] = { frame = child, left = left, right = right, top = top, bottom = bottom, x = x, y = y,
 						seen = { math.max(left, clipLeft), math.min(right, clipRight), math.min(top, clipTop), math.max(bottom, clipBottom) } }
@@ -400,6 +402,7 @@ local function Select(button)
 end
 Pad.Select = Select
 
+local cameFrom = setmetatable({}, { __mode = "kv" }) -- window -> the panel beside a game's window it was opened from
 local memory = setmetatable({}, { __mode = "k" }) -- window -> its button chosen when the controller left it for another
 
 -- The first button of a window: what the window is for when it says so (padFirst, its items), else the top left one.
@@ -1088,6 +1091,8 @@ local function Opened(window)
 	open[#open + 1] = window
 	if window.closeButton or not windows[window].side then closable[#closable + 1] = window end
 	if Pad.On() and not fighting and not InCombatLockdown() and not Waits(window) then
+		-- (a menu, a question: closed, the controller goes back to that panel, which it never takes by itself)
+		cameFrom[window] = active ~= window and active and not gameTurn and Waits(active) and active or nil
 		Focus(window)
 	else
 		Bindings()
@@ -1125,7 +1130,9 @@ local function Closed(window)
 	entered[window] = nil
 	Drop(open, window)
 	Drop(closable, window)
-	if active == window then Focus(Eligible()) else Bindings() end
+	local back = cameFrom[window]
+	cameFrom[window] = nil
+	if active == window then Focus(back and windows[back] and back:IsShown() and back or Eligible()) else Bindings() end
 	memory[window] = nil
 end
 

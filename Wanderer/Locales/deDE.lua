@@ -87,7 +87,6 @@ for key, text in pairs({
 	SECTION_RP = "Total RP 3",
 	SCENE_ENABLE = "Gespräche als ruhige Szenen",
 	SCENE_ENABLE_DESC = "Im Gespräch mit einem Charakter tritt die Oberfläche zurück und seine Worte kommen Seite für Seite in einem Feld unten. Leertaste geht weiter oder nimmt an, 1 bis 9 wählen (eine Belohnung wird gewählt und dann mit der Leertaste genommen), das Mausrad geht zurück, Escape oder ein Rechtsklick schließt. Umschalt beim Ansprechen: das Fenster des Spiels.",
-	SCENE_CAMERA = "Kamera an Gesprächspartner heranführen",
 	REWARDS = "Belohnungen",
 	GEAR = "Ausrüstung",
 	SELL = "Verkaufen",
@@ -356,7 +355,6 @@ for key, text in pairs({
 	CINEMA_ALPHA = "Deckkraft nach dem Ausblenden",
 	CINEMA_DELAY = "Verzögerung vor dem Ausblenden",
 
-	TOOLTIPS_STYLE = "Wanderer-Stil für alle Tooltips",
 	TOOLTIPS_STYLE_DESC = "Gegenstände, Zauber, Auren, Währungen, Reittiere, Weltobjekte... erhalten alle denselben Hintergrund und Rand wie das Schildchen.",
 	TOOLTIPS_CURSOR = "Tooltips am Mauszeiger",
 	TOOLTIPS_CURSOR_DESC = "Tooltips, die an der Standardposition des Spiels erscheinen, folgen dem Mauszeiger, wie das Schildchen. Die an einer Schaltfläche oder einem Gegenstand hängen, bleiben daneben.",

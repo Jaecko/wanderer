@@ -313,7 +313,6 @@ ns.LOCALES.itIT = {
 	FISH_KEPT_ALL = "Lì non ti sfugge nulla.",
 	FISH_KEPT = "Lì tieni il %d%% delle abboccate; tutte con %d in pesca.",
 	FISH_ASKED = "Da %d in pesca non sfugge nulla.",
-	FISH_ALSO = "Anche: %s.",
 	FISH_SCHOOL_ONE = "Un banco noto nella zona.",
 	FISH_SCHOOL_MANY = "%d punti con banchi nella zona.",
 	FISH_SCHOOLS = "I banchi",

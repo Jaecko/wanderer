@@ -87,7 +87,6 @@ for key, text in pairs({
 	SECTION_RP = "Total RP 3",
 	SCENE_ENABLE = "Conversaciones como escenas tranquilas",
 	SCENE_ENABLE_DESC = "Al hablar con un personaje, la interfaz se aparta y sus palabras llegan página a página en un panel abajo. Espacio continúa o acepta, 1 a 9 eligen (una recompensa se elige y luego se toma con Espacio), la rueda del ratón vuelve atrás, Escape o un clic derecho cierra. Mayús al hablar: la ventana del juego.",
-	SCENE_CAMERA = "Acercar la cámara a los personajes con los que hablas",
 	REWARDS = "Recompensas",
 	GEAR = "Equipo",
 	SELL = "Vender",
@@ -356,7 +355,6 @@ for key, text in pairs({
 	CINEMA_ALPHA = "Opacidad una vez desvanecido",
 	CINEMA_DELAY = "Retraso antes de desvanecer",
 
-	TOOLTIPS_STYLE = "Estilo Wanderer para todas las descripciones",
 	TOOLTIPS_STYLE_DESC = "Objetos, hechizos, auras, monedas, monturas, objetos del mundo... reciben el mismo fondo y borde que la etiqueta.",
 	TOOLTIPS_CURSOR = "Descripciones junto al cursor",
 	TOOLTIPS_CURSOR_DESC = "Las descripciones mostradas en la posición por defecto del juego siguen al cursor, como la etiqueta. Las vinculadas a un botón o a un objeto se quedan a su lado.",

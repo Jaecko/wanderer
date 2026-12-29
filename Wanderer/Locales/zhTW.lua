@@ -87,7 +87,6 @@ for key, text in pairs({
 	SECTION_RP = "Total RP 3",
 	SCENE_ENABLE = "以安靜場景呈現對話",
 	SCENE_ENABLE_DESC = "與角色交談時，介面退開，對方的話語在底部面板中逐頁出現。空白鍵繼續或接受，1 到 9 選擇（獎勵先挑選，再按空白鍵拿取），滑鼠滾輪返回，Esc 或右鍵關閉。交談時按住 Shift：使用遊戲原視窗。",
-	SCENE_CAMERA = "鏡頭拉近你交談的角色",
 	REWARDS = "獎勵",
 	GEAR = "裝備",
 	SELL = "出售",
@@ -356,7 +355,6 @@ for key, text in pairs({
 	CINEMA_ALPHA = "淡出後的不透明度",
 	CINEMA_DELAY = "淡出前的延遲",
 
-	TOOLTIPS_STYLE = "所有提示使用 Wanderer 風格",
 	TOOLTIPS_STYLE_DESC = "物品、法術、光環、貨幣、坐騎、世界物體……都使用與標籤相同的背景和邊框。",
 	TOOLTIPS_CURSOR = "提示跟隨滑鼠游標",
 	TOOLTIPS_CURSOR_DESC = "在遊戲預設位置顯示的提示會像標籤一樣跟隨滑鼠游標。附著在按鈕或物品上的提示則留在其旁邊。",

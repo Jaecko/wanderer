@@ -23,7 +23,6 @@ local TABS_AT = 35 -- (Wanderer's look: the tabs' rule under the heading, 5 of a
 
 local window, tabs, list, here, clear, nearest, kept, sorter, removeSome, arrowButton, Measure
 local tab = "route"
-local since = 0
 
 local function Distance(place)
 	local tx, ty, instance = ns.WorldOf(place.map, place.x, place.y)
@@ -279,12 +278,7 @@ local function Build(self)
 		nearest.buttons[kind] = button
 		nearest.list[#nearest.list + 1] = button
 	end
-	self:SetScript("OnUpdate", function(_, elapsed)
-		since = since + elapsed
-		if since < LOOK_EVERY then return end
-		since = 0
-		Draw()
-	end)
+	self:SetScript("OnUpdate", U.Throttled(LOOK_EVERY, function() Draw() end))
 end
 
 -- Every piece for this size: the list takes the height between the tabs and the nearest places, the foot stays at the foot.
