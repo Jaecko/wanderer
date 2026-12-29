@@ -119,7 +119,7 @@ local function Weigh(offer)
 			local own = offer.actions
 			offer.planned = true
 			offer.actions = function(self)
-				local list = own and own(self) or {}
+				local list = { unpack(own and own(self) or {}) } -- (a list of its own: a source may give the same one each time)
 				for _, act in ipairs(ns.Plan.Actions(self)) do list[#list + 1] = act end
 				return list
 			end
@@ -239,7 +239,7 @@ local function SiteOf(sites, list, offer)
 end
 
 -- What to show for your choices: { places = place's key -> its offers, the best first, counts = kind -> pieces, better = how many
--- places can be better, outings = the outings that bring the most, coming = place's key -> the level of its next known piece,
+-- places can be better, best = the piece that brings the most of all, outings = the outings that bring the most, coming = place's key -> the level of its next known piece,
 -- sites = every place where something is, in its group's order, what brings the most first, site = key -> that place }.
 function Next.View()
 	local prefs, level = Next.Prefs(), Level()
@@ -282,7 +282,10 @@ function Next.View()
 			end
 		end
 	end
-	for _, list in pairs(view.places) do table.sort(list, Better) end
+	for _, list in pairs(view.places) do
+		table.sort(list, Better)
+		if not view.best or Better(list[1], view.best) then view.best = list[1] end
+	end
 	for _, one in pairs(outings) do
 		for _, gain in pairs(one.gains) do one.sum = one.sum + gain end
 		view.outings[#view.outings + 1] = one

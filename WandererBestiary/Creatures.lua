@@ -25,6 +25,14 @@ end
 ns.RANKS = { [1] = "RANK_ELITE", [2] = "RANK_RARE_ELITE", [3] = "RANK_BOSS", [4] = "RANK_RARE" }
 ns.RANK_TONES = { [1] = "gold", [2] = "blue", [3] = "red", [4] = "blue" }
 
+-- (the game calls the inside of the Deadmines "Westfall" too: under its own name, apart from the zone)
+local DEADMINES, INSIDE = 1581, 206
+local function Rightly(areas, only)
+	for index = only or 1, areas and (only or #areas) or 0 do
+		if areas[index] == INSIDE then areas[index] = DEADMINES end
+	end
+end
+
 -- A creature: { id, name, low, high (levels), rank, kind, family, health, mana, hitLow, hitHigh, swing (seconds),
 -- armor, models, zones, place, side, spells, goldLow, goldHigh, skinned, pickpocket, loot }; nil when unknown.
 local made = {}
@@ -39,6 +47,8 @@ function ns.Creature(id)
 		return nil
 	end
 	local marks = row[19] or 0
+	Rightly(row[13])
+	Rightly(row[14], 3)
 	local creature = {
 		id = id, name = W.CreatureName(id) or ("#" .. id), low = row[1], high = row[2], rank = row[3], kind = row[4], family = row[5],
 		health = row[6], mana = row[7], hitLow = row[8], hitHigh = row[9], swing = (row[10] or 0) / 1000, armor = row[11],

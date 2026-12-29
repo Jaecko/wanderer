@@ -10,7 +10,7 @@ local _, ns = ...
 -- auction house), the session of the sale says which dungeon, or which gathering, it came from.
 -- Kept in the account's WandererAdventuresBook.sessions:
 -- { char, start, last, secs, away, inAt, got = { key = copper }, paid = { key = copper }, moved, n = { key = count },
---   from = { merchant = { origin = copper }, auction = ... }, places = { { name, at, secs, dungeon } }, loot = { key = entry } }
+--   from = { merchant = { origin = copper }, auction = ... }, places = { { name, at, secs, dungeon, map or zone } }, loot = { key = entry } }
 -- keys of got: coins, quest, merchant, auction, other, "place:<dungeon>"; of paid: repair, buy, deposit, flight, trainer,
 -- postage, other. An origin: "place:<dungeon>" or what was gathered (skin, herb, ore, fish).
 
@@ -129,7 +129,15 @@ local function Count(session, key) session.n[key] = (session.n[key] or 0) + 1 en
 local function Dungeon()
 	local isIn, kind = Safe(IsInInstance)
 	if not (isIn and (kind == "party" or kind == "raid")) then return nil end
-	return Clean((Safe(GetInstanceInfo)))
+	local name, _, _, _, _, _, _, map = Safe(GetInstanceInfo)
+	return Clean(name), tonumber(Clean(map))
+end
+
+-- Its picture (Skin.PlaceArt): a dungeon's instance, else the zone's map.
+local function Pictured(place, map)
+	if map then place.map = map
+	elseif not place.dungeon then place.zone = tonumber(Clean(Safe(C_Map and C_Map.GetBestMapForUnit, "player"))) end
+	return place
 end
 
 local function CoinKey()
@@ -153,7 +161,7 @@ end
 local function LookAround()
 	local session = current
 	if not session or Clean(Safe(UnitOnTaxi, "player")) then return end -- (what is flown over is no place)
-	local dungeon = Dungeon()
+	local dungeon, map = Dungeon()
 	local name = dungeon or Clean(Safe(GetRealZoneText)) or Clean(Safe(GetZoneText))
 	if type(name) ~= "string" or name == "" then return end
 	Touch(session)
@@ -164,13 +172,13 @@ local function LookAround()
 		table.remove(places)
 		local before = places[#places]
 		if not before then
-			places[1] = { name = name, at = last.at, secs = last.secs, dungeon = dungeon and true or nil }
+			places[1] = Pictured({ name = name, at = last.at, secs = last.secs, dungeon = dungeon and true or nil }, map)
 			return
 		end
 		before.secs = (before.secs or 0) + (last.secs or 0)
 		if before.name == name then return end
 	end
-	places[#places + 1] = { name = name, at = Now(), secs = 0, dungeon = dungeon and true or nil }
+	places[#places + 1] = Pictured({ name = name, at = Now(), secs = 0, dungeon = dungeon and true or nil }, map)
 end
 
 -- The purse -----------------------------------------------------------------------------------------------------------

@@ -860,6 +860,9 @@ local function ConversationsPage()
 	local camera = TableCheckbox("scene", "camera", L.SCENE_CAMERA, L.SCENE_CAMERA_DESC)
 	Under(TableCheckbox("scene", "cameraShops", L.SCENE_CAMERA_SHOPS, L.SCENE_CAMERA_SHOPS_DESC),
 		camera, IsOn("scene", "camera"))
+	Under(TableCheckbox("scene", "cameraSide", L.SCENE_CAMERA_SIDE, L.SCENE_CAMERA_SIDE_DESC,
+		function() ns.root.experimentalRefused = nil end),
+		camera, IsOn("scene", "camera"))
 	Under(TableCheckbox("scene", "cameraFrame", L.SCENE_CAMERA_FRAME, L.SCENE_CAMERA_FRAME_DESC),
 		camera, IsOn("scene", "camera"))
 

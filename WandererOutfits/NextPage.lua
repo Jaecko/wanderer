@@ -1,7 +1,8 @@
 local _, ns = ...
 local L = ns.L
 
--- The window of your next piece (Next.lua): at the top how many places can be better, what you play, now or in a few levels;
+-- The window of your next piece (Next.lua): at the top how many places can be better, what you play, now or in a few levels; then the
+-- one piece that brings the most, on the picture of where it is, with the way to it;
 -- the kinds of sources as chips; two tabs, by where they are worn or by where they are (zones, dungeons, raids, the rest); on the left your places with the best gain of each (or the places of the world, with their pieces), on the right what is better for the one
 -- chosen, the best first, each with where it is, what it takes and the way there; at the foot the outings that bring the most.
 -- The third tab is your plan (Plan.lua): the piece you aim at for each place, from every level, and what the whole gives.
@@ -12,14 +13,15 @@ local Skin = W and W.Skin
 local Clean, Safe = U and U.Clean, U and U.Safe
 local Next = ns.Next
 
-local WIDTH, HEIGHT, LEAST_W, LEAST_H = 900, 712, 720, 480
+local WIDTH, HEIGHT, LEAST_W, LEAST_H = 900, 760, 720, 540
 local GAP, PAD = 12, 14
 local LIST_LEAST, LIST_MOST = 220, 300
 local OUTINGS = 3
+local HERO_MIDDLE = 170 -- (the same, before the piece put forward leaves)
 local LEAST_MIDDLE = 250 -- (the height the lists keep before the outings leave)
 local RAID_ICON = "Interface\\Icons\\INV_Misc_Head_Dragon_01"
 
-local window, head, chips, tabs, list, panel, area, loading, foot
+local window, head, hero, chips, tabs, list, panel, area, loading, foot
 local outings = {}
 local view = { places = {}, counts = {}, better = 0, outings = {}, coming = {}, sites = {}, site = {} }
 local plan -- the plan's view, in its tab (nil in the others)
@@ -78,6 +80,83 @@ local function Words(offer)
 		from = (Next.Prefs().sites and PlaceName(PlaceByKey(offer.place)) .. " · " or "") .. (offer.from or "") }
 end
 
+-- The piece put forward: what brings the most of all you could get, where it is, the one thing to do for it. A click shows it among
+-- the others for its place.
+local HERO_ICON = 44
+local function MakeHero(parent)
+	local card = CreateFrame("Button", nil, parent)
+	Skin.Picture(card)
+	Skin.Edges(card, Skin.RGB("gold", 0.5))
+	local hover = card:CreateTexture(nil, "HIGHLIGHT")
+	hover:SetAllPoints()
+	Skin.HoverTint(hover)
+	card.icon = Skin.Icon(card, HERO_ICON)
+	card.icon:SetPoint("LEFT", card, "LEFT", 14, 0)
+	card.caption = Skin.Caps(card, "", "kicker")
+	card.name = Skin.Text(card, "GameFontNormalLarge", "text")
+	card.gain = Skin.Text(card, "GameFontNormal", "good")
+	card.from = Skin.Text(card, "GameTooltipText", "soft")
+	for _, text in ipairs({ card.caption, card.name, card.gain, card.from }) do
+		text:SetJustifyH("LEFT")
+		text:SetWordWrap(false)
+	end
+	card.name:SetPoint("TOPLEFT", card.caption, "BOTTOMLEFT", 0, -4)
+	card.from:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -4)
+	card.go = Skin.Button(card, "", function(self) self.act.run() end, "main", 130)
+	card.go:SetPoint("RIGHT", card, "RIGHT", -14, 0)
+	Skin.Tooltip(card.go, function(self) return self.act and self.act.tip and { self.act.text, self.act.tip } or nil end)
+	Skin.ItemTooltip(card, function(self) return self.words and self.words.link end, "ANCHOR_BOTTOM")
+	card:SetScript("OnClick", function(self)
+		if self.words.link and U.ItemClick(self.words.link) then return end
+		Skin.Play("click")
+		local prefs = Next.Prefs()
+		prefs.sites, prefs.plan, prefs.place = nil, nil, self.offer.place
+		area:Reset()
+		Draw()
+	end)
+	function card:Tell(offer)
+		self.offer = offer
+		if not offer then return end
+		local words = Words(offer)
+		self.words = words
+		self.icon:Set(words.icon, words.quality)
+		self.caption:SetText(U.Upper(L.NEXT_BEST:format(PlaceName(PlaceByKey(offer.place)))))
+		self.name:SetText(words.name or "")
+		Skin.Quality(self.name, words.quality)
+		self.gain:SetText(words.gain or "")
+		local where = offer.from or ""
+		self.from:SetText(where .. (words.note ~= "" and (where ~= "" and " · " or "") .. words.note or ""))
+		self.go.act = offer.actions and offer.actions(offer)[1] or nil
+		self.go:SetShown(self.go.act ~= nil)
+		if self.go.act then
+			self.go:SetText(self.go.act.text)
+			self.go:Fit()
+		end
+	end
+	function card:Lay(width)
+		local tall = U.Measure(self.caption, "GetStringHeight", 12) + 4 + U.Measure(self.name, "GetStringHeight", 16) + 4 + U.Measure(self.from, "GetStringHeight", 14)
+		local height = math.ceil(math.max(tall, HERO_ICON) + 24)
+		self:SetSize(width, height)
+		self.caption:ClearAllPoints()
+		self.caption:SetPoint("TOPLEFT", self, "TOPLEFT", 14 + HERO_ICON + 14, -math.floor((height - tall) / 2))
+		local room = width - HERO_ICON - 42 - (self.go:IsShown() and self.go:GetWidth() + 14 or 0)
+		self.caption:SetWidth(room)
+		self.from:SetWidth(room)
+		-- (its gain right after its name)
+		local gain = math.ceil(U.Measure(self.gain, "GetStringWidth", 40))
+		self.name:SetWidth(0)
+		local wide = math.min(math.ceil(U.Measure(self.name, "GetStringWidth", 80)), math.max(60, room - gain - 12))
+		self.name:SetWidth(wide)
+		self.gain:ClearAllPoints()
+		self.gain:SetPoint("LEFT", self.name, "LEFT", wide + 12, 0)
+		local to = self.offer.outing or self.offer.site
+		local place = tonumber(to and tostring(to.key):match("^area:(%d+)$"))
+		self:Paint(place and { area = place } or nil, width * 0.6, height - 2)
+		return height
+	end
+	return card
+end
+
 -- Drawn -----------------------------------------------------------------------------------------------------------------------
 
 local function DrawHead()
@@ -94,6 +173,7 @@ local function DrawHead()
 	head.play:Refresh()
 	head.when:Select(prefs.later and "later" or "now")
 	head.when:SetShown(not plan)
+	hero:Tell(not plan and compared and known and view.best or nil)
 	tabs:Select(prefs.plan and "plan" or prefs.sites and "sites" or "worn")
 	local off, counts = plan and U.Sub(prefs, "planOff") or prefs.off, plan and plan.counts or view.counts
 	for _, chip in ipairs(chips) do
@@ -282,6 +362,15 @@ local function Place()
 	y = y + math.ceil(Skin.Flow(window, { head.play, head.sub }, margin, y, room - (plan and 0 or head.when:GetWidth() + GAP), 10, 6)) + 10
 	head.when:ClearAllPoints()
 	head.when:SetPoint("BOTTOMRIGHT", window, "TOPLEFT", width - margin, -(y - 8))
+	local heroH = hero.offer and hero:Lay(room) or 0
+	-- (what the chips and the tabs under it take, about: their own height is not known before they are laid)
+	local on = heroH > 0 and height - y - heroH - GAP - 24 - GAP - tabs:GetHeight() - 6 - margin >= HERO_MIDDLE
+	hero:SetShown(on)
+	if on then
+		hero:ClearAllPoints()
+		hero:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -y)
+		y = y + heroH + GAP
+	end
 	y = y + math.ceil(Skin.Flow(window, chips, margin, y, room, 6, 6)) + GAP
 	tabs:ClearAllPoints()
 	tabs:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -y)
@@ -367,6 +456,7 @@ local function Build(self)
 		area:Reset()
 		Draw()
 	end)
+	hero = MakeHero(self)
 	chips = {}
 	for index, kind in ipairs(Next.KINDS) do
 		local chip = Skin.Chip(self, ChipTip, function(chip)
@@ -454,5 +544,5 @@ end
 function ns.ToggleNext() if window and window:IsShown() then window:Hide() else ns.OpenNext() end end
 
 -- (tests)
-ns.NextWindow = function() return window, { head = head, chips = chips, tabs = tabs, list = list, panel = panel, area = area, loading = loading, cards = area and area.cards, outings = outings, foot = foot } end
+ns.NextWindow = function() return window, { head = head, hero = hero, chips = chips, tabs = tabs, list = list, panel = panel, area = area, loading = loading, cards = area and area.cards, outings = outings, foot = foot } end
 ns.NextDraw = function() Draw() end

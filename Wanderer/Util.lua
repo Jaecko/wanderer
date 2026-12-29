@@ -2016,8 +2016,8 @@ function Util.WithSelectedQuest(id, act)
 	return one, two
 end
 
--- What can be done with a quest of your log, wherever it is offered (the question before: Skin.AskAbandon): the items that go with it once abandoned (their names, or nil), it abandoned, told to the
--- group, and whether it can be. The two that act say whether it was asked of the game.
+-- What can be done with a quest of your log, wherever it is offered (the question before: Skin.AskAbandon): the items that go with it once abandoned (their names, or nil), it abandoned
+-- (whether it was asked of the game).
 function Util.AbandonItems(id)
 	local items = Util.WithSelectedQuest(id, function(log)
 		Util.Safe(log.SetAbandonQuest)
@@ -2038,13 +2038,7 @@ function Util.AbandonQuest(id)
 		end)
 	end) == true
 end
-function Util.ShareQuest(id)
-	return QuestLogPushQuest ~= nil and Util.WithSelectedQuest(id, function() return pcall(QuestLogPushQuest) end) == true
-end
-function Util.CanShareQuest(id)
-	local able = C_QuestLog and Util.Clean(Util.Safe(C_QuestLog.IsPushableQuest, id))
-	return able and Util.Clean(Util.Safe(IsInGroup)) and true or false
-end
+-- (sharing one is the game's own log's alone on Forever: QuestLogPushQuest is refused to every addon, even on a click)
 
 -- The game's own pieces -------------------------------------------------------------------------------------
 

@@ -1626,7 +1626,29 @@ for _, slot in ipairs(GEAR_SLOTS) do
 end
 
 local gear -- { places, ids = slot -> quest ids, gain = quest id -> { gain, link }, coming = item ids }
-function ns.ForgetGear() gear = nil end
+local bests = {} -- quest id -> its best reward for you, false: none (known once the game has sent them all)
+function ns.ForgetGear()
+	gear = nil
+	wipe(bests)
+end
+
+-- The best of a quest's rewards for you, when it is better than what you wear: { gain, item (as ns.Rewards gives it) }, else nil;
+-- then whether some of them are still on their way.
+function ns.BestReward(quest)
+	local known = bests[quest.id]
+	if known ~= nil then return known or nil, false end
+	local rewards = ns.Rewards(quest)
+	local best, coming
+	for _, list in ipairs({ rewards.choice, rewards.given }) do
+		for _, item in ipairs(list) do
+			if not item.link then coming = true end
+			local gain = item.link and W.UpgradeGain(item.link)
+			if gain and (not best or gain > best.gain) then best = { gain = gain, item = item } end
+		end
+	end
+	if not coming then bests[quest.id] = best or false end
+	return best, coming or false
+end
 
 -- The quests that give something, for you, not behind you, of a level between these two: fn(quest, status) for each.
 function ns.EachRewardingQuest(from, to, fn)
@@ -1847,6 +1869,8 @@ local function QuestIds(place, kind)
 	return ns.Index()[place] or EMPTY
 end
 
+ns.PlaceQuestIds = QuestIds
+
 -- The quests for you whose name holds the words (folded, U.Fold), each once, with its place's name (your class's
 -- bands, the dungeons, the zones, in that order; each place's own quests only), at most "most": { quest, depth,
 -- dungeon, status, place } as the tree's nodes.
@@ -1867,22 +1891,28 @@ function ns.Search(needle, most)
 	return list
 end
 
--- A place's summary, without its tree: its levels, its quests for you and those done (or passed).
+-- A place's summary, without its tree: its levels, its quests for you, those done (or passed), to take, in your log; near: those to
+-- take that are not far under your level (ns.FAR_BELOW).
+ns.FAR_BELOW = 8
 function ns.Summary(place, kind)
-	local low, high, finished, total, take, log = nil, nil, 0, 0, 0, 0
+	local low, high, finished, total, take, log, near = nil, nil, 0, 0, 0, 0, 0
+	local least = ns.YourLevel() - ns.FAR_BELOW
 	for _, id in ipairs(QuestIds(place, kind)) do
 		local quest = ns.Quest(id)
 		if ns.ForYou(quest) then
 			total = total + 1
 			local status = ns.Status(quest)
 			if status == "done" or status == "passed" then finished = finished + 1 end
-			if status == "available" then take = take + 1 elseif status == "active" then log = log + 1 end
+			if status == "available" then
+				take = take + 1
+				if (quest.questLevel or least) >= least then near = near + 1 end
+			elseif status == "active" then log = log + 1 end
 			-- (a quest of no set level, like an ale given inside, says nothing of the place's levels)
 			local level = quest.questLevel or 0
 			if level > 1 then low, high = math.min(low or level, level), math.max(high or level, level) end
 		end
 	end
-	return { low = low, high = high, done = finished, total = total, take = take, log = log }
+	return { low = low, high = high, done = finished, total = total, take = take, log = log, near = near }
 end
 
 -- The place you are in, among those of a kind (by its name, as the game says it).

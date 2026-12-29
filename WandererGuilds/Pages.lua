@@ -4,8 +4,8 @@ local L = ns.L
 -- The other pages of the window.
 -- Journal: "since your last visit" in a line at the top, then every entry kept by Wanderer, newest first, a kind
 --   to narrow it; a click on an entry about a member opens that member.
--- The guild: its message of the day and its information whole (a web address in them: copied in one click), its
---   members counted (characters, players, online), its ranks with how many in each, its next events of the calendar.
+-- The guild: who is there now, its next event of the calendar, the hours it plays; beside them its members counted, its ranks,
+--   its information whole (a web address in it: copied in one click), the message of the day when it is cut above the pages.
 -- Officers (only with a rank that does something): the players gone for a while, all their characters counted
 --   together, how long ago the most recent was seen; and the field to invite a player into the guild.
 
@@ -141,7 +141,7 @@ end
 
 -- The guild ------------------------------------------------------------------------------------------------------------
 
--- The next events of the guild's calendar (as the game has them; the calendar asked once).
+-- The next events of the guild's calendar, { at, when (said), title } (as the game has them; the calendar asked once).
 local askedCalendar = false
 local function Events()
 	local out = {}
@@ -159,7 +159,7 @@ local function Events()
 			if title and month and day and time and date then
 				local at = time({ year = year or tonumber(date("%Y")), month = month, day = day,
 					hour = tonumber(Clean(info.hour)) or 0, min = tonumber(Clean(info.minute)) or 0 })
-				out[#out + 1] = L.EVENT_LINE:format(date(L.EVENT_DATE, at), title)
+				out[#out + 1] = { at = at, when = date(L.EVENT_DATE, at), title = title }
 			end
 		end
 	end
@@ -196,124 +196,276 @@ local function Crafters()
 	return lines[1] and table.concat(lines, "\n") or Skin.Colorize(L.CRAFTERS_NONE, "muted")
 end
 
--- The right panel: the members counted, the ranks with how many in each, the next events, the guild's hours, from its
--- top down; the height it takes.
-local function DrawCounts(right, width)
-	local inner, y = width - 16, 8
-	local waiting = ns.RosterWaiting()
-	for _, piece in ipairs(right.titles) do piece:SetShown(not waiting) end
-	right.events:SetShown(not waiting)
-	right.hours:SetShown(not waiting)
-	for _, line in pairs(right.ranks) do line:Hide() end
-	right.count:SetWidth(inner)
+-- The left column: who is there now (those in your zone, then those of your level, first; a click opens the member), what the
+-- guild's calendar brings next, the hours it plays. The right one: the members counted, the ranks, the guild's texts, the
+-- dungeons asked for, the crafters found.
+local TILE_WIDTH, TILE_ROWS, TILE_GAP = 185, 4, 6
+
+local function Tall(text) return math.ceil(text:GetStringHeight() or 13) end
+
+-- The members online but you, the nearest first.
+local function Present()
+	local me, out = ns.Member(ns.MyFull() or "") or {}, {}
+	for _, member in ipairs(ns.Members()) do
+		if member.online and member ~= me then out[#out + 1] = member end
+	end
+	local zone, level = me.zone, tonumber(me.level) or 0
+	local function Far(member) return math.abs((tonumber(member.level) or 0) - level) end
+	table.sort(out, function(a, b)
+		local here, there = zone ~= nil and a.zone == zone, zone ~= nil and b.zone == zone
+		if here ~= there then return here end
+		if Far(a) ~= Far(b) then return Far(a) < Far(b) end
+		return a.full < b.full
+	end)
+	return out, zone
+end
+
+local function MemberTile(index)
+	local tile = guildPage.tiles[index]
+	if tile then return tile end
+	tile = CreateFrame("Button", nil, guildPage.body.canvas)
+	local ground, hover = tile:CreateTexture(nil, "BACKGROUND"), tile:CreateTexture(nil, "HIGHLIGHT")
+	ground:SetAllPoints()
+	ground:SetColorTexture(Skin.RGB("text", 0.04))
+	hover:SetAllPoints()
+	Skin.HoverTint(hover)
+	tile.crest = tile:CreateTexture(nil, "ARTWORK")
+	tile.crest:SetSize(24, 24)
+	tile.crest:SetPoint("LEFT", tile, "LEFT", 7, 0)
+	tile.name = Skin.Text(tile, "GameTooltipText", "text")
+	tile.name:SetPoint("BOTTOMLEFT", tile, "LEFT", 38, 0)
+	tile.level = Skin.Text(tile, "GameTooltipTextSmall", "muted")
+	tile.level:SetPoint("BOTTOMRIGHT", tile, "RIGHT", -8, 1)
+	tile.name:SetPoint("RIGHT", tile.level, "LEFT", -5, 0)
+	tile.where = Skin.Text(tile, "GameTooltipTextSmall", "soft")
+	tile.where:SetPoint("TOPLEFT", tile, "LEFT", 38, -2)
+	tile.where:SetPoint("RIGHT", tile, "RIGHT", -6, 0)
+	for _, text in ipairs({ tile.name, tile.where }) do
+		text:SetJustifyH("LEFT")
+		text:SetWordWrap(false)
+	end
+	tile:SetScript("OnClick", function(self)
+		Skin.Play("click")
+		ns.Choose(self.member.full)
+	end)
+	Skin.Tooltip(tile, function(self)
+		local member = self.member
+		local tip = { member.name, { L.LEVEL_CLASS:format(member.level or 0, member.className or ""), Skin.RGB("text") } }
+		for _, words in ipairs({ member.zone or "", member.rank or "", member.note or "" }) do
+			if words ~= "" then tip[#tip + 1] = { words, Skin.RGB("soft") } end
+		end
+		return tip
+	end)
+	guildPage.tiles[index] = tile
+	return tile
+end
+
+-- A column's pieces laid from its top down.
+local function Column(x, width)
+	local column = { y = 0, x = x, width = width }
+	function column:Put(piece, gap, wide)
+		self.y = self.y + (gap or 0)
+		piece:Show()
+		piece:ClearAllPoints()
+		piece:SetPoint("TOPLEFT", guildPage.body.canvas, "TOPLEFT", self.x, -self.y)
+		if wide then piece:SetWidth(self.width) end
+	end
+	function column:Words(text, gap, wide)
+		self:Put(text, gap, wide)
+		self.y = self.y + Tall(text)
+	end
+	return column
+end
+
+local function DrawPresent(column)
+	local page = guildPage
+	local present, zone = Present()
+	column:Words(page.heads.now)
+	page.now:SetShown(present[1] == nil)
+	if not present[1] then
+		page.now:SetText(Skin.Colorize(L.NOBODY_ELSE, "soft"))
+		column:Words(page.now, 6, true)
+	else column.y = column.y + 7 end
+	local scale = 1 + (math.max(1, Skin.TextScale()) - 1) * 0.8
+	local tall = math.floor(38 * scale + 0.5)
+	local across = math.max(1, math.floor((column.width + TILE_GAP) / (TILE_WIDTH * scale + TILE_GAP)))
+	local wide, shown = math.floor((column.width - (across - 1) * TILE_GAP) / across), math.min(#present, across * TILE_ROWS)
+	for index = 1, shown do
+		local tile, member = MemberTile(index), present[index]
+		tile.member = member
+		Skin.ClassIcon(tile.crest, member.class)
+		tile.name:SetText(member.name)
+		tile.name:SetTextColor(U.ClassRGB(member.class))
+		local near = zone ~= nil and member.zone == zone
+		tile.level:SetText(tostring(member.level or ""))
+		tile.where:SetText(member.zone or "")
+		tile.where:SetTextColor(Skin.RGB(near and "good" or "soft"))
+		tile:SetSize(wide, tall)
+		tile:ClearAllPoints()
+		tile:SetPoint("TOPLEFT", page.body.canvas, "TOPLEFT", column.x + ((index - 1) % across) * (wide + TILE_GAP),
+			-(column.y + math.floor((index - 1) / across) * (tall + TILE_GAP)))
+		tile:Show()
+	end
+	for index = shown + 1, #page.tiles do page.tiles[index]:Hide() end
+	column.y = column.y + math.ceil(shown / across) * (tall + TILE_GAP)
+	page.others:SetShown(#present > shown)
+	if #present > shown then
+		page.others:SetLabel(L.AND_MORE:format(#present - shown))
+		column:Put(page.others, 2)
+		column.y = column.y + page.others:GetHeight()
+	end
+end
+
+local function DrawEvents(column)
+	local page, events = guildPage, Events()
+	column:Words(page.heads.events, 16)
+	local first, card = events[1], page.event
+	card:SetShown(first ~= nil)
+	page.events:SetShown(first == nil or events[2] ~= nil)
+	if not first then
+		page.events:SetText(Skin.Colorize(L.NO_EVENTS, "muted"))
+		return column:Words(page.events, 6, true)
+	end
+	-- (the next one in its card, how long before it; the others under it)
+	card.name:SetWidth(column.width - 28)
+	card.name:SetText(first.title)
+	card.when:SetWidth(column.width - 28)
+	local left = first.at - time()
+	card.when:SetText(first.when .. (left > 0 and "   " .. L.EVENT_IN:format(U.Ago(left)) or ""))
+	column:Put(card, 7, true)
+	card:SetHeight(10 + Tall(card.name) + 3 + Tall(card.when) + 10)
+	column.y = column.y + card:GetHeight()
+	if events[2] then
+		local lines = {}
+		for index = 2, #events do lines[#lines + 1] = L.EVENT_LINE:format(events[index].when, events[index].title) end
+		page.events:SetText(table.concat(lines, "\n"))
+		column:Words(page.events, 8, true)
+	end
+end
+
+-- The guild's hours, as seen while you played: a bar for each hour, the busiest the tallest and in gold, the hour it is in
+-- plain light; 0 h, 6 h, 12 h, 18 h written under.
+local function DrawHours(column)
+	local page = guildPage
 	local hours, best, most = ns.Hours()
-	-- (nobody read yet: said, no zeros)
-	if waiting then
-		Skin.Waiting(right.count, Skin.Colorize(L.LOADING_ROSTER, "muted"))
-		best = nil
-	else
-		Skin.Waiting(right.count)
-		local players, online, byRank, onlineByRank = Counts()
-		right.count:SetText(L.COUNT_LINE:format(#ns.Members(), players, online))
-		local function Under(piece, gap, wide)
-			y = y + gap
-			piece:ClearAllPoints()
-			piece:SetPoint("TOPLEFT", right, "TOPLEFT", 8, -y)
-			if wide then piece:SetWidth(inner) end
-		end
-		local function Words(text, gap, wide)
-			Under(text, gap, wide)
-			y = y + text:GetStringHeight()
-		end
-		y = y + right.count:GetStringHeight()
-		Words(right.titles[1], 14)
-		local ranks = ns.Guild().ranks
-		for at = 0, ns.LowestRank() do
-			if ranks[at] then
-				local line = right.ranks[at] or Skin.SummaryLine(right, nil, "")
-				right.ranks[at] = line
-				line.label:SetText(ranks[at])
-				line.value:SetText((byRank[at] or 0) .. ((onlineByRank[at] or 0) > 0 and ("  " .. Skin.Colorize(L.RANK_ONLINE:format(onlineByRank[at]), "good")) or ""))
-				line:SetHeight(math.max(16, math.ceil(line.label:GetStringHeight()) + 3))
-				line:Show()
-				Under(line, 2, true)
-				y = y + line:GetHeight()
-			end
-		end
-		local events = Events()
-		Words(right.titles[2], 14)
-		right.events:SetText(events[1] and table.concat(events, "\n") or Skin.Colorize(L.NO_EVENTS, "muted"))
-		Words(right.events, 5, true)
-		-- The guild's hours, as seen while you played.
-		Words(right.titles[3], 14)
-		right.hours:SetText(best and L.HOURS_BEST:format(best, math.floor(most + 0.5)) or Skin.Colorize(L.HOURS_NONE, "muted"))
-		Words(right.hours, 5, true)
-	end
-	if waiting then y = y + right.count:GetStringHeight() end
-	-- (a small bar for each hour of the day, the busiest the tallest; 0 h, 6 h, 12 h, 18 h written under)
-	local barWidth, foot = math.max(3, math.floor((inner - 23 * 2) / 24)), y + 10 + 40
+	column:Words(page.heads.hours, 16)
+	page.hours:SetText(best and L.HOURS_BEST:format(best, math.floor(most + 0.5)) or Skin.Colorize(L.HOURS_NONE, "muted"))
+	column:Words(page.hours, 6, true)
+	for _, bar in ipairs(page.bars) do bar:SetShown(best ~= nil) end
+	for _, label in ipairs(page.hourLabels) do label:SetShown(best ~= nil) end
+	if not best then return end
+	local HEIGHT, now = 48, tonumber(date("%H"))
+	local wide, foot = math.max(3, math.floor((column.width - 23 * 2) / 24)), column.y + 10 + 48
 	for hour = 0, 23 do
-		local bar = right.bars[hour + 1]
-		local value = hours[hour]
-		bar:SetShown(best ~= nil)
+		local bar, value = page.bars[hour + 1], hours[hour]
 		bar:ClearAllPoints()
-		bar:SetPoint("BOTTOMLEFT", right, "TOPLEFT", 8 + hour * (barWidth + 2), -foot)
-		bar:SetSize(barWidth, math.max(1, value and most and most > 0 and math.floor(40 * value / most) or 1))
-		bar:SetColorTexture(Skin.RGB(hour == best and "gold" or "label", value and 0.85 or 0.2))
+		bar:SetPoint("BOTTOMLEFT", page.body.canvas, "TOPLEFT", column.x + hour * (wide + 2), -foot)
+		bar:SetSize(wide, math.max(1, value and most > 0 and math.floor(HEIGHT * value / most) or 1))
+		bar:SetColorTexture(Skin.RGB(hour == best and "gold" or hour == now and "text" or "label", value and 0.85 or 0.2))
 	end
-	for index, label in ipairs(right.hourLabels) do
-		label:SetShown(best ~= nil)
+	for index, label in ipairs(page.hourLabels) do
 		label:ClearAllPoints()
-		label:SetPoint("TOPLEFT", right, "TOPLEFT", 8 + (index - 1) * 6 * (barWidth + 2), -(foot + 3))
+		label:SetPoint("TOPLEFT", page.body.canvas, "TOPLEFT", column.x + (index - 1) * 6 * (wide + 2), -(foot + 3))
 	end
-	if best then y = foot + 3 + right.hourLabels[1]:GetStringHeight() end
-	return y + 10
+	column.y = foot + 3 + Tall(page.hourLabels[1])
+end
+
+-- The members counted, the ranks with how many in each.
+local function DrawRanks(column)
+	local panel, y = guildPage.ranks, 8
+	local players, online, byRank, onlineByRank = Counts()
+	column:Put(panel, 0, true)
+	panel.count:SetWidth(column.width - 16)
+	panel.count:SetText(L.COUNT_LINE:format(#ns.Members(), players, online))
+	y = y + Tall(panel.count) + 10
+	panel.title:ClearAllPoints()
+	panel.title:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -y)
+	y = y + Tall(panel.title) + 2
+	local ranks = ns.Guild().ranks
+	for at = 0, ns.LowestRank() do
+		if ranks[at] then
+			local line = panel.lines[at] or Skin.SummaryLine(panel, nil, "")
+			panel.lines[at] = line
+			line.label:SetText(ranks[at])
+			line.value:SetText((byRank[at] or 0) .. ((onlineByRank[at] or 0) > 0 and ("  " .. Skin.Colorize(L.RANK_ONLINE:format(onlineByRank[at]), "good")) or ""))
+			line:ClearAllPoints()
+			line:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -(y + 2))
+			line:SetWidth(column.width - 16)
+			line:SetHeight(math.max(16, Tall(line.label) + 3))
+			line:Show()
+			y = y + 2 + line:GetHeight()
+		end
+	end
+	panel:SetHeight(y + 8)
+	column.y = column.y + y + 8
+end
+
+local function DrawTexts(column, waiting)
+	local page, guild = guildPage, ns.Guild()
+	local texts = page.texts
+	local function Box(box, words, more)
+		column.y = column.y + (column.y > 0 and 10 or 0)
+		box:Show()
+		column.y = column.y + box:Put(words, column.x, -column.y, column.width, more)
+	end
+	-- (the message of the day stands above the pages: here only when it is cut there, whole then)
+	local motd = guild.motd or ""
+	texts.motd:SetShown(motd ~= "" and ns.MotdCut())
+	if texts.motd:IsShown() then
+		texts.motd.copy:SetShown(ns.Address(motd) ~= nil)
+		Box(texts.motd, motd, texts.motd.copy:IsShown() and 24)
+	end
+	local info = guild.info or ""
+	-- (the roster not read yet: the information is on its way with it, said so)
+	if info == "" and waiting then
+		Skin.Waiting(texts.info.text, Skin.Colorize(L.LOADING_ROSTER, "muted"))
+	else
+		Skin.Waiting(texts.info.text)
+		texts.info.text:SetText(info ~= "" and info or Skin.Colorize(L.NOTHING_WRITTEN, "muted"))
+	end
+	texts.info.copy:SetShown(ns.Address(info) ~= nil)
+	Box(texts.info, nil, texts.info.copy:IsShown() and 24)
+	texts.edit:SetShown(guild.can.motd or guild.can.info or false)
+	if texts.edit:IsShown() then
+		column:Put(texts.edit, 6)
+		column.y = column.y + texts.edit:GetHeight()
+	end
+	-- The dungeons members have quests in (shared with the guild): the most wanted first.
+	local places, wanted = {}, {}
+	for area, count in pairs(ns.QuestPlaces()) do places[#places + 1] = { name = U.AreaName(area) or "?", count = count } end
+	table.sort(places, function(a, b) if a.count ~= b.count then return a.count > b.count end return a.name < b.name end)
+	for at = 1, math.min(8, #places) do wanted[#wanted + 1] = L.WANTED_LINE:format(places[at].name, places[at].count) end
+	texts.wanted:SetShown(ns.Sharing() or places[1] ~= nil)
+	if texts.wanted:IsShown() then Box(texts.wanted, wanted[1] and table.concat(wanted, "\n") or Skin.Colorize(L.WANTED_NONE, "muted")) end
+	-- The guild's crafters found with the Professions module this session (its "Guild?" on a recipe).
+	local crafters = Crafters()
+	texts.crafters:SetShown(crafters ~= nil)
+	if crafters then Box(texts.crafters, crafters) end
 end
 
 local function DrawGuild()
 	if not guildPage then return end
-	local guild = ns.Guild()
-	local width = (guildPage:GetWidth() or 600) - Skin.SCROLL_WIDTH - 4
-	local half = math.floor((width - 20) / 2)
-	local left, right = guildPage.left, guildPage.right
-	-- Left: the message of the day, the information.
-	local y = 0
-	for _, part in ipairs({ { left.motd, guild.motd or "" }, { left.info, guild.info or "" } }) do
-		local box, text = part[1], part[2]
-		-- (the roster not read yet: the texts are on their way with it, said so)
-		if text == "" and ns.RosterWaiting() then
-			Skin.Waiting(box.text, Skin.Colorize(L.LOADING_ROSTER, "muted"))
-		else
-			Skin.Waiting(box.text)
-			box.text:SetText(text ~= "" and text or Skin.Colorize(L.NOTHING_WRITTEN, "muted"))
+	local page = guildPage
+	local width, waiting = (page:GetWidth() or 600) - Skin.SCROLL_WIDTH - 4, ns.RosterWaiting()
+	local wide = math.floor((width - 24) * 0.6)
+	local left, right = Column(0, wide), Column(wide + 24, width - wide - 24)
+	Skin.Waiting(page.now)
+	-- (nobody read yet: said, no zeros)
+	if waiting then
+		for _, set in ipairs({ page.heads, page.tiles, page.bars, page.hourLabels, { page.others, page.event, page.events, page.hours, page.ranks } }) do
+			for _, piece in pairs(set) do piece:Hide() end
 		end
-		local address = ns.Address(text)
-		box.copy:SetShown(address ~= nil)
-		y = y + box:Put(nil, 0, -y, half, address and 24) + 10
+		Skin.Waiting(page.now, Skin.Colorize(L.LOADING_ROSTER, "muted"))
+		left:Words(page.now, 0, true)
+	else
+		for _, line in pairs(page.ranks.lines) do line:Hide() end
+		DrawPresent(left)
+		DrawEvents(left)
+		DrawHours(left)
+		DrawRanks(right)
 	end
-	left.edit:SetShown(guild.can.motd or guild.can.info or false)
-	left.edit:ClearAllPoints()
-	left.edit:SetPoint("TOPLEFT", guildPage.body.canvas, "TOPLEFT", 0, 4 - y)
-	if left.edit:IsShown() then y = y - 4 + left.edit:GetHeight() + 12 end
-	-- The guild's crafters found with the Professions module this session (its "Guild?" on a recipe).
-	local crafters = Crafters()
-	-- The dungeons members have quests in (shared with the guild): the most wanted first.
-	local places = {}
-	for area, count in pairs(ns.QuestPlaces()) do places[#places + 1] = { name = U.AreaName(area) or "?", count = count } end
-	table.sort(places, function(a, b) if a.count ~= b.count then return a.count > b.count end return a.name < b.name end)
-	local wanted = {}
-	for at = 1, math.min(8, #places) do wanted[#wanted + 1] = L.WANTED_LINE:format(places[at].name, places[at].count) end
-	left.wanted:SetShown(ns.Sharing() or places[1] ~= nil)
-	if left.wanted:IsShown() then
-		y = y + left.wanted:Put(wanted[1] and table.concat(wanted, "\n") or Skin.Colorize(L.WANTED_NONE, "muted"), 0, -y, half) + 10
-	end
-	left.crafters:SetShown(crafters ~= nil)
-	if crafters then y = y + left.crafters:Put(crafters, 0, -y, half) + 10 end
-	local rightWidth = width - half - 20
-	local rightTall = DrawCounts(right, rightWidth)
-	right:SetSize(rightWidth, rightTall)
-	right:SetPoint("TOPLEFT", guildPage.body.canvas, "TOPLEFT", half + 20, 0)
-	guildPage.body:SetTotal(math.max(y - 10, rightTall), guildPage:GetHeight() or 400)
+	DrawTexts(right, waiting)
+	page.body:SetTotal(math.max(left.y, right.y) + 4, page:GetHeight() or 400)
 end
 
 -- A text of the guild, with the button that copies the web address in it.
@@ -331,41 +483,53 @@ local function BuildGuild(page)
 	page.body:EnableMouse(true)
 	page.body.padTip = true
 	local body = page.body.canvas
-	page.left = {
+	local function Words(role)
+		local text = Skin.Text(body, "GameTooltipText", role or "text")
+		text:SetJustifyH("LEFT")
+		text:SetJustifyV("TOP")
+		return text
+	end
+	page.heads = { now = Skin.Caps(body, L.SECTION_NOW, "kicker"), events = Skin.Caps(body, L.SECTION_EVENTS, "kicker"), hours = Skin.Caps(body, L.SECTION_HOURS, "kicker") }
+	page.now, page.events, page.hours, page.tiles, page.bars, page.hourLabels = Words(), Words(), Words(), {}, {}, {}
+	page.others = Skin.SmallButton(body, "", function() ns.ShowTab("members") end)
+	page.event = Skin.Panel(body)
+	page.event.ground:SetColorTexture(Skin.RGB("gold", 0.1))
+	page.event.edges.Color(Skin.RGB("gold", 0.5))
+	page.event.name = Skin.Text(page.event, "GameFontNormalLarge", "gold")
+	page.event.name:SetPoint("TOPLEFT", page.event, "TOPLEFT", 14, -10)
+	page.event.when = Skin.Text(page.event, "GameTooltipText", "text")
+	page.event.when:SetPoint("TOPLEFT", page.event.name, "BOTTOMLEFT", 0, -3)
+	for _, text in ipairs({ page.event.name, page.event.when }) do text:SetJustifyH("LEFT") end
+	for hour = 1, 24 do page.bars[hour] = body:CreateTexture(nil, "ARTWORK") end
+	for index, hour in ipairs({ 0, 6, 12, 18 }) do
+		local label = Skin.Text(body, "GameTooltipTextSmall", "muted")
+		label:SetText(L.HOUR_SHORT:format(hour))
+		page.hourLabels[index] = label
+	end
+	local ranks = Skin.Panel(body)
+	page.ranks = ranks
+	ranks.count = Skin.Text(ranks, "GameTooltipText", "text")
+	ranks.count:SetPoint("TOPLEFT", ranks, "TOPLEFT", 8, -8)
+	ranks.count:SetJustifyH("LEFT")
+	ranks.title, ranks.lines = Skin.Caps(ranks, L.SECTION_RANKS, "kicker"), {}
+	page.texts = {
 		motd = LinkedBox(body, L.MOTD, function() return ns.Guild().motd end),
 		info = LinkedBox(body, L.GUILD_INFO, function() return ns.Guild().info end),
 		wanted = ns.TextBox(body, L.SECTION_WANTED),
 		crafters = ns.TextBox(body, L.SECTION_CRAFTERS),
 	}
 	for key, tip in pairs({ wanted = L.WANTED_TIP, crafters = L.CRAFTERS_TIP }) do
-		page.left[key]:EnableMouse(true)
-		page.left[key].padTip = true
-		Skin.Tooltip(page.left[key], tip)
+		page.texts[key]:EnableMouse(true)
+		page.texts[key].padTip = true
+		Skin.Tooltip(page.texts[key], tip)
 	end
-	page.left.edit = Skin.SmallButton(body, L.EDIT_TEXTS, function() ns.OpenGameSaid() end, L.EDIT_TEXTS_TIP)
+	local edit = Skin.SmallButton(body, L.EDIT_TEXTS, function() ns.OpenGameSaid() end, L.EDIT_TEXTS_TIP)
+	page.texts.edit = edit
 	-- (scrolled out of sight, its secure button would still be there)
-	ns.GameButton(page.left.edit, "WandererGuildsGameTexts", function()
-		local top, bottom, most, least = page.left.edit:GetTop(), page.left.edit:GetBottom(), page.body:GetTop(), page.body:GetBottom()
+	ns.GameButton(edit, "WandererGuildsGameTexts", function()
+		local top, bottom, most, least = edit:GetTop(), edit:GetBottom(), page.body:GetTop(), page.body:GetBottom()
 		return not (top and bottom and most and least) or (top <= most + 1 and bottom >= least - 1)
 	end)
-	local right = Skin.Panel(body)
-	page.right = right
-	right.count = Skin.Text(right, "GameTooltipText", "text")
-	right.count:SetPoint("TOPLEFT", right, "TOPLEFT", 8, -8)
-	right.titles, right.ranks = {}, {}
-	for index, words in ipairs({ L.SECTION_RANKS, L.SECTION_EVENTS, L.SECTION_HOURS }) do right.titles[index] = Skin.Caps(right, words, "kicker") end
-	right.events, right.hours = Skin.Text(right, "GameTooltipText", "text"), Skin.Text(right, "GameTooltipText", "text")
-	for _, text in ipairs({ right.count, right.events, right.hours }) do
-		text:SetJustifyH("LEFT")
-		text:SetJustifyV("TOP")
-	end
-	right.bars, right.hourLabels = {}, {}
-	for hour = 1, 24 do right.bars[hour] = right:CreateTexture(nil, "ARTWORK") end
-	for index, hour in ipairs({ 0, 6, 12, 18 }) do
-		local label = Skin.Text(right, "GameTooltipTextSmall", "muted")
-		label:SetText(L.HOUR_SHORT:format(hour))
-		right.hourLabels[index] = label
-	end
 	function page:Fit() DrawGuild() end
 end
 

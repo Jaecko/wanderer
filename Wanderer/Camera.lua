@@ -244,6 +244,8 @@ local function ZoomIn()
 	end
 	saved = { zoom = Clean(Safe(GetCameraZoom)), cvars = {} }
 	saved.aim = saved.zoom
+	-- (your character aside, seen as the camera comes closer; already close, nothing moves)
+	if ns.db.scene.cameraSide and saved.zoom and saved.zoom > DISTANCE then ns.Frame("talk", true) end
 	local settings = {}
 	for cvar, value in pairs(SETTINGS) do settings[cvar] = value end
 	if ns.db.scene.cameraFrame then settings[FRAME_SETTING] = FRAME_VALUE end
@@ -272,8 +274,10 @@ local function ZoomOut()
 	-- written stops it where it is (it would stay half way).
 	ZoomTo(saved.zoom, function()
 		-- Borrowed again meanwhile: it will be given back later.
-		if Saved() ~= saved or not saved.leaving then return end
-		GiveBack(saved)
+		local now = Saved()
+		if now and not now.leaving then return end
+		ns.Frame("talk", false)
+		if now == saved then GiveBack(saved) end
 	end)
 end
 

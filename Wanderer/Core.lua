@@ -290,6 +290,7 @@ local DEFAULTS = {
 		enabled = true,
 		camera = true, -- closer to the character you talk to (conversations and quests)
 		cameraShops = true, -- also at merchants, trainers, bankers, flight masters, auction houses: asked for
+		cameraSide = true, -- your character aside while the camera is close, the one you talk to in view
 		cameraFrame = false, -- the character framed (a hidden setting of the game, which warns): asked for
 		textSize = 16,
 		hush = true, -- the music and the ambience lowered while a scene is shown
@@ -916,10 +917,12 @@ local function WatchAnswer()
 	if WarningShown() then return C_Timer.After(WATCH_DELAY, WatchAnswer) end
 	for name, value in pairs(borrowedTests) do
 		if GetCVar(name) == value then
-			ns.root.experimentalAccepted = true
+			ns.root.experimentalAccepted, ns.root.experimentalRefused = true, nil
 			return
 		end
 	end
+	-- (refused: the framing of the conversations, on by itself, no longer brings the warning back; ticking it again does)
+	if next(borrowedTests) then ns.root.experimentalRefused = true end
 end
 
 local function HideWarning()
@@ -998,6 +1001,15 @@ local function ActionCam(db)
 	return db.world.actionCam
 end
 
+-- Where your character stands in the picture, for a moment (ns.Frame): in the middle during a flight, aside in a
+-- conversation, else as the game and the action camera have it.
+local TALK_SHOULDER = "1" -- yards aside
+local frames = {} -- reason ("flight", "view", "talk") -> true
+local function Framed()
+	if frames.flight or frames.view then return "flight" end
+	return frames.talk and not ns.root.experimentalRefused and "talk" or nil
+end
+
 -- Other variables Wanderer drives: name -> value wanted by the profile, or nil
 -- to leave the player's own.
 local MANAGED_CVARS = {
@@ -1043,8 +1055,22 @@ local MANAGED_CVARS = {
 	end,
 	-- Action camera (hidden settings of the game): pitch following the ground,
 	-- camera slightly over the shoulder.
-	test_cameraDynamicPitch = function(db) return ActionCam(db) and "1" or nil end,
-	test_cameraOverShoulder = function(db) return ActionCam(db) and "0.5" or nil end,
+	test_cameraDynamicPitch = function(db)
+		if not ActionCam(db) then return nil end
+		return Framed() == "flight" and "0" or "1"
+	end,
+	test_cameraOverShoulder = function(db)
+		local framed = Framed()
+		if framed == "talk" then return TALK_SHOULDER end
+		if not ActionCam(db) then return nil end
+		return framed == "flight" and "0" or "0.5"
+	end,
+	-- (the game's own centring, which also overrules the two above: on in flight, off in a conversation)
+	CameraKeepCharacterCentered = function()
+		local framed = Framed()
+		if not framed then return nil end
+		return framed == "flight" and "1" or "0"
+	end,
 }
 
 local function ApplySparkle()
@@ -1162,6 +1188,22 @@ local function Hold(cvar, wish)
 end
 
 ns.HoldCVar = Hold
+
+-- The framing asked for or let go by a reason. To be called before a zoom, or once it is over: the game stops the
+-- camera where it is when one of its settings is written.
+local FRAMING = { "CameraKeepCharacterCentered", "test_cameraDynamicPitch", "test_cameraOverShoulder" }
+function ns.Frame(reason, on)
+	on = on and true or nil
+	if frames[reason] == on then return end
+	local before = Framed()
+	frames[reason] = on
+	if Framed() == before or not (ns.root and ns.db and ns.db.enabled) then return end
+	for _, cvar in ipairs(FRAMING) do
+		if not Hold(cvar, MANAGED_CVARS[cvar](ns.db)) then ns.DeferApply() end
+	end
+	local _, written = Held()
+	ns.root.dirty = next(written) ~= nil
+end
 
 -- Settings an older Wanderer wrote and no longer touches (threatShowNumeric: 1.4.171 and 1.4.172 asked the game for its
 -- threat number): Hold(cvar, nil) gives your own value back when Wanderer wrote it and you did not change it since;

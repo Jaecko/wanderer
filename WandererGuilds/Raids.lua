@@ -2,9 +2,10 @@ local _, ns = ...
 local L = ns.L
 
 -- Two pages fed by the guild's sharing (Share.lua).
--- Raids: on the left your own raid profile: "I want to raid" (off at first), your roles, and only when you want to raid,
---   the hours of the week you can (a grid, a click per hour, a day or an hour for all days at once). On the right the
---   members who want to raid: roles, gear level, attunements, and the hours most of them can.
+-- Raids: on the left the answer: when the most members can come, who holds which role then and the role nobody holds, the next
+--   best moments (a click: the answer for that one), then the members who want to raid, those who can come at that moment first.
+--   On the right your own raid profile: "I want to raid" (off at first), your roles, and only when you want to raid, the hours
+--   of the week you can (a grid, a click per hour, a day or an hour for all days at once).
 -- Bank: the guild bank as a member saw it last (who, when), searched; only for a rank at least as high as theirs.
 
 local W = Wanderer
@@ -75,24 +76,122 @@ local function SetGrid(grid)
 	ns.DrawSoon()
 end
 
--- The hours most raiders can: { day, hour, count }, the best first.
-local function BestHours(raiders)
+-- The moments the most raiders can come: { day, hour, last, count }, the most first, then the longest. Hours in a row the same
+-- members can are one moment.
+local function Moments(raiders)
 	local out = {}
 	for day = 1, DAYS do
+		local open, before
 		for hour = 0, HOURS - 1 do
-			local count = 0
-			for _, raider in ipairs(raiders) do
-				if ns.GridHas(raider.card.grid, day, hour) then count = count + 1 end
+			local who = {}
+			for index, raider in ipairs(raiders) do
+				if ns.GridHas(raider.card.grid, day, hour) then who[#who + 1] = index end
 			end
-			if count > 0 then out[#out + 1] = { day = day, hour = hour, count = count } end
+			local same = table.concat(who, " ")
+			if open and same == before then open.last = hour
+			else
+				open = who[1] and { day = day, hour = hour, last = hour, count = #who } or nil
+				if open then out[#out + 1] = open end
+			end
+			before = same
 		end
 	end
 	table.sort(out, function(a, b)
 		if a.count ~= b.count then return a.count > b.count end
+		if a.last - a.hour ~= b.last - b.hour then return a.last - a.hour > b.last - b.hour end
 		if a.day ~= b.day then return a.day < b.day end
 		return a.hour < b.hour
 	end)
 	return out
+end
+
+-- A day's name whole, as the game writes it in its calendar.
+local WEEKDAYS = { "WEEKDAY_MONDAY", "WEEKDAY_TUESDAY", "WEEKDAY_WEDNESDAY", "WEEKDAY_THURSDAY", "WEEKDAY_FRIDAY", "WEEKDAY_SATURDAY", "WEEKDAY_SUNDAY" }
+local function DayName(day)
+	local name = rawget(_G, WEEKDAYS[day])
+	return type(name) == "string" and name or L["DAY_" .. day]
+end
+local function MomentWords(moment, name)
+	if moment.last == moment.hour then return L.MOMENT_HOUR:format(name, moment.hour) end
+	return L.MOMENT_HOURS:format(name, moment.hour, (moment.last + 1) % 24)
+end
+
+local MOMENTS, ANSWER_LEAST = 4, 96 -- (the best ones offered; the card's height at least)
+local chosenMoment -- (day * 100 + hour: the one looked at, while it is among them)
+
+-- The answer, in its card: the moment, how many, the roles held then, the one nobody holds, the other moments.
+local function DrawAnswer(raiders, sharing, waiting)
+	local page, answer = raidsPage, raidsPage.answer
+	local y, inner, moment = 12, answer:GetWidth() - 28, nil
+	local function Put(text, words, gap, role)
+		text:SetShown(words ~= nil)
+		if not words then return end
+		text:SetText(words)
+		if role then text:SetTextColor(Skin.RGB(role)) end
+		text:ClearAllPoints()
+		text:SetPoint("TOPLEFT", answer, "TOPLEFT", 14, -(y + gap))
+		text:SetWidth(inner)
+		y = y + gap + math.ceil(text:GetStringHeight() or 13)
+	end
+	Put(answer.caption, answer.caption:GetText(), 0)
+	local moments = sharing and Moments(raiders) or {}
+	for index = 1, math.min(MOMENTS, #moments) do
+		if moments[index].day * 100 + moments[index].hour == chosenMoment then moment = moments[index] end
+	end
+	moment = moment or moments[1]
+	-- (sharing off, or nobody yet: what is missing for an answer)
+	local nothing = not sharing and L.SHARE_OFF_HINT or waiting and L.LOADING_SHARES or not raiders[1] and L.RAIDERS_NONE or nil
+	Put(answer.when, not nothing and moment and MomentWords(moment, DayName(moment.day)) or nil, 5)
+	Put(answer.count, nothing or moment and L.RAID_PRESENT:format(moment.count, #raiders) or L.BEST_NONE, 5, not sharing and "warn" or "soft")
+	page.share:SetShown(not sharing)
+	if not sharing then
+		page.share:ClearAllPoints()
+		page.share:SetPoint("TOPLEFT", answer, "TOPLEFT", 14, -(y + 10))
+		y = y + 10 + page.share:GetHeight()
+	end
+	-- (among those who can come then; without any hour given, among all who want to)
+	local held, said, there, missing = { T = 0, H = 0, D = 0 }, false, {}, {}
+	for _, raider in ipairs(nothing and {} or raiders) do
+		if not moment or ns.GridHas(raider.card.grid, moment.day, moment.hour) then
+			for letter in (raider.card.roles or ""):gmatch("[THD]") do held[letter], said = held[letter] + 1, true end
+		end
+	end
+	for _, letter in ipairs({ "T", "H", "D" }) do
+		local name = L[ROLE_WORDS[letter]]
+		if held[letter] > 0 then there[#there + 1] = L.ROLE_COUNT:format(name, held[letter]) else missing[#missing + 1] = name end
+	end
+	Put(answer.roles, not nothing and (said and table.concat(there, "     ") or L.NO_ROLES) or nil, 6, said and "text" or "muted")
+	Put(answer.missing, not nothing and said and missing[1] and L.ROLES_MISSING:format(table.concat(missing, ", ")) or nil, 4, "warn")
+	local pieces = {}
+	for index = 1, MOMENTS do
+		local chip, one = answer.moments[index], moments[index]
+		local shown = not nothing and one ~= nil and #moments > 1
+		chip.moment = shown and one or nil
+		chip:Set(shown and L.MOMENT_COUNT:format(MomentWords(one, L["DAY_" .. one.day]), one.count) or nil, one == moment and "gold" or "grey")
+		if shown then pieces[#pieces + 1] = chip end
+	end
+	if pieces[1] then y = y + 10 + Skin.Flow(answer, pieces, 14, y + 10, inner, 6, 5) end
+	local height = math.max(ANSWER_LEAST, y + 12)
+	answer:SetHeight(height)
+	-- (the game's own picture of its raids)
+	answer:Paint({ category = 114 }, answer:GetWidth() * 0.6, height - 2)
+	return moment
+end
+
+-- The list under the answer, as low as the page goes.
+local function PlaceList()
+	local page = raidsPage
+	local top = page.answer:GetHeight() + 14
+	page.listTitle:ClearAllPoints()
+	page.listTitle:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -top)
+	top = top + math.ceil(page.listTitle:GetStringHeight() or 12) + 8
+	raidList:ClearAllPoints()
+	raidList:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -top)
+	local width, height = page.answer:GetWidth(), (page:GetHeight() or 400) - top
+	if raidList.placed ~= width .. "x" .. height then
+		raidList.placed = width .. "x" .. height
+		raidList:Resize(width, height)
+	end
 end
 
 local raidEntries = {}
@@ -106,10 +205,6 @@ local function DrawRaids()
 	local raid = settings.raid and true or false
 	page.gridTitle:SetShown(raid)
 	page.grid:SetShown(raid)
-	-- (sharing off: the members' side has nothing to say, but how to turn it on)
-	page.off:SetShown(not sharing)
-	page.share:SetShown(not sharing)
-	for _, piece in ipairs({ page.listTitle, page.best, raidList }) do piece:SetShown(sharing) end
 	if raid then
 		local grid = Grid()
 		for day = 1, DAYS do
@@ -120,35 +215,40 @@ local function DrawRaids()
 			end
 		end
 	end
-	-- The raiders.
+	-- The answer, then the raiders: those who can come at that moment first.
 	raidEntries = ns.Raiders()
+	-- (members asked for their cards, their answers on the way: the loading screen, not "nobody")
+	local waiting = raidEntries[1] == nil and sharing and ns.ShareWaiting("C") and true or false
+	local moment = DrawAnswer(raidEntries, sharing, waiting)
+	local function Can(item) return moment and ns.GridHas(item.card.grid, moment.day, moment.hour) or false end
+	table.sort(raidEntries, function(a, b)
+		local first, second = Can(a), Can(b)
+		if first ~= second then return first end
+		return a.member.name < b.member.name
+	end)
+	page.listTitle:SetShown(raidEntries[1] ~= nil or waiting)
+	raidList:SetShown(raidEntries[1] ~= nil or waiting)
+	PlaceList()
 	local offset = raidList:Clamp(#raidEntries)
 	for index, row in ipairs(raidList.rows) do
 		local item = raidEntries[offset + index]
 		if item then
 			local member, card = item.member, item.card
-			local keys = ns.KeysText(card)
+			local keys, can = ns.KeysText(card), Can(item)
+			-- (no hours given: nothing said, never "no")
+			local given = type(card.grid) == "string" and card.grid:find("[^0]") ~= nil
 			row:Fill({ name = member.name, color = { U.ClassRGB(member.class) }, member = member,
 				tip = { member.name, { ns.RolesText(card.roles) or L.NO_ROLES, Skin.RGB("soft") }, { ns.SpecText(card.spec) or "", Skin.RGB("soft") },
 					keys and { keys, Skin.RGB("soft") } or nil } }, false,
-				{ roles = Skin.Colorize(ns.RolesText(card.roles) or "", "soft"), level = Skin.Colorize(card.ilvl and tostring(card.ilvl) or "", "label") },
+				{ roles = Skin.Colorize(ns.RolesText(card.roles) or "", "soft"), level = Skin.Colorize(card.ilvl and tostring(card.ilvl) or "", "label"),
+					can = moment and given and Skin.Colorize(can and L.CAN_COME or L.CANNOT_COME, can and "good" or "muted") or "" },
 				item.mine and L.YOU or nil, "gold")
 		else
 			row:Fill(nil)
 		end
 	end
-	raidList.empty:SetText(L.RAIDERS_NONE)
-	-- (members asked for their cards, their answers on the way: the loading screen, not "nobody")
-	local waiting = raidEntries[1] == nil and sharing and ns.ShareWaiting("C")
-	raidList.empty:SetShown(raidEntries[1] == nil and not waiting)
+	raidList.empty:SetShown(false)
 	if waiting then raidList.loading:Start(L.LOADING_SHARES) else raidList.loading:Stop() end
-	local best = BestHours(raidEntries)
-	local words = {}
-	for at = 1, math.min(3, #best) do
-		words[#words + 1] = L.BEST_SLOT:format(L["DAY_" .. best[at].day], best[at].hour, best[at].count)
-	end
-	-- (a line kept while the answers come: the list under it does not jump)
-	page.best:SetText(words[1] and (L.BEST_SLOTS .. " " .. table.concat(words, "   ")) or waiting and " " or Skin.Colorize(L.BEST_NONE, "muted"))
 end
 
 local function Cell(parent, day, hour)
@@ -176,7 +276,6 @@ end
 function ns.BuildRaids(page)
 	raidsPage = page
 	page.title = Skin.Caps(page, L.SECTION_MY_RAIDS, "kicker")
-	page.title:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
 	page.raid = Skin.Check(page, L.WANT_RAIDS, function() return Settings() and Settings().raid end, function(on)
 		W.ChangeEverywhere(function() if Settings() then Settings().raid = on and true or false end end)
 		ns.CardChanged()
@@ -225,18 +324,33 @@ function ns.BuildRaids(page)
 		head:SetWidth(3 * (CELL_W + CELL_GAP) - 2)
 		head:SetPoint("TOPLEFT", page.grid, "TOPLEFT", 40 + hour * (CELL_W + CELL_GAP), 0)
 	end
-	page.off = Skin.Text(page, "GameTooltipTextSmall", "warn")
-	page.off:SetJustifyH("LEFT")
-	page.off:SetText(L.SHARE_OFF_HINT)
+	-- The answer.
+	local answer = CreateFrame("Frame", nil, page)
+	Skin.Picture(answer)
+	Skin.Edges(answer, Skin.RGB("gold", 0.45))
+	page.answer = answer
+	answer:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
+	answer.caption = Skin.Caps(answer, L.SECTION_BEST, "kicker")
+	answer.when = Skin.Text(answer, "GameFontNormalLarge", "gold")
+	answer.count, answer.roles = Skin.Text(answer, "GameTooltipText", "soft"), Skin.Text(answer, "GameTooltipText", "text")
+	answer.missing = Skin.Text(answer, "GameTooltipText", "warn")
+	for _, text in ipairs({ answer.caption, answer.when, answer.count, answer.roles, answer.missing }) do text:SetJustifyH("LEFT") end
+	answer.moments = {}
+	for index = 1, MOMENTS do
+		answer.moments[index] = Skin.Chip(answer, L.MOMENT_TIP, function(chip)
+			if not chip.moment then return end
+			chosenMoment = chip.moment.day * 100 + chip.moment.hour
+			ns.DrawRaids()
+		end)
+	end
 	page.share = ShareButton(page)
-	page.share:SetPoint("TOPLEFT", page.off, "BOTTOMLEFT", 0, -10)
+	page.share:SetFrameLevel(answer:GetFrameLevel() + 3)
 	-- The raiders.
 	page.listTitle = Skin.Caps(page, L.SECTION_RAIDERS, "kicker")
-	page.best = Skin.Text(page, "GameTooltipTextSmall", "soft")
-	page.best:SetJustifyH("LEFT")
 	raidList = Skin.Table(page, {
 		width = 360, rows = 10, most = 40, icon = false, nameTitle = L.COL_PLAYER, nameLeast = 100, rowHeight = Skin.ROW.normal + 4,
-		columns = { { key = "roles", title = L.COL_ROLES, width = 146, justify = "LEFT", grow = 1, drop = 1 }, { key = "level", title = L.COL_ILVL, width = 50, drop = 2 } },
+		columns = { { key = "roles", title = L.COL_ROLES, width = 156, justify = "LEFT", grow = 1, drop = 1 }, { key = "can", title = L.COL_CAN, width = 60 },
+			{ key = "level", title = L.COL_ILVL, width = 50, drop = 2 } },
 		-- (a click: the member's character sheet, their gear for the loot)
 		onClick = function(entry) if entry.member then ns.OpenSheet(entry.member.full) end end,
 		onDraw = DrawRaids,
@@ -244,19 +358,11 @@ function ns.BuildRaids(page)
 	raidList.loading = Skin.Loading(raidList)
 	raidList.loading:SetPoint("TOP", raidList, "TOP", 0, -50)
 	function page:Fit()
-		local width, height = self:GetWidth() or 700, self:GetHeight() or 400
-		local x = math.min(LEFT_W + 20, math.floor(width * 0.55))
-		page.off:ClearAllPoints()
-		page.off:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
-		page.off:SetWidth(width - x)
-		page.listTitle:ClearAllPoints()
-		page.listTitle:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
-		page.best:ClearAllPoints()
-		page.best:SetPoint("TOPLEFT", page.listTitle, "BOTTOMLEFT", 0, -6)
-		page.best:SetWidth(width - x)
-		raidList:ClearAllPoints()
-		raidList:SetPoint("TOPLEFT", page.best, "BOTTOMLEFT", 0, -10)
-		raidList:Resize(width - x, height - 50)
+		local width = self:GetWidth() or 700
+		local side = math.min(LEFT_W, math.floor(width * 0.55))
+		page.title:ClearAllPoints()
+		page.title:SetPoint("TOPLEFT", page, "TOPLEFT", width - side, 0)
+		page.answer:SetWidth(width - side - 24)
 		DrawRaids()
 	end
 end

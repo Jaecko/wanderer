@@ -438,4 +438,5 @@ ns.LOCALES.zhCN = {
 	PLAN_THERE_ONE = "计划中的 %d 件装备",
 	PLAN_THERE = "计划中的 %d 件装备",
 	PLAN_GO = "你还缺的装备大多在这里",
+	NEXT_BEST = "最大的提升：%s",
 }

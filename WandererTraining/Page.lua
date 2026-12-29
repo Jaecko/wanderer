@@ -1,13 +1,13 @@
 local _, ns = ...
 local L = ns.L
 
--- The page of Training's window. On the left, a field to look for a spell, then everything to learn in sections
--- (to learn now, an earlier rank first, level by level, with a talent, outside what you play, set aside,
--- learned), each under a title in the book's lettering with its count and its sum; a row's signs show under the
--- mouse. On the right, what you play (the icons of your talent trees: lit when chosen), the three sums as a
--- ledger (now, the next level that brings something, everything left), your gold against them, the weapon skills
--- as tiles (a click pins their master; a sum of their own) and the demon tomes, then its buttons. Wanderer's
--- colors on the night.
+-- The page of Training's window. On the left, a field to look for a spell, then the road (the core's Skin.Story): what your
+-- trainer has for you today on one card (how many spells, their sum, what your gold allows, the way to the closest one),
+-- what you know in one line, then the spells by what you can do of them: in your reach, an earlier rank first, the next
+-- levels, the farther ones in one line; with a talent, outside what you play and set aside, quiet, a line each. A click on a
+-- spell opens what can be done with it. On the right, what you play (the icons of your talent trees: lit when chosen), the
+-- three sums as a ledger (now, the next level that brings something, everything left), your gold against them, the weapon
+-- skills as tiles (a click pins their master; a sum of their own) and the demon tomes.
 
 local W = Wanderer
 local U = W and W.Util
@@ -18,11 +18,11 @@ ns.ItemClick = ItemClick -- (the trainers' window too)
 
 local PAGE_HEIGHT = 620 -- (the page's height at first)
 local RIGHT_LEAST, RIGHT_MOST, RIGHT_SHARE = 300, 460, 0.377 -- the right column: a share of the page, between two bounds (332 of 880)
-local GAP = 36 -- between the list and the right column
+local GAP = 36 -- between the road and the right column
 local BAR_ROOM = 12 -- the right column's scroll bar, at the page's edge
-local LEAST_LIST = 260 -- the list, at the least
+local LEAST_LIST = 260 -- the road, at the least
 local rightWidth = 332 -- (its width now)
--- (the kit's row: the list fits the page)
+-- (the kit's row, for the trainers' and the pets' lists)
 local ROW = Skin.ROW.normal
 -- (a row as tall as its two lines of words need, larger words included)
 function ns.RowHeight()
@@ -36,11 +36,14 @@ local function TileRow()
 	return TILE_ROOM + math.max(0, Skin.LineHeight(Skin.FontFor("GameFontNormalSmall")) - Skin.LineHeight("GameFontNormalSmall"))
 end
 local WAY = 30 -- a way's icon
-local RANKS_ROOM = 44 -- the line of the old ranks, under the list
-local SEARCH_ROOM = 34 -- the field to look for a spell, over the list
+local RANKS_ROOM = 44 -- the line of the old ranks, under the road
+local SEARCH_ROOM = 34 -- the field to look for a spell, over the road
 
-local page, list, view = nil, nil, {}
-local rows = {} -- what the list shows
+local LEVELS_AHEAD = 3 -- the coming levels written in full; the farther ones wait in one line
+local LEAST_SOUGHT = 2 -- letters typed before what is folded is looked into too
+
+local page, area, story, view = nil, nil, nil, {}
+local open = {} -- the lines unfolded, until the page is closed
 local model
 local query = "" -- what is looked for (folded), "" for nothing
 
@@ -190,25 +193,14 @@ function ns.EntryMenu(entry, owner, opts)
 	return Skin.ActionCard(owner, { title = (opts and opts.title) or (entry and entry.name) or "", rows = actions, atCursor = owner == nil })
 end
 
--- The list ----------------------------------------------------------------------------------------------------
+-- The road ----------------------------------------------------------------------------------------------------
 
 local function SortByLevel(a, b)
 	if a.level ~= b.level then return a.level < b.level end
 	return (a.name or "") < (b.name or "")
 end
 
-local function Row(entry)
-	local quiet = entry.status == "known" or entry.ignored or entry.offSpec
-	local name = entry.name or ""
-	-- (the rank, quiet, after the name)
-	if entry.sub then name = name .. "  " .. Ink(entry.sub, ink.muted) end
-	-- (what the rank brings over the one before, quiet then bright)
-	local gain = entry.kind == "spell" and ns.GainText(ns.RankGain(entry.id), ink.muted, entry.status == "known" and ink.muted or ink.good)
-	if gain then name = name .. "   " .. gain end
-	return { name = name, icon = entry.icon, quality = entry.quality, color = quiet and ink.muted or ink.text, entry = entry, link = entry.link }
-end
-
--- A section of a list (the page's, the trainer's): nothing when empty, or when looking for a spell it does not
+-- A section of a list (the trainers' window's): nothing when empty, or when looking for a spell it does not
 -- hold; else its title row ({ header, title, count, price, note }) then a row for each (rowOf). nameOf and priceOf
 -- read an item (priceOf: nil when it does not count in the sum).
 function ns.ListSection(into, items, title, rowOf, nameOf, priceOf, note, folded)
@@ -224,63 +216,27 @@ function ns.ListSection(into, items, title, rowOf, nameOf, priceOf, note, folded
 	for _, item in ipairs(items) do into[#into + 1] = rowOf(item) end
 end
 
--- A section of the page: a breath before it, then its title (its count and sum beside) and its rows.
-local function EntryName(entry) return entry.name end
-local function EntryPrice(entry) return entry.counts and entry.price or nil end
-local function Section(title, entries)
-	table.sort(entries, SortByLevel)
-	local before = #rows
-	if rows[1] then rows[#rows + 1] = { header = "", spacer = true } end
-	ns.ListSection(rows, entries, title, Row, EntryName, EntryPrice, nil, query)
-	-- (no section after all: no breath either)
-	if #rows == before + 1 then rows[#rows] = nil end
-end
-
+-- What the page tells, by what you can do of it: { now, missing, levels = { { level, entries } }, talent, offSpec, ignored, known }.
 local function Gather()
-	wipe(rows)
-	local db = ns.DB()
-	local groups = { now = {}, missing = {}, next = {}, later = {}, talent = {}, offSpec = {}, ignored = {}, known = {} }
+	local groups = { now = {}, missing = {}, later = {}, levels = {}, talent = {}, offSpec = {}, ignored = {}, known = {} }
 	for _, entry in ipairs(model.entries) do
-		local into
-		if entry.kind == "weapon" or entry.kind == "tome" then
-			into = nil -- (on the right)
-		elseif entry.status == "known" then
-			into = db.showKnown and groups.known
-		elseif entry.ignored then
-			into = groups.ignored
-		elseif entry.status == "talent" then
-			into = groups.talent
-		elseif entry.offSpec then
-			into = groups.offSpec
-		elseif entry.status == "now" then
-			into = groups.now
-		elseif entry.status == "missing" then
-			into = groups.missing
-		elseif entry.level == model.next then
-			into = groups.next
-		else
-			into = groups.later
+		-- (the weapons and the tomes: on the right)
+		if entry.kind == "spell" then
+			local into = entry.status == "known" and "known" or entry.ignored and "ignored" or entry.status == "talent" and "talent"
+				or entry.offSpec and "offSpec" or entry.status
+			table.insert(groups[into], entry)
 		end
-		if into then into[#into + 1] = entry end
 	end
-	Section(L.SECTION_NOW, groups.now)
-	Section(L.SECTION_MISSING, groups.missing)
-	if model.next then Section(L.SECTION_LEVEL:format(model.next), groups.next) end
-	-- The levels after, each with its own sum.
-	table.sort(groups.later, SortByLevel)
-	local level, chunk = nil, {}
+	for _, entries in pairs(groups) do table.sort(entries, SortByLevel) end
 	for _, entry in ipairs(groups.later) do
-		if entry.level ~= level then
-			Section(L.SECTION_LEVEL:format(level or 0), chunk)
-			chunk, level = {}, entry.level
+		local last = groups.levels[#groups.levels]
+		if not last or last.level ~= entry.level then
+			last = { level = entry.level, entries = {} }
+			table.insert(groups.levels, last)
 		end
-		chunk[#chunk + 1] = entry
+		table.insert(last.entries, entry)
 	end
-	if level then Section(L.SECTION_LEVEL:format(level), chunk) end
-	Section(L.SECTION_TALENT, groups.talent)
-	Section(L.SECTION_OFFSPEC, groups.offSpec)
-	Section(L.SECTION_IGNORED, groups.ignored)
-	Section(L.SECTION_KNOWN, groups.known)
+	return groups
 end
 
 -- The skill a row asks: its name and rank when the name is known ("Poisons 120"), else the rank alone.
@@ -313,7 +269,7 @@ function ns.EntryChip(entry, service)
 	return nil
 end
 
--- A row under the mouse: its main action only (line.act, Learn at the trainer: over its price), and its "..."
+-- A row under the mouse (the trainers' and the pets' windows): its main action only (line.act, Learn at the trainer: over its price), and its "..."
 -- (line.menu, the kit's: shown by the row itself, left of the price or of the action).
 local function Hover(line)
 	local over = U.Hovered(line) or (line.act ~= nil and line.act:IsMouseOver()) or (line.menu ~= nil and line.menu:IsMouseOver())
@@ -335,61 +291,183 @@ function ns.ShowMore(line, usable)
 	line.menu:EnableMouse(usable and true or false)
 end
 
-local function Dress(line)
-	if line.wandererDressed then return end
-	line.wandererDressed = true
-	-- (its card: the same as its right click)
-	ns.DressMore(line, function(self) if self.entry and self.entry.entry then ns.EntryMenu(self.entry.entry, self.menu) end end)
-	line.name:SetFontObject(Skin.FontFor("GameFontNormal"))
-	line.header:ClearAllPoints()
-	line.header:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", 4, 8)
-	line.sum = Skin.Text(line, "GameFontNormal", "text")
-	-- (its right edge on the prices' own, the row's: one column of sums down the page)
-	line.sum:SetPoint("BOTTOMRIGHT", line, "BOTTOMRIGHT", line.cells and line.cells.price and 0 or -16, 9)
-	line.rule = Rule(line)
-	line.rule:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", 4, 2)
-	line.rule:SetPoint("BOTTOMRIGHT", line, "BOTTOMRIGHT", -14, 2)
+-- A spell's seal: its own icon.
+local function Face(entry)
+	return function(texture)
+		texture:SetTexture(entry.icon)
+		texture:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	end
 end
 
-local function DrawList()
-	if not list then return end
-	local offset = list:Clamp(#rows)
-	for index, line in ipairs(list.rows) do
-		Dress(line)
-		local row = rows[index + offset]
-		local entry = row and row.entry
-		local values, chip, tone
-		if entry then
-			values = { price = entry.price > 0 and Coins(entry.price) or Ink("-", ink.muted) }
-			-- (a price seen at your trainer: a small tick before it; its tooltip says so)
-			if entry.seen and entry.status ~= "known" then values.price = Skin.GlyphText("check", ink.muted, 10) .. " " .. values.price end
-			chip, tone = ns.EntryChip(entry)
+-- Its words: the name, its rank, what the rank brings, then under them what is particular about it (what its stage does not say).
+local function SpellWords(entry, kind, apart)
+	local quiet = kind ~= "open"
+	local words = entry.name or ""
+	if entry.sub then words = words .. "  " .. Ink(entry.sub, ink.muted) end
+	local gain = ns.GainText(ns.RankGain(entry.id), ink.muted, quiet and ink.muted or ink.good)
+	if gain then words = words .. "   " .. gain end
+	local notes = {}
+	if apart and entry.level > (UnitLevel("player") or 1) then notes[1] = L.JOURNEY_LEVEL:format(entry.level) end
+	if entry.status ~= "known" then
+		if entry.quest then notes[#notes + 1] = L.CHIP_QUEST end
+		if entry.forced then notes[#notes + 1] = L.CHIP_COUNTED end
+		if entry.skill then notes[#notes + 1] = ns.SkillChip(entry.skill, entry.skillName) end
+	end
+	if notes[1] then words = words .. "\n" .. Ink(table.concat(notes, " · "), quiet and ink.muted or ink.soft) end
+	return words
+end
+
+local function Price(entry, kind)
+	if entry.status == "known" or entry.price <= 0 then return nil end
+	local price = Coins(entry.price, kind == "open" and ink.text or ink.muted)
+	-- (a price seen at your trainer: a small tick before it; its tooltip says so)
+	return entry.seen and Skin.GlyphText("check", ink.muted, 10) .. " " .. price or price
+end
+
+-- A click: what can be done with it (Shift links it in the chat, as in the game's spellbook; Ctrl as everywhere).
+local function ClickSpell(row, mouse)
+	if mouse ~= "RightButton" and ItemClick(row.entry.link) then return end
+	ns.EntryMenu(row.entry)
+end
+
+local function Found(entry) return query ~= "" and U.Matches(entry.name, query, true) end
+
+local found -- the first spell found, as drawn
+local function Spell(entry, kind, apart)
+	local row = story:Step({ name = SpellWords(entry, kind, apart), face = Face(entry), kind = kind, state = Price(entry, kind),
+		link = entry.link or { spell = entry.id }, run = ClickSpell, padRight = true })
+	row.entry = entry
+	local hit = Found(entry)
+	ns.MarkFound(row, hit)
+	if hit then found = found or row end
+end
+
+-- How many and their sum, quiet, after a stage's or a line's own words.
+local function Tally(entries)
+	local price = 0
+	for _, entry in ipairs(entries) do price = price + (entry.counts and entry.price or 0) end
+	return Ink("(" .. #entries .. ")", ink.muted) .. (price > 0 and "   " .. Coins(price) or "")
+end
+
+local function Any(entries)
+	if query == "" then return entries[1] ~= nil end
+	for _, entry in ipairs(entries) do if Found(entry) then return true end end
+	return false
+end
+
+-- A stage, whole when it holds what is looked for.
+local function Stage(words, role, entries, kind)
+	if not Any(entries) then return end
+	story:Stage(words .. " " .. Tally(entries), role)
+	for _, entry in ipairs(entries) do Spell(entry, kind) end
+end
+
+-- What waits in one line, opened by a click (looking for a spell: only those found in it are written). write: how it is written open.
+local SIGNS = { known = Skin.GlyphSign("check", "good"), far = Skin.GlyphSign("chevron", "gold"), talent = Skin.GlyphSign("plus", "muted"),
+	offSpec = Skin.GlyphSign("dot", "muted"), ignored = Skin.GlyphSign("close", "muted") }
+local function Folded(key, words, entries, kind, write)
+	local seeking = query ~= ""
+	if not entries[1] or seeking and (#query < LEAST_SOUGHT or not Any(entries)) then return end
+	local row = story:Step({ name = words, sign = SIGNS[key], kind = key == "known" and "done" or "far", role = key == "far" and "text" or "soft",
+		state = open[key] and L.JOURNEY_HIDE or L.JOURNEY_SHOW, run = function()
+			open[key] = not open[key] or nil
+			ns.Draw(true)
+		end })
+	row.entry, row.fold = nil, key
+	ns.MarkFound(row, false)
+	if open[key] then
+		if write then return write() end
+		for _, entry in ipairs(entries) do Spell(entry, kind, true) end
+	elseif seeking then
+		for _, entry in ipairs(entries) do if Found(entry) then Spell(entry, kind, true) end end
+	end
+end
+
+-- What your trainer has for you today: how many spells, their sum, what your gold allows, where the closest one is.
+local function Today()
+	local sum, money, place = model.sums.trainer, U.Money(), ns.NearestClassTrainer()
+	local lines = {}
+	local name, nextLevel
+	-- (the next level bringing a spell: the sums' own may bring a demon tome only, never the trainer's)
+	for _, entry in ipairs(model.entries) do
+		if entry.kind == "spell" and entry.status == "later" and entry.counts and not entry.quest then nextLevel = math.min(nextLevel or entry.level, entry.level) end
+	end
+	if sum.count > 0 then
+		name = U.Plural(sum.count, L.TODAY_SPELLS_ONE, L.TODAY_SPELLS) .. "   " .. Coins(sum.price)
+		if money >= sum.price then lines[1] = L.TODAY_ENOUGH:format(Coins(money - sum.price, ink.soft))
+		else
+			-- (the cheapest first, as at the trainer)
+			local prices, enough, left = {}, 0, money
+			for _, entry in ipairs(model.entries) do
+				if entry.kind == "spell" and entry.status == "now" and entry.counts and not entry.quest then prices[#prices + 1] = entry.price end
+			end
+			table.sort(prices)
+			for _, price in ipairs(prices) do
+				if price > left then break end
+				enough, left = enough + 1, left - price
+			end
+			lines[1] = L.TODAY_SHORT:format(Coins(sum.price - money, ink.soft))
+			if enough > 0 then lines[2] = U.Plural(enough, L.TODAY_PART_ONE, L.TODAY_PART) end
 		end
-		line:Fill(row, false, values, chip, tone)
-		if Skin.GameWindows() then Skin.HoverTint(line.hover) else line.hover:SetColorTexture(ink.hover[1], ink.hover[2], ink.hover[3], ink.hover[4]) end
-		-- Its "..." (none on a title).
-		ns.ShowMore(line, entry ~= nil)
-		ns.MarkFound(line, entry ~= nil and query ~= "" and U.Matches(entry.name, query, true))
-		Hover(line)
-		if line.chip:IsShown() then Paint(line.chip.text, ink.soft) end
-		-- A section's title: small capitals, its count, its sum, a fine rule under it.
-		local heading = row and row.header and not row.spacer
-		line.rule:SetShown(heading or false)
-		line.sum:SetShown(heading or false)
-		if heading then
-			local title = row.title
-			if Skin.GameWindows() then line.header:SetFontObject(Skin.FontFor("GameFontNormalSmall"))
-			else title = U.Upper(title) end
-			line.header:SetText(title .. "   " .. Ink(tostring(row.count), ink.muted))
-			line.header:SetTextColor(Skin.RGB("kicker"))
-			Tint(line.rule)
-			line.sum:SetText(row.price > 0 and Coins(row.price) or "")
-		elseif row and row.spacer then
-			line.header:SetText("")
+	elseif nextLevel then
+		name = L.JOURNEY_BACK_AT:format(nextLevel)
+		lines[1] = L.SUMMARY_NOTHING
+	else
+		name = L.TODAY_DONE
+	end
+	local buttons
+	if place and (sum.count > 0 or nextLevel) then
+		local where = ns.PlaceName(place[3], place[4], place[5])
+		if where and sum.count > 0 then lines[#lines + 1] = L.TODAY_NEAREST:format(where) end
+		buttons = { { L.PIN_TRAINER, function() ns.PinClassTrainer() end, L.PIN_TRAINER_DESC, quiet = sum.count == 0 } }
+	end
+	view.today = story:Now({ caption = L.TODAY, name = name, where = lines[1] and table.concat(lines, " ") or nil, bright = sum.count > 0,
+		sign = function(texture) Skin.ClassIcon(texture, ns.class) end, buttons = buttons })
+end
+
+local function DrawRoad()
+	local groups, level = Gather(), UnitLevel("player") or 1
+	found = nil
+	story:Begin()
+	if query == "" then Today() end
+	local top = story.y
+	story:Road()
+	-- (what you know first, one line; looking for a spell, last: what is still to learn answers first)
+	local function Known() Folded("known", U.Plural(#groups.known, L.KNOWN_FOLD_ONE, L.KNOWN_FOLD), groups.known, "done") end
+	if query == "" then Known() end
+	Stage(L.JOURNEY_NOW, "good", groups.now, "open")
+	Stage(L.SECTION_MISSING, "kicker", groups.missing, "far")
+	local function Level(one)
+		local left = one.level - level
+		Stage(left == 1 and L.JOURNEY_STAGE_NEXT:format(one.level) or L.JOURNEY_STAGE:format(one.level, left), "kicker", one.entries, "far")
+	end
+	local levels, far = groups.levels, {}
+	-- (one level left alone is written, never folded)
+	local ahead = #levels == LEVELS_AHEAD + 1 and #levels or LEVELS_AHEAD
+	for index, one in ipairs(levels) do
+		if index <= ahead then Level(one) else for _, entry in ipairs(one.entries) do far[#far + 1] = entry end end
+	end
+	if far[1] then
+		Folded("far", L.FAR_FOLD:format(far[1].level, far[#far].level) .. " " .. Tally(far), far, "far", function()
+			for index = ahead + 1, #levels do Level(levels[index]) end
+		end)
+	end
+	-- Beside the road: what does not count.
+	if groups.talent[1] or groups.offSpec[1] or groups.ignored[1] then
+		story:Road()
+		for _, one in ipairs({ { "talent", L.SECTION_TALENT }, { "offSpec", L.SECTION_OFFSPEC }, { "ignored", L.SECTION_IGNORED } }) do
+			Folded(one[1], one[2] .. " " .. Ink("(" .. #groups[one[1]] .. ")", ink.muted), groups[one[1]], "far")
 		end
 	end
-	list.empty:SetText(query ~= "" and L.NOTHING_FOUND or L.EMPTY)
-	list.empty:SetShown(#rows == 0)
+	if query ~= "" then
+		story:Road()
+		Known()
+	end
+	if query ~= "" and (story.used.step or 0) == 0 then
+		story.y = top
+		story:Words(L.NOTHING_FOUND, "GameTooltipText", "soft", 14)
+	end
+	story:End()
 end
 
 -- The right column ---------------------------------------------------------------------------------------------
@@ -612,34 +690,24 @@ local function DrawWeapons()
 	view.tomes:SetShown(left > 0)
 	view.tomes.text:SetText(left > 0 and (Ink(L.SECTION_TOMES .. "   " .. tomes, ink.title) .. "   " .. Coins(price)) or "")
 	view.tomes:SetSize(math.min(rightWidth, U.Measure(view.tomes.text, "GetStringWidth", 0) + 4), 16)
-	-- The foot (what is learned, the pin, a hunter's pets): at the column's bottom; a column grown long (many weapons,
-	-- a money sentence on two lines, a short window) keeps them under its last line and scrolls instead of being cut.
-	-- The pets' button beside the pin when both fit the column's width, else under it.
+	-- (a hunter's pets: their button at the column's bottom, or under its last line when the column is long: it scrolls then)
 	local last = view.tomes:IsShown() and view.tomes or view.weapons
 	local top, bottom = view.right:GetTop(), last:GetBottom()
-	local stacked = ns.class == "HUNTER" and not view.petsSide
-	local foot = (view.known:GetHeight() or 20) + 8 + (view.pin:GetHeight() or Skin.BUTTON.normal) + 4 + (stacked and (view.pets:GetHeight() or Skin.BUTTON.normal) + 8 or 0)
+	local hunter = ns.class == "HUNTER"
+	local foot = hunter and 16 + (view.pets:GetHeight() or Skin.BUTTON.normal) + 4 or 8
 	local room = view.pageHeight or PAGE_HEIGHT
-	local need = (top and bottom) and math.ceil(top - bottom + 12 + foot) or 0
-	view.known:ClearAllPoints()
-	view.pin:ClearAllPoints()
+	local need = (top and bottom) and math.ceil(top - bottom + foot) or 0
+	view.pets:SetShown(hunter)
 	view.pets:ClearAllPoints()
-	if need > room then
-		view.known:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -12)
-		view.pin:SetPoint("TOPLEFT", view.known, "BOTTOMLEFT", 0, -8)
-	else
-		view.pin:SetPoint("BOTTOMLEFT", view.right, "BOTTOMLEFT", 0, 4 + (stacked and (view.pets:GetHeight() or Skin.BUTTON.normal) + 8 or 0))
-		view.known:SetPoint("BOTTOMLEFT", view.pin, "TOPLEFT", 0, 8)
-	end
-	if stacked then view.pets:SetPoint("TOPLEFT", view.pin, "BOTTOMLEFT", 0, -8)
-	else view.pets:SetPoint("LEFT", view.pin, "RIGHT", 8, 0) end
+	if need > room then view.pets:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -16)
+	else view.pets:SetPoint("BOTTOMLEFT", view.right, "BOTTOMLEFT", 0, 4) end
 	view.scroll:SetTotal(math.max(room, need), room)
 end
 
--- The old ranks on your bars: a line under the list (the list a little shorter while it shows), its button.
-local function FitList()
-	list:Resize(nil, (view.pageHeight or PAGE_HEIGHT) - SEARCH_ROOM - (view.ranks:IsShown() and RANKS_ROOM or 0))
-	view.ranks:SetWidth(list:GetWidth())
+-- The old ranks on your bars: a line under the road (the road a little shorter while it shows), its button.
+local function FitRoad()
+	area:SetHeight(math.max(1, (view.pageHeight or PAGE_HEIGHT) - SEARCH_ROOM - (view.ranks:IsShown() and RANKS_ROOM or 0)))
+	view.ranks:SetWidth(area:GetWidth())
 end
 
 local function DrawRanks()
@@ -651,7 +719,7 @@ local function DrawRanks()
 		view.ranks.update:SetText(ns.RanksButtonText())
 		view.ranks.update:SetEnabled(ns.CanUpdateRanks())
 	end
-	if was ~= (text ~= nil) then FitList() end
+	if was ~= (text ~= nil) then FitRoad() end
 end
 
 -- (keep: the model as last read, only drawn again: your gold changed)
@@ -662,11 +730,8 @@ function ns.Draw(keep)
 	DrawSums()
 	DrawOthers()
 	DrawRanks()
-	Gather()
-	DrawList()
+	DrawRoad()
 	DrawWeapons()
-	view.known:Refresh()
-	if view.pets then view.pets:SetShown(ns.class == "HUNTER") end
 end
 
 -- Built once ----------------------------------------------------------------------------------------------------
@@ -728,30 +793,22 @@ function ns.BuildPage()
 	page = CreateFrame("Frame", "WandererTrainingPage", UIParent)
 	page:SetSize(880, PAGE_HEIGHT)
 	page:Hide()
-	-- On the left: everything, in sections.
-	list = Skin.Table(page, {
-		width = 500, rows = 30, most = 70, rowHeight = ns.RowHeight(), titles = false, padRight = true,
-		columns = { { key = "price", width = 80 } },
-		onClick = function(row, mouse)
-			-- (Shift: the spell linked in the chat, as in the game's spellbook)
-			if mouse == "LeftButton" and row.entry and ItemClick(row.entry.link) then return end
-			if row.entry and mouse == "RightButton" then ns.EntryMenu(row.entry) end
-		end,
-		onDraw = DrawList,
-	})
-	list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -SEARCH_ROOM)
-	list:Fit(PAGE_HEIGHT - SEARCH_ROOM)
-	list.empty:SetText(L.EMPTY)
+	-- On the left: the road, down a scroller.
+	area = Skin.Scroller(page, { inside = true })
+	area:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -SEARCH_ROOM)
+	area:SetSize(500, PAGE_HEIGHT - SEARCH_ROOM)
+	story = Skin.Story(area)
 	-- Over it, the field to look for a spell.
 	view.search = ns.SearchField(page, function(folded)
+		if folded == query then return end
 		query = folded
-		list.offset = 0
 		if model then
-			Gather()
-			DrawList()
+			DrawRoad()
+			area:ScrollTo(0)
 		end
 	end, function()
-		if ns.ShowFound(rows, list, query, function(row) return row.entry and row.entry.name end) then DrawList() end
+		-- (two rows above it kept for its stage)
+		if found then area:ScrollTo(found.top - 60) end
 	end)
 	view.search:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -2)
 	-- On the right (held to the page's right side and its whole height: the page takes the room its host gives; the
@@ -841,20 +898,10 @@ function ns.BuildPage()
 	view.tomes.text:SetPoint("LEFT")
 	view.tomes:SetScript("OnClick", function(self) ns.TomesMenu(self) end)
 	Skin.Tooltip(view.tomes, L.TOMES_HINT)
-	-- The buttons, at the foot.
-	view.known = Skin.Check(right, L.SHOW_KNOWN, function() return ns.DB().showKnown end, function(value)
-		ns.DB().showKnown = value or nil
-		ns.Changed()
-	end, L.SHOW_KNOWN_DESC)
-	view.pin = PageButton(right, L.PIN_TRAINER, 160, Skin.BUTTON.normal, function() ns.PinClassTrainer() end, L.PIN_TRAINER_DESC)
-	view.pin:SetWidth(math.max(160, (view.pin:GetFontString() and U.Measure(view.pin:GetFontString(), "GetStringWidth", 0) or 0) + 30))
-	-- (above the button: beside the ways' title, it fell on the talents planned)
-	view.pin:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 0, 4)
-	view.known:SetPoint("BOTTOMLEFT", view.pin, "TOPLEFT", 0, 8)
-	-- Beside it, for a hunter: the abilities of its pets (Pets.lua).
+	-- For a hunter: the abilities of its pets (Pets.lua).
 	view.pets = PageButton(right, L.PETS_OPEN, 140, Skin.BUTTON.normal, function() ns.TogglePets() end, L.PETS_OPEN_DESC)
 	view.pets:Hide()
-	-- Under the list: the old ranks on your bars, when there are some (a right click: a rank kept on purpose).
+	-- Under the road: the old ranks on your bars, when there are some (a right click: a rank kept on purpose).
 	view.ranks = CreateFrame("Button", nil, page)
 	view.ranks:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
 	view.ranks:SetSize(500, RANKS_ROOM - 8)
@@ -877,6 +924,11 @@ function ns.BuildPage()
 	view.ranks.text:SetJustifyH("LEFT")
 	ns.OnRanksChanged(function() if page:IsVisible() then DrawRanks() end end)
 	page:SetScript("OnShow", function() ns.Draw() end)
+	page:SetScript("OnHide", function()
+		wipe(open)
+		story:Rest()
+		area:ScrollTo(0)
+	end)
 	return page
 end
 
@@ -913,8 +965,8 @@ function ns.TomesMenu(owner, from)
 		width = math.floor(310 * Skin.TextScale()) }) -- (a tome's rank is the end of its name)
 end
 
--- The page in its window's room (laid at once, at each change of size): the list takes what the right column leaves, its
--- rows as many as the height holds; the right column is a share of the width, between two bounds.
+-- The page in its window's room (laid at once, at each change of size): the road takes what the right column leaves;
+-- the right column is a share of the width, between two bounds.
 function ns.PlacePage(host, hostWidth, hostHeight)
 	ns.BuildPage()
 	if page:GetParent() ~= host then
@@ -935,18 +987,12 @@ function ns.PlacePage(host, hostWidth, hostHeight)
 		end
 		view.ways:Resize(rightWidth)
 	end
-	-- (the buttons as wide as their words, never past the column; the pets' beside the pin when both fit, else under it)
-	local function Wish(button, least)
-		local font = button:GetFontString()
-		return math.max(least, (font and U.Measure(font, "GetStringWidth", 0) or 0) + 30)
-	end
-	view.pin:SetWidth(math.min(rightWidth, Wish(view.pin, 160)))
-	local petsWish = Wish(view.pets, 110)
-	view.petsSide = view.pin:GetWidth() + 8 + petsWish <= rightWidth
-	view.pets:SetWidth(math.min(rightWidth, petsWish))
-	list:Resize(math.max(LEAST_LIST, pageWidth - GAP - BAR_ROOM - rightWidth))
+	-- (the button as wide as its words, never past the column)
+	local font = view.pets:GetFontString()
+	view.pets:SetWidth(math.min(rightWidth, math.max(140, (font and U.Measure(font, "GetStringWidth", 0) or 0) + 30)))
+	area:SetWidth(math.max(LEAST_LIST, pageWidth - GAP - BAR_ROOM - rightWidth))
 	view.pageHeight = pageHeight
-	FitList()
+	FitRoad()
 	-- (shown for the first time, it draws itself)
 	if page:IsShown() then ns.Draw(true) else page:Show() end
 end

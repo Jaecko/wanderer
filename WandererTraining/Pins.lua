@@ -58,10 +58,13 @@ function ns.ClassTrainerHere()
 	return place
 end
 
+-- The closest trainer of your class: { npc, side, continent, x, y }, nil when none is known for your side.
+function ns.NearestClassTrainer() return Closest(ns.CLASS_TRAINERS[ns.class]) end
+
 -- The closest trainer of your class, pinned: true when the game took the pin (else said).
 -- (none known for your side, Forever's Horde paladins or Alliance shamans: said so, rather than a failed pin)
 function ns.PinClassTrainer()
-	local place = Closest(ns.CLASS_TRAINERS[ns.class])
+	local place = ns.NearestClassTrainer()
 	if not place then
 		W.Print(L.PIN_NONE)
 		return true

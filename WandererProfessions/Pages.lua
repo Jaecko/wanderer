@@ -12,7 +12,6 @@ local Skin = W and W.Skin
 -- (the kit's rich row: as many as the page holds)
 local ROW_HEIGHT = Skin.ROW.rich
 local LIST_TOP = 72
-local MOST_GAINS = 10 -- (the recipes named in a specialization's tooltip; the others counted)
 local ACTION_RIGHT, NOTE_LEFT = 6, 4 + 36 + 9 -- (a row's button from the row's edge; its words after its icon)
 local EMPTY = {}
 local ICONS = { book = "Interface\\Icons\\INV_Misc_Book_09", favor = "Interface\\Icons\\INV_Misc_Coin_02", people = "Interface\\Icons\\INV_Misc_GroupLooking",
@@ -221,51 +220,248 @@ local function WritsView()
 		switches = { { label = L.WRITS_ALL, on = switches.writsAll, tip = L.WRITS_ALL_DESC, run = Toggle("writsAll") } } }
 end
 
--- Specializations ----------------------------------------------------------------------------------------------
+-- A page told as a journey (Skin.PictureList, Skin.Story): the book and the specializations ------------------------
 
--- The recipes a specialization opens: their names, for the tooltip.
+local LIST_LEAST, LIST_MOST, FOLIO_GAP, FOLIO_PAD = 250, 330, 12, 14
+local MOST_OPENED = 6 -- (recipes shown before "and %d more")
+
+-- The words of the page, its tiles on the left, its story on the right, and a foot under the story that never scrolls.
+-- spec: Skin.PictureList's. folio:Draw(entries, chosen, key, footHeight, tell(story)): key says whose story it is (another
+-- one: from its top); folio:Empty(words): nothing to show.
+function ns.Folio(parent, left, top, spec)
+	local folio = { frame = CreateFrame("Frame", nil, parent), width = 0, height = 0 }
+	local frame = folio.frame
+	frame:SetPoint("TOPLEFT", parent, "TOPLEFT", left, -top)
+	folio.title = Skin.Text(frame, "GameTooltipHeaderText", "gold")
+	folio.title:SetPoint("TOPLEFT", 0, -2)
+	folio.sub = Skin.Text(frame, "GameTooltipText", "soft")
+	folio.sub:SetPoint("TOPLEFT", folio.title, "BOTTOMLEFT", 0, -4)
+	folio.sub:SetJustifyH("LEFT")
+	folio.list = Skin.PictureList(frame, spec)
+	folio.panel = Skin.Panel(frame)
+	folio.area = Skin.Scroller(folio.panel, { inside = true })
+	folio.area:EnableMouse(true)
+	folio.area.padTip = true
+	folio.story = Skin.Story(folio.area, { seal = 30 })
+	folio.empty = Skin.Empty(frame)
+	frame:HookScript("OnHide", function()
+		folio.list:Rest()
+		folio.story:Rest()
+	end)
+	function folio:Size(width, height) self.width, self.height = math.floor(width), math.floor(height) end
+	function folio:Lay(foot)
+		local width, height = self.width, self.height
+		frame:SetSize(width, height)
+		-- (the workbench's buttons stand at the right of the title)
+		self.sub:SetWidth(math.max(300, width - 198))
+		local first = math.floor(2 + U.Measure(self.title, "GetStringHeight", 18) + 4 + U.Measure(self.sub, "GetStringHeight", 14) + 12)
+		local tall = math.max(80, height - first)
+		self.empty:ClearAllPoints()
+		self.empty:SetPoint("TOPLEFT", 20, -first - Skin.EMPTY_TOP)
+		self.empty:SetPoint("TOPRIGHT", -20, -first - Skin.EMPTY_TOP)
+		local side = self:Side()
+		self.list:ClearAllPoints()
+		self.list:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -first)
+		self.list:SetSize(side, tall)
+		self.panel:ClearAllPoints()
+		self.panel:SetPoint("TOPLEFT", frame, "TOPLEFT", side + FOLIO_GAP, -first)
+		self.panel:SetSize(width - side - FOLIO_GAP, tall)
+		self.area:ClearAllPoints()
+		self.area:SetPoint("TOPLEFT", self.panel, "TOPLEFT", FOLIO_PAD, -FOLIO_PAD)
+		self.area:SetSize(self:Inner(), math.max(40, tall - 2 * FOLIO_PAD - (foot > 0 and foot + 8 or 0)))
+	end
+	-- (the tiles: a third of the page, wider with large letters)
+	function folio:Side()
+		local grown = math.max(1, Skin.TextScale())
+		return math.floor(math.min(self.width * 0.38, math.max(LIST_LEAST * grown, math.min(LIST_MOST, self.width * 0.3))))
+	end
+	function folio:Inner() return self.width - self:Side() - FOLIO_GAP - 2 * FOLIO_PAD end
+	function folio:Draw(entries, chosen, key, foot, tell)
+		self.empty:Hide()
+		self.list:Show()
+		self.panel:Show()
+		self:Lay(foot)
+		self.list:Draw(entries, chosen)
+		if key ~= self.key then
+			self.key = key
+			self.area:ScrollTo(0)
+			self.list:Seek(chosen)
+		end
+		self.story:Begin()
+		tell(self.story)
+		self.story:End()
+	end
+	function folio:Empty(words)
+		self:Lay(0)
+		self.list:Hide()
+		self.panel:Hide()
+		self.empty:SetText(words)
+		self.empty:Show()
+	end
+	return folio
+end
+
+-- An icon as the picture of a tile or a banner: its middle, as wide as the place it takes.
+function ns.IconArt(icon)
+	return function(texture, aspect)
+		texture:SetTexture(icon)
+		local half = 0.43 / math.max(1, aspect)
+		texture:SetTexCoord(0.07, 0.93, 0.5 - half, 0.5 + half)
+	end
+end
+
+-- Recipes on the road, in the order they open: the first ones, the others behind a click.
+function ns.TellRecipes(story, recipes, words, unfolded, unfold)
+	if not recipes[1] then return end
+	story:Head(words, 18)
+	story:Road()
+	local shown = (unfolded or #recipes <= MOST_OPENED + 1) and #recipes or MOST_OPENED
+	for index = 1, shown do
+		local recipe = recipes[index]
+		local link = recipe.item and select(2, U.ItemInfo(recipe.item))
+		story:Step({ name = recipe.name, kind = recipe.learned and "done" or "open", role = "text", stateRole = recipe.learned and "good" or "soft",
+			state = recipe.learned and L.CHIP_READ or recipe.orange and L.COLOR_RED:format(recipe.orange) or nil, link = U.Clean(link),
+			face = function(texture) texture:SetTexture(recipe.icon) end,
+			run = ns.FindRecipe(recipe.line, recipe.id) and function() ns.GoToRecipe(recipe.line, recipe.id) end or nil })
+	end
+	if shown < #recipes then
+		story:Step({ name = L.BOOK_MORE:format(#recipes - shown), number = "+", kind = "open", state = L.JOURNEY_SHOW, run = unfold })
+	end
+end
+
+function ns.Level() return U.Clean(U.Safe(UnitLevel, "player")) or 0 end
+function ns.Knows(spell) return U.Clean(U.Safe(IsPlayerSpell, spell)) and true or false end
+
+-- Specializations: the ways of a profession, what each opens and asks ----------------------------------------------
+
+local specs, specWidth, specHeight = nil, 818, 512
+local pickedSpec, gainsOpen
+
+-- The recipes a specialization opens, in the order they do.
 local function Gains(line, spell)
-	local names = {}
+	local list = {}
 	for id, row in pairs(ns.PROF_RECIPES and ns.PROF_RECIPES[line] or EMPTY) do
-		if row.sp == spell then
-			local recipe = ns.DescribeRecipe(line, id)
-			if recipe then names[#names + 1] = recipe.name end
+		if row.sp == spell and FactionFits(row) then
+			local recipe = ns.FindRecipe(line, id) or ns.DescribeRecipe(line, id)
+			if recipe then list[#list + 1] = recipe end
 		end
 	end
-	table.sort(names)
-	return names
+	table.sort(list, function(a, b)
+		if (a.orange or 0) ~= (b.orange or 0) then return (a.orange or 0) < (b.orange or 0) end
+		return a.name < b.name
+	end)
+	return list
 end
 
-local function SpecsView()
-	local line = ns.CurrentLine()
-	local profession = ns.Profession(line, true)
-	local rows = {}
-	-- (each side has its own quest for the same specialization)
-	local specs, seen = {}, {}
-	for _, spec in ipairs(ns.PROF_SPECS and ns.PROF_SPECS[line] or EMPTY) do
-		if FactionFits(spec) and not seen[spec.spell] then
-			seen[spec.spell] = true
-			specs[#specs + 1] = spec
+-- The ways of this profession: { header } and { way, name, chosen, open }, the one you follow first.
+local function Ways(line)
+	local profession, level = ns.Profession(line, true), ns.Level()
+	local groups, seen, mine = { {}, {}, {} }, {}, nil
+	for _, way in ipairs(ns.PROF_SPECS and ns.PROF_SPECS[line] or EMPTY) do
+		-- (each side has its own quest for the same specialization)
+		if FactionFits(way) and not seen[way.spell] then
+			seen[way.spell] = true
+			local entry = { way = way, line = line, name = U.SpellName(way.spell) or "?", chosen = ns.Knows(way.spell), rank = profession and profession.rank or 0, level = level }
+			entry.open = entry.rank >= (way.skill or 0) and level >= (way.level or 0)
+			if entry.chosen then mine = mine or entry end
+			local group = groups[entry.chosen and 1 or entry.open and 2 or 3]
+			group[#group + 1] = entry
 		end
 	end
-	for _, spec in ipairs(specs) do
-		local name = U.SpellName(spec.spell) or "?"
-		local chosen = U.Clean(U.Safe(IsPlayerSpell, spec.spell)) and true or false
-		local level = U.Clean(U.Safe(UnitLevel, "player")) or 0
-		local reachable = profession and profession.rank >= (spec.skill or 0) and level >= (spec.level or 0)
-		local gains = Gains(line, spec.spell)
-		local tip = { name, L.SPEC_GAINS:format(#gains) }
-		for index = 1, math.min(#gains, MOST_GAINS) do tip[#tip + 1] = gains[index] end
-		if #gains > MOST_GAINS then tip[#tip + 1] = "+ " .. #gains - MOST_GAINS end
-		local state = chosen and Skin.Colorize(L.SPEC_CHOSEN, "good") or Skin.Colorize(reachable and L.SPEC_OPEN or L.SPEC_LOCKED, reachable and "gold" or "muted")
-		rows[#rows + 1] = { icon = U.SpellIcon(spec.spell), title = name, right = state, tip = tip,
-			note = L.SPEC_NEEDS:format(spec.level or 0, spec.skill or 0) .. U.SEPARATOR .. L.SPEC_GAINS:format(#gains),
-			action = spec.map and not chosen and ReachesPlace(spec, name, L.PAGE_SPECS) or nil }
+	local list = {}
+	local heads = mine and { L.SPEC_CHOSEN, L.SPEC_OTHERS } or { nil, L.JOURNEY_NOW, L.JOURNEY_LATER }
+	for number = 1, 3 do
+		if groups[number][1] and heads[number] then list[#list + 1] = { header = heads[number] } end
+		if number == 3 and mine and groups[3][1] and not groups[2][1] then list[#list + 1] = { header = L.SPEC_OTHERS } end
+		for _, entry in ipairs(groups[number]) do
+			entry.taken = mine ~= nil -- (a way is chosen already)
+			list[#list + 1] = entry
+		end
 	end
-	return { title = L.PAGE_SPECS, sub = Skin.Colorize(L.SPEC_WARNING, "warn"), rows = rows, empty = L.SPECS_EMPTY }
+	return list, mine
 end
 
-local VIEWS = { favor = FavorView, people = PeopleView, camp = CampView, writs = WritsView, specs = SpecsView }
+local function Needs(way) return L.SPEC_NEEDS:format(way.level or 0, way.skill or 0) end
+
+local function WayTile(entry)
+	local word, role = Needs(entry.way), "soft"
+	if entry.chosen then word, role = L.SPEC_CHOSEN, "good" elseif entry.open and not entry.taken then word, role = L.SPEC_OPEN, "gold" end
+	return { name = entry.name, word = word, role = role, art = ns.IconArt(U.SpellIcon(entry.way.spell)), far = not entry.chosen and not entry.open,
+		sign = entry.chosen and "check" or nil, signRole = "good" }
+end
+
+local function TellWay(story, entry, mine)
+	local way = entry.way
+	local gains = Gains(entry.line, way.spell)
+	local icon = U.SpellIcon(way.spell)
+	story:Banner({ art = ns.IconArt(icon), far = not entry.chosen and not entry.open, name = entry.name, story = gains[1] and L.SPEC_OPENS:format(#gains) or nil })
+	local go = way.map and { L.GO_THERE, function() ns.GoThere(way.map, way.x, way.y, entry.name, L.PAGE_SPECS) end, L.GO_DESC } or nil
+	local place = way.map and U.MapName(way.map, way.x, way.y) or nil
+	local function Sign(texture) texture:SetTexture(icon) end
+	if entry.chosen then
+		story:Now({ caption = L.SPEC_CHOSEN, name = entry.name, where = L.SPEC_YOURS, sign = Skin.GlyphSign("check", "good") })
+	elseif mine then
+		if go then go.quiet = true end
+		story:Now({ caption = L.SPEC_CHOSEN, name = mine.name, where = L.SPEC_WARNING, sign = Sign, buttons = { go } })
+	elseif entry.open then
+		story:Now({ caption = L.JOURNEY_NEXT, name = L.SPEC_FOLLOW, where = place, sign = Skin.GlyphSign("star", "gold"), bright = true, run = go and go[2], tip = go and go[3], buttons = { go } })
+	else
+		if go then go.quiet = true end
+		local young = entry.level < (way.level or 0)
+		story:Now({ caption = L.JOURNEY_LATER, name = young and L.JOURNEY_BACK_AT:format(way.level) or L.SPEC_SKILL:format(way.skill, entry.rank),
+			where = L.JOURNEY_WAITS:format(entry.name), sign = Skin.GlyphSign("bell", "soft"), buttons = { go } })
+	end
+	if not entry.chosen and not mine then story:Words(L.SPEC_WARNING, "GameTooltipText", "warn", 10) end
+	-- (what it asks, in order: the first thing missing is the one to do)
+	story:Road()
+	local found
+	local function Ask(words, met, state, number, run)
+		local kind = (entry.chosen or met) and "done" or (found or mine) and "far" or "now"
+		if kind == "now" then found = true end
+		story:Step({ name = words, kind = kind, number = number, sign = kind == "done" and Skin.GlyphSign("check", "good") or nil,
+			state = kind ~= "done" and state or nil, run = run, tip = run and L.GO_DESC or nil })
+	end
+	Ask(L.JOURNEY_LEVEL:format(way.level or 0), entry.level >= (way.level or 0), L.JOURNEY_COUNT:format(entry.level, way.level or 0), "1")
+	Ask(L.SPEC_SKILL_STEP:format(way.skill or 0), entry.rank >= (way.skill or 0), L.JOURNEY_COUNT:format(entry.rank, way.skill or 0), "2")
+	if way.quest then
+		local title = U.Clean(U.Safe(C_QuestLog and C_QuestLog.GetTitleForQuestID, way.quest))
+		local done = U.Clean(U.Safe(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted, way.quest)) == true
+		Ask(title and title ~= "" and L.SPEC_QUEST:format(title) or L.SPEC_QUEST_ANY, done, place, "3", go and go[2])
+	end
+	ns.TellRecipes(story, gains, L.SPEC_GAINS:format(#gains), gainsOpen == way.spell, function()
+		gainsOpen = way.spell
+		ns.Draw()
+	end)
+end
+
+local function DrawSpecs(parent, left, top, shown)
+	if not shown then
+		if specs then specs.frame:Hide() end
+		return
+	end
+	if not specs then
+		specs = ns.Folio(parent, left, top, { tile = WayTile, onClick = function(entry)
+			pickedSpec = entry.way.spell
+			ns.Draw()
+		end })
+		specs.title:SetText(L.PAGE_SPECS)
+		specs.sub:SetText(L.SPEC_SUB)
+	end
+	specs:Size(specWidth, specHeight)
+	specs.frame:Show()
+	local list, mine = Ways(ns.CurrentLine())
+	local chosen
+	for _, entry in ipairs(list) do
+		if entry.way and (not chosen or entry.way.spell == pickedSpec) then chosen = entry end
+	end
+	if not chosen then return specs:Empty(L.SPECS_EMPTY) end
+	specs:Draw(list, chosen, chosen.way.spell, 0, function(story) TellWay(story, chosen, mine) end)
+end
+
+function ns.SpecsPage() return specs end -- (tests)
+function ns.SpecsSize(width, height) specWidth, specHeight = width, height end
+
+local VIEWS = { favor = FavorView, people = PeopleView, camp = CampView, writs = WritsView }
 
 -- Drawing -------------------------------------------------------------------------------------------------------
 
@@ -422,7 +618,8 @@ end
 -- The page in the frame given (made the first time); nil hides it.
 function ns.DrawPage(parent, left, top, right, bottom)
 	ns.DrawBook(parent, left, top, right, bottom, page == "book")
-	if not page or page == "book" then
+	DrawSpecs(parent, left, top, page == "specs")
+	if not page or page == "book" or page == "specs" then
 		if widgets then widgets.frame:Hide() end
 		return
 	end

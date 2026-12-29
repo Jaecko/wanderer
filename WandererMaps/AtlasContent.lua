@@ -1095,32 +1095,19 @@ function ns.AtlasSearchWidth(hint, measured)
 	return math.min(420, math.max(SEARCH_LEAST, math.ceil(width)))
 end
 
--- The card's buttons: on one line when they fit side by side (the words are longer in some languages), else the share button
--- goes at the right end of the line above (after "Add to route" and "Note"), else on a line of its own, the lines above
--- moved up: never over another. The block stands on the panel's foot: no line kept for buttons that are not there, and
+-- The card's buttons: on one line when they fit side by side (the words are longer in some languages), else "Abandon" on a
+-- line of its own, the lines above moved up: never over another. The block stands on the panel's foot: no line kept for buttons that are not there, and
 -- the one that takes a note or a step away goes there when the line above has no room for it.
 function ns.AtlasCardButtons()
-	local card, open, share, abandon = ui and ui.card, ui and ui.openButton, ui and ui.shareButton, ui and ui.abandonButton
-	if not (card and open and share and abandon) then return end
+	local card, open, abandon = ui and ui.card, ui and ui.openButton, ui and ui.abandonButton
+	if not (card and open and abandon) then return end
 	local add, note, remove, go = ui.addButton, ui.noteButton, ui.removeButton, ui.goButton
 	local room = card:GetWidth() or 0
 	local function Wide(button) return button and button:IsShown() and (button:GetWidth() or 0) + 6 or 0 end
-	local need = Wide(open) + (share:GetWidth() or 0) + 6 + (abandon:GetWidth() or 0)
-	local above = Wide(add) + Wide(note) + Wide(remove) + (share:GetWidth() or 0)
-	local lift = 0
-	share:ClearAllPoints()
+	local lift = abandon:IsShown() and room > 0 and Wide(open) + (abandon:GetWidth() or 0) > room and 28 or 0
 	abandon:ClearAllPoints()
-	abandon:SetPoint("BOTTOMRIGHT", 0, 6)
-	if room <= 0 or need <= room then
-		share:SetPoint("LEFT", open:IsShown() and open or card, open:IsShown() and "RIGHT" or "LEFT", open:IsShown() and 6 or 0, 0)
-		if not open:IsShown() then share:SetPoint("BOTTOMLEFT", 0, 6) end
-	elseif above <= room then
-		share:SetPoint("BOTTOMRIGHT", 0, 34)
-	else
-		share:SetPoint("BOTTOMLEFT", 0, 34)
-		lift = 28
-	end
-	local foot = open:IsShown() or share:IsShown() or abandon:IsShown() or ui.planButton:IsShown()
+	abandon:SetPoint("BOTTOMRIGHT", 0, 6 + lift)
+	local foot = open:IsShown() or abandon:IsShown() or ui.planButton:IsShown()
 	local alone = not foot and remove:IsShown() and room > 0 and Wide(add) + Wide(note) + (remove:GetWidth() or 0) > room
 	local base = ((foot or alone) and 28 or 0) + lift
 	remove:ClearAllPoints()
@@ -2922,7 +2909,7 @@ local function ClearPanel()
 	ui.textHover:Hide()
 	ui.chip:Set(nil)
 	ui.chip2:Set(nil)
-	for _, button in ipairs({ ui.goButton, ui.addButton, ui.noteButton, ui.removeButton, ui.openButton, ui.planButton, ui.backButton, ui.shareButton, ui.abandonButton, ui.rewards }) do button:Hide() end
+	for _, button in ipairs({ ui.goButton, ui.addButton, ui.noteButton, ui.removeButton, ui.openButton, ui.planButton, ui.backButton, ui.abandonButton, ui.rewards }) do button:Hide() end
 	-- (the lists of quests are put away after the drawing, only when not drawn again: hidden meanwhile, the search
 	-- you type in would lose its keyboard at each key)
 	for _, list in pairs(lists) do list.drawn = false end
@@ -3507,10 +3494,6 @@ function DrawRewards(id)
 	ui.rewards:SetShown(list[1] ~= nil or money > 0)
 end
 
-local function ShareQuest(id)
-	if not U.ShareQuest(id) then W.Print(L.QUEST_REFUSED) end
-end
-
 local function AbandonQuest(id, title)
 	Skin.AskAbandon(id, title, function()
 		chosen, autoChosen = nil, false
@@ -3519,8 +3502,8 @@ local function AbandonQuest(id, title)
 end
 
 -- A quest of the list, right click (the top button with a controller): where it is, then the quest's own actions,
--- the same as on the Quests module's list and window (its sheet, the way to who takes it, the chat, share, follow or
--- not, abandon); without the Quests module, the chat, share and abandon here.
+-- the same as on the Quests module's list and window (its sheet, the way to who takes it, the chat, follow or
+-- not, abandon); without the Quests module, the chat and abandon here.
 function ns.AtlasQuestCard(id, title, data, row)
 	if not id then return end
 	local rows = {}
@@ -3537,7 +3520,6 @@ function ns.AtlasQuestCard(id, title, data, row)
 			rows[#rows + 1] = { text = L.ATLAS_OPEN_QUEST, glyph = "chevron", onClick = function() ns.OpenQuest(id) end }
 		end
 		rows[#rows + 1] = { text = L.SAY_IN_CHAT, glyph = "pencil", onClick = function() LinkQuest(id, title) end }
-		if U.CanShareQuest(id) then rows[#rows + 1] = { text = L.ATLAS_SHARE, glyph = "plus", onClick = function() ShareQuest(id) end } end
 		rows[#rows + 1] = { text = L.ABANDON, glyph = "close", onClick = function() AbandonQuest(id, title or "") end }
 	end
 	local beside = row ~= nil and U.UsingPad()
@@ -3579,8 +3561,6 @@ local function DrawChosen()
 		DrawRewards(data.quest)
 		if not data.noPlace then place = { map = ns.AtlasMap(), x = data.x, y = data.y, title = data.title } end
 		ui.openButton:SetShown(ns.CanOpenQuest())
-		ui.shareButton:Show()
-		ui.shareButton:SetEnabled(U.CanShareQuest(data.quest))
 		ui.abandonButton:Show()
 	elseif data.kind == "giver" then
 		ui.objectives:SetText(table.concat(data.lines or {}, "\n"))
@@ -4443,10 +4423,6 @@ function ns.AtlasBuildContent(window, margin, top, rightWidth, strip)
 		if self.map then ns.AtlasSetMap(self.map, true) end
 	end, L.ATLAS_DUNGEON_PLAN_DESC)
 	ui.planButton:SetPoint("BOTTOMLEFT", 0, 6)
-	ui.shareButton = Skin.SmallButton(card, L.ATLAS_SHARE, function()
-		if chosen and chosen.quest then ShareQuest(chosen.quest) end
-	end, L.ATLAS_SHARE_DESC)
-	ui.shareButton:SetPoint("LEFT", ui.openButton, "RIGHT", 6, 0)
 	ui.abandonButton = Skin.SmallButton(card, L.ABANDON, function()
 		if chosen and chosen.quest then AbandonQuest(chosen.quest, chosen.title) end
 	end, L.ATLAS_ABANDON_DESC)

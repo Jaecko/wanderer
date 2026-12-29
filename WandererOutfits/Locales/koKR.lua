@@ -438,4 +438,5 @@ ns.LOCALES.koKR = {
 	PLAN_THERE_ONE = "계획한 장비 %d개",
 	PLAN_THERE = "계획한 장비 %d개",
 	PLAN_GO = "아직 필요한 장비가 가장 많은 곳",
+	NEXT_BEST = "가장 큰 향상: %s",
 }

@@ -462,7 +462,7 @@ local function DrawTiles()
 		local entry, tile = tileEntries[index], Tile(index)
 		tile:SetShown(entry ~= nil)
 		if entry and entry.toggle then
-			ns.PlaceArt(tile.art, { category = Category() }, tileW * 0.66 / (tileH - 2))
+			Skin.PlaceArt(tile.art, { category = Category() }, tileW * 0.66 / (tileH - 2))
 			tile.art:SetDesaturated(true)
 			tile.art:SetAlpha(0.2)
 			tile.name:SetText("")
@@ -483,7 +483,7 @@ local function DrawTiles()
 			local groups = bucket and #bucket.groups or 0
 			local need = snapshot and ns.Needing(bucket, role) or 0
 			local above = activity.low > ns.Level()
-			ns.PlaceArt(tile.art, activity, tileW * 0.66 / (tileH - 2))
+			Skin.PlaceArt(tile.art, activity, tileW * 0.66 / (tileH - 2))
 			tile.art:SetDesaturated(above)
 			tile.art:SetAlpha(above and 0.45 or 1)
 			tile.middle:SetText("")
@@ -598,7 +598,7 @@ local function DrawBanner()
 		Skin.FadeIn(banner.scene)
 	end
 	banner.access:Draw(activity)
-	ns.PlaceArt(banner.art, activity or { category = Category() }, banner.artW / (bannerH - 2))
+	Skin.PlaceArt(banner.art, activity or { category = Category() }, banner.artW / (bannerH - 2))
 	if not activity then
 		banner.art:SetAlpha(0.5)
 		banner.name:SetText("")

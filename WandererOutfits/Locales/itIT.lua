@@ -438,4 +438,5 @@ ns.LOCALES.itIT = {
 	PLAN_THERE_ONE = "%d pezzo del tuo piano",
 	PLAN_THERE = "%d pezzi del tuo piano",
 	PLAN_GO = "Qui c'è la maggior parte di ciò che ti manca",
+	NEXT_BEST = "Il tuo miglioramento più grande: %s",
 }

@@ -58,6 +58,12 @@ function ns.ShowTab(name)
 	Draw()
 end
 
+-- The message of the day does not fit on its line above the pages.
+function ns.MotdCut()
+	local text = window and window.motd and window.motd.text
+	return text and text.IsTruncated and U.Clean(text:IsTruncated()) and true or false
+end
+
 -- The tabs as your rank wants them (Officers only with a rank that does something).
 local function Tabs()
 	local list = { { "members", L.TAB_MEMBERS }, { "log", L.TAB_LOG }, { "guild", L.TAB_GUILD } }

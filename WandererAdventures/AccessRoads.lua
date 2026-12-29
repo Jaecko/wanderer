@@ -154,7 +154,7 @@ function Roads.Word(entry)
 	end
 	if way.lost then return L.ACCESS_ROW_MISSING, "warn" end
 	if way.start > ns.Level() then return L.ACCESS_ROW_FROM:format(way.start), "muted" end
-	return L.ACCESS_STEP_LATER, "muted"
+	return L.JOURNEY_LATER, "muted"
 end
 
 -- How far along a road is, 0 to 1 (nil: it has no steps).
@@ -211,7 +211,7 @@ function Roads.Followed()
 	else
 		words = Roads.Word(entry)
 	end
-	return { title = entry.name, count = way.steps and L.ACCESS_STEPS:format(#way.behind, #way.steps) or "", words = words, run = run,
+	return { title = entry.name, count = way.steps and L.JOURNEY_COUNT:format(#way.behind, #way.steps) or "", words = words, run = run,
 		open = function()
 			ns.Open("access")
 			ns.AccessPage.Pick(map)

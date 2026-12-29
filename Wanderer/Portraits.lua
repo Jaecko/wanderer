@@ -45,6 +45,22 @@ function ns.DrawClassIcon(texture, class, style)
 	return true
 end
 
+-- The game's own small portrait of a race, by its file name (UnitRace's second) and UnitSex's number; false when the
+-- game has none (nothing painted).
+local RACE_NAMES = { Scourge = "undead" }
+function ns.DrawRacePortrait(texture, race, sex)
+	if type(race) ~= "string" then return false end
+	local name = (RACE_NAMES[race] or race:lower()) .. "-" .. (sex == 3 and "female" or "male")
+	for _, atlas in ipairs({ "raceicon128-" .. name, "raceicon-" .. name }) do
+		if U.HasAtlas(atlas) then
+			texture:SetAtlas(atlas)
+			texture:SetVertexColor(1, 1, 1)
+			return true
+		end
+	end
+	return false
+end
+
 -- The game shows a class icon for this unit (Options > Interface: you, the other players).
 local function GameIcon(unit)
 	if not Clean(Safe(UnitIsPlayer, unit)) then return false end

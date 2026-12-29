@@ -133,12 +133,14 @@ end
 -- travelZoom (this character's, ns.Kept): your distance before the camera stepped back (kept
 -- through a /reload). The landing goes back to it (a step back blocked at the
 -- farthest distance would cost yards otherwise).
+local FRAME_BACK = 3 -- seconds: the camera's way back at the landing
 local function StartTravel()
 	if reasons.travel then return end
 	if not (ns.db and ns.db.enabled and ns.db.travel.enabled) then return end
 	if not Clean(Safe(UnitOnTaxi, "player")) then return end
 	SetReason("travel", true)
 	ShowCard()
+	if ns.db.travel.camera then ns.Frame("flight", true) end -- (your character in the middle)
 	if ns.db.travel.camera and CameraZoomOut and not ns.Kept("travelZoom") then
 		-- (a dialogue's camera still coming back: the distance it keeps for you, not the one on the way)
 		local scene = ns.Kept("sceneCamera")
@@ -168,6 +170,8 @@ local function EndTravel(reason)
 		if now and now < before and CameraZoomOut then Safe(CameraZoomOut, before - now) end
 		ns.Keep("travelZoom", nil)
 	end
+	-- (once the camera is back)
+	C_Timer.After(FRAME_BACK, function() if not reasons.travel then ns.Frame("flight", false) end end)
 end
 
 -- (Wanderer or its travel mode switched off in flight: the interface back at once, the camera at the landing)

@@ -1,31 +1,29 @@
 local _, ns = ...
 local L = ns.L
 
--- The book page of the workbench, the page it opens on: your professions as the game's book lists them (main ones,
--- then the secondary ones, then a rogue's Poisons), each with its rank, the next rank at the trainer and the spells
--- you put on a bar (Find Herbs, Smelting, Basic Campfire...). The spells are found as the game's own book finds them
+-- The book page of the workbench, the page it opens on: each profession told as a road, from apprentice to artisan. On the left
+-- the professions by what can be done now; on the right the one chosen: the one thing to do (its next rank at a master, the best
+-- craft for a point, or what is missing), its ranks as seals, what the next one opens, and at the foot the spells you put on a bar
+-- (Find Herbs, Smelting, Basic Campfire...). The spells are found as the game's own book finds them
 -- (Blizzard_ProfessionsBook, Camelot/Blizzard_ProfessionsBook.lua:43-91): GetProfessionInfo gives, per profession, how
 -- many spells it has and where they start in the player's spell book. A click casts one (a secure button, made and
--- changed only out of a fight), a drag takes it to a bar, the hover tells what it does. A click on a profession opens
--- its recipes, a right click or its "..." forgets it. In a fight the page is left exactly as it is; what changed
--- meanwhile is drawn when it ends.
+-- changed only out of a fight), a drag takes it to a bar, the hover tells what it does. A right click on a profession or the
+-- "..." of its banner forgets it. The page reads in a fight too; only the spells' buttons wait for its end.
 
 local W = Wanderer
 local U = W and W.Util
 local Skin = W and W.Skin
 
 local EMPTY = {}
-local ROW_HEIGHT, ROW_GAP, CAPTION = 54, 6, 22
-local ROW_LEAST = 50 -- (what the name, the bar and the hint of a row need)
-local TOP = 58 -- (under the title and its line)
-local SPELL, SPELL_GAP = 38, 6
-local MOST_ROWS, MOST_SPELLS = 8, 6
-local BAR_WIDTH = 240
+local SPELL, SPELL_GAP, SPELL_LEAST = 36, 6, 150
+local MOST_ENTRIES, MOST_SPELLS = 8, 6
+-- (the professions with a word of their story: LORE_<line>)
+local LORE = {}
+for _, line in ipairs({ 40, 129, 164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 393 }) do LORE[line] = true end
 
-local frame, page
-local pageWidth, pageHeight = 818, 512 -- (what the workbench gives the page: its rows and words follow)
+local page, picked -- (picked: the line of the profession clicked)
+local pageWidth, pageHeight = 818, 512 -- (what the workbench gives the page)
 local carrier -- the secure buttons' own parent (see Carrier)
-local drawn -- what the buttons were set for: a signature of the professions and spells shown
 
 local function Bank() return Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0 end
 
@@ -83,42 +81,10 @@ function ns.BookEntries()
 	local all = {}
 	for _, group in ipairs({ "main", "second", "class" }) do
 		for _, entry in ipairs(groups[group]) do
-			if #all < MOST_ROWS then all[#all + 1] = entry end
+			if #all < MOST_ENTRIES then all[#all + 1] = entry end
 		end
 	end
 	return all
-end
-
-local function Signature(entries)
-	local parts = {}
-	for _, entry in ipairs(entries) do
-		parts[#parts + 1] = tostring(entry.known.line) .. ":" .. entry.group
-		for _, spell in ipairs(entry.spells) do
-			parts[#parts + 1] = spell.id .. (spell.passive and "p" or "") .. (spell.future and "f" or "")
-		end
-	end
-	return table.concat(parts, ",")
-end
-
--- Words ------------------------------------------------------------------------------------------------------
-
-local function Hint(known)
-	local rank = ns.NextRank(known)
-	if not rank then return "" end
-	if rank.ready then return Skin.Colorize(L.NEXT_RANK_READY:format(rank.name), "gold") end
-	return L.NEXT_RANK:format(rank.name, rank.skill, rank.level)
-end
-
-local function RowWords(row)
-	local entry = row.entry
-	if not entry then return nil end
-	local known = entry.known
-	local lines = { L.SKILL:format(known.rank, known.most) }
-	local hint = Hint(known)
-	if hint ~= "" then lines[#lines + 1] = hint end
-	lines[#lines + 1] = L.BOOK_ROW_TIP
-	if ns.CanForget(known) then lines[#lines + 1] = L.BOOK_ROW_MORE end
-	return table.concat(lines, "\n")
 end
 
 -- A spell's tip, by the kit's own card: its rank, what it does, what a click and a drag do (or why they do not).
@@ -147,7 +113,251 @@ local function SpellWords(button)
 	return table.concat(lines, "\n")
 end
 
--- The pieces ---------------------------------------------------------------------------------------------------
+-- What the page tells ---------------------------------------------------------------------------------------------
+
+local RANKS = { { most = 75, word = "RANK_APPRENTICE" }, { most = 150, word = "RANK_JOURNEYMAN" }, { most = 225, word = "RANK_EXPERT" }, { most = 300, word = "RANK_ARTISAN" } }
+local GROUPS = { "now", "rising", "later", "done", "class" }
+
+-- The rank you hold: the first whose ceiling holds yours (nil: no ranks, or none known).
+local function RankAt(known)
+	if known.noRank or (known.most or 0) <= 0 then return nil end
+	for number, rank in ipairs(RANKS) do
+		if known.most <= rank.most then return number end
+	end
+end
+
+-- Where a profession stands: "now" (its next rank can be learned), "rising", "later" (at its ceiling, your level too low),
+-- "done", "class" (a class skill, without ranks).
+local function Standing(known)
+	if known.noRank then return "class" end
+	local rank, full = ns.NextRank(known), known.most > 0 and known.rank >= known.most
+	if rank and rank.ready then return "now" end
+	if not full then return "rising" end
+	return rank and "later" or "done"
+end
+
+-- The tiles: the professions under what can be done now, each group in the game's own order.
+function ns.BookTiles(entries)
+	local by, list = {}, {}
+	for _, entry in ipairs(entries) do
+		entry.standing = Standing(entry.known)
+		by[entry.standing] = by[entry.standing] or {}
+		table.insert(by[entry.standing], entry)
+	end
+	local heads = { now = L.JOURNEY_NOW, rising = L.BOOK_RISING, later = L.JOURNEY_LATER, done = L.DONE, class = L.BOOK_CLASS }
+	for _, key in ipairs(GROUPS) do
+		if by[key] then
+			list[#list + 1] = { header = heads[key] }
+			for _, entry in ipairs(by[key]) do list[#list + 1] = entry end
+		end
+	end
+	return list
+end
+
+local function Tile(entry)
+	local known, standing = entry.known, entry.standing
+	local number, rank = RankAt(known), ns.NextRank(known)
+	local words, role = number and L[RANKS[number].word] or nil, "soft"
+	if standing == "now" then words, role = L.BOOK_TO_LEARN:format(rank.name), "gold"
+	elseif standing == "later" then words, role = L.JOURNEY_LEVEL:format(rank.level), "warn"
+	elseif standing == "done" then role = "good" end
+	return { name = known.name, word = ns.Joined(known.most > 0 and L.SKILL:format(known.rank, known.most) or nil, words), role = role,
+		art = ns.IconArt(known.icon), far = standing == "later", share = known.most > 0 and standing ~= "done" and not (known.noRank and known.rank >= known.most) and math.min(known.rank / known.most, 1) or 0,
+		sign = standing == "now" and "star" or standing == "done" and "check" or nil, signRole = standing == "done" and "good" or "gold",
+		right = ns.CanForget(known), tip = ns.CanForget(known) and L.BOOK_ROW_MORE or nil }
+end
+
+-- The masters ------------------------------------------------------------------------------------------------------
+-- The side of the towns where the recipes' masters stand (1 Alliance, 2 Horde, 0 both): one in a town not named here is
+-- never proposed, he could be on the other side.
+local TOWNS = { [1453] = 1, [1455] = 1, [1457] = 1, [1429] = 1, [1438] = 1, [1425] = 1, [1445] = 1,
+	[1454] = 2, [1456] = 2, [1458] = 2, [1412] = 2, [1417] = 2, [1418] = 2, [1435] = 2, [1442] = 2,
+	[1413] = 0, [1434] = 0, [1446] = 0 }
+local FERALAS = 1444 -- (Feathermoon in the west, Camp Mojache in the east)
+
+local function Side(place)
+	if place[1] == FERALAS then return place[2] < 0.5 and 1 or 2 end
+	return TOWNS[place[1]]
+end
+
+local function Nearest(places)
+	local ids = {}
+	for index = 1, #places do ids[index] = index end
+	return (U.Nearest(ids, 1, places, U.Stand()))
+end
+
+local function Usable(places)
+	local list = {}
+	for _, place in ipairs(places or EMPTY) do
+		local side = Side(place)
+		if side then list[#list + 1] = { place[1], place[2], place[3], side > 0 and side or nil } end
+	end
+	return list
+end
+
+-- The nearest master who teaches the recipes of a rank (skill over `from`, up to `to`): those who teach most of them (one
+-- who has a single recipe of it is another rank's master). nil: none known.
+local masters = {}
+local function Master(line, from, to)
+	local key = line .. ":" .. from
+	if not masters[key] then
+		local by, most = {}, 0
+		for _, row in pairs(ns.PROF_RECIPES and ns.PROF_RECIPES[line] or EMPTY) do
+			local skill = row.o and math.min(row.o, row.y or row.o)
+			if row.k == "t" and not row.sp and skill and skill > from and skill <= to then
+				for _, place in ipairs(row.p or EMPTY) do
+					local name = table.concat(place, ":")
+					by[name] = by[name] or { place = place, count = 0 }
+					by[name].count = by[name].count + 1
+					most = math.max(most, by[name].count)
+				end
+			end
+		end
+		local places = {}
+		for _, found in pairs(by) do
+			if found.count * 2 >= most then places[#places + 1] = found.place end
+		end
+		masters[key] = Usable(places)
+	end
+	return Nearest(masters[key])
+end
+
+-- The recipes a skill opens, over `from` and up to `to`, not learned yet, in the order they open.
+local described = {}
+local function Opened(line, from, to)
+	local all = ns.Recipes(line) or described[line]
+	if not all then
+		all = {}
+		local side = (UnitFactionGroup("player") or ""):sub(1, 1)
+		for id, row in pairs(ns.PROF_RECIPES and ns.PROF_RECIPES[line] or EMPTY) do
+			if (row.k or row.b) and (not row.f or row.f == side) then all[#all + 1] = ns.DescribeRecipe(line, id) end
+		end
+		described[line] = all
+	end
+	local list = {}
+	for _, recipe in ipairs(all) do
+		if not recipe.learned and recipe.orange and recipe.orange > from and recipe.orange <= to and not (recipe.spec and not ns.Knows(recipe.spec)) then
+			list[#list + 1] = recipe
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.orange ~= b.orange then return a.orange < b.orange end
+		return a.name < b.name
+	end)
+	return list
+end
+
+-- The craft that helps most now: the workbench's own first suggestion, at your real skill; else a recipe a master can
+-- teach you now that still gives points.
+local function Best(known)
+	local seen = ns.PreviewRank()
+	ns.SetPreviewRank(nil)
+	local found, learn = ns.Suggestions(known.line)[1], nil
+	ns.SetPreviewRank(seen)
+	if found or known.rank >= known.most then return found end
+	for _, recipe in ipairs(ns.Recipes(known.line) or EMPTY) do
+		if not recipe.learned and recipe.kind == "t" and (recipe.orange or 999) <= known.rank and not (recipe.spec and not ns.Knows(recipe.spec)) then
+			local color = ns.Color(recipe, known.rank, true)
+			if (color == "orange" or color == "yellow") and (not learn or recipe.orange > learn.orange) then learn = recipe end
+		end
+	end
+	return nil, learn
+end
+
+-- The one thing to do now -------------------------------------------------------------------------------------------
+
+local FISHING = 356
+local GATHERING = { [182] = true, [393] = true, [FISHING] = true }
+local COLORS_ROLE = { orange = "COLOR_ORANGE", yellow = "COLOR_YELLOW" }
+
+local function TellNow(story, entry)
+	local known, standing = entry.known, entry.standing
+	local rank = ns.NextRank(known)
+	local function Icon(icon) return function(texture) texture:SetTexture(icon) texture:SetTexCoord(0.07, 0.93, 0.07, 0.93) end end
+	local recipes = { L.BOOK_RECIPES, function() ns.PickProfession(known.line) end, quiet = true }
+	local function Card(spec)
+		spec.sign = spec.sign or Icon(known.icon)
+		spec.buttons = spec.buttons or { recipes }
+		story:Now(spec)
+	end
+	if standing == "now" then
+		local place = Master(known.line, known.most, known.most + 75)
+		local go = place and { L.GO_THERE, function() ns.GoThere(place[1], place[2], place[3], known.name, L.BOOK_LEARN_RANK:format(rank.name)) end, L.GO_DESC }
+		return Card({ caption = L.JOURNEY_NEXT, name = L.BOOK_LEARN_RANK:format(rank.name), bright = true, sign = Skin.GlyphSign("star", "gold"),
+			where = place and L.BOOK_MASTER:format(U.MapName(place[1], place[2], place[3]) or "?") or known.primary and L.CRAFT_CEILING_TEXT or L.CRAFT_CEILING_BOOK,
+			run = go and go[2] or nil, tip = go and go[3] or nil, buttons = go and { go, recipes } or nil })
+	elseif standing == "later" then
+		return Card({ caption = L.JOURNEY_LATER, name = L.JOURNEY_BACK_AT:format(rank.level), sign = Skin.GlyphSign("bell", "soft"),
+			where = L.BOOK_STUCK:format(known.most, rank.name, rank.level, ns.Level()) })
+	elseif standing == "done" then
+		return Card({ caption = L.DONE, name = L.BOOK_TOP, where = L.BOOK_TOP_TEXT:format(known.rank), sign = Skin.GlyphSign("check", "good") })
+	end
+	local found, learn = Best(known)
+	if found then
+		local recipe = found.recipe
+		local function Run() ns.GoToRecipe(recipe.line, recipe.id) end
+		return Card({ caption = L.PROGRESS, name = recipe.name, bright = true, sign = Icon(recipe.icon), run = Run,
+			where = ns.Joined(L[COLORS_ROLE[found.color]], found.can > 0 and L.PROGRESS_CAN:format(found.can) or L.PROGRESS_SHORT,
+				found.cost < math.huge and U.Coins(found.cost) or nil),
+			buttons = { { L.BOOK_SEE, Run }, recipes } })
+	elseif learn then
+		local place = Nearest(Usable(learn.places))
+		local function Run() ns.GoToRecipe(learn.line, learn.id) end
+		return Card({ caption = L.NOTE_TO_LEARN, name = learn.name, bright = true, sign = Icon(learn.icon), run = Run,
+			where = ns.Joined(ns.SourceWords(learn), place and U.MapName(place[1], place[2], place[3]) or nil),
+			buttons = { place and { L.GO_THERE, function() ns.GoThere(place[1], place[2], place[3], learn.name, ns.SourceWords(learn)) end, L.GO_DESC } or { L.BOOK_SEE, Run }, recipes } })
+	elseif GATHERING[known.line] then
+		-- (a skill that grows in the wild: how far the next step is; the fishing journal says where)
+		local goal = rank and known.rank < rank.skill and rank.skill or known.most
+		return Card({ caption = L.PROGRESS, name = L.BOOK_GATHER, bright = true, where = L.BOOK_POINTS:format(goal - known.rank, goal),
+			buttons = { known.line == FISHING and ns.OpenFish and { L.PAGE_FISH, function() ns.OpenFish() end } or recipes } })
+	elseif ns.Recipes(known.line) == nil then
+		return Card({ caption = L.JOURNEY_NEXT, name = L.OPEN_PROFESSION, where = L.NOT_READ_TEXT, bright = true, run = recipes[2], buttons = { { L.OPEN_PROFESSION, recipes[2] } } })
+	elseif known.most > 0 and known.rank >= known.most then
+		return Card({ caption = L.DONE, name = L.BOOK_RECIPES, where = L.SKILL:format(known.rank, known.most) })
+	end
+	Card({ caption = L.PROGRESS, name = L.BOOK_NOTHING, where = L.BOOK_NOTHING_TEXT })
+end
+
+-- The ranks as seals: behind you, yours with its points, the ones ahead with what they ask.
+local function TellRanks(story, known)
+	local at = RankAt(known)
+	if not at then return end
+	local nextRank = ns.NextRank(known)
+	story:Road()
+	for number, rank in ipairs(RANKS) do
+		local spec = { name = L[rank.word], number = tostring(rank.most) }
+		local asks = number > 1 and U.CRAFT_RANKS[RANKS[number - 1].most]
+		if number < at or (number == at and known.rank >= rank.most and not nextRank) then
+			spec.kind, spec.sign, spec.state = "done", Skin.GlyphSign("check", "good"), number == at and L.SKILL:format(known.rank, known.most) or nil
+		elseif number == at then
+			spec.kind, spec.state = "now", L.SKILL:format(known.rank, known.most)
+		elseif number == at + 1 and nextRank and nextRank.ready then
+			spec.kind, spec.state, spec.stateRole = "open", L.JOURNEY_TAKE, "gold"
+		else
+			spec.kind, spec.state = "far", asks and L.SPEC_NEEDS:format(asks.level, asks.skill) or nil
+		end
+		story:Step(spec)
+	end
+end
+
+local unfolded -- (the line whose recipes ahead are all shown)
+local function Tell(story, entry)
+	local known = entry.known
+	story:Banner({ art = ns.IconArt(known.icon), name = known.name, story = LORE[known.line] and L["LORE_" .. known.line] or nil })
+	TellNow(story, entry)
+	TellRanks(story, known)
+	local at = RankAt(known)
+	if not at then return end
+	local after = RANKS[at + 1]
+	local list = after and Opened(known.line, known.most, after.most) or Opened(known.line, known.rank, known.most)
+	ns.TellRecipes(story, list, after and L.BOOK_OPENS:format(L[after.word], #list) or L.BOOK_STILL:format(#list), unfolded == known.line, function()
+		unfolded = known.line
+		ns.Draw()
+	end)
+end
+
+-- The spells ---------------------------------------------------------------------------------------------------------
 
 local function PickUp(id)
 	if C_Spell and C_Spell.PickupSpell then return C_Spell.PickupSpell(id) end
@@ -163,23 +373,21 @@ local function Carrier()
 	return carrier
 end
 
--- Each button over its row, in the row's own scale (a point of the screen is the same number in both).
-local function Place(button, row)
-	local right = row.GetRight and row:GetRight()
-	local centre = row.GetCenter and select(2, row:GetCenter())
-	if not (right and centre) then return end
-	button:SetScale((row:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1))
+-- Each button over its picture, in the picture's own scale (a point of the screen is the same number in both).
+local function Place(button, slot)
+	local left = slot.GetLeft and slot:GetLeft()
+	local centre = slot.GetCenter and select(2, slot:GetCenter())
+	if not (left and centre) then return end
+	button:SetScale((slot:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1))
 	button:ClearAllPoints()
-	button:SetPoint("RIGHT", UIParent, "BOTTOMLEFT", right - Skin.ROW_MORE - 8 - (button.fromRight or 0), centre)
-	button:SetFrameLevel(row:GetFrameLevel() + 3)
+	button:SetPoint("LEFT", UIParent, "BOTTOMLEFT", left, centre)
+	button:SetFrameLevel(slot:GetFrameLevel() + 3)
 end
 
 function ns.BookPlace()
 	if not page or InCombatLockdown() then return end
-	for _, row in ipairs(page.rows) do
-		for _, button in ipairs(row.buttons) do
-			if button.spell and row.entry then Place(button, row) end
-		end
+	for index, button in ipairs(page.buttons) do
+		if button.spell and page.slots[index] then Place(button, page.slots[index]) end
 	end
 end
 
@@ -190,8 +398,8 @@ end
 
 -- One spell's button: the game's own secure button, so a click (the mouse's, or the controller's, which clicks it by
 -- name) casts it as a bar's button would. Made out of a fight only. Its attributes are set out of a fight only.
-local function NewSpellButton(_, rowNumber, number)
-	local ok, button = pcall(CreateFrame, "Button", "WandererProfessionsBook" .. rowNumber .. "Spell" .. number, Carrier(), "SecureActionButtonTemplate")
+local function NewSpellButton(number)
+	local ok, button = pcall(CreateFrame, "Button", "WandererProfessionsBookSpell" .. number, Carrier(), "SecureActionButtonTemplate")
 	if not ok or not button then return nil end
 	button:SetSize(SPELL, SPELL)
 	button:RegisterForClicks("LeftButtonUp")
@@ -218,217 +426,158 @@ local function NewSpellButton(_, rowNumber, number)
 	return button
 end
 
-local function NewRow(number)
-	local row = CreateFrame("Button", nil, frame)
-	row:SetHeight(ROW_HEIGHT)
-	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	row.icon = Skin.RoundPortrait(row, 36)
-	row.icon:SetPoint("LEFT", 10, 0)
-	row.name = Skin.Text(row, "GameTooltipText", "gold")
-	row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 60, -8)
-	row.rank = Skin.Text(row, "GameTooltipText", "text")
-	row.rank:SetPoint("LEFT", row.name, "RIGHT", 10, 0)
-	row.bar = Skin.ProgressLine(row, 4)
-	row.bar:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -6)
-	row.bar:SetWidth(BAR_WIDTH)
-	row.hint = Skin.Text(row, "GameTooltipTextSmall", "muted")
-	row.hint:SetPoint("TOPLEFT", row.bar, "BOTTOMLEFT", 0, -3)
-	row.hint:SetWordWrap(false)
-	row.hint:SetJustifyH("LEFT")
-	row.buttons = {}
-	-- (the row's "...": forgetting a main profession, shown under the mouse and the controller's choice)
-	row.more = Skin.RowMore(row, function() ns.ForgetCard(row.more, row.entry and row.entry.known) end, nil, nil,
-		{ tip = L.PROFESSION_MORE, tipPad = L.PROFESSION_MORE_PAD })
-	-- (only a main profession can be forgotten: no "..." on the others)
-	row.more:HookScript("OnShow", function(self)
-		if not (row.entry and ns.CanForget(row.entry.known)) then self:Hide() end
-	end)
-	row:SetScript("OnEnter", function(self)
-		Skin.ShowHelp(self, RowWords, "ANCHOR_RIGHT", self.entry and self.entry.known.name)
-	end)
-	row:SetScript("OnLeave", function(self)
-		Skin.HideHelp(self)
-	end)
-	row:SetScript("OnClick", function(self, mouse)
-		local known = self.entry and self.entry.known
-		if not known then return end
-		if mouse == "RightButton" then return ns.ForgetCard(self, known, true) end
-		if known.line then
-			Skin.Play("click")
-			ns.PickProfession(known.line)
+-- The buttons set for the spells of the profession shown: out of a fight only (in one: as it ends).
+local function Arm()
+	if InCombatLockdown() then return U.AfterFight("professionsBook", Arm) end
+	local spells = page.spells
+	for index = 1, math.max(#spells, #page.buttons) do
+		local spell, button = spells[index], page.buttons[index]
+		if spell and not button then
+			button = NewSpellButton(index)
+			page.buttons[index] = button
 		end
+		if button then
+			button.spell = spell
+			button:SetShown(spell ~= nil)
+			-- (a passive or a spell not yet learned only has its tip: no cast, no drag)
+			local casts = spell and not spell.passive and not spell.future
+			button:SetAttribute("type", casts and "spell" or nil)
+			button:SetAttribute("spell", casts and spell.id or nil)
+			if spell then
+				button.icon:Set(spell.icon, nil)
+				button.icon.texture:SetDesaturated(not casts)
+			end
+		end
+	end
+	ns.BookPlace()
+	Sync()
+end
+
+-- The foot of the story: each spell's picture and name (the secure button lies over the picture; in a fight the picture
+-- alone stays, and says why it does nothing).
+local function NewSlot()
+	local slot = CreateFrame("Frame", nil, page.foot)
+	slot.icon = Skin.Icon(slot, SPELL)
+	slot.icon:SetPoint("LEFT")
+	slot:SetHeight(SPELL)
+	slot.name = Skin.Text(slot, "GameTooltipText", "text")
+	slot.name:SetPoint("LEFT", SPELL + 9, 0)
+	slot.name:SetPoint("RIGHT", -4, 0)
+	slot.name:SetJustifyH("LEFT")
+	slot.name:SetWordWrap(false)
+	slot:EnableMouse(true)
+	slot:SetScript("OnEnter", function(self)
+		if not self.spell then return end
+		Skin.ShowHelp(self, function(owner)
+			local words = SpellWords(owner)
+			return InCombatLockdown() and words .. "\n" .. Skin.Colorize(L.NOT_IN_FIGHT, "warn") or words
+		end, "ANCHOR_RIGHT", self.spell.name)
 	end)
-	Skin.ChoiceCard(row)
-	row.number = number
-	return row
+	slot:SetScript("OnLeave", function(self) Skin.HideHelp(self) end)
+	return slot
 end
 
-local function Build(parent)
-	local made = { rows = {}, captions = {} }
-	made.frame = CreateFrame("Frame", nil, parent)
-	frame = made.frame
-	made.title = Skin.Text(frame, "GameTooltipHeaderText", "gold")
-	made.title:SetPoint("TOPLEFT", 0, -2)
-	made.sub = Skin.Text(frame, "GameTooltipText", "soft")
-	made.sub:SetPoint("TOPLEFT", made.title, "BOTTOMLEFT", 0, -4)
-	made.sub:SetJustifyH("LEFT")
-	-- (under the page's title and line)
-	made.empty = Skin.Empty(frame)
-	made.empty:ClearAllPoints()
-	made.empty:SetPoint("TOPLEFT", 20, -TOP - Skin.EMPTY_TOP)
-	made.empty:SetPoint("TOPRIGHT", -20, -TOP - Skin.EMPTY_TOP)
-	return made
+-- (its height, nothing when the profession has no spell)
+local function DrawSpells(spells, width)
+	page.spells = spells
+	page.foot:SetShown(spells[1] ~= nil)
+	local height = 0
+	if spells[1] then
+		page.footTitle:SetText(Skin.GameWindows() and L.BOOK_SPELLS or U.Upper(L.BOOK_SPELLS))
+		page.footTitle:SetWidth(width)
+		local top = 10 + math.ceil(U.Measure(page.footTitle, "GetStringHeight", 12)) + 8
+		local across = math.max(1, math.min(3, #spells, math.floor(width / (SPELL_LEAST * math.max(1, Skin.TextScale())))))
+		local wide = math.floor(width / math.max(2, across))
+		for index, spell in ipairs(spells) do
+			local slot = page.slots[index] or NewSlot()
+			page.slots[index] = slot
+			slot.spell = spell
+			slot:SetWidth(across == 1 and width or wide)
+			slot:ClearAllPoints()
+			slot:SetPoint("TOPLEFT", page.foot, "TOPLEFT", (index - 1) % across * wide, -top - math.floor((index - 1) / across) * (SPELL + SPELL_GAP))
+			slot.icon:Set(spell.icon, nil)
+			local rests = spell.passive or spell.future
+			slot.icon.texture:SetDesaturated(rests or false)
+			slot.name:SetText(spell.name)
+			slot.name:SetTextColor(Skin.RGB(rests and "muted" or "text"))
+			slot:Show()
+		end
+		height = top + math.ceil(#spells / across) * (SPELL + SPELL_GAP) - SPELL_GAP
+		page.foot:SetSize(width, height)
+	end
+	for index = #spells + 1, #page.slots do
+		page.slots[index].spell = nil
+		page.slots[index]:Hide()
+	end
+	return height
 end
 
--- The words of the page take the width they have (620 and 520 at the first size).
-local function SizeWords()
-	if not page then return end
-	page.sub:SetWidth(math.max(300, math.min(900, pageWidth - 198)))
+-- The page -------------------------------------------------------------------------------------------------------------
+
+local function Build(parent, left, top)
+	page = ns.Folio(parent, left, top, { tile = Tile, onClick = function(entry, mouse, tile)
+		if mouse == "RightButton" then return ns.ForgetCard(tile, entry.known, true) end
+		picked = entry.known.line
+		ns.Draw()
+	end })
+	page.slots, page.buttons, page.spells = {}, {}, EMPTY
+	page.title:SetText(L.PAGE_BOOK)
+	page.sub:SetText(L.BOOK_SUB)
+	page.foot = CreateFrame("Frame", nil, page.panel)
+	page.foot:SetPoint("BOTTOMLEFT", 14, 14)
+	local rule = Skin.Rule(page.foot, false, 1)
+	rule:SetPoint("TOPLEFT")
+	rule:SetPoint("TOPRIGHT")
+	page.footTitle = Skin.Caps(page.foot, "", "kicker")
+	page.footTitle:SetPoint("TOPLEFT", 0, -10)
+	page.footTitle:SetJustifyH("LEFT")
+	-- (the page or its window shown or hidden, in a fight too: the buttons follow)
+	page.frame:HookScript("OnShow", Sync)
+	page.frame:HookScript("OnHide", Sync)
 end
 
--- The workbench's size changed: the rows are laid out again (the next drawing, out of a fight).
+-- The banner's "...": forgetting a main profession.
+local function DrawMore(known)
+	local banner = page.story.banner
+	if not page.more then
+		page.more = Skin.RowMore(banner, function() ns.ForgetCard(page.more, page.more.known) end, nil, nil,
+			{ manual = true, tip = L.PROFESSION_MORE, tipPad = L.PROFESSION_MORE_PAD })
+		page.more:ClearAllPoints()
+		page.more:SetPoint("TOPRIGHT", banner, "TOPRIGHT", -6, -6)
+	end
+	page.more.known = known
+	page.more:SetShown(ns.CanForget(known))
+end
+
+-- The workbench's size changed: drawn again at the next drawing.
 function ns.BookSize(width, height)
-	if width == pageWidth and height == pageHeight then return end
 	pageWidth, pageHeight = width, height
-	SizeWords()
-	if page then page.laidOut = false end
+	ns.SpecsSize(width, height)
 end
 
-local function Caption(number, text)
-	local caption = page.captions[number]
-	if not caption then
-		caption = Skin.Caps(frame, text, "kicker")
-		caption:SetWordWrap(false)
-		page.captions[number] = caption
-	end
-	-- (as the kit's caps write it: small capitals, but in the game look the words as they are)
-	caption:SetText(Skin.GameWindows() and text or U.Upper(text))
-	return caption
-end
-
--- The rows and their buttons, from the entries: out of a fight only.
-local function Layout(entries)
-	SizeWords()
-	-- (the rows begin under the words of the page, which may take another line when it is narrow)
-	local top = math.max(TOP, math.floor(2 + U.Measure(page.title, "GetStringHeight", 18) + 4 + U.Measure(page.sub, "GetStringHeight", 14) + 8))
-	-- (a long book: the rows draw closer, down to what their three lines need, as the height shrinks)
-	local groups, seen = 0, {}
-	for _, entry in ipairs(entries) do
-		if not seen[entry.group] then seen[entry.group] = true groups = groups + 1 end
-	end
-	local rowHeight = ROW_HEIGHT
-	if entries[1] then
-		rowHeight = math.max(ROW_LEAST, math.min(ROW_HEIGHT, math.floor((pageHeight - top - groups * CAPTION) / #entries) - ROW_GAP))
-	end
-	local y, captions, last = top, 0, nil
-	local titles = { main = L.BOOK_MAIN, second = L.BOOK_SECONDARY, class = L.BOOK_CLASS }
-	for number, entry in ipairs(entries) do
-		if entry.group ~= last then
-			last = entry.group
-			captions = captions + 1
-			local caption = Caption(captions, titles[last])
-			caption:ClearAllPoints()
-			caption:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -y - 4)
-			caption:Show()
-			y = y + CAPTION
-		end
-		local row = page.rows[number] or NewRow(number)
-		page.rows[number] = row
-		row.entry = entry
-		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -y)
-		row:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -y)
-		row:SetHeight(rowHeight)
-		y = y + rowHeight + ROW_GAP
-		-- (the controller's top button: forgetting, on the professions that can be)
-		row.padRight = ns.CanForget(entry.known) or nil
-		local count = #entry.spells
-		-- (the hint under the bar stops where the spells begin)
-		row.hint:SetWidth(math.max(120, math.min(560, pageWidth - 60 - (count * (SPELL + SPELL_GAP) + Skin.ROW_MORE + 8) - 24)))
-		for slot = 1, math.max(count, #row.buttons) do
-			local spell = entry.spells[slot]
-			local button = row.buttons[slot]
-			if spell and not button then
-				button = NewSpellButton(row, number, slot)
-				row.buttons[slot] = button
-			end
-			if button then
-				button.spell = spell
-				button:SetShown(spell ~= nil)
-				if spell then
-					button.fromRight = (count - slot) * (SPELL + SPELL_GAP)
-					Place(button, row)
-					button.icon:Set(spell.icon, nil)
-					button.icon.texture:SetDesaturated(spell.passive or spell.future or false)
-					-- (a passive or a spell not yet learned only has its tip: no cast, no drag)
-					if spell.passive or spell.future then
-						button:SetAttribute("type", nil)
-						button:SetAttribute("spell", nil)
-					else
-						button:SetAttribute("type", "spell")
-						button:SetAttribute("spell", spell.id)
-					end
-				end
-			end
-		end
-	end
-	for number = #entries + 1, #page.rows do
-		page.rows[number].entry = nil
-		page.rows[number]:Hide()
-		for _, button in ipairs(page.rows[number].buttons) do button:Hide() button.spell = nil end
-	end
-	for number = captions + 1, #page.captions do page.captions[number]:Hide() end
-end
-
--- What changes in a fight or not: the ranks and the hints (plain texts, never a secure frame).
-local function Fill(entries)
-	for number, entry in ipairs(entries) do
-		local row = page.rows[number]
-		local known = entry.known
-		row:Show()
-		row.entry = entry
-		row.icon:SetTexture(known.icon)
-		row.name:SetText(known.name)
-		row.rank:SetText(known.most > 0 and L.SKILL:format(known.rank, known.most) or "")
-		row.bar:SetShown(known.most > 0)
-		if known.most > 0 then row.bar:Set(math.min(known.rank / known.most, 1)) end
-		row.hint:SetText(Hint(known))
-	end
-end
-
--- Drawn by Pages.lua with its own page: shown when "book" is the page, hidden else.
-function ns.DrawBook(parent, left, top, right, bottom, shown)
+-- Drawn by Pages.lua with its own page: shown when "book" is the page, hidden else. In a fight too: only the secure
+-- buttons wait for its end.
+function ns.DrawBook(parent, left, top, _, _, shown)
 	if not shown then
 		if page then page.frame:Hide() end
 		return
 	end
-	if not page then
-		page = Build(parent)
-		page.frame:SetPoint("TOPLEFT", parent, "TOPLEFT", left, -top)
-		page.frame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -right, bottom)
-		page.title:SetText(L.PAGE_BOOK)
-		page.sub:SetText(L.BOOK_SUB)
-		-- (the page or its window shown or hidden, in a fight too: the buttons follow)
-		page.frame:HookScript("OnShow", Sync)
-		page.frame:HookScript("OnHide", Sync)
-	end
+	if not page then Build(parent, left, top) end
+	page:Size(pageWidth, pageHeight)
 	page.frame:Show()
-	local entries = ns.BookEntries()
-	local signature = Signature(entries)
-	if InCombatLockdown() then
-		-- (a fight: nothing moves, nothing is set; what changed is drawn as it ends)
-		if not drawn then page.empty:SetText(L.NOT_IN_FIGHT) page.empty:Show() end
-		if signature ~= drawn then U.AfterFight("professionsBook", function() ns.Changed() end) end
-		return
+	local list, chosen = ns.BookTiles(ns.BookEntries()), nil
+	for _, entry in ipairs(list) do
+		if entry.known and (not chosen or entry.known.line == picked) then chosen = entry end
 	end
-	page.empty:SetShown(#entries == 0)
-	page.empty:SetText(#entries == 0 and L.BOOK_EMPTY or "")
-	if signature ~= drawn or not page.laidOut then
-		Layout(entries)
-		drawn, page.laidOut = signature, true
+	page.chosen = chosen
+	if chosen then
+		page:Draw(list, chosen, chosen.known.line, DrawSpells(chosen.spells, page:Inner()), function(story) Tell(story, chosen) end)
+		DrawMore(chosen.known)
+	else
+		DrawSpells(EMPTY, 0)
+		page:Empty(L.BOOK_EMPTY)
 	end
-	Fill(entries)
-	Sync()
+	Arm()
 end
 
 ns.BookPage = function() return page end -- (tests)

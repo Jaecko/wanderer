@@ -124,6 +124,22 @@ function ns.CharacterLines(key)
 	return lines
 end
 
+-- Where it stands, for its card's picture: the game's map of the zone or the dungeon, and the place's name. The game
+-- says nothing while it loads or leaves: the last place known is kept.
+local function Where(entry)
+	local place = Clean(Safe(GetRealZoneText))
+	if not place or place == "" then return end
+	local map, zone
+	if Clean(Safe(IsInInstance)) then
+		local _, _, _, _, _, _, _, instance = Safe(GetInstanceInfo)
+		map = Clean(instance)
+	else
+		zone = C_Map and Clean(Safe(C_Map.GetBestMapForUnit, "player"))
+	end
+	if not (map or zone) then return end
+	entry.place, entry.map, entry.zone = place, map, zone
+end
+
 -- This character, as it is now (level: the new one, from PLAYER_LEVEL_UP; UnitLevel still says the old one).
 local function Note(level, leaving)
 	local ledger = Ledger()
@@ -137,6 +153,9 @@ local function Note(level, leaving)
 	local _, class = Safe(UnitClass, "player")
 	entry.class = Clean(class) or entry.class
 	entry.faction = Clean(Safe(UnitFactionGroup, "player")) or entry.faction
+	local _, race = Safe(UnitRace, "player")
+	entry.race, entry.sex = Clean(race) or entry.race, Clean(Safe(UnitSex, "player")) or entry.sex
+	if not leaving then Where(entry) end
 	entry.level = Clean(level) or Clean(Safe(UnitLevel, "player")) or entry.level
 	-- (leaving the world, the game says 0: the last amount heard kept)
 	if not leaving then entry.money = Clean(Safe(GetMoney)) or entry.money end
@@ -269,28 +288,59 @@ function ns.ForgetCharacter(key)
 	forgotten.Fire(key)
 end
 
--- The window: every character, the richest first; a line for all of them. A right click on a row (or its "⋯")
--- gives a small card: mark the main character, the one a new character can copy (its chip gold when marked, grey
--- when found by itself), or forget another one (asked first).
-local ROWS, WIDTH = 8, 660
-local window, list
+-- The window: a card for each character, on the picture of the place where it rests. Those something waits for first
+-- (a cooldown ready, a letter about to leave, a profession at its ceiling), said in gold on their card; then the
+-- richest first. The rest under the mouse. A right click (or the card's "⋯") gives a small card: mark the main
+-- character, the one a new character can copy (its chip gold when marked, grey when found by itself), or forget
+-- another one (asked first).
+local WIDTH, HEIGHT = 700, 470
+local CARD_LEAST, GAP, PAD, FACE = 280, 8, 10, 44 -- (as many cards side by side as there is room for)
+local window, area
 
+local function Tall(text) return math.ceil(U.Measure(text, "GetStringHeight", 13)) end
+
+-- What waits for a character: { { words, r, g, b } }, the most pressing first.
+local function Waiting(who, now)
+	local L, Skin, entry = ns.L, ns.Skin, who.entry or {}
+	local list, ready, full = {}, {}, {}
+	local gold = { Skin.RGB("gold") }
+	for _, line in ipairs(ns.CharacterLines(who.key)) do
+		if type(line.chip) == "string" and line.chip ~= "" then
+			local r, g, b = tonumber(line.r), tonumber(line.g), tonumber(line.b)
+			local whole = r and g and b
+			list[#list + 1] = { line.chip, whole and r or gold[1], whole and g or gold[2], whole and b or gold[3] }
+		end
+	end
+	for _, cooldown in ipairs(type(entry.cooldowns) == "table" and entry.cooldowns or {}) do
+		if (tonumber(cooldown.ready) or now) <= now then ready[#ready + 1] = cooldown.name end
+	end
+	for _, craft in ipairs(type(entry.crafts) == "table" and entry.crafts or {}) do
+		if ns.AtCeiling(craft) then full[#full + 1] = craft.name end
+	end
+	if ready[1] then list[#list + 1] = { L.CHARACTERS_COOLDOWN_READY:format(table.concat(ready, ", ")), gold[1], gold[2], gold[3] } end
+	if full[1] then list[#list + 1] = { L.CHARACTERS_AT_CEILING:format(table.concat(full, ", ")), gold[1], gold[2], gold[3] } end
+	return list
+end
+
+-- Every character: those waited for, then the others, the richest first in each.
 local function Sorted()
-	local all = ns.Characters()
-	table.sort(all, function(a, b) return (a.money or 0) > (b.money or 0) end)
+	local all, now = ns.Characters(), time()
+	for _, who in ipairs(all) do who.waits = Waiting(who, now) end
+	table.sort(all, function(a, b)
+		local first, second = a.waits[1] ~= nil, b.waits[1] ~= nil
+		if first ~= second then return first end
+		if (a.money or 0) ~= (b.money or 0) then return (a.money or 0) > (b.money or 0) end
+		return a.key < b.key
+	end)
 	return all
 end
 
-local function ClassColor(class)
-	local r, g, b = U.ClassColor(class)
-	return r and { r, g, b } or nil
-end
-
--- A character's lines on hover: its realm, rested experience, professions (at their ceiling in gold), cooldowns,
--- the modules' lines (its letters leaving); then what a click does. Also what its row says at once (a chip), if anything.
+-- A character's lines on hover: its realm, where it rests, its rested experience, professions (at their ceiling in
+-- gold), cooldowns, the modules' lines (its letters leaving); then what a click does.
 local function Overview(who)
 	local L, Skin, entry, now = ns.L, ns.Skin, who.entry or {}, time()
-	local tip, chip = { who.realm or who.name }, nil
+	local tip = { who.realm or who.name }
+	if type(entry.place) == "string" then tip[#tip + 1] = entry.place end
 	local share, estimated = ns.RestedShare(entry, now)
 	if share then
 		tip[#tip + 1] = (estimated and L.CHARACTERS_RESTED_ABOUT or L.CHARACTERS_RESTED_TIP):format(math.floor(share * 100 + 0.5))
@@ -304,7 +354,6 @@ local function Overview(who)
 		local ready = tonumber(cooldown.ready) or now
 		if ready <= now then
 			tip[#tip + 1] = Skin.Colorize(L.CHARACTERS_COOLDOWN_READY:format(cooldown.name), "gold")
-			chip = chip or L.CHARACTERS_CHIP_READY
 		else
 			tip[#tip + 1] = L.CHARACTERS_COOLDOWN_IN:format(cooldown.name, U.Ago(ready - now))
 		end
@@ -312,44 +361,15 @@ local function Overview(who)
 	for _, line in ipairs(ns.CharacterLines(who.key)) do
 		local r, g, b = tonumber(line.r), tonumber(line.g), tonumber(line.b)
 		tip[#tip + 1] = r and g and b and U.Colorize(line.text, r, g, b) or line.text
-		if type(line.chip) == "string" and line.chip ~= "" then chip = line.chip end
 	end
 	tip[#tip + 1] = Skin.Colorize(U.UsingPad() and L.CHARACTERS_MAIN_TIP_PAD or L.CHARACTERS_MAIN_TIP, "muted")
-	return tip, chip
+	return tip
 end
 
-local function Draw()
-	if not (window and window:IsShown()) then return end
-	local all = Sorted()
-	local offset = list:Clamp(#all)
-	local total = 0
-	for _, who in ipairs(all) do total = total + (who.money or 0) end
-	local main = #all > 1 and ns.MainCharacter(all)
-	for index, row in ipairs(list.rows) do
-		local who = all[offset + index]
-		if who then
-			local tip, ready = Overview(who)
-			local entry = { name = who.name, color = ClassColor(who.class), icon = false, tip = tip, key = who.key, who = who }
-			local isMain = main and main.key == who.key
-			-- (the main character's chip first; else what is ready or leaving; else this one, "you")
-			local chip, tone = ready, "gold"
-			if isMain then chip, tone = ns.L.CHARACTERS_MAIN, who.main and "gold" or "grey"
-			elseif not chip and who.me then chip, tone = ns.L.YOU, "grey" end
-			local share = ns.RestedShare(who.entry)
-			local rested = share and ("%d %%"):format(math.floor(share * 100 + 0.5)) or ""
-			if share and share >= RESTED_MOST then rested = ns.Skin.Colorize(rested, "gold") end
-			row:Fill(entry, who.me, { level = tostring(who.level or ""), rested = rested, money = U.Coins(who.money or 0),
-				seen = who.seen and U.AgoWords(time() - who.seen) or "" }, chip, tone)
-		else
-			row:Fill(nil)
-		end
-	end
-	list.empty:SetShown(#all <= 1)
-	window.total:SetText(#all > 1 and ns.L.CHARACTERS_TOTAL:format(U.Coins(total)) or "")
-end
+local Draw
 
--- A character's card (right click, "⋯"): main or not, forget (another one, asked first).
-local function CharacterCard(row, who)
+-- A character's choices (right click, "⋯"): main or not, forget (another one, asked first).
+local function CharacterCard(card, who)
 	local L, Skin = ns.L, ns.Skin
 	local rows = {
 		{ text = who.main and L.CHARACTERS_MAIN_UNMARK or L.CHARACTERS_MAIN_MARK, glyph = "star", onClick = function()
@@ -365,77 +385,226 @@ local function CharacterCard(row, who)
 			end)
 		end }
 	end
-	Skin.ActionCard(row, { title = who.name, rows = rows, atCursor = true })
+	Skin.ActionCard(card, { title = who.name, rows = rows, atCursor = true })
 end
 
-local MOST_ROWS = 40 -- the characters a tall window shows
-local LEAST_ROWS = 3
+local function MakeCard()
+	local Skin = ns.Skin
+	local card = CreateFrame("Button", nil, area.canvas)
+	card:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	Skin.Picture(card)
+	card.edges = Skin.Edges(card, 1, 1, 1, 0.1)
+	card.hover = card:CreateTexture(nil, "HIGHLIGHT")
+	card.hover:SetAllPoints()
+	Skin.HoverTint(card.hover)
+	card.face = Skin.RoundPortrait(card, FACE)
+	card.face:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -PAD)
+	card.crest = card:CreateTexture(nil, "OVERLAY")
+	card.crest:SetSize(18, 18)
+	card.crest:SetPoint("BOTTOMRIGHT", card.face, "BOTTOMRIGHT", 4, -3)
+	card.chip = Skin.Chip(card)
+	card.chip:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -8)
+	local function Line(template, role)
+		local text = Skin.Text(card, template, role)
+		text:SetJustifyH("LEFT")
+		return text
+	end
+	card.name = Line("GameFontNormal", "text")
+	card.cells = { level = Line("GameTooltipTextSmall", "soft"), place = Line("GameTooltipTextSmall", "muted"),
+		crafts = Line("GameTooltipTextSmall", "soft"), money = Line("GameTooltipText", "text"), seen = Line("GameTooltipTextSmall", "soft") }
+	for _, text in ipairs({ card.name, card.cells.place, card.cells.money }) do text:SetWordWrap(false) end
+	card.cells.seen:SetJustifyH("RIGHT")
+	card.waits = {}
+	card.more = Skin.RowMore(card, function(owner) CharacterCard(owner, owner.entry.who) end)
+	card.more:ClearAllPoints()
+	card.more:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -4, 26)
+	-- (its right click: the character's choices, the pad's top button)
+	card.padRight = true
+	card:SetScript("OnClick", function(self, mouse)
+		if mouse == "RightButton" then CharacterCard(self, self.entry.who) end
+	end)
+	Skin.Tooltip(card, function(self) return self.entry.tip end)
+	return card
+end
+
+-- What a card says, laid down for its width; the height it needs.
+local function FillCard(card, who, width, main)
+	local L, Skin, entry = ns.L, ns.Skin, who.entry or {}
+	local cells = card.cells
+	card.entry = { key = who.key, who = who, name = who.name, tip = Overview(who), waits = who.waits }
+	local isMain = main and main.key == who.key
+	if isMain then card.chip:Set(L.CHARACTERS_MAIN, who.main and "gold" or "grey")
+	else card.chip:Set(who.me and L.YOU or nil, "grey") end
+	if who.me then card.edges.Color(Skin.RGB("gold", 0.6)) else card.edges.Color(1, 1, 1, 0.1) end
+	-- (its race's portrait with the class's crest on it; the race not known, or without a portrait: the crest alone)
+	card.face:SetTexCoord(0, 1, 0, 1)
+	local face = ns.DrawRacePortrait(card.face, entry.race, entry.sex)
+	card.crest:SetShown(face and Skin.ClassIcon(card.crest, who.class) or false)
+	local shown = face or Skin.ClassIcon(card.face, who.class)
+	card.face:SetShown(shown and true or false)
+	card.face.ring:SetShown(shown and card.face.ringShown and true or false)
+	local text = shown and PAD + FACE + 12 or PAD
+
+	local y = PAD
+	local function Put(words, x, gap, wide)
+		words:ClearAllPoints()
+		words:SetPoint("TOPLEFT", card, "TOPLEFT", x, -(y + gap))
+		words:SetWidth(math.max(20, wide or width - x - PAD))
+		y = y + gap + Tall(words)
+	end
+	local r, g, b = U.ClassColor(who.class)
+	card.name:SetText(who.name)
+	if r then card.name:SetTextColor(r, g, b) else card.name:SetTextColor(Skin.RGB("text")) end
+	Put(card.name, text, 0, width - text - PAD - (card.chip:IsShown() and card.chip:GetWidth() + 4 or 0))
+	local share, estimated = ns.RestedShare(entry)
+	local words = tonumber(who.level) and L.JOURNEY_LEVEL:format(who.level) or ""
+	if share then
+		local rest = share >= 0.005 and (estimated and L.CHARACTERS_REST_ABOUT or L.CHARACTERS_REST):format(math.floor(share * 100 + 0.5))
+		words = rest and (words ~= "" and words .. "   " or "") .. (share >= RESTED_MOST and Skin.Colorize(rest, "gold") or rest) or words
+	end
+	cells.level:SetText(words)
+	cells.level:SetShown(words ~= "")
+	if words ~= "" then Put(cells.level, text, 3) end
+	local place = type(entry.place) == "string" and entry.place or ""
+	cells.place:SetText(place)
+	cells.place:SetShown(place ~= "")
+	if place ~= "" then Put(cells.place, text, 2) end
+	if shown then y = math.max(y, PAD + FACE + 2) end
+	-- What waits for it.
+	for index = 1, math.max(#who.waits, #card.waits) do
+		local line, wait = card.waits[index], who.waits[index]
+		if wait and not line then
+			line = { sign = Skin.Glyph(card, "star", 12), text = Skin.Text(card, "GameTooltipText", "gold") }
+			line.text:SetJustifyH("LEFT")
+			card.waits[index] = line
+		end
+		line.sign:SetShown(wait ~= nil)
+		line.text:SetShown(wait ~= nil)
+		if wait then
+			line.text:SetText(wait[1])
+			line.text:SetTextColor(wait[2], wait[3], wait[4])
+			line.sign:SetVertexColor(wait[2], wait[3], wait[4])
+			Put(line.text, PAD + 18, index == 1 and 7 or 3)
+			line.sign:ClearAllPoints()
+			line.sign:SetPoint("TOPLEFT", line.text, "TOPLEFT", -17, -1)
+		end
+	end
+	local crafts = {}
+	for _, craft in ipairs(type(entry.crafts) == "table" and entry.crafts or {}) do
+		local said = L.CHARACTERS_RANK:format(craft.name, craft.rank)
+		crafts[#crafts + 1] = ns.AtCeiling(craft) and Skin.Colorize(said, "gold") or said
+	end
+	cells.crafts:SetText(table.concat(crafts, "   "))
+	cells.crafts:SetShown(crafts[1] ~= nil)
+	if crafts[1] then Put(cells.crafts, PAD, 7) end
+	-- Its gold and when it was last seen, at the card's foot.
+	cells.money:SetText(U.Coins(who.money or 0))
+	cells.seen:SetText(who.seen and not who.me and U.AgoWords(time() - who.seen) or "")
+	return y + 8 + math.max(Tall(cells.money), Tall(cells.seen)) + PAD
+end
+
+Draw = function()
+	if not (window and window:IsShown()) then return end
+	local L, Skin = ns.L, ns.Skin
+	local all = Sorted()
+	local total, waited = 0, 0
+	for _, who in ipairs(all) do
+		total = total + (who.money or 0)
+		if who.waits[1] then waited = waited + 1 end
+	end
+	local main = #all > 1 and ns.MainCharacter(all)
+	local room = math.max(120, area:GetWidth() - Skin.SCROLL_WIDTH - 4)
+	local least = CARD_LEAST * (1 + (math.max(1, Skin.TextScale()) - 1) * 0.6)
+	local across = math.max(1, math.floor((room + GAP) / (least + GAP)))
+	local wide = math.floor((room - (across - 1) * GAP) / across)
+	local y, at = 0, 1
+	for index, head in ipairs(area.heads) do
+		local first, last = index == 1 and 1 or waited + 1, index == 1 and waited or #all
+		-- (nobody waited for: a single group, nothing to tell apart)
+		local said = waited > 0 and first <= last
+		head:SetShown(said)
+		if said then
+			if y > 0 then y = y + 10 end
+			head:ClearAllPoints()
+			head:SetPoint("TOPLEFT", area.canvas, "TOPLEFT", 2, -y)
+			y = y + Tall(head) + 6
+		end
+		while at <= last do
+			local tallest, row = 0, {}
+			for column = 1, across do
+				local who = at <= last and all[at]
+				if not who then break end
+				local card = area.cards[at] or MakeCard()
+				area.cards[at] = card
+				row[column] = card
+				tallest = math.max(tallest, FillCard(card, who, wide, main))
+				at = at + 1
+			end
+			for column, card in ipairs(row) do
+				local entry = card.entry.who.entry or {}
+				card:ClearAllPoints()
+				card:SetPoint("TOPLEFT", area.canvas, "TOPLEFT", (column - 1) * (wide + GAP), -y)
+				card:SetSize(wide, tallest)
+				card:Paint({ map = entry.map, zone = entry.zone }, wide * 0.62, tallest - 2)
+				card.cells.money:ClearAllPoints()
+				card.cells.money:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", PAD, PAD - 1)
+				card.cells.seen:ClearAllPoints()
+				card.cells.seen:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -PAD, PAD)
+				card:Show()
+			end
+			y = y + tallest + GAP
+		end
+	end
+	for index = #all + 1, #area.cards do
+		area.cards[index]:Hide()
+		area.cards[index].entry = nil
+	end
+	area.empty:SetShown(#all <= 1)
+	if #all <= 1 then
+		area.empty:ClearAllPoints()
+		area.empty:SetPoint("TOPLEFT", area.canvas, "TOPLEFT", 4, -(y + 8))
+		area.empty:SetWidth(room - 8)
+		y = y + 8 + Tall(area.empty) + 4
+	end
+	area:SetTotal(y)
+	window.total:SetText(#all > 1 and L.CHARACTERS_TOTAL:format(U.Coins(total)) or "")
+end
 
 local function Build(self)
-	local Skin = ns.Skin
+	local Skin, L = ns.Skin, ns.L
 	window = self
-	local margin, title = self.margin, self.title
-	-- (a narrow window drops the last seen, then the rested share, then the level; a wide one gives the gold the room)
-	local columns = {
-		{ key = "level", title = ns.L.COL_LEVEL, width = 50, drop = 1 },
-		{ key = "rested", title = ns.L.CHARACTERS_COL_RESTED, width = 60, drop = 2 },
-		{ key = "money", title = ns.L.COL_GOLD, width = 110, grow = 1 },
-		{ key = "seen", title = ns.L.CHARACTERS_COL_SEEN, width = 80, drop = 3 },
-		-- (the room of the row's "⋯")
-		{ key = "more", title = "", width = Skin.ROW_MORE - 10 },
-	}
-	self.moneyColumn = columns[3]
-	list = Skin.Table(window, {
-		width = WIDTH - margin * 2, rows = ROWS, most = MOST_ROWS, icon = false, nameTitle = ns.L.CHARACTERS_COL_NAME,
-		columns = columns,
-		onClick = function(entry, mouse)
-			local row
-			for _, shown in ipairs(list.rows) do
-				if shown.entry == entry then row = shown end
-			end
-			if mouse == "RightButton" and row then CharacterCard(row, entry.who) end
-		end,
-		onDraw = Draw,
-		-- (its right click: the character's card, the pad's top button)
-		padRight = true,
-	})
-	list:EachRow(function(row)
-		Skin.RowMore(row, function(owner) if owner.entry and owner.entry.who then CharacterCard(owner, owner.entry.who) end end)
-	end)
-	list:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
-	list.empty:SetText(ns.L.CHARACTERS_EMPTY)
-	-- (said when you are alone: under your own row)
-	list.PlaceEmpty = function() list.empty:SetPoint("TOP", list.rows[1], "BOTTOM", 0, -14) end
-	list.PlaceEmpty()
-	window.total = Skin.Text(window, "GameTooltipText", "gold")
-	window.total:SetJustifyH("RIGHT")
+	area = Skin.Scroller(self, { inside = true })
+	area:EnableMouse(true)
+	area:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -12)
+	area.cards = {}
+	area.heads = { Skin.Caps(area.canvas, L.CHARACTERS_HEAD_WAITED, "gold"), Skin.Caps(area.canvas, L.CHARACTERS_HEAD_OTHERS, "kicker") }
+	area.empty = Skin.Text(area.canvas, "GameTooltipText", "muted")
+	area.empty:SetJustifyH("LEFT")
+	area.empty:SetText(L.CHARACTERS_EMPTY)
+	self.area = area
+	self.total = Skin.Text(self, "GameTooltipText", "gold")
+	self.total:SetJustifyH("RIGHT")
 	-- (the heading's room: its kicker and title; in the game look they stand in the game's title bar, the
 	-- invisible title's foot about 20 under the window's top)
-	self.headRoom = Skin.GameWindows() and 20 or margin + 30
-	self.footRoom = 8 + math.max(18, Skin.LineHeight(window.total) + 4) + margin
-	local rowHeight = (list:GetHeight() - 18) / ROWS
-	local height = self.headRoom + 12 + list:GetHeight() + self.footRoom
-	local spec = self.spec
-	spec.height = height
-	spec.minHeight = height - (ROWS - LEAST_ROWS) * rowHeight
-	spec.maxHeight = height + (MOST_ROWS - ROWS) * rowHeight
-	window:HookScript("OnShow", function()
+	self.headRoom = Skin.GameWindows() and 20 or self.margin + 30
+	self.footRoom = 8 + math.max(18, Skin.LineHeight(self.total) + 4) + self.margin
+	self:HookScript("OnShow", function()
 		Note()
 		Draw()
 	end)
 end
 
--- The table takes the height and the width the window has: more rows, columns coming and going.
+-- The cards take the width and the height the window has.
 local function Layout(self, width, height)
-	list:Resize(width - self.margin * 2, height - self.headRoom - 12 - self.footRoom)
-	-- (the total under the column it adds up)
-	self.total:SetPoint("TOPRIGHT", list, "BOTTOMRIGHT", self.moneyColumn.right, -8)
+	area:SetSize(width - self.margin * 2, height - self.headRoom - 12 - self.footRoom)
+	self.total:SetPoint("TOPRIGHT", area, "BOTTOMRIGHT", -ns.Skin.SCROLL_WIDTH - 4, -8)
+	Draw()
 end
 
 local function Create()
 	ns.Skin.Window({ name = "WandererCharacters", title = ns.L.YOUR_CHARACTERS, settings = "profiles", help = ns.L.CHARACTERS_HELP,
 		point = { "CENTER", UIParent, "CENTER", 0, 40 }, save = "charactersPos", key = "characters",
-		width = WIDTH, height = 300, minWidth = 440, maxWidth = 1200, Build = Build, Layout = Layout })
+		width = WIDTH, height = HEIGHT, minWidth = 440, maxWidth = 1300, minHeight = 300, maxHeight = 1100, Build = Build, Layout = Layout })
 end
 
 function ns.ToggleCharacters()
@@ -447,7 +616,7 @@ end
 function ns.InitCharacters()
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_MONEY", "PLAYER_LEVEL_UP", "PLAYER_LOGOUT", "PLAYER_UPDATE_RESTING",
-		"SKILL_LINES_CHANGED" }) do
+		"SKILL_LINES_CHANGED", "ZONE_CHANGED_NEW_AREA" }) do
 		pcall(events.RegisterEvent, events, event)
 	end
 	events:SetScript("OnEvent", function(_, event, level)

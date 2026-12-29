@@ -5,7 +5,8 @@ local L = ns.L
 -- which open by themselves, and the places, here. On top, the two views, what it is, how it counts (sure: the
 -- merchants' prices; probable: the auction's, an item already sold at the price it really fetched), how many dungeons
 -- this hour and the tour's button. Then three great tiles (your best place, all your runs, all they brought in), left out of
--- a window too low for them. Then the places, the best per hour first (a line chosen fills the bottom): your
+-- a window too low for them. Then the places on their pictures, the best per hour first, and the one chosen told beside them
+-- (its picture, its story, its figures); under them your
 -- runs of that place, one removable each, and where its money comes from, on average. The window (Window.lua) lays
 -- it in its own area when its tab is chosen; nothing here asks the game for a group.
 
@@ -29,7 +30,7 @@ ns.Carnet = Carnet
 
 local tiles = {} -- (the three great ones)
 local views, view -- (the two views; the one looked at: "sessions" or "places")
-local carnet, main, runsTable, runsPanel, partsPanel, empty, choices, tourButton, hourPanel
+local carnet, main, hero, runsTable, runsPanel, partsPanel, empty, choices, tourButton, hourPanel
 local selected -- the place chosen ("kind|place")
 local list = {} -- the places, as drawn
 local parts = {} -- the bars of the money's origin
@@ -94,6 +95,11 @@ local function Detail(row)
 	return table.concat(bits, " · ")
 end
 
+local function Art(row)
+	if row.kind == "tour" then return { zone = tonumber(row.mapID) } end
+	return { map = tonumber(row.mapID), category = 2 }
+end
+
 -- Names of what was gathered, joined with the language's "and" ("Skins and herbs"; many: "Gathering").
 local function GatherName(kinds)
 	local names = {}
@@ -141,6 +147,69 @@ local function ModuleRow(parent, index)
 	return row
 end
 
+-- The place chosen, on its picture: its name, its group and levels, a word of its story when there is the room, its figures.
+local function Hero(parent)
+	local card = CreateFrame("Frame", nil, parent)
+	Skin.Picture(card)
+	Skin.Edges(card, Skin.RGB("gold", 0.45))
+	card.name = Skin.Text(card, "GameFontNormalLarge", "gold")
+	card.name:SetPoint("TOPLEFT", 16, -12)
+	card.detail = Skin.Text(card, "GameTooltipTextSmall", "soft")
+	card.detail:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -4)
+	card.story = Skin.Text(card, "GameTooltipText", "text")
+	card.story:SetPoint("TOPLEFT", card.detail, "BOTTOMLEFT", 0, -8)
+	for _, text in ipairs({ card.name, card.detail, card.story }) do text:SetJustifyH("LEFT") end
+	card.name:SetWordWrap(false)
+	card.story:SetWordWrap(true)
+	card.figures = {}
+	for index = 1, 5 do
+		local one = { caption = Skin.Caps(card, "", "kicker"), value = Skin.Text(card, "GameFontNormal", index == 1 and "gold" or "text") }
+		one.value:SetPoint("BOTTOMLEFT", one.caption, "TOPLEFT", 0, 3)
+		card.figures[index] = one
+	end
+	function card:Tell(row, mode)
+		self.row = row
+		self.name:SetText(PlaceName(row))
+		self.detail:SetText((row.runs == 1 and Skin.Colorize(L.ONE_RUN, "warn") .. " · " or "") .. Detail(row))
+		self.words = row.kind == "dungeon" and Skin.PlaceStory(nil, tonumber(row.mapID)) or nil
+		self.story:SetText(self.words or "")
+		local gather = row.parts[mode].gather
+		local said = { { L.COL_PER_HOUR, Money(row.perHour[mode]) }, { L.COL_PER_RUN, Money(row.perRun[mode]) }, { L.COL_AVG, U.Duration(row.avg) },
+			{ L.COL_RUNS, tostring(row.runs) }, gather > 0 and { L.COL_GATHER, Money(gather) } or nil }
+		for index, one in ipairs(self.figures) do
+			one.on = said[index] ~= nil
+			one.caption:SetText(one.on and U.Upper(said[index][1]) or "")
+			one.value:SetText(one.on and said[index][2] or "")
+		end
+	end
+	-- (the height its words need, its story aside)
+	function card:Least()
+		return math.ceil(12 + U.Measure(self.name, "GetStringHeight", 16) + 4 + U.Measure(self.detail, "GetStringHeight", 12) + 12
+			+ U.Measure(self.figures[1].value, "GetStringHeight", 14) + 3 + U.Measure(self.figures[1].caption, "GetStringHeight", 12) + 12)
+	end
+	function card:Lay(width, height)
+		self:SetSize(width, height)
+		self.name:SetWidth(width - 32)
+		self.story:SetWidth(math.floor(width * 0.7))
+		self.story:SetShown(self.words ~= nil and self:Least() + 8 + U.Measure(self.story, "GetStringHeight", 14) <= height)
+		-- (each as wide as its words, as many as fit)
+		local x = 16
+		for _, one in ipairs(self.figures) do
+			local wide = math.max(U.Measure(one.caption, "GetStringWidth", 40), U.Measure(one.value, "GetStringWidth", 40))
+			local fits = one.on and x + wide <= width - 10
+			one.caption:SetShown(fits)
+			one.value:SetShown(fits)
+			if fits then
+				one.caption:ClearAllPoints()
+				one.caption:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", x, 12)
+				x = x + math.ceil(wide) + 22
+			end
+		end
+		if self.row then self:Paint(Art(self.row), width * 0.7, height - 2) end
+	end
+	return card
+end
+
 local function Heading(parent, text)
 	local title = Skin.Caps(parent, text, "kicker")
 	title:SetPoint("TOPLEFT", parent, "TOPLEFT", 14, -12)
@@ -185,19 +254,15 @@ function Carnet.Build(window, anchor, width, height)
 	for index = 1, 3 do tiles[index] = Skin.StatBox(carnet) end
 	-- The places.
 	mainRow = math.max(MAIN_ROW_LEAST, 2 * Skin.LineHeight(Skin.FontFor("GameTooltipText")) + 8)
-	main = Skin.Table(carnet, {
-		width = width, rows = MAIN_ROWS, most = MAIN_MOST, rowHeight = mainRow, icon = false, nameTitle = L.COL_PLACE, nameLeast = 270,
-		columns = {
-			{ key = "runs", title = L.COL_RUNS, width = 50, drop = 1 }, { key = "avg", title = L.COL_AVG, width = 90, drop = 2 },
-			{ key = "run", title = L.COL_PER_RUN, width = 150, grow = 1 }, { key = "hour", title = L.COL_PER_HOUR, width = 150, grow = 1 },
-			{ key = "gather", title = L.COL_GATHER, width = 150, drop = 3 },
-		},
-		onClick = function(entry)
-			selected = entry.key
-			Carnet.Draw()
-		end,
-		onDraw = function() Carnet.Paint() end,
-	})
+	main = Skin.PictureList(carnet, { tile = function(row)
+		local once = row.runs == 1 and Skin.Colorize(L.ONE_RUN, "warn") .. " · " or ""
+		return { name = PlaceName(row), word = once .. L.TILE_PER_HOUR:format(Money(row.perHour[shownMode])), role = row == list[1] and "gold" or "soft",
+			art = Art(row), sign = row == list[1] and "star" or nil, right = true }
+	end, onClick = function(row)
+		selected = row.key
+		Carnet.Draw()
+	end })
+	hero = Hero(carnet)
 	-- Under them: the runs of the place chosen, and where its money comes from.
 	runsPanel = Skin.Panel(carnet)
 	runsPanel.title = Heading(runsPanel)
@@ -327,8 +392,13 @@ function Carnet.Layout(width, height)
 	if Skin.TextScale() > 1.3 then rows = math.max(2, math.min(rows, math.floor((avail - 18 - GAP - PANEL_LEAST) / mainRow))) end
 	main:ClearAllPoints()
 	main:SetPoint("TOPLEFT", carnet, "TOPLEFT", 0, -headH)
-	main:Resize(width, 18 + rows * mainRow)
-	local top = headH + 18 + rows * mainRow + GAP
+	local listW = math.floor((width - GAP) * 0.36)
+	local mainH = math.max(18 + rows * mainRow, hero:Least())
+	main:SetSize(listW, mainH)
+	hero:ClearAllPoints()
+	hero:SetPoint("TOPRIGHT", carnet, "TOPRIGHT", 0, -headH)
+	hero:Lay(width - listW - GAP, mainH)
+	local top = headH + mainH + GAP
 	local panelH = math.max(PANEL_LEAST, height - top)
 	local leftW = math.floor((width - GAP) * 0.53)
 	runsPanel:SetSize(leftW, panelH)
@@ -370,31 +440,6 @@ local function DrawTiles(mode)
 	tiles[1]:Set(L.TILE_BEST, PlaceName(best), L.TILE_PER_HOUR:format(Money(best.perHour[mode])), "gold")
 	tiles[2]:Set(L.TILE_RUNS, tostring(runs), L.TILE_TIME:format(U.Duration(secs)))
 	tiles[3]:Set(L.TILE_MONEY, Money(money), L.TILE_PER_HOUR:format(Money(secs > 0 and money / secs * 3600 or 0)))
-end
-
-local function DrawMain(mode, current)
-	main:Clamp(#list)
-	for index, frame in ipairs(main.rows) do
-		local row = list[main.offset + index]
-		if not row then
-			frame:Fill(nil)
-		else
-			local rank = main.offset + index
-			local name = Skin.Colorize(rank .. "  ", rank == 1 and "gold" or "muted") .. PlaceName(row)
-			local gather = row.parts[mode].gather
-			local hour = Money(row.perHour[mode])
-			-- (under the name: its details, one run alone said first)
-			local once = row.runs == 1 and Skin.Colorize(L.ONE_RUN, "warn") .. " · " or ""
-			frame:Fill({ key = row.key, name = name, color = { Skin.RGB("text") } }, row == current, {
-				runs = tostring(row.runs), avg = U.Duration(row.avg), run = Money(row.perRun[mode]),
-				hour = rank == 1 and Skin.Colorize(hour, "gold") or hour,
-				gather = gather > 0 and Money(gather) or Skin.Colorize(L.NOTHING, "muted"),
-			}, once .. Detail(row), "grey")
-			-- (the group alone when the details do not fit the column)
-			local room = U.Measure(frame.name, "GetWidth", 0)
-			if room > 0 and frame.chip:GetWidth() > room then frame.chip:Set(once .. GroupWord(row), "grey") end
-		end
-	end
 end
 
 local function DrawRuns(mode, current)
@@ -463,7 +508,7 @@ end
 function Carnet.Paint()
 	if not (carnet and shownRow and view == "places") then return end
 	DrawTiles(shownMode)
-	DrawMain(shownMode, shownRow)
+	main:Draw(list, shownRow)
 	DrawRuns(shownMode, shownRow)
 	DrawParts(shownMode, shownRow)
 	-- (the notes' height decides the room left to the runs and to the bars: laid again when it changed)
@@ -487,7 +532,7 @@ function Carnet.Draw()
 	ns.SessionsPage.SetShown(not places)
 	if not places then
 		shownRow = nil
-		for _, piece in ipairs({ main, runsPanel, partsPanel }) do piece:Hide() end
+		for _, piece in ipairs({ main, hero, runsPanel, partsPanel }) do piece:Hide() end
 		if laid.width then Carnet.Layout(laid.width, laid.height) end
 		local any = on and ns.SessionsPage.Draw()
 		ns.SessionsPage.SetShown(any)
@@ -505,9 +550,13 @@ function Carnet.Draw()
 	selected = row and row.key or nil
 	shownRow, shownMode = row, mode
 	-- (the controls' words changed: the heading laid again, the tiles with it)
-	if row then DrawTiles(mode) end
+	if row then
+		DrawTiles(mode)
+		hero:Tell(row, mode)
+	end
 	if laid.width then Carnet.Layout(laid.width, laid.height) end
 	main:SetShown(row ~= nil)
+	hero:SetShown(row ~= nil)
 	runsPanel:SetShown(row ~= nil)
 	partsPanel:SetShown(row ~= nil)
 	empty:SetShown(row == nil)
@@ -545,16 +594,11 @@ function Carnet.Choose(kind, place)
 	selected = ns.RunKey(kind, place)
 	Carnet.View("places")
 	-- (its line brought into view)
-	for index, row in ipairs(carnet and list or {}) do
-		if row.key == selected and (index <= main.offset or index > main.offset + main.count) then
-			main.offset = index - 1
-			return Carnet.Paint()
-		end
-	end
+	for _, row in ipairs(carnet and list or {}) do if row.key == selected then return main:Seek(row) end end
 end
 
 -- (tests)
-function Carnet.Frames() return { carnet = carnet, main = main, runs = runsTable, parts = parts, hour = hourPanel, tour = tourButton, empty = empty,
+function Carnet.Frames() return { carnet = carnet, main = main, hero = hero, runs = runsTable, parts = parts, hour = hourPanel, tour = tourButton, empty = empty,
 	choices = choices, views = views, tiles = tiles, runsPanel = runsPanel, partsPanel = partsPanel } end
 function Carnet.Selected() return selected end
 function Carnet.List() return list end

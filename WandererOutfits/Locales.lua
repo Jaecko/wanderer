@@ -442,6 +442,7 @@ local LOCALES = {
 		PLAN_THERE_ONE = "%d piece of your plan",
 		PLAN_THERE = "%d pieces of your plan",
 		PLAN_GO = "Most of what you still need is here",
+		NEXT_BEST = "The greatest step for you: %s",
 	},
 }
 ns.LOCALES = LOCALES

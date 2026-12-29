@@ -613,10 +613,6 @@ end
 
 local function Abandon(quest) Skin.AskAbandon(quest.id, quest.title) end
 
-local function Share(quest)
-	if not U.ShareQuest(quest.id) then W.Print(L.QUEST_REFUSED) end
-end
-
 -- A quest's actions, one set wherever a quest is offered (this list's right click, the Quests window's list, Wanderer
 -- Maps' atlas): { text, glyph, onClick, front }. quest: { id, title, level }; where: "tracker", "window" or "atlas"
 -- (what that place's own click already does is left out).
@@ -647,7 +643,6 @@ function ns.QuestActions(quest, where)
 	if who then Add(L.TRACKER_GO:format(who.name or "?"), "chevron", function() GoHandIn(who, quest) end) end
 	-- (a link in the chat; with a controller, who hears it is asked)
 	Add(L.TRACKER_LINK, "chevron", function() ns.LinkQuest(quest) end)
-	if inLog and U.CanShareQuest(quest.id) then Add(L.TRACKER_SHARE, "plus", function() Share(quest) end) end
 	if inLog then
 		if watched then
 			Add(L.TRACKER_UNFOLLOW, "minus", function() ns.Unfollow(quest.id) end)
@@ -660,7 +655,7 @@ function ns.QuestActions(quest, where)
 end
 
 -- The right click on a quest: in front, its place, then the quest's own actions (its sheet, the atlas, the way to
--- who takes it, the chat, share, stop following, abandon).
+-- who takes it, the chat, stop following, abandon).
 local function QuestMenu(owner, quest)
 	local actions = ns.QuestActions(quest, "tracker")
 	U.Menu(owner, function(_, menu)

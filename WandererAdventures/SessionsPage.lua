@@ -14,7 +14,6 @@ local Money = U and U.Coins
 local GAP, PAD, HEAD = 12, 14, 74
 local LIST_LEAST, LIST_MOST = 250, 340
 local LEAST_LIST = 260 -- (the height the list and the details keep before the tiles leave)
-local ROWS, MOST = 6, 24
 local LOOT_SHOWN = 8 -- (the dearest pieces of loot, a line each; the rest on one line)
 local BLUE, GREY = "blue", "soft"
 local ROLE = { coins = "gold", quest = "gold", merchant = GREY, auction = BLUE, other = "muted" }
@@ -28,7 +27,7 @@ ns.SessionsPage = Page
 local page, list, panel, area, forget
 local tiles, lines, used = {}, {}, 0
 local sessions, picked = {}, nil -- (as last gathered; the one clicked)
-local rowH, laid = 38, {}
+local laid = {}
 
 -- Words -------------------------------------------------------------------------------------------------------------
 
@@ -47,6 +46,15 @@ end
 local function Day(session)
 	if session == ns.Sessions.Current() then return L.SESSION_NOW end
 	return ns.When(session)
+end
+
+-- Where most of it was played, for its picture (a session kept before places had one: a quiet ground).
+local function Art(session)
+	local best
+	for _, place in ipairs(session.places) do
+		if (place.map or place.zone) and (not best or (place.secs or 0) > (best.secs or 0)) then best = place end
+	end
+	return best
 end
 
 -- A map's lines, the greatest first ("other" always last).
@@ -264,15 +272,16 @@ function Page.Build(parent)
 	page:SetSize(600, 400)
 	page:Hide()
 	for index = 1, 3 do tiles[index] = Skin.StatBox(page) end
-	rowH = math.max(38, 2 * Skin.LineHeight(Skin.FontFor("GameTooltipText")) + 8)
-	list = Skin.Table(page, { width = 300, rows = ROWS, most = MOST, rowHeight = rowH, titles = false, icon = false, nameLeast = 90,
-		columns = { { key = "net", width = 116 } },
-		onClick = function(entry)
-			picked = entry.session
-			area:ScrollTo(0)
-			Page.Paint()
-		end,
-		onDraw = function() Page.Paint() end })
+	-- (each on the picture of where most of it was played; what it left you with beside its day)
+	list = Skin.PictureList(page, { tile = function(one)
+		local live = one == ns.Sessions.Current()
+		return { name = Day(one) .. "  " .. Signed(ns.Sessions.Net(one)), word = Hours(one) .. " · " .. U.Duration(ns.Sessions.Secs(one)),
+			role = live and "good" or "soft", art = Art(one) }
+	end, onClick = function(one)
+		picked = one
+		area:ScrollTo(0)
+		Page.Paint()
+	end })
 	panel = Skin.Panel(page)
 	panel.title = Skin.Caps(panel, "", "kicker")
 	panel.title:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -12)
@@ -316,7 +325,7 @@ function Page.Layout(width, height)
 	laid.inner, laid.quiet = width - left - GAP - 2 * PAD, true
 	list:ClearAllPoints()
 	list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -top)
-	list:Resize(left, height - top)
+	list:SetSize(left, height - top)
 	panel:ClearAllPoints()
 	panel:SetPoint("TOPLEFT", page, "TOPLEFT", left + GAP, -top)
 	panel:SetSize(width - left - GAP, height - top)
@@ -349,17 +358,7 @@ end
 function Page.Paint()
 	local session = Chosen()
 	if not session or laid.quiet or not laid.inner then return end
-	local offset = list:Clamp(#sessions)
-	for index, row in ipairs(list.rows) do
-		local one = sessions[offset + index]
-		if not one then
-			row:Fill(nil)
-		else
-			local live = one == ns.Sessions.Current()
-			row:Fill({ session = one, name = Day(one), color = { Skin.RGB(live and "good" or "text") } }, one == session,
-				{ net = Signed(ns.Sessions.Net(one)) }, Hours(one) .. " · " .. U.Duration(ns.Sessions.Secs(one)), live and "green" or "grey")
-		end
-	end
+	list:Draw(sessions, session)
 	DrawDetails(session)
 end
 

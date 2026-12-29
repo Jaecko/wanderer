@@ -220,10 +220,16 @@ local function Finish(reason, handed)
 	flight, running = false, false
 	token = token + 1
 	-- (the farthest given back once the camera came back near: at once on a logout)
-	if reason == "reload" then Reach(false)
+	if reason == "reload" then
+		Reach(false)
+		ns.Frame("view", false)
 	else
 		local mine = flightId
-		C_Timer.After(REACH_BACK, function() if mine == flightId and not flight then Reach(false) end end)
+		C_Timer.After(REACH_BACK, function()
+			if mine ~= flightId or flight then return end
+			Reach(false)
+			ns.Frame("view", false)
+		end)
 	end
 	Axes()
 	local yaw = Undo()
@@ -313,6 +319,7 @@ local function Begin()
 	shotNumber = 0
 	token, flightId = token + 1, flightId + 1
 	Reach(true)
+	ns.Frame("view", true)
 	base = Clean(Safe(GetCameraZoom))
 	-- (counted from the game's farthest, never past it)
 	if base then base = math.min(base, Farthest()) end

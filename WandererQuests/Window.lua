@@ -2,14 +2,11 @@ local ADDON, ns = ...
 local L = ns.L
 
 -- The window: the places of a tab on the left (your class's levels, the
--- dungeons, the zones), their levels, a small bar of what you have done there
--- and how many quests you could take; the one chosen on the right: what is
--- there for you (to take, in your log, done), one main action, a filter, then
--- its quests as a tree (the quests that open them above them, wherever they
--- are), each with the game's own sign, its level and a chip of where you
--- stand; a quest clicked opens its sheet beside the window. Its pieces are
--- Wanderer's own (Wanderer.Skin: the window, its heading, its tables, its
--- corner).
+-- dungeons, the zones, the secrets) on their pictures; the one chosen on the
+-- right, told as a journey (Place.lua draws both), under a filter; a quest
+-- clicked opens its sheet beside the window. The books and the gear take the
+-- whole width. Here: which place, which filter, the search, the clicks. Its
+-- pieces are Wanderer's own (Wanderer.Skin).
 
 local W = Wanderer
 local U = W.Util
@@ -19,7 +16,7 @@ local WIDTH, HEIGHT = 900, 610 -- at first; then as you leave it
 local MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT = 720, 610, 1600, 1100
 local LEFT_WIDTH = 290
 local LEFT_MAX = 400 -- (the places' column widens a little with the window, never narrower than at first)
-local GAP = 24
+local GAP = 14
 local TABS_AT, UNDER_TABS = 35, 10 -- the rule under the heading (the tabs stand on it, 5 of air above them), then the lists
 -- (the game look: the heading in the game's bar; the tabs, the search, the "?" and the cog on one top line, the
 -- game's divider under it, the lists under that)
@@ -28,33 +25,25 @@ local GAME_RULE = 38 -- the divider, where the tabs stand
 local GAME_TOP = 46 -- the lists
 local GAME_SEARCH_RIGHT = 52 -- the search's right end from the window's (the "?" and the cog right of it)
 local SEARCH_WIDTH, SEARCH_LEAST = 200, 140
-local HEADER = 118 -- the place chosen (its name, what is there, its entrance, its bar, the filter), above its quests
-local ENTRANCE = 20 -- (of which the entrance's line, the dungeons' only)
-local SEARCH_HEADER = 24 -- (a search: its title alone)
-local MAX_ROWS = 44 -- rows made once; those that fit are shown
-local INDENT = 12 -- a chain's step
-local MAX_INDENT = 4 -- a long chain steps right no further
-local SIGN, LEVEL_WIDTH = 16, 24
-local BAR_WIDTH = 40 -- a place's small bar, on the left
+local FILTER, FILTER_SECOND = 32, 28 -- the filter above the place chosen, its second line when its words are long
+local PAD = 14 -- (the journey's air inside its panel)
 
 -- The game's own signs: a quest to take, a quest in your log.
 local AVAILABLE_ICON = "Interface\\GossipFrame\\AvailableQuestIcon"
 local ACTIVE_ICON = "Interface\\GossipFrame\\ActiveQuestIcon"
 local INCOMPLETE_ICON = "Interface\\GossipFrame\\IncompleteQuestIcon" -- (held, not finished yet: the game's grey "?")
-local DONE_ICON = "Interface\\RaidFrame\\ReadyCheck-Ready"
 ns.AVAILABLE_ICON = AVAILABLE_ICON
 
 -- A quest behind you (done, passed, another of its choice taken), in a color.
 local C = Skin.COLORS
 local STATUS = { closed = C.done }
 ns.STATUS_COLORS = STATUS -- (the quest sheet's too)
--- The bags' green arrow (the game's), else a green plus.
--- (read at loading: nothing of a newer Wanderer's kit here)
-local UPGRADE = CreateAtlasMarkup and CreateAtlasMarkup("bags-greenarrow", 12, 12) or "|cff1eff00+|r"
-
-local window, dungeonList, questList, header, gearView, libraryView
+local window, list, header, panel, area, story, gearView, libraryView
 local wantedQuest -- a quest asked from the game's log: chosen when its place is drawn
-local places, tree, shown = {}, {}, {} -- shown: the tree as the filter leaves it
+local places, tree, sections, shown = {}, {}, {}, {} -- shown: the tree as the filter leaves it, in the order it is drawn
+local rows, opened = {}, {} -- (the rows drawn, by quest; the folded lines opened, by their key)
+local searching -- the words searched, while some are
+local searchTitle -- (what the page says of them)
 local chosenDungeon, chosenQuest = nil, nil
 local shownPlace -- the place drawn last ("kind:id")
 local kind -- the tab shown: "class", "dungeons" or "zones" (the last one shown, kept)
@@ -102,15 +91,11 @@ local function Off()
 	return true
 end
 
--- A quest level's difficulty color, as the game's quest log colors it (Wanderer's rule).
-local function Difficulty(level) return { W.QuestLevelColor(level or 1) } end
-
 -- Where you stand with a quest, in words (the sheet's too).
 function ns.StatusText(quest, status)
 	if status == "level" then return L.LEVEL:format(quest.requiredLevel or 0) end
 	return L["STATUS_" .. status:upper()]
 end
-local function StatusText(node) return ns.StatusText(node.quest, node.status) end
 
 -- Where you stand, as a chip: its words and its tone (nil: no chip, the sign says enough).
 function ns.StatusChip(quest, status)
@@ -152,183 +137,34 @@ local function Filter()
 	local state = State()
 	return state.filter or "all", state.hideDone ~= false
 end
-local function Kept(node, filter, hideDone)
-	local status = node.status
-	if filter == "take" then return status == "available" end
-	if filter == "log" then return status == "active" end
-	if hideDone and (status == "done" or status == "passed" or status == "closed") then return false end
-	return true
-end
 
--- The tree as the filter leaves it: each quest stepped right by the quests above it still shown; the lines of
--- its chain (a rail down from each step that goes on below, an elbow to each quest). always: a quest asked for,
--- shown whatever the filter says.
-local function Filtered(searched, always)
-	local list = {}
-	if searched then
-		for _, node in ipairs(tree) do
-			node.drawDepth = 0
-			list[#list + 1] = node
-		end
-	else
-		local filter, hideDone = Filter()
-		local stack = {}
-		for _, node in ipairs(tree) do
-			while stack[1] and stack[#stack].depth >= node.depth do table.remove(stack) end
-			local depth = 0
-			for _, above in ipairs(stack) do if above.kept then depth = depth + 1 end end
-			local kept = Kept(node, filter, hideDone) or node.quest.id == always
-			stack[#stack + 1] = { depth = node.depth, kept = kept }
-			if kept then
-				node.drawDepth = math.min(depth, MAX_INDENT)
-				list[#list + 1] = node
-			end
-		end
-	end
-	-- (from the bottom: a column goes on while a quest below hangs from it)
-	local open = {}
-	for index = #list, 1, -1 do
-		local node = list[index]
-		local depth = node.drawDepth
-		node.rails = {}
-		for column = 0, depth - 2 do node.rails[column] = open[column] or false end
-		node.goesOn = depth > 0 and open[depth - 1] or false
-		for column = depth, MAX_INDENT do open[column] = false end
-		if depth > 0 then open[depth - 1] = true end
-	end
-	return list
-end
-
--- A row's own pieces (made once): the sign, the level, the chain's lines, the chip.
-local function Pieces(row)
-	if row.sign then return row end
-	row.sign = row:CreateTexture(nil, "ARTWORK")
-	row.sign:SetSize(SIGN, SIGN)
-	row.level = Skin.Text(row, "GameTooltipTextSmall", "soft")
-	row.level:SetWidth(LEVEL_WIDTH)
-	row.level:SetJustifyH("RIGHT")
-	row.rails = {}
-	for column = 0, MAX_INDENT - 1 do
-		local rail = row:CreateTexture(nil, "BORDER")
-		rail:SetColorTexture(C.label[1], C.label[2], C.label[3], 0.3)
-		rail:SetWidth(1)
-		row.rails[column] = rail
-	end
-	row.elbow = row:CreateTexture(nil, "BORDER")
-	row.elbow:SetColorTexture(C.label[1], C.label[2], C.label[3], 0.3)
-	row.elbow:SetSize(6, 1)
-	row.status = Skin.Chip(row)
-	row.status:SetPoint("RIGHT", row.cells.chip, "RIGHT", 0, 0)
-	return row
-end
-
--- The chain's lines of a row: rails going down, the last one ending at the row's middle with an elbow.
-local function Rails(row, node)
-	local depth = node and node.drawDepth or 0
-	for column = 0, MAX_INDENT - 1 do
-		local rail = row.rails[column]
-		local x = 6 + column * INDENT + 4
-		local own = column == depth - 1
-		local through = node and (column < depth - 1 and node.rails[column] or own)
-		rail:SetShown(through and true or false)
-		if through then
-			rail:ClearAllPoints()
-			rail:SetPoint("TOPLEFT", row, "TOPLEFT", x, 2)
-			if own and not node.goesOn then
-				rail:SetPoint("BOTTOMLEFT", row, "LEFT", x, 0)
-			else
-				rail:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", x, -2)
-			end
-		end
-	end
-	row.elbow:SetShown(depth > 0)
-	if depth > 0 then
-		row.elbow:ClearAllPoints()
-		row.elbow:SetPoint("LEFT", row, "LEFT", 6 + (depth - 1) * INDENT + 4, 0)
-	end
-end
-
--- Each quest: its sign, its level in its difficulty's color, its name (the place's own brighter than the ones
--- that lead to them), a chip of where you stand; stepped right by its place in its chain.
-local function DrawQuests()
-	if not questList then return end
-	local offset = questList:Clamp(#shown)
-	for index, row in ipairs(questList.rows) do
-		Pieces(row)
-		local node = shown[index + offset]
-		local chip, tone
-		if node then
-			local quest = node.quest
-			local depth = node.drawDepth or 0
-			node.name = ns.QuestName(quest) .. ns.ForeverMark(quest.id, 13)
-			node.indent = depth * INDENT + SIGN + 4 + LEVEL_WIDTH + 8
-			local done = node.status == "done" or node.status == "passed"
-			-- (another of a choice taken: muted, its sign faded; its words stay readable)
-			node.color = (done or node.status == "closed") and STATUS.closed or node.dungeon and C.text or C.soft
-			-- A reward better for you: the green arrow (not on a quest behind you).
-			local better = not done and node.status ~= "closed" and ns.RewardUpgrade(quest)
-			if better then node.name = node.name .. "  " .. UPGRADE end
-			-- (a search: from every tab, so where it is, too)
-			if node.place then node.name = node.name .. "  " .. Skin.Colorize(node.place, "muted") end
-			-- (one of Forever's own: its level when the game said it)
-			local level = quest.questLevel
-			row.level:SetText(level and tostring(level) or (quest.seen and "?" or ""))
-			local c = level and Difficulty(level) or C.muted
-			row.level:SetTextColor(c[1], c[2], c[3])
-			row.sign:ClearAllPoints()
-			row.sign:SetPoint("LEFT", row, "LEFT", 6 + depth * INDENT, 0)
-			row.level:ClearAllPoints()
-			row.level:SetPoint("LEFT", row.sign, "RIGHT", 4, 0)
-			ns.SetSign(row.sign, quest, node.status)
-			row.sign:SetAlpha(node.status == "closed" and 0.4 or 1)
-			row.level:Show()
-			chip, tone = ns.StatusChip(quest, node.status)
-			-- (hovered: its whole name, where you stand, its levels, its step in its chain, what holds it back,
-			-- who was seen giving it)
-			local tip = { ns.QuestName(quest), StatusText(node) }
-			if quest.seen then
-				if quest.questLevel then tip[#tip + 1] = L.LEVEL:format(quest.questLevel) end
-				tip[#tip + 1] = L.SEEN_AT:format(quest.seen.name or "?")
-			else
-				tip[#tip + 1] = L.LEVELS_LINE:format(quest.questLevel or 0, quest.requiredLevel or 0)
-			end
-			local step, steps = ns.ChainStep(quest)
-			if step then tip[#tip + 1] = L.CHAIN_STEP:format(step, steps) end
-			if node.status == "locked" or node.status == "shut" then
-				local holds = ns.Missing(quest)
-				if holds[1] then tip[#tip + 1] = L.STILL_NEEDS:format(table.concat(holds, quest.any and " / " or ", ")) end
-			end
-			if ns.IsForever(quest.id) then tip[#tip + 1] = L.FOREVER_WORDS end
-			if better then tip[#tip + 1] = L.HAS_UPGRADE end
-			if node.place then tip[#tip + 1] = node.place end
-			node.tip = tip
-		else
-			row.sign:Hide()
-			row.level:Hide()
-		end
-		Rails(row, node)
-		row:Fill(node, node ~= nil and node == chosenQuest, node and { chip = "" })
-		row.status:Set(node and chip or nil, tone)
-	end
+-- The page of the place chosen (or of the search) drawn as it stands; where it was scrolled to stays.
+local DrawQuests
+function DrawQuests()
+	if not story then return end
+	local entry = not searching and chosenDungeon or nil
+	if not (entry or searching) then return end
+	local maps = ns.Maps()
+	local entrance = entry and kind == "dungeons" and ns.Entrance(entry.dungeon) or nil
+	local filter = Filter()
+	rows = ns.PlacePage.Draw({ story = story, entry = entry, kind = kind, tree = tree, sections = sections, shown = shown, whole = filter == "all",
+		title = searchTitle, empty = searching and L.SEARCH_NONE or L.FILTER_EMPTY, chosen = chosenQuest, opened = opened,
+		choose = ns.ChooseQuest, redraw = DrawQuests, entrance = entrance,
+		Go = function() ns.GoOrSay(entrance.map, entrance.x, entrance.y, entry.dungeon.name) end,
+		route = maps and maps.Route and ns.QuestRoute or nil })
 end
 
 -- A quest's card (its right click, the pad's top button): the same actions as on the list of quests followed.
 local function QuestCard(node, row)
 	local quest = node.quest
-	local rows = ns.QuestActions({ id = quest.id, title = ns.QuestName(quest), level = quest.questLevel }, "window")
-	if not rows[1] then return end
+	local actions = ns.QuestActions({ id = quest.id, title = ns.QuestName(quest), level = quest.questLevel }, "window")
+	if not actions[1] then return end
 	local beside = row ~= nil and U.UsingPad()
-	Skin.ActionCard(beside and row or nil, { atCursor = not beside, title = ns.QuestName(quest), rows = rows })
+	Skin.ActionCard(beside and row or nil, { atCursor = not beside, title = ns.QuestName(quest), rows = actions })
 end
 
-local function ChooseQuest(node, mouse)
-	if not (node and node.quest) then return end
-	if mouse == "RightButton" then
-		for _, row in ipairs(questList.rows) do
-			if row.entry == node then return QuestCard(node, row) end
-		end
-		return QuestCard(node)
-	end
+function ns.ChooseQuest(node, mouse, row)
+	if mouse == "RightButton" then return QuestCard(node, row) end
 	-- (Shift, as in the game's log: its link while you write in the chat, else followed or no longer)
 	if IsShiftKeyDown() then
 		if ns.Writing() then return ns.LinkQuest(node.quest) end
@@ -345,95 +181,12 @@ local function ChooseQuest(node, mouse)
 	DrawQuests()
 end
 
--- The quest to choose first: one of the place's own you can take (in your log, or to take), else one
--- that leads to them, else one not behind you, else the first.
-local function Takeable(node) return node.status == "active" or node.status == "available" end
-local FIRST = {
-	function(node) return node.dungeon and Takeable(node) end,
-	Takeable,
-	function(node) return node.status ~= "done" and node.status ~= "passed" and node.status ~= "closed" end,
-}
-local function FirstQuest(list)
-	for _, test in ipairs(FIRST) do
-		for _, node in ipairs(list) do
-			if test(node) then return node end
-		end
-	end
-	return list[1]
-end
-
--- The header ------------------------------------------------------------------------------------------------
-
--- What a place holds for you: its own quests to take, in your log, done, of how many.
-local function Counts(list)
-	local counts = { take = 0, log = 0, done = 0, total = 0 }
-	for _, node in ipairs(list) do
-		if node.dungeon then
-			counts.total = counts.total + 1
-			local status = node.status
-			if status == "available" then counts.take = counts.take + 1
-			elseif status == "active" then counts.log = counts.log + 1
-			elseif status == "done" or status == "passed" then counts.done = counts.done + 1 end
-		end
-	end
-	return counts
-end
-
-local function Sign(file, size) return ("|T%s:%d:%d|t"):format(file, size or 14, size or 14) end
-local function Number(value) return Skin.Colorize(tostring(value), "text") end
-
--- The counts in words, each after the game's sign: "! 4 to take   ? 2 in log   (check) 9 done".
-local function CountsLine(counts)
-	return table.concat({
-		Sign(AVAILABLE_ICON) .. " " .. L.COUNT_TAKE:format(Number(counts.take)),
-		Sign(ACTIVE_ICON) .. " " .. L.COUNT_LOG:format(Number(counts.log)),
-		Sign(DONE_ICON, 12) .. " " .. L.COUNT_DONE:format(Number(counts.done)),
-	}, "     ")
-end
-
--- The header's pieces in place: the main action at the right of the name; the counts; the entrance on a line
--- of its own, its quiet pin at the line's right; the bar; the filter.
-function ns.PlaceHeaderButtons()
-	header.name:ClearAllPoints()
-	header.name:SetPoint("TOPLEFT")
-	if header.main:IsShown() then
-		header.name:SetPoint("RIGHT", header.main, "LEFT", -10, 0)
-	else
-		header.name:SetPoint("RIGHT", header, "RIGHT", 0, 0)
-	end
-	header.entrance:ClearAllPoints()
-	header.entrance:SetPoint("TOPLEFT", header, "TOPLEFT", 0, -54)
-	if header.pin:IsShown() then
-		header.entrance:SetPoint("RIGHT", header.pin, "LEFT", -8, 0)
-	else
-		header.entrance:SetPoint("RIGHT", header, "RIGHT", 0, 0)
-	end
-end
-
--- A progress bar (the kit's line): done of all.
-local function DrawBar(bar, done, total) bar:Set(total > 0 and done / total or 0) end
-
--- The header as tall as what it shows (a search: its title alone; the entrance's line: the dungeons' only), the quests
--- in the room left under it.
-local questWidth, questRoom, filterExtra = nil, nil, 0 -- (as PlaceAll left them)
-local function SizeHeader()
-	local line = kind == "dungeons" and 0 or ENTRANCE
-	-- (very large words: the bar and what follows a little lower, under the counts)
-	local lower = math.floor(30 * math.max(0, Skin.TextScale() - 1.3))
-	line = line - lower
-	local height = header.search and SEARCH_HEADER or HEADER - line + filterExtra
-	header.bar:SetPoint("TOPLEFT", header, "TOPLEFT", 0, -(76 - line))
-	header.filter:SetPoint("TOPLEFT", header, "TOPLEFT", 0, -(90 - line))
-	header:SetHeight(height)
-	if questRoom then questList:Resize(questWidth, questRoom - height - 8) end
-end
-
--- The place chosen: its entrance, its quests. The same one drawn again (a quest taken or given back):
--- the list stays where it was, the quest chosen with it while it is there.
+-- The place chosen: its quests. The same one drawn again (a quest taken or given back): the page stays where it was, the
+-- quest chosen with it while it is there.
 local function ShowDungeon()
 	local entry = chosenDungeon
 	header:SetShown(entry ~= nil)
-	questList:SetShown(entry ~= nil)
+	panel:SetShown(entry ~= nil)
 	window.pick:SetShown(entry == nil)
 	if not entry then
 		shownPlace, wantedQuest = nil, nil
@@ -444,99 +197,35 @@ local function ShowDungeon()
 	shownPlace = place
 	tree = ns.Tree(entry.dungeon.id, kind)
 	-- (a quest asked from elsewhere is shown whatever the filter says)
-	shown = Filtered(false, wantedQuest)
-	header.name:SetText(entry.dungeon.name)
-	local counts = Counts(tree)
-	header.counts:SetText(CountsLine(counts))
-	header.counts:Show()
-	header.progress:SetText(("%d / %d"):format(counts.done, counts.total))
-	header.bar:Show()
-	header.progress:Show()
-	DrawBar(header.bar, counts.done, counts.total)
-	header.filter:Show()
-	header.hideDone:Show()
-	local entrance = kind == "dungeons" and ns.Entrance(entry.dungeon) or nil
-	local around = entrance and ns.AreaName(entrance.area or entry.dungeon.zone) or "?"
-	header.entrance:SetText(entrance and L.ENTRANCE:format(L.WHERE:format(around, entrance.x, entrance.y)) or "")
-	-- One main action: the route through its quests with the Maps module, else the way to its door.
-	local maps = ns.Maps() ~= nil and ns.Maps().Route ~= nil
-	header.main.action = maps and "route" or entrance and "pin" or nil
-	header.main:SetText(maps and L.QUEST_ROUTE or L.PIN_ENTRANCE)
-	header.main:Fit()
-	header.main:SetShown(header.main.action ~= nil)
-	header.pin:SetShown(maps and entrance ~= nil)
-	header.search = nil
-	SizeHeader()
-	ns.PlaceHeaderButtons()
-	local filter = Filter()
+	local filter, hideDone = Filter()
+	sections, shown = ns.PlacePage.Sections(tree, filter, hideDone, wantedQuest)
 	header.filter:Select(filter)
 	header.hideDone:Refresh()
 	header.hideDone:SetEnabled(filter == "all")
 	header.hideDone:SetAlpha(filter == "all" and 1 or 0.4)
-	questList.empty:SetText(L.FILTER_EMPTY)
-	questList.empty:SetShown(#shown == 0)
-	chosenQuest = nil
 	local wanted = wantedQuest
-	wantedQuest = nil
-	if wanted or same then
-		local target = wanted or before
-		for _, node in ipairs(shown) do
-			if node.quest.id == target then chosenQuest = node end
-		end
+	chosenQuest, wantedQuest = nil, nil
+	local target = wanted or same and before
+	for _, node in ipairs(shown) do
+		if node.quest.id == target then chosenQuest = node end
 	end
-	if wanted or not same then
-		chosenQuest = chosenQuest or FirstQuest(shown)
-		-- (the list from the top, down to it when it is further)
-		local at = 0
-		for index, node in ipairs(shown) do
-			if node == chosenQuest then at = index end
-		end
-		questList.offset = at > questList.count and at - 1 or 0
-	end
+	if not same then area:ScrollTo(0) end
 	DrawQuests()
-	-- (the quest asked: its sheet opened)
-	if wanted and chosenQuest and chosenQuest.quest.id == wanted then ns.ShowSheet(chosenQuest.quest, window) else ns.RefreshSheet() end
+	-- (the quest asked: in sight, its sheet opened)
+	if wanted and chosenQuest then
+		local row = rows[wanted]
+		if row then area:Reveal(row.top, row:GetHeight()) end
+		ns.ShowSheet(chosenQuest.quest, window)
+	else
+		ns.RefreshSheet()
+	end
 end
 
 -- The places -----------------------------------------------------------------------------------------
 
-local searching -- the words searched, while some are
-
--- A place's row: its small bar of what is done there (made once).
-local function PlaceBar(row)
-	if row.bar then return row.bar end
-	local bar = Skin.ProgressLine(row, 3)
-	bar:SetWidth(BAR_WIDTH)
-	bar:SetPoint("RIGHT", row.cells.bar, "RIGHT", 0, 0)
-	row.bar = bar
-	return bar
-end
-
+-- (a search: its quests come from everywhere, no place is the one shown)
 local function DrawPlaces()
-	if not dungeonList then return end
-	local offset = dungeonList:Clamp(#places)
-	for index, row in ipairs(dungeonList.rows) do
-		local entry = places[index + offset]
-		local values
-		local bar = PlaceBar(row)
-		if entry then
-			local levels = entry.levels
-			local finished = levels.done == levels.total
-			entry.name = entry.dungeon.raid and (entry.dungeon.name .. "  " .. Skin.Colorize(L.RAID, "muted")) or entry.dungeon.name
-			entry.color = finished and STATUS.closed or levels.low and Difficulty(levels.low) or C.text
-			local range = levels.low and (levels.low == levels.high and tostring(levels.low) or (levels.low .. "-" .. levels.high)) or ""
-			values = {
-				range = Skin.Colorize(range, "muted"),
-				take = (levels.take or 0) > 0 and Skin.Colorize(tostring(levels.take), "gold") or "",
-				bar = "",
-			}
-			entry.tip = { entry.dungeon.name, L.PLACE_TIP:format(levels.take or 0, levels.log or 0, levels.done, levels.total) }
-			DrawBar(bar, levels.done, levels.total)
-		end
-		bar:SetShown(entry ~= nil)
-		-- (a search: its quests come from everywhere, no place is the one shown)
-		row:Fill(entry, entry ~= nil and entry == chosenDungeon and not searching, values)
-	end
+	if list then list:Draw(ns.PlacePage.Groups(places, kind), not searching and chosenDungeon or nil) end
 end
 
 local SearchQuests
@@ -568,8 +257,7 @@ local function Fill()
 	DrawTabs()
 	-- The gear tab: two character sheets in place of the places and their quests; the books' tab: the books.
 	local gear, books = kind == "gear", kind == "books"
-	dungeonList:SetShown(not (gear or books))
-	window.rule:SetShown(not (gear or books))
+	window.left:SetShown(not (gear or books))
 	window.right:SetShown(not (gear or books))
 	gearView:SetShown(gear)
 	libraryView:SetShown(books)
@@ -602,13 +290,8 @@ local function Fill()
 	end
 	chosenDungeon = keep or places[1]
 	chosenBy[kind] = chosenDungeon and chosenDungeon.dungeon.id or nil
-	-- (the place chosen in sight in the list)
-	for index, entry in ipairs(places) do
-		if entry == chosenDungeon and (index <= dungeonList.offset or index > dungeonList.offset + dungeonList.count) then
-			dungeonList.offset = index - 1
-		end
-	end
 	DrawPlaces()
+	if chosenDungeon and kind .. ":" .. chosenDungeon.dungeon.id ~= shownPlace then list:Seek(chosenDungeon) end
 	ShowDungeon()
 end
 
@@ -668,36 +351,24 @@ function SearchQuests(text)
 	tree = ns.Search(U.Fold(text), SEARCH_MOST + 1)
 	local more = #tree > SEARCH_MOST
 	if more then tree[#tree] = nil end
-	shown = Filtered(true)
+	sections, shown = {}, tree
+	searchTitle = more and L.SEARCH_MORE:format(SEARCH_MOST) or L.SEARCH_RESULTS:format(#tree)
+	-- (a search: every quest found, whatever the filter; the place shown again after it from its top)
+	shownPlace = nil
 	gearView:Hide()
 	libraryView:Hide()
-	dungeonList:Show()
-	window.rule:Show()
-	window.right:Show()
-	header:Show()
-	header.name:SetText(more and L.SEARCH_MORE:format(SEARCH_MOST) or L.SEARCH_RESULTS:format(#tree))
-	-- (a search: every quest found, whatever the filter)
-	header.entrance:SetText("")
-	for _, piece in ipairs({ header.main, header.pin, header.counts, header.bar, header.progress, header.filter, header.hideDone }) do
-		piece:Hide()
-	end
-	header.search = true
-	SizeHeader()
-	ns.PlaceHeaderButtons()
+	header:Hide()
 	window.pick:Hide()
-	questList:Show()
-	questList.empty:SetText(L.SEARCH_NONE)
-	questList.empty:SetShown(#tree == 0)
+	window.left:Show()
+	window.right:Show()
+	panel:Show()
 	-- (the same words again: the quest chosen found again in the new list)
 	local before = again and chosenQuest and chosenQuest.quest.id
 	chosenQuest = nil
-	if before then
-		for _, node in ipairs(tree) do
-			if node.quest.id == before then chosenQuest = node end
-		end
-	else
-		questList.offset = 0
+	for _, node in ipairs(tree) do
+		if node.quest.id == before then chosenQuest = node end
 	end
+	if not again then area:ScrollTo(0) end
 	DrawQuests()
 	ns.RefreshSheet()
 end
@@ -716,7 +387,7 @@ local function ShowTab(name)
 	end
 	kind = name
 	State().tab = name
-	dungeonList.offset = 0
+	list:ScrollTo(0)
 	Fill()
 end
 
@@ -739,62 +410,28 @@ local function Shown()
 	if not ns.HasData() then return end
 	ns.ReadYou()
 	-- (your gear, role or weights may have changed meanwhile)
-	if kind == "gear" then ns.ForgetGear() end
+	ns.ForgetGear()
 	Fill()
 end
 
 -- The filter changed: kept for this character, the list drawn again.
 local function SetFilter(key, value)
 	State()[key] = value
-	questList.offset = 0
+	area:ScrollTo(0)
 	ShowDungeon()
 end
 
--- The header of the place chosen: its name and main action; what is there for you, its entrance; a bar of
--- what is done; the filter.
+-- The filter, above the place chosen.
 local function MakeHeader(right)
 	header = CreateFrame("Frame", nil, right)
 	header:SetPoint("TOPLEFT")
 	header:SetPoint("TOPRIGHT")
-	header:SetHeight(HEADER)
+	header:SetHeight(FILTER)
 	header:Hide()
-	header.name = Skin.Text(header, "GameTooltipHeaderText", "gold")
-	header.name:SetPoint("TOPLEFT")
-	header.name:SetJustifyH("LEFT")
-	if header.name.SetWordWrap then header.name:SetWordWrap(false) end
-	-- (the main action: the route through its quests with the Maps module, else the way to the door)
-	-- (the way to the door of the place chosen: the main action without the Maps module, the quiet pin with it)
-	local function GoEntrance()
-		local entrance = chosenDungeon and ns.Entrance(chosenDungeon.dungeon)
-		if entrance then ns.GoOrSay(entrance.map, entrance.x, entrance.y, chosenDungeon.dungeon.name) end
-	end
-	header.main = Skin.Button(header, L.QUEST_ROUTE, function(self)
-		if self.action == "route" then return ns.QuestRoute() end
-		GoEntrance()
-	end, "main")
-	header.main:SetHeight(Skin.BUTTON.main)
-	header.main:SetPoint("TOPRIGHT", header, "TOPRIGHT", 0, 0)
-	Skin.Tooltip(header.main, function(self) return self.action == "route" and L.QUEST_ROUTE_DESC or L.PIN_DESC end)
-	header.counts = Skin.Text(header, "GameTooltipTextSmall", "soft")
-	header.counts:SetPoint("TOPLEFT", header, "TOPLEFT", 0, -38)
-	-- The entrance, on a line of its own (one line, never under the button).
-	header.entrance = Skin.Text(header, "GameTooltipTextSmall", "muted")
-	header.entrance:SetJustifyH("LEFT")
-	if header.entrance.SetWordWrap then header.entrance:SetWordWrap(false) end
-	-- (with the Maps module the route is the main action: the door's pin stays at hand, quiet, at the line's right)
-	header.pin = Skin.SmallButton(header, L.PIN_ENTRANCE, GoEntrance, L.PIN_DESC, 20)
-	header.pin:SetPoint("TOPRIGHT", header, "TOPRIGHT", 0, -50)
-	header.pin:Hide()
-	-- The bar: what is done of all its quests.
-	header.bar = Skin.ProgressLine(header, 4)
-	header.bar:SetPoint("TOPLEFT", header, "TOPLEFT", 0, -76)
-	header.bar:SetPoint("RIGHT", header, "RIGHT", -64, 0)
-	header.progress = Skin.Text(header, "GameTooltipTextSmall", "soft")
-	header.progress:SetPoint("LEFT", header.bar, "RIGHT", 10, 0)
 	-- The filter: all, to take, in your log; the done ones hidden (with all).
 	header.filter = Skin.Choices(header, { { "all", L.FILTER_ALL }, { "take", L.FILTER_TAKE }, { "log", L.FILTER_LOG } },
 		function(key) SetFilter("filter", key) end, 24)
-	header.filter:SetPoint("TOPLEFT", header, "TOPLEFT", 0, -90)
+	header.filter:SetPoint("TOPLEFT")
 	header.hideDone = Skin.Check(header, L.HIDE_DONE, function() return State().hideDone ~= false end,
 		function(value) SetFilter("hideDone", value and true or false) end, L.HIDE_DONE_DESC)
 	header.hideDone:SetPoint("LEFT", header.filter, "RIGHT", 16, 0)
@@ -803,7 +440,7 @@ end
 -- Where the window's pieces go for a size: the places on the left take a little more room as the window widens, the
 -- place chosen the rest; the lists hold as many rows as fit.
 local function PlaceAll(self, width, height)
-	if not (dungeonList and libraryView) then return end
+	if not (list and libraryView) then return end
 	local margin = Skin.Margin() + 8
 	-- (larger text: the places as much wider as the kit makes the window)
 	local grow = 1 + math.max(0, Skin.TextScale() - 1) / 2
@@ -821,9 +458,15 @@ local function PlaceAll(self, width, height)
 	else
 		header.hideDone:SetPoint("LEFT", header.filter, "RIGHT", 16, 0)
 	end
-	dungeonList:Resize(left, room)
-	questWidth, questRoom, filterExtra = right, room, two and 28 or 0
-	SizeHeader()
+	list:SetSize(left, room)
+	local above = FILTER + (two and FILTER_SECOND or 0)
+	header:SetHeight(above)
+	panel:SetPoint("TOPLEFT", window and window.right or self.right, "TOPLEFT", 0, -above)
+	area:SetSize(right - 2 * PAD, room - above - 2 * PAD)
+	if self:IsShown() and (searching or chosenDungeon) and kind ~= "gear" and kind ~= "books" then
+		DrawPlaces()
+		DrawQuests()
+	end
 	libraryView:Resize(width - margin * 2, room)
 	gearView:Resize(width - margin * 2, room)
 	TopLine()
@@ -832,9 +475,9 @@ end
 -- Its pieces, made once (Skin.Window has made the frame, the heading and the "?").
 local function BuildAll(self)
 	local margin, title = self.margin, self.title
-	local list = {}
-	for _, tab in ipairs(TABS) do list[#list + 1] = { tab[1], TabName(tab) } end
-	tabs = Skin.Tabs(self, list, ShowTab)
+	local named = {}
+	for _, tab in ipairs(TABS) do named[#named + 1] = { tab[1], TabName(tab) } end
+	tabs = Skin.Tabs(self, named, ShowTab)
 	local game = Skin.GameWindows()
 	local base = Skin.Rule(self)
 	if game then
@@ -856,34 +499,28 @@ local function BuildAll(self)
 	else
 		self.search:SetPoint("BOTTOMRIGHT", base, "TOPRIGHT", 0, 3)
 	end
-	-- Left: the places, their levels, how many to take, a small bar of what is done.
-	dungeonList = Skin.Table(self, {
-		width = LEFT_WIDTH, rows = MAX_ROWS, rowHeight = Skin.ROW.compact, titles = false, icon = false, onClick = ChooseDungeon, onDraw = DrawPlaces,
-		columns = { { key = "range", width = 46 }, { key = "take", width = math.max(20, math.floor(14 * Skin.TextScale())) }, { key = "bar", width = BAR_WIDTH } },
-	})
-	dungeonList:SetPoint("TOPLEFT", base, "BOTTOMLEFT", 0, under)
-	local rule = Skin.Rule(self, true, 0.2)
-	-- (the game look: no line between the two lists, the game's quest log draws none)
-	if game then rule:SetAlpha(0) end
-	self.rule = rule
-	rule:SetPoint("TOPLEFT", dungeonList, "TOPRIGHT", GAP / 2, 0)
-	rule:SetPoint("BOTTOM", self, "BOTTOM", 0, margin)
-	-- Right: the place chosen, its quests.
+	-- Left: the places, on their pictures. Right: the filter, then the place chosen.
+	-- (in a frame of their own: their scroll bar comes and goes with them)
+	self.left = CreateFrame("Frame", nil, self)
+	self.left:SetAllPoints()
+	list = Skin.PictureList(self.left, { tile = ns.PlacePage.Tile, onClick = ChooseDungeon })
+	list:SetPoint("TOPLEFT", base, "BOTTOMLEFT", 0, under)
+	list:SetSize(LEFT_WIDTH, HEIGHT / 2)
 	local right = CreateFrame("Frame", nil, self)
 	self.right = right
-	right:SetPoint("TOPLEFT", dungeonList, "TOPRIGHT", GAP, 0)
+	right:SetPoint("TOPLEFT", list, "TOPRIGHT", GAP, 0)
 	right:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -margin, margin)
 	self.pick = Skin.Empty(right, L.NO_PLACE)
 	MakeHeader(right)
-	questList = Skin.Table(right, {
-		width = WIDTH - LEFT_WIDTH - GAP - margin * 2, rows = MAX_ROWS, rowHeight = Skin.ROW.compact, titles = false, icon = false,
-		onClick = ChooseQuest, onDraw = DrawQuests, columns = { { key = "chip", width = 84 } },
-		-- (its right click: the quest's actions, the pad's top button)
-		padRight = true, padRightWord = "MORE",
-	})
-	questList:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -8)
-	questList:SetPoint("RIGHT", right, "RIGHT", 0, 0)
-	questList:Hide()
+	panel = Skin.Panel(right)
+	panel:SetPoint("TOPLEFT", right, "TOPLEFT", 0, -FILTER)
+	panel:SetPoint("BOTTOMRIGHT")
+	area = Skin.Scroller(panel, { inside = true })
+	area:SetPoint("TOPLEFT", PAD, -PAD)
+	area:SetSize(WIDTH - LEFT_WIDTH - GAP - margin * 2 - 2 * PAD, HEIGHT / 2)
+	area:EnableMouse(true)
+	area.padTip = true
+	story = Skin.Story(area)
 	-- The gear tab's sheets, then the books' tab, across the window.
 	gearView = ns.GearView(self, WIDTH - margin * 2)
 	gearView:SetPoint("TOPLEFT", base, "BOTTOMLEFT", 0, under)
@@ -897,7 +534,11 @@ local function BuildAll(self)
 		ns.LearnAllLog()
 		Shown()
 	end)
-	self:HookScript("OnHide", function() ns.HearItems(false) end)
+	self:HookScript("OnHide", function()
+		ns.HearItems(false)
+		list:Rest()
+		story:Rest()
+	end)
 end
 
 local function Create()
@@ -1213,11 +854,11 @@ function ns.Init()
 		DungeonQuests = function() return Live() and ns.DungeonQuests() or {} end,
 		-- (the Adventures module: a dungeon's own quests for you, by its area, the lowest first: { id, name, level, finished, words (where you
 		-- stand), chip, tone (the chip's, nil: none), Sign(texture) })
-		PlaceQuests = function(area)
+		PlaceQuests = function(dungeon)
 			local out = {}
-			if not (Live() and type(area) == "number" and ns.HasData()) then return out end
+			if not (Live() and type(dungeon) == "number" and ns.HasData()) then return out end
 			ns.ReadYou()
-			for _, node in ipairs(ns.Tree(area, "dungeons")) do
+			for _, node in ipairs(ns.Tree(dungeon, "dungeons")) do
 				if node.dungeon then
 					local quest, status = node.quest, node.status
 					local chip, tone = ns.StatusChip(quest, status)

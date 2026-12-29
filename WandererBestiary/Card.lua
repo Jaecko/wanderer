@@ -127,6 +127,8 @@ local function PlaceTip()
 	return L.GO_THERE
 end
 
+ns.GoTo, ns.PlaceTip = GoTo, PlaceTip -- (the page of the regions)
+
 -- The drawing ----------------------------------------------------------------------------------------------------
 
 local y
