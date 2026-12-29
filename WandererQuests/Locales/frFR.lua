@@ -229,4 +229,7 @@ ns.LOCALES.frFR = {
 		NEXT_OUTING = "Votre quête est déjà en cours",
 		NEXT_OPEN = "Ouvrir la quête",
 		NEXT_OPEN_DESC = "Sa fiche dans le module Quêtes.",
+		TRACKER_ROAD_CLICK = "Clic : y aller.",
+		TRACKER_ROAD_OPEN = "Clic : voir la voie.",
+		TRACKER_ROAD_SHIFT = "Maj+clic : ne plus suivre cette voie.",
 }

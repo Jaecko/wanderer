@@ -229,4 +229,7 @@ ns.LOCALES.zhCN = {
 		NEXT_OUTING = "你的任务已在进行中",
 		NEXT_OPEN = "打开任务",
 		NEXT_OPEN_DESC = "在「任务」模块中查看详情。",
+		TRACKER_ROAD_CLICK = "点击：前往。",
+		TRACKER_ROAD_OPEN = "点击：查看这条路。",
+		TRACKER_ROAD_SHIFT = "Shift+点击：停止追踪这条路。",
 }

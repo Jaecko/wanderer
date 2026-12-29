@@ -229,4 +229,7 @@ ns.LOCALES.deDE = {
 		NEXT_OUTING = "Deine Quest läuft schon",
 		NEXT_OPEN = "Quest öffnen",
 		NEXT_OPEN_DESC = "Ihr Blatt im Modul Quests.",
+		TRACKER_ROAD_CLICK = "Klick: dorthin gehen.",
+		TRACKER_ROAD_OPEN = "Klick: den Weg ansehen.",
+		TRACKER_ROAD_SHIFT = "Umschalt-Klick: diesem Weg nicht mehr folgen.",
 }

@@ -850,17 +850,17 @@ local function Release()
 	wipe(rows)
 end
 
--- A row of a kind, its words set: "heading", "group", "quest", "objective", "failed", "timer", "turnin", "more".
+-- A row of a kind, its words set: "heading", "group", "quest", "objective", "failed", "timer", "turnin", "road", "roadstep", "more".
 local function Line(parent, kind, words, role, template)
 	local row = Row()
 	row:SetParent(parent)
 	row.kind = kind
 	-- (a controller goes from title to title, as on the game's list: what is written under a title is not stopped on,
 	-- but for the line to hand it in and an item asked, where it comes from)
-	row.padIgnored = (kind == "objective" or kind == "failed" or kind == "timer") or nil
+	row.padIgnored = (kind == "objective" or kind == "failed" or kind == "timer" or kind == "roadstep") or nil
 	row.padAlt, row.padAltWord = nil, nil
 	-- (the top button: a right click's menu, on a quest's lines and the heading; a zone's name and "n more" have none)
-	row.padRight = (kind == "quest" or kind == "turnin" or kind == "objective" or kind == "heading") or nil
+	row.padRight = (kind == "quest" or kind == "turnin" or kind == "objective" or kind == "heading" or kind == "road") or nil
 	row.text:SetFontObject(Skin.FontFor(template or "GameFontNormal"))
 	if type(role) == "table" then row.text:SetTextColor(role[1], role[2], role[3]) else row.text:SetTextColor(Skin.ScreenRGB(role)) end
 	row.text:SetShadowColor(0, 0, 0, 0.95)
@@ -924,7 +924,7 @@ local function ListWidth() return math.floor(WIDTH * math.max(1, Skin.TextScale(
 local function Width(row, left)
 	local count = U.Measure(row.count, "GetStringWidth", 0)
 	local right = 0
-	if row.compact or row.kind == "heading" or (count > 0 and row.kind == "objective") then
+	if row.compact or row.kind == "heading" or row.kind == "road" or (count > 0 and row.kind == "objective") then
 		right = math.max(COUNT_ROOM, count + 6)
 	elseif row.kind == "quest" then
 		right = math.max(ns.OnAtlas() and PIN_ROOM or 0, count > 0 and count + 6 or 0)
@@ -1104,6 +1104,35 @@ local function DrawQuest(parent, quest, y, featured, compact)
 	return y
 end
 
+-- The road followed in the Adventures module (its page of the ways in): the place, how far along, the step to do now. A click goes
+-- to it, or opens the road when there is nowhere to go; a right click opens the road, Shift lets it go.
+local function FollowedRoad()
+	local api = rawget(_G, "WandererAdventures")
+	return type(api) == "table" and api.FollowedRoad and api.FollowedRoad() or nil
+end
+local function DrawRoad(parent, road, y)
+	local title = Line(parent, "road", road.title, "gold", "GameFontNormal")
+	Mark(title, "star", "gold", 11)
+	title.count:SetText(road.count)
+	title:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
+	title:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+	y = y + Height(title, 15)
+	local step = Line(parent, "roadstep", road.words, "text", "GameFontHighlight")
+	Wrap(step, 3)
+	step:SetPoint("TOPLEFT", parent, "TOPLEFT", INDENT, -y)
+	step:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+	y = y + Height(step, 13, INDENT)
+	for _, row in ipairs({ title, step }) do
+		row.tip = { road.title, ns.TipLine(road.words, "text"), ns.TipLine(road.run and L.TRACKER_ROAD_CLICK or L.TRACKER_ROAD_OPEN, "blue"), ns.TipLine(L.TRACKER_ROAD_SHIFT, "blue") }
+		row.onClick = function(_, button)
+			if button ~= "RightButton" and IsShiftKeyDown() then return road.unfollow() end
+			if button ~= "RightButton" and road.run then return road.run() end
+			road.open()
+		end
+	end
+	return y
+end
+
 -- The quest's item: a button of the game's protected kind, beside its title (made and placed out of a fight). The one
 -- the game names for the quest, else (it names none for many old quests) the one our data says is used for it: in your
 -- bags and with a use. { link, icon, id, index (the game's own) }, or nil.
@@ -1276,8 +1305,9 @@ local function Draw()
 	Fit()
 	Release()
 	local featured, groups, count = ns.TrackerModel()
+	local road = FollowedRoad()
 	-- (nothing followed: nothing on the screen, as the game's own list)
-	if count == 0 then
+	if count == 0 and not road then
 		offset, root.more = 0, false
 		PlaceItems()
 		return root:Hide()
@@ -1322,6 +1352,7 @@ local function Draw()
 			y = DrawQuest(featuredFrame, featured, 2, true, "tight") + GAP + 2
 		end
 	end
+	if road and not mine.closed then y = DrawRoad(featuredFrame, road, y + 2) + GAP + 2 end
 	featuredFrame:SetHeight(math.max(1, y))
 	listFrame:ClearAllPoints()
 	listFrame:SetPoint("TOPLEFT", featuredFrame, "BOTTOMLEFT", 0, 0)

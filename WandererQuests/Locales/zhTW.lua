@@ -229,4 +229,7 @@ ns.LOCALES.zhTW = {
 		NEXT_OUTING = "你的任務已在進行中",
 		NEXT_OPEN = "打開任務",
 		NEXT_OPEN_DESC = "在「任務」模組中查看詳情。",
+		TRACKER_ROAD_CLICK = "點擊：前往。",
+		TRACKER_ROAD_OPEN = "點擊：查看這條路。",
+		TRACKER_ROAD_SHIFT = "Shift+點擊：停止追蹤這條路。",
 }

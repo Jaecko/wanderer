@@ -229,4 +229,7 @@ ns.LOCALES.itIT = {
 		NEXT_OUTING = "La tua missione è già in corso",
 		NEXT_OPEN = "Apri la missione",
 		NEXT_OPEN_DESC = "La sua scheda nel modulo Missioni.",
+		TRACKER_ROAD_CLICK = "Clic: vai lì.",
+		TRACKER_ROAD_OPEN = "Clic: vedi la via.",
+		TRACKER_ROAD_SHIFT = "Maiusc+clic: non seguire più questa via.",
 }

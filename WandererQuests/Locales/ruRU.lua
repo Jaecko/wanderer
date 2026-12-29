@@ -229,4 +229,7 @@ ns.LOCALES.ruRU = {
 		NEXT_OUTING = "Ваше задание уже выполняется",
 		NEXT_OPEN = "Открыть задание",
 		NEXT_OPEN_DESC = "Его карточка в модуле «Задания».",
+		TRACKER_ROAD_CLICK = "Щелчок: идти туда.",
+		TRACKER_ROAD_OPEN = "Щелчок: показать путь.",
+		TRACKER_ROAD_SHIFT = "Shift+щелчок: больше не следовать этим путем.",
 }

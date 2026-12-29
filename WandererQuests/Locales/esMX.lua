@@ -229,4 +229,7 @@ ns.LOCALES.esES = {
 		NEXT_OUTING = "Tu misión ya está en curso",
 		NEXT_OPEN = "Abrir la misión",
 		NEXT_OPEN_DESC = "Su ficha en el módulo Misiones.",
+		TRACKER_ROAD_CLICK = "Clic: ir allí.",
+		TRACKER_ROAD_OPEN = "Clic: ver el camino.",
+		TRACKER_ROAD_SHIFT = "Mayús+clic: dejar de seguir este camino.",
 }

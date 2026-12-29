@@ -229,4 +229,7 @@ ns.LOCALES.koKR = {
 		NEXT_OUTING = "이미 진행 중인 퀘스트가 있습니다",
 		NEXT_OPEN = "퀘스트 열기",
 		NEXT_OPEN_DESC = "퀘스트 모듈의 퀘스트 정보입니다.",
+		TRACKER_ROAD_CLICK = "클릭: 그곳으로 이동.",
+		TRACKER_ROAD_OPEN = "클릭: 길 보기.",
+		TRACKER_ROAD_SHIFT = "Shift+클릭: 이 길을 그만 따라가기.",
 }

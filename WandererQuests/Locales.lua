@@ -232,6 +232,9 @@ local LOCALES = {
 		NEXT_OUTING = "Your quest is already under way",
 		NEXT_OPEN = "Open the quest",
 		NEXT_OPEN_DESC = "Its sheet in the Quests module.",
+		TRACKER_ROAD_CLICK = "Click: go to it.",
+		TRACKER_ROAD_OPEN = "Click: see the road.",
+		TRACKER_ROAD_SHIFT = "Shift-click: stop following this road.",
 	},
 }
 -- The client's language comes in its own file, loaded after this one (Locales/<code>.lua).

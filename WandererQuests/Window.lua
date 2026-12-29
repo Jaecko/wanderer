@@ -1260,14 +1260,16 @@ function ns.Init()
 			end
 			return out
 		end,
-		-- (the sheet's one thing to do now for a quest: its words, what runs it, its sentence; nil: none)
+		-- (the sheet's one thing to do now for a quest: its words, what runs it, its sentence, who and in which zone; nil: none)
 		StepAction = function(id)
 			local quest = Known(id)
 			if not quest then return nil end
 			local words, who, info, tip = ns.MainAction(quest, ns.Status(quest), ns.Asks(quest))
 			if not words then return nil end
-			return words, function() ns.Follow(who, info) end, tip
+			return words, function() ns.Follow(who, info) end, tip, who.name, who.zone and ns.AreaName(who.zone) or nil
 		end,
+		-- (the road followed in the Adventures module changed: its line on the screen)
+		RefreshTracker = function() ns.RefreshTracker() end,
 		HideSheet = function(beside) if ns.SheetOwner() == beside then ns.HideSheet() end end,
 		-- (the quest on the sheet beside that window now: nil when closed or beside another)
 		SheetQuest = function(beside)
