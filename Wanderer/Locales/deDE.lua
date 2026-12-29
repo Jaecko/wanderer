@@ -2192,4 +2192,5 @@ for key, text in pairs({
 	STORY_1637 = "Die Orcs bauten sie in den roten Fels und gaben ihr den Namen Orgrim Schicksalshammers.",
 	STORY_1638 = "Die Stadt der Tauren auf ihren hohen Tafelbergen, wo der Wind das erste Wort hat.",
 	STORY_1657 = "Die Stadt der Nachtelfen auf dem Gipfel von Teldrassil, zwischen Tempeln, Wasser und Stille.",
+	DOOR_GO_DESC = "Zeigt den Weg zum Eingang dieses Ortes.",
 }) do L[key] = text end

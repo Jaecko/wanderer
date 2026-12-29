@@ -45,7 +45,8 @@ end
 
 -- Pieces ----------------------------------------------------------------------------------------------------------------------
 
--- A boss's round face: its picture as the game draws it, else its rank in the place.
+-- A boss's round face: its picture as the game draws it, else a skull (its picture asked for: Loot.WantFace).
+local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
 local function Face(owner, size)
 	local face = Skin.RoundPortrait(owner, size)
 	face.ground = owner:CreateTexture(nil, "BORDER", nil, 1)
@@ -53,13 +54,16 @@ local function Face(owner, size)
 	face.ground:SetPoint("CENTER", face, "CENTER")
 	face.ground:SetColorTexture(0.1, 0.09, 0.07, 1)
 	Skin.RoundMask(owner, face.ground)
-	face.rank = Skin.Text(owner, "GameFontNormalLarge", "kicker")
-	face.rank:SetPoint("CENTER", face, "CENTER")
+	face.skull = owner:CreateTexture(nil, "ARTWORK")
+	face.skull:SetSize(size * 0.6, size * 0.6)
+	face.skull:SetPoint("CENTER", face, "CENTER")
+	face.skull:SetTexture(SKULL)
 	function face:Draw(boss)
 		local draw = rawget(_G, "SetPortraitTextureFromCreatureDisplayID")
 		local drawn = boss.face and draw and pcall(draw, self, boss.face) or false
 		self:SetShown(drawn)
-		self.rank:SetText(drawn and "" or tostring(boss.index))
+		self.skull:SetShown(not drawn)
+		if not drawn then ns.Loot.WantFace(boss) end
 	end
 	return face
 end

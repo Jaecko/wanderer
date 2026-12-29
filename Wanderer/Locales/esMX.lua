@@ -2192,4 +2192,5 @@ for key, text in pairs({
 	STORY_1637 = "Los orcos la levantaron en la roca roja y le dieron el nombre de Orgrim Martillo Maldito.",
 	STORY_1638 = "La ciudad de los tauren en sus altas mesetas, donde el viento tiene la primera palabra.",
 	STORY_1657 = "La ciudad de los elfos de la noche en la cima de Teldrassil, entre templos, agua y silencio.",
+	DOOR_GO_DESC = "Muestra el camino hasta la entrada de este lugar.",
 }) do L[key] = text end

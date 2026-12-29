@@ -389,16 +389,12 @@ function Skin.CreateKicker(parent, text)
 	return kicker
 end
 
--- The windows that keep their place (the bags, the reminders, the quests, the auction house...) never
--- cover each other: they hold to each other like magnets. Let go near another one (or over it), a window
--- comes against its nearest side, lined up with it when they almost are. Opened (or grown) over another,
--- the smaller one steps beside the larger, for this time only. Let go with Shift: placed freely, where
--- it is, over another if you wish (never moved then). The one clicked comes on top of the others.
-local placed = {}
-local STEP = 4 -- between two windows held together
+-- The windows that keep their place (the bags, the reminders, the quests, the auction house...) stand where you put them, over one
+-- another if you wish (user, 2026-12-29): nothing pushes them, nothing pulls them. The one clicked comes on top of the others. What
+-- belongs to a window (its sheet, its card, its drawer) is placed beside it by Skin.Beside.
 
 -- What moved the windows, kept in the saved data (WandererDB.windowTrace, the last 80 lines) to be read outside the
--- game when a window goes astray: each drag, each push, with the window's anchors.
+-- game when a window goes astray: each drag, each move with a controller, with the window's anchors.
 local function Anchors(window)
 	local parts = {}
 	for index = 1, (window.GetNumPoints and window:GetNumPoints() or 0) do
@@ -418,7 +414,6 @@ local function WindowTrace(window, what)
 	while #trace > 80 do table.remove(trace, 1) end
 end
 ns.WindowTrace = WindowTrace
-local PULL = 24 -- how near a side pulls
 
 -- A window on the screen (its scale applied): left, bottom, right, top; nil when not placed yet.
 local function Box(window)
@@ -428,126 +423,25 @@ local function Box(window)
 	return { left * scale, bottom * scale, (left + width) * scale, (bottom + height) * scale }
 end
 
-local function Covers(a, b, margin)
-	margin = margin or 0
-	return a[1] - margin < b[3] and b[1] < a[3] + margin and a[2] - margin < b[4] and b[2] < a[4] + margin
-end
-
 local function Screen()
 	local scale = UIParent:GetEffectiveScale()
 	return UIParent:GetWidth() * scale, UIParent:GetHeight() * scale
-end
-
--- Placed freely by you (Shift): never moved.
-local function Free(window)
-	local saved = window.wandererSave and ns.root and ns.Spots()[window.wandererSave]
-	return type(saved) == "table" and saved[4] == true
-end
-
--- A spot (left, bottom, right, top) on the screen and over no other window shown.
-local function Fits(window, spot)
-	local width, height = Screen()
-	if spot[1] < 0 or spot[2] < 0 or spot[3] > width or spot[4] > height then return false end
-	for _, another in ipairs(placed) do
-		if another ~= window and another:IsShown() then
-			local seen = Box(another)
-			if seen and Covers(spot, seen) then return false end
-		end
-	end
-	return true
 end
 
 -- Its top left corner put there (on the screen's scale), as the game keeps it (from the screen's top left).
 local function MoveTo(window, left, top)
 	local scale = window:GetEffectiveScale()
 	local _, height = Screen()
-	WindowTrace(window, "pushed from")
+	WindowTrace(window, "moved from")
 	window:ClearAllPoints()
 	window:SetPoint("TOPLEFT", UIParent, "TOPLEFT", left / scale, (top - height) / scale)
-	WindowTrace(window, "pushed to")
-end
-
--- The places against another window (its box), the nearest first: { left, top, how far }. Lined up with
--- it (top with top, left with left) when they almost are.
-local function Sides(box, other)
-	local width, height = box[3] - box[1], box[4] - box[2]
-	local top, left = box[4], box[1]
-	if math.abs(top - other[4]) <= PULL then top = other[4] end
-	if math.abs(box[2] - other[2]) <= PULL and math.abs(top - other[4]) > PULL then top = other[2] + height end
-	if math.abs(left - other[1]) <= PULL then left = other[1] end
-	if math.abs(box[3] - other[3]) <= PULL and math.abs(left - other[1]) > PULL then left = other[3] - width end
-	local sides = {
-		{ other[1] - STEP - width, top }, -- on its left
-		{ other[3] + STEP, top }, -- on its right
-		{ left, other[4] + STEP + height }, -- above
-		{ left, other[2] - STEP }, -- below
-	}
-	for _, side in ipairs(sides) do side[3] = math.abs(side[1] - box[1]) + math.abs(side[2] - box[4]) end
-	table.sort(sides, function(a, b) return a[3] < b[3] end)
-	return sides
-end
-
--- Against the other, at the nearest place that fits; false when none does.
-local function Against(window, box, other)
-	local width, height = box[3] - box[1], box[4] - box[2]
-	for _, side in ipairs(Sides(box, other)) do
-		if Fits(window, { side[1], side[2] - height, side[1] + width, side[2] }) then
-			MoveTo(window, side[1], side[2])
-			return true
-		end
-	end
-	return false
-end
-
--- Let go: held against the nearest window it is over or near.
-local function Hold(window)
-	local box = Box(window)
-	if not box then return end
-	local nearest, distance
-	for _, other in ipairs(placed) do
-		local theirs = other ~= window and other:IsShown() and Box(other)
-		if theirs and Covers(box, theirs, PULL) then
-			local far = math.abs((box[1] + box[3]) - (theirs[1] + theirs[3])) + math.abs((box[2] + box[4]) - (theirs[2] + theirs[4]))
-			if not distance or far < distance then nearest, distance = theirs, far end
-		end
-	end
-	if nearest then Against(window, box, nearest) end
-end
-
--- Opened or grown over another: the smaller beside the larger (never one placed freely).
-local function StepAside(window)
-	if not window:IsShown() then return end
-	for _, other in ipairs(placed) do
-		local mine, theirs = Box(window), other ~= window and other:IsShown() and Box(other)
-		if mine and theirs and Covers(mine, theirs) and not (Free(window) or Free(other)) then
-			if (mine[3] - mine[1]) * (mine[4] - mine[2]) > (theirs[3] - theirs[1]) * (theirs[4] - theirs[2]) then
-				Against(other, theirs, mine)
-			else
-				Against(window, mine, theirs)
-			end
-		end
-	end
+	WindowTrace(window, "moved to")
 end
 
 local function Keep(window, save)
-	placed[#placed + 1] = window
 	window.wandererSave = save
 	if window.SetToplevel then window:SetToplevel(true) end
-	-- Shown, or grown (a moment after: its content laid out first).
-	local soon = false
-	local function Soon()
-		if soon then return end
-		soon = true
-		C_Timer.After(0.1, function()
-			soon = false
-			if IsMouseButtonDown and IsMouseButtonDown("LeftButton") then return Soon() end -- (still dragged)
-			StepAside(window)
-		end)
-	end
-	window:HookScript("OnShow", Soon)
-	window:HookScript("OnSizeChanged", function(self) if self:IsShown() then Soon() end end)
 end
-Skin.StepAside, Skin.Hold = StepAside, Hold -- (tests)
 Skin.WindowBox, Skin.MoveWindow = Box, MoveTo -- (PadHands.lua: a window moved with the controller)
 
 -- What every Wanderer window does: moved by dragging it (its place kept in
@@ -620,12 +514,9 @@ function Skin.Dress(window, point, save, onClose)
 		self.wandererDragging = false
 		self:StopMovingOrSizing()
 		WindowTrace(self, "drag stop")
-		-- Held against the nearest window, unless let go with Shift (placed freely, kept so).
-		local free = save and IsShiftKeyDown and IsShiftKeyDown() or false
-		if save and not free then Hold(self) end
 		if save and ns.root then
 			local anchor, _, _, x, y = self:GetPoint(1)
-			ns.Spots()[save] = { anchor, x, y, free or nil }
+			ns.Spots()[save] = { anchor, x, y }
 		end
 	end)
 	local saved = save and ns.root and ns.Spots()[save]

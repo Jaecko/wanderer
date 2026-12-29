@@ -1370,6 +1370,17 @@ function Skin.SmallButton(parent, text, onClick, tooltip, height)
 	return button
 end
 
+-- The button that shows the way to a dungeon's or a raid's entrance. button:For(area): shown when its door is known (Util.Door).
+function Skin.DoorButton(parent, height)
+	local button = Skin.SmallButton(parent, ns.L.GO_THERE, function(self) if self.go then self.go() end end, ns.L.DOOR_GO_DESC, height)
+	function button:For(area)
+		self.go = U.DoorGo(area)
+		self:SetShown(self.go ~= nil)
+	end
+	button:Hide()
+	return button
+end
+
 -- A quiet button made of one glyph (a cog, an undo...): in the label's color, gold under the mouse, its
 -- tooltip (a line, lines, or a function giving them). size: the glyph's (the button a little larger).
 -- rightWord: only when its right click does something else than its left one (the pad's top button then, said

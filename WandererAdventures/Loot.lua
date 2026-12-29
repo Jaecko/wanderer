@@ -99,6 +99,51 @@ function Loot.Judge(item) return W.JudgeItem(item) end
 function Loot.Has(map) return map ~= nil and ns.BOSSES[map] ~= nil end
 function Loot.Area(map) return ns.BOSSES[map] and ns.BOSSES[map].area or nil end
 
+-- A boss whose picture the data does not have (WoW Forever's own): asked of the game once per session by its creature, on a model
+-- nobody sees, then kept in its record. The game answers when it has loaded the creature, in a moment.
+local probe
+local waiting, asked = {}, {} -- the bosses still to ask; creature -> true
+local ASK_TRIES, ASK_EVERY = 6, 0.5
+local AskNext
+local function Answer(boss, tries)
+	local face = Clean(Safe(probe.GetDisplayInfo, probe))
+	-- (the last one's again: not this creature's yet)
+	if type(face) == "number" and face > 0 and face ~= probe.last then
+		probe.last = face
+		U.Sub(Records(), boss.id).face = face
+		ns.Changed()
+	elseif tries < ASK_TRIES then
+		return C_Timer.After(ASK_EVERY, function() Answer(boss, tries + 1) end)
+	end
+	AskNext()
+end
+function AskNext()
+	local boss = table.remove(waiting, 1)
+	probe.busy = boss ~= nil
+	if not boss then return probe:Hide() end
+	probe:Show()
+	Safe(probe.ClearModel, probe)
+	Safe(probe.SetCreature, probe, boss.npc)
+	C_Timer.After(ASK_EVERY, function() Answer(boss, 1) end)
+end
+function Loot.WantFace(boss)
+	if boss.face or not boss.npc or asked[boss.npc] then return end
+	asked[boss.npc] = true
+	if probe == nil then
+		local ok, made = pcall(CreateFrame, "PlayerModel", nil, UIParent)
+		probe = ok and made and made.SetCreature and made.GetDisplayInfo and made or false
+		if probe then
+			probe:SetSize(1, 1)
+			probe:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, 0)
+			probe:SetAlpha(0)
+			probe:EnableMouse(false)
+		end
+	end
+	if not probe then return end
+	waiting[#waiting + 1] = boss
+	if not probe.busy then AskNext() end
+end
+
 -- A place's bosses in their order: { id, index, name, npc (nil: not known), face (its picture), kills, items = { { id, chance (percent, nil: not
 -- known), found (times you saw it) } } }.
 function Loot.Bosses(map)
@@ -106,7 +151,7 @@ function Loot.Bosses(map)
 	for index, row in ipairs(ns.BOSSES[map] or {}) do
 		local record = Records()[row[1]]
 		if type(record) ~= "table" then record = {} end
-		local boss = { id = row[1], index = index, name = NameOf(row), npc = row[2] > 0 and row[2] or tonumber(record.npc), face = row[3] > 0 and row[3] or nil,
+		local boss = { id = row[1], index = index, name = NameOf(row), npc = row[2] > 0 and row[2] or tonumber(record.npc), face = row[3] > 0 and row[3] or tonumber(record.face),
 			kills = tonumber(record.kills) or 0, items = {} }
 		local at = {}
 		for place = 1, #(row[4] or {}), 2 do

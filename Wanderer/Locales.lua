@@ -2206,6 +2206,7 @@ local L = {
 	STORY_1637 = "The orcs built it in the red rock, and gave it the name of Orgrim Doomhammer.",
 	STORY_1638 = "The tauren's city on its high mesas, where the wind has the first word.",
 	STORY_1657 = "The night elves' city at the top of Teldrassil, among temples, water and silence.",
+	DOOR_GO_DESC = "Shows the way to the entrance of this place.",
 }
 
 

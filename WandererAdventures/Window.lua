@@ -572,6 +572,9 @@ local function Banner()
 	frame.chip = Skin.Chip(front)
 	frame.chip:SetPoint("TOPRIGHT", front, "TOPRIGHT", -12, -12)
 	frame.access = ns.Access.Build(front)
+	-- (the way to its entrance, whether you join a group or not)
+	frame.door = Skin.DoorButton(front, 24)
+	frame.door:SetPoint("BOTTOMRIGHT", front, "BOTTOMRIGHT", -12, 9)
 	-- (the height its words need: never one over another, whatever the size of the words)
 	function frame:Need()
 		local function Line(words, least) return math.max(least, words:GetHeight() or 0) end
@@ -598,6 +601,7 @@ local function DrawBanner()
 		Skin.FadeIn(banner.scene)
 	end
 	banner.access:Draw(activity)
+	banner.door:For(activity and ns.Loot.Area(activity.map))
 	Skin.PlaceArt(banner.art, activity or { category = Category() }, banner.artW / (bannerH - 2))
 	if not activity then
 		banner.art:SetAlpha(0.5)

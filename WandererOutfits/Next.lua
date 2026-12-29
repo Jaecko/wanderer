@@ -76,6 +76,9 @@ function Next.PlaceByKey(key)
 end
 local PlaceByKey = Next.PlaceByKey
 
+-- The area of the dungeon or raid an offer or a site is of (nil: elsewhere), for the way to its entrance.
+function Next.Area(to) return to and tonumber(tostring(to.key):match("^area:(%d+)$")) or nil end
+
 local function InBags()
 	local list = {}
 	U.EachBagItem(function(bag, slot, info)
@@ -120,6 +123,8 @@ local function Weigh(offer)
 			offer.planned = true
 			offer.actions = function(self)
 				local list = { unpack(own and own(self) or {}) } -- (a list of its own: a source may give the same one each time)
+				local go = U.DoorGo(Next.Area(self.site or self.outing))
+				if go then list[#list + 1] = { text = L.GO_THERE, tip = L.DOOR_GO_DESC, run = go } end
 				for _, act in ipairs(ns.Plan.Actions(self)) do list[#list + 1] = act end
 				return list
 			end

@@ -1542,6 +1542,21 @@ function Util.Go(map, x, y, title, info)
 	return Util.Pin(map, x, y)
 end
 
+-- A dungeon's or a raid's entrance, by its area: { map, x, y (from 0 to 1), name }, as the Quests module knows it; nil when unknown
+-- (or that module off). Util.DoorGo(area): what shows the way there, nil when no door is known.
+function Util.Door(area)
+	local quests = area and Util.Sister("WandererQuests")
+	for _, door in ipairs(quests and quests.Entrances and quests.Entrances() or {}) do
+		if door.area == area and door.map and door.x and door.y then return { map = door.map, x = door.x / 100, y = door.y / 100, name = door.name } end
+	end
+end
+function Util.DoorGo(area)
+	local door = Util.Door(area)
+	return door and function()
+		if not Util.Go(door.map, door.x, door.y, door.name) then ns.Print(ns.L.PIN_FAILED) end
+	end or nil
+end
+
 -- The game's windows -----------------------------------------------------------------------------------
 
 -- One of the game's windows out of sight (still open: the game's own window under Wanderer's), then back
