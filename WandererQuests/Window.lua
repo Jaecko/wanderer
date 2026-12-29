@@ -1,31 +1,28 @@
 local ADDON, ns = ...
 local L = ns.L
 
--- The window: the places of a tab on the left (your class's levels, the
--- dungeons, the zones, the secrets) on their pictures; the one chosen on the
--- right, told as a journey (Place.lua draws both), under a filter; a quest
--- clicked opens its sheet beside the window. The books and the gear take the
--- whole width. Here: which place, which filter, the search, the clicks. Its
--- pieces are Wanderer's own (Wanderer.Skin).
+-- The book of adventures: where to go today (Trip.lua); the zones, the dungeons and the raids, their places on the left on their
+-- pictures, the one chosen on the right told as a journey (Place.lua draws both); the tales, your class's story, the secrets and the
+-- books (Tales.lua, Library.lua); the run book (the Adventures part's Carnet.lua). A quest clicked opens its sheet beside the
+-- window. Here: which page, which place, which filter, the search, the clicks. Its pieces are Wanderer's own (Wanderer.Skin).
 
 local W = Wanderer
 local U = W.Util
 local Skin = W.Skin
 
-local WIDTH, HEIGHT = 900, 610 -- at first; then as you leave it
-local MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT = 720, 610, 1600, 1100
+local WIDTH, HEIGHT = 1100, 760 -- at first; then as you leave it
+local MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT = 940, 610, 1700, 1100
 local LEFT_WIDTH = 290
 local LEFT_MAX = 400 -- (the places' column widens a little with the window, never narrower than at first)
 local GAP = 14
 local TABS_AT, UNDER_TABS = 35, 10 -- the rule under the heading (the tabs stand on it, 5 of air above them), then the lists
--- (the game look: the heading in the game's bar; the tabs, the search, the "?" and the cog on one top line, the
--- game's divider under it, the lists under that)
+-- (the game look: the heading in the game's bar; the tabs, the group search, the "?" and the cog on one top line, the
+-- game's divider under it, the pages under that)
 local GAME_LINE = 8 -- the tabs' frame from the window's top (their art standing a little over it)
 local GAME_RULE = 38 -- the divider, where the tabs stand
-local GAME_TOP = 46 -- the lists
-local GAME_SEARCH_RIGHT = 52 -- the search's right end from the window's (the "?" and the cog right of it)
-local SEARCH_WIDTH, SEARCH_LEAST = 200, 140
-local FILTER, FILTER_SECOND = 32, 28 -- the filter above the place chosen, its second line when its words are long
+local GAME_TOP = 46 -- the pages
+local SEARCH = 24 -- the search above the places
+local FILTER, FILTER_SECOND = 26, 28 -- the filter of a place's quests, its second line when its words are long
 local PAD = 14 -- (the journey's air inside its panel)
 
 -- The game's own signs: a quest to take, a quest in your log.
@@ -38,7 +35,7 @@ ns.AVAILABLE_ICON = AVAILABLE_ICON
 local C = Skin.COLORS
 local STATUS = { closed = C.done }
 ns.STATUS_COLORS = STATUS -- (the quest sheet's too)
-local window, list, header, panel, area, story, gearView, libraryView
+local window, list, header, views, panel, area, story, wide, wideArea, wideStory
 local wantedQuest -- a quest asked from the game's log: chosen when its place is drawn
 local places, tree, sections, shown = {}, {}, {}, {} -- shown: the tree as the filter leaves it, in the order it is drawn
 local rows, opened = {}, {} -- (the rows drawn, by quest; the folded lines opened, by their key)
@@ -46,18 +43,20 @@ local searching -- the words searched, while some are
 local searchTitle -- (what the page says of them)
 local chosenDungeon, chosenQuest = nil, nil
 local shownPlace -- the place drawn last ("kind:id")
-local kind -- the tab shown: "class", "dungeons" or "zones" (the last one shown, kept)
-local chosenBy = {} -- each tab: the place chosen (its id)
-local tabs = {}
-local TABS = { { "class", "CLASS" }, { "dungeons", "DUNGEONS" }, { "zones", "TAB_ZONES" }, { "secrets", "SECRETS" }, { "books", "BOOKS" }, { "gear", "GEAR" } }
+-- The page shown: a tab's own, or one opened from it ("keys", every key and door; "class", "secrets", "books", the tales').
+local kind
+local TAB_OF = { trip = "trip", keys = "trip", zones = "zones", dungeons = "dungeons", tales = "tales", class = "tales", secrets = "tales", books = "tales", carnet = "carnet" }
+local LISTED = { zones = true, dungeons = true, class = true, secrets = true } -- (those with their places on the left)
+local OLD_TABS = { class = "tales", secrets = "tales", books = "tales", gear = "trip" } -- (what a save of before calls them)
+local chosenBy = {} -- each list: the place chosen (its id)
+local placeView = "quests" -- (what is looked at of a dungeon: "quests" or "bosses")
+local tabs, groupButton
+local TABS = { { "trip", "TAB_TRIP", "TRIP_TITLE" }, { "zones", "TAB_ZONES", "TAB_ZONES" }, { "dungeons", "TAB_DUNGEONS", "TAB_DUNGEONS" }, { "tales", "TAB_TALES", "TALES_TITLE" }, { "carnet", "TAB_BOOK", "TAB_BOOK" } }
 
--- A tab's name: the class one says your class.
-local function TabName(tab)
-	if tab[1] == "class" then
-		local name = UnitClass and UnitClass("player")
-		if type(name) == "string" and name ~= "" then return name end
-	end
-	return L[tab[2]]
+-- What the Adventures part gives the book (doors, bosses, groups, the run book), when it is there and on.
+function ns.Doors()
+	local found = U.Sister("WandererAdventures")
+	return found and found.Book and found.Book.On() and found.Book or nil
 end
 
 -- The window's own state (its tab, its size, its filter): this character's, kept here and not in a profile
@@ -75,7 +74,8 @@ function ns.WindowState()
 		mine = { tab = old.tab, filter = old.filter, hideDone = old.hideDone, size = old.size }
 		all[key] = mine
 	end
-	if type(mine.tab) ~= "string" then mine.tab = nil end
+	mine.tab = OLD_TABS[mine.tab] or mine.tab
+	if TAB_OF[mine.tab] ~= mine.tab then mine.tab = nil end
 	if not FILTERS[mine.filter] then mine.filter = nil end
 	if type(mine.hideDone) ~= "boolean" then mine.hideDone = nil end
 	local size = mine.size
@@ -138,20 +138,78 @@ local function Filter()
 	return state.filter or "all", state.hideDone ~= false
 end
 
+-- (what the pages of the Adventures part ask of this window)
+local DrawQuests, ShowPage
+local function Sheet(id)
+	local quest = ns.Quest(id)
+	if not quest then return end
+	-- (a second click closes it, as on a quest's line)
+	if ns.SheetOwner() == window and ns.SheetQuest() == quest then return ns.HideSheet() end
+	ns.ShowSheet(quest, window)
+end
+local function ShowBosses()
+	placeView = "bosses"
+	area:ScrollTo(0)
+	DrawQuests()
+end
+
+-- The views of a dungeon: its story, its bosses, its groups (the group search, in its own window).
+local function FillViews(entry, doors)
+	local info = entry.info
+	local count = doors.Groups(info.map)
+	local choices = { { "quests", L.VIEW_STORY } }
+	if info.bosses > 0 then choices[2] = { "bosses", L.VIEW_BOSSES } end
+	if info.searched and doors.FinderOn() then choices[#choices + 1] = { "groups", L.VIEW_GROUPS } end
+	local signature = #choices .. choices[#choices][1]
+	if views.signature ~= signature then
+		views.signature = signature
+		views:SetList(choices)
+	end
+	if info.searched and doors.FinderOn() then views:SetBadge("groups", count, "gold") end
+	views:Select(placeView)
+	views.fit = area:GetWidth() - 30
+	views:Layout()
+end
+
 -- The page of the place chosen (or of the search) drawn as it stands; where it was scrolled to stays.
-local DrawQuests
 function DrawQuests()
-	if not story then return end
+	if not story or not LISTED[kind] then return end
 	local entry = not searching and chosenDungeon or nil
 	if not (entry or searching) then return end
-	local maps = ns.Maps()
+	local maps, doors = ns.Maps(), ns.Doors()
 	local entrance = entry and kind == "dungeons" and ns.Entrance(entry.dungeon) or nil
 	local filter = Filter()
+	local info = entry and entry.info
+	if not (info and info.bosses > 0) then placeView = "quests" end
+	if info then FillViews(entry, doors) end
+	local function Go() ns.GoOrSay(entrance.map, entrance.x, entrance.y, entry.dungeon.name) end
 	rows = ns.PlacePage.Draw({ story = story, entry = entry, kind = kind, tree = tree, sections = sections, shown = shown, whole = filter == "all",
 		title = searchTitle, empty = searching and L.SEARCH_NONE or L.FILTER_EMPTY, chosen = chosenQuest, opened = opened,
-		choose = ns.ChooseQuest, redraw = DrawQuests, entrance = entrance,
-		Go = function() ns.GoOrSay(entrance.map, entrance.x, entrance.y, entry.dungeon.name) end,
-		route = maps and maps.Route and ns.QuestRoute or nil })
+		choose = ns.ChooseQuest, redraw = DrawQuests, entrance = entrance, Go = Go, route = maps and maps.Route and kind == "zones" and ns.QuestRoute or nil,
+		page = placeView, views = views, filter = header, doors = doors, open = ShowPage, bosses = ShowBosses,
+		back = (kind == "class" or kind == "secrets") and function() ShowPage("tales") end or nil,
+		roads = { sheet = Sheet, redraw = DrawQuests, boss = function(map, boss)
+			doors.PickBoss(map, boss)
+			ns.OpenPage("dungeons", doors.Area(map), "bosses")
+		end },
+		loot = { window = window, name = entry and entry.dungeon.name, redraw = DrawQuests, Go = entrance and Go or nil } })
+end
+
+-- The pages of the whole width: the first one, every key, the tales, the books.
+local function Flat(found)
+	local out = {}
+	for _, entry in ipairs(found) do if not entry.header then out[#out + 1] = entry end end
+	return out
+end
+local PlaceEntries
+local function DrawWide()
+	if not wide or LISTED[kind] or kind == "carnet" then return end
+	if kind == "tales" then return ns.Tales.Draw({ story = wideStory, open = ShowPage, redraw = DrawWide }) end
+	if kind == "books" then return ns.Library.Draw(wideStory, function() ShowPage("tales") end) end
+	local view = { story = wideStory, place = ShowPage, redraw = DrawWide, quest = function(quest) ns.ShowSheet(quest, window) end }
+	if kind == "keys" then return ns.Trip.DrawKeys(view, function() ShowPage("trip") end) end
+	view.dungeons, view.zones = Flat(ns.PlacePage.Groups(PlaceEntries("dungeons"), "dungeons")), Flat(ns.PlacePage.Groups(PlaceEntries("zones"), "zones"))
+	ns.Trip.Draw(view)
 end
 
 -- A quest's card (its right click, the pad's top button): the same actions as on the list of quests followed.
@@ -185,7 +243,6 @@ end
 -- quest chosen with it while it is there.
 local function ShowDungeon()
 	local entry = chosenDungeon
-	header:SetShown(entry ~= nil)
 	panel:SetShown(entry ~= nil)
 	window.pick:SetShown(entry == nil)
 	if not entry then
@@ -195,7 +252,7 @@ local function ShowDungeon()
 	local place = kind .. ":" .. entry.dungeon.id
 	local same, before = place == shownPlace, chosenQuest and chosenQuest.quest.id
 	shownPlace = place
-	tree = ns.Tree(entry.dungeon.id, kind)
+	tree = entry.levels.total > 0 and ns.Tree(entry.dungeon.id, kind) or {}
 	-- (a quest asked from elsewhere is shown whatever the filter says)
 	local filter, hideDone = Filter()
 	sections, shown = ns.PlacePage.Sections(tree, filter, hideDone, wantedQuest)
@@ -204,6 +261,7 @@ local function ShowDungeon()
 	header.hideDone:SetEnabled(filter == "all")
 	header.hideDone:SetAlpha(filter == "all" and 1 or 0.4)
 	local wanted = wantedQuest
+	if wanted then placeView = "quests" end
 	chosenQuest, wantedQuest = nil, nil
 	local target = wanted or same and before
 	for _, node in ipairs(shown) do
@@ -223,9 +281,17 @@ end
 
 -- The places -----------------------------------------------------------------------------------------
 
--- (a search: its quests come from everywhere, no place is the one shown)
+-- (a search: its quests come from everywhere, no place is the one shown; the places of that name first, all of them without one)
 local function DrawPlaces()
-	if list then list:Draw(ns.PlacePage.Groups(places, kind), not searching and chosenDungeon or nil) end
+	if not list then return end
+	local found = places
+	if searching then
+		local words = U.Fold(searching)
+		found = {}
+		for _, entry in ipairs(places) do if U.Matches(entry.dungeon.name, words, true) then found[#found + 1] = entry end end
+		if not found[1] then found = places end
+	end
+	list:Draw(ns.PlacePage.Groups(found, kind), not searching and chosenDungeon or nil)
 end
 
 local SearchQuests
@@ -242,45 +308,85 @@ local function ChooseDungeon(entry)
 	ShowDungeon()
 end
 
--- The tabs' links: the one shown in gold.
+-- The tab shown in gold, the heading it gives.
 local TopLine
 local function DrawTabs()
-	for _, tab in ipairs(TABS) do tabs:SetLabel(tab[1], TabName(tab)) end
-	tabs:Select(kind)
+	local tab = TAB_OF[kind]
+	tabs:Select(tab)
+	for _, one in ipairs(TABS) do if one[1] == tab then window.title:SetText(L[one[3]]) end end
+	local doors = ns.Doors()
+	groupButton:SetShown(doors ~= nil and doors.FinderOn())
 	TopLine()
 end
 
--- Every place of the tab with quests for you, by level (where you stand as last read: ns.ReadYou).
-local function Fill()
-	if searching then return SearchQuests(searching) end
-	kind = kind or State().tab or "class"
-	DrawTabs()
-	-- The gear tab: two character sheets in place of the places and their quests; the books' tab: the books.
-	local gear, books = kind == "gear", kind == "books"
-	window.left:SetShown(not (gear or books))
-	window.right:SetShown(not (gear or books))
-	gearView:SetShown(gear)
-	libraryView:SetShown(books)
-	-- (a sheet open from either: where you stand with its quest, drawn again too)
-	if gear or books then ns.RefreshSheet() end
-	if gear then return ns.DrawGear() end
-	if books then return ns.DrawLibrary() end
-	places = {}
-	for _, dungeon in ipairs(ns.Places(kind)) do
+-- Every place of a list with something for you, by level (where you stand as last read: ns.ReadYou): its quests; a zone's secrets
+-- and books; what the Adventures part knows of a dungeon or a raid, the ones without a quest too.
+function PlaceEntries(which)
+	local out, seen, doors = {}, {}, which == "dungeons" and ns.Doors() or nil
+	local secrets, books = nil, nil
+	if which == "zones" then secrets, books = ns.Tales.Secrets(), ns.Library.Books() end
+	for _, dungeon in ipairs(ns.Places(which)) do
 		-- (its summary only: the tree is made for the place chosen)
-		local levels = ns.Summary(dungeon.id, kind)
-		if levels.total > 0 then places[#places + 1] = { dungeon = dungeon, levels = levels } end
+		local levels, info = ns.Summary(dungeon.id, which), doors and doors.Place(dungeon.id) or nil
+		seen[dungeon.id] = true
+		if levels.total > 0 or info then
+			out[#out + 1] = { dungeon = dungeon, levels = levels, info = info, secrets = secrets and ns.Tales.In(dungeon.id, secrets), books = books and ns.Library.On(ns.MapOf(dungeon.id), books) }
+		end
 	end
-	-- (the places by level)
-	table.sort(places, function(a, b)
-		if a.levels.low ~= b.levels.low then return (a.levels.low or 0) < (b.levels.low or 0) end
+	for _, id in ipairs(doors and doors.Areas() or {}) do
+		local info = not seen[id] and doors.Place(id)
+		local name = info and ns.AreaName(id)
+		if name then out[#out + 1] = { dungeon = { id = id, name = name, raid = info.raid }, levels = ns.Summary(id, which), info = info } end
+	end
+	local function Low(entry) return entry.info and entry.info.low or entry.levels.low or 0 end
+	table.sort(out, function(a, b)
+		local x, y = Low(a), Low(b)
+		if x ~= y then return x < y end
 		return a.dungeon.name < b.dungeon.name
 	end)
-	-- The one chosen kept; else (a zone) the one you are in; else the first one near your level.
+	return out
+end
+
+-- The page shown, drawn from where you stand.
+local function Fill()
+	if searching then return SearchQuests(searching) end
+	kind = kind or State().tab or "trip"
+	local doors = ns.Doors()
+	-- (the run book goes with the Adventures part)
+	if kind == "carnet" and not doors then kind = "trip" end
+	DrawTabs()
+	local listed = LISTED[kind] or false
+	window.left:SetShown(listed)
+	window.right:SetShown(listed)
+	wide:SetShown(not listed and kind ~= "carnet")
+	if doors then
+		if not window.carnet then
+			window.carnet = true
+			doors.Carnet.Build(window, window.rule, window.pageW or WIDTH, window.pageH or HEIGHT)
+			doors.Carnet.Layout(window.pageW or WIDTH, window.pageH or HEIGHT)
+		end
+		doors.Carnet.SetShown(kind == "carnet")
+	end
+	if not listed then
+		-- (a sheet open from here: where you stand with its quest, drawn again too)
+		ns.RefreshSheet()
+		if kind == "carnet" then return doors.Carnet.Draw() end
+		return DrawWide()
+	end
+	places = PlaceEntries(kind)
+	-- The one chosen kept; else (a zone) the one you are in; else the first one within your reach.
 	local keep
 	local wanted = chosenBy[kind] or (kind == "zones" and ns.Here(kind)) or nil
 	for _, entry in ipairs(places) do
 		if wanted and entry.dungeon.id == wanted then keep = entry end
+	end
+	if not keep then
+		for _, entry in ipairs(Flat(ns.PlacePage.Groups(places, kind))) do
+			if entry.rank == "now" then
+				keep = entry
+				break
+			end
+		end
 	end
 	if not keep then
 		local level = ns.YourLevel()
@@ -293,6 +399,28 @@ local function Fill()
 	DrawPlaces()
 	if chosenDungeon and kind .. ":" .. chosenDungeon.dungeon.id ~= shownPlace then list:Seek(chosenDungeon) end
 	ShowDungeon()
+end
+
+-- A page opened (a tab's own or one of those behind it), a place of it chosen (what is looked at there: a dungeon's "bosses").
+function ShowPage(page, place, view)
+	if window and (window.search:GetText() or "") ~= "" then window.search:SetText("") end
+	searching = nil
+	local moved = kind ~= page
+	kind = page
+	State().tab = TAB_OF[page]
+	if place then
+		if chosenBy[page] ~= place then moved = true end
+		chosenBy[page] = place
+	end
+	placeView = view == "bosses" and "bosses" or view and "quests" or place and "quests" or placeView
+	local doors = ns.Doors()
+	if doors then doors.HideSheets(window) end
+	if moved then
+		list:ScrollTo(0)
+		area:ScrollTo(0)
+		wideArea:ScrollTo(0)
+	end
+	Fill()
 end
 
 -- The place's quests as a route of the Maps module: who gives the ones you may take, who takes back the ones
@@ -320,12 +448,21 @@ function ns.QuestRoute()
 			Add(ender, ender and ender.name or ns.QuestName(node.quest), "handin", node.quest)
 		end
 	end
+	-- (a zone: its secrets and its books on the way)
+	if kind == "zones" and chosenDungeon and not searching then
+		for _, one in ipairs(ns.Tales.In(chosenDungeon.dungeon.id)) do
+			local next = one.next
+			local giver = next and next.status == "available" and ns.Giver(next.quest)
+			if giver then Add(giver, giver.name or L.SECRET_START, "take", next.quest) end
+		end
+		for _, stop in ipairs(ns.Library.Stops(ns.MapOf(chosenDungeon.dungeon.id))) do stops[#stops + 1] = stop end
+	end
 	-- (the Maps module says the route made, or asks first when one of several steps would go)
 	if not stops[1] or maps.Route(stops) == 0 then return W.Print(L.QUEST_ROUTE_NONE) end
 end
 
--- The quests whose name holds the words, from every place of every tab (the first eighty), listed in the
--- right part, each with its place; nothing searched: the tab as it was.
+-- The quests whose name holds the words, from every place of every list (the first eighty), listed in the
+-- right part, each with its place, the places of that name on the left; nothing searched: the page as it was.
 local SEARCH_MOST = 80
 function SearchQuests(text)
 	text = (text or ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -335,12 +472,6 @@ function SearchQuests(text)
 			Fill()
 		end
 		return
-	end
-	-- (from the gear or the books: the places of the dungeons on the left, as the results are theirs)
-	if kind == "gear" or kind == "books" then
-		searching = nil
-		kind = "dungeons"
-		Fill()
 	end
 	-- (the same words again, a quest taken meanwhile: the list stays where it was)
 	local again = searching == text
@@ -355,12 +486,7 @@ function SearchQuests(text)
 	searchTitle = more and L.SEARCH_MORE:format(SEARCH_MOST) or L.SEARCH_RESULTS:format(#tree)
 	-- (a search: every quest found, whatever the filter; the place shown again after it from its top)
 	shownPlace = nil
-	gearView:Hide()
-	libraryView:Hide()
-	header:Hide()
 	window.pick:Hide()
-	window.left:Show()
-	window.right:Show()
 	panel:Show()
 	-- (the same words again: the quest chosen found again in the new list)
 	local before = again and chosenQuest and chosenQuest.quest.id
@@ -373,35 +499,18 @@ function SearchQuests(text)
 	ns.RefreshSheet()
 end
 
--- A tab shown: its places, the one chosen there.
-local function ShowTab(name)
-	local cleared = false
-	if window and (window.search:GetText() or "") ~= "" then
-		cleared = searching ~= nil
-		searching = nil
-		window.search:SetText("")
-	end
-	if name == kind then
-		if cleared then Fill() end
-		return
-	end
-	kind = name
-	State().tab = name
-	list:ScrollTo(0)
-	Fill()
-end
+-- A tab shown (the one already there: back to its own page).
+local function ShowTab(name) ShowPage(name) end
 
 -- The window ------------------------------------------------------------------------------------------
 
--- The tabs and the search share a line: the tabs narrower rather than under the search, the search shorter (never
--- below its least) rather than over the tabs.
+-- The tabs share the game look's top line with the group search's button.
 function TopLine()
-	if not (window and window.search) then return end
-	local margin = Skin.Margin() + 8
-	local room = (window:GetWidth() or 0) - margin - (Skin.GameWindows() and GAME_SEARCH_RIGHT or margin) - 8
-	tabs.fit = room - SEARCH_LEAST
+	if not (window and groupButton) then return end
+	local room = (window:GetWidth() or 0) - 2 * (Skin.Margin() + 8)
+	tabs.fit = Skin.GameWindows() and room - (groupButton:IsShown() and groupButton:GetWidth() or 0) - 90 or room
 	tabs:Layout()
-	window.search:SetWidth(math.max(SEARCH_LEAST, math.min(SEARCH_WIDTH, room - (tabs:GetWidth() or 0))))
+	window.title:SetWidth(math.max(160, room - 68 - (groupButton:IsShown() and groupButton:GetWidth() or 0) - 16))
 end
 
 -- Shown: where you stand read again, the lists. (the rewards of your log are read when the window opens, not at
@@ -421,11 +530,9 @@ local function SetFilter(key, value)
 	ShowDungeon()
 end
 
--- The filter, above the place chosen.
-local function MakeHeader(right)
-	header = CreateFrame("Frame", nil, right)
-	header:SetPoint("TOPLEFT")
-	header:SetPoint("TOPRIGHT")
+-- The filter of the quests, a piece of the page of the place chosen.
+local function MakeHeader(parent)
+	header = CreateFrame("Frame", nil, parent)
 	header:SetHeight(FILTER)
 	header:Hide()
 	-- The filter: all, to take, in your log; the done ones hidden (with all).
@@ -440,7 +547,7 @@ end
 -- Where the window's pieces go for a size: the places on the left take a little more room as the window widens, the
 -- place chosen the rest; the lists hold as many rows as fit.
 local function PlaceAll(self, width, height)
-	if not (list and libraryView) then return end
+	if not (list and wideArea) then return end
 	local margin = Skin.Margin() + 8
 	-- (larger text: the places as much wider as the kit makes the window)
 	local grow = 1 + math.max(0, Skin.TextScale() - 1) / 2
@@ -451,24 +558,29 @@ local function PlaceAll(self, width, height)
 	local room = height - top - margin
 	local right = width - left - GAP - margin * 2
 	-- (the filter and its check on one line; on two when the words are long or the place chosen narrow)
-	local two = header.filter:GetWidth() + 16 + header.hideDone:GetWidth() > right
+	local two = header.filter:GetWidth() + 16 + header.hideDone:GetWidth() > right - 2 * PAD - 20
 	header.hideDone:ClearAllPoints()
 	if two then
 		header.hideDone:SetPoint("TOPLEFT", header.filter, "BOTTOMLEFT", 0, -4)
 	else
 		header.hideDone:SetPoint("LEFT", header.filter, "RIGHT", 16, 0)
 	end
-	list:SetSize(left, room)
-	local above = FILTER + (two and FILTER_SECOND or 0)
-	header:SetHeight(above)
-	panel:SetPoint("TOPLEFT", window and window.right or self.right, "TOPLEFT", 0, -above)
-	area:SetSize(right - 2 * PAD, room - above - 2 * PAD)
-	if self:IsShown() and (searching or chosenDungeon) and kind ~= "gear" and kind ~= "books" then
-		DrawPlaces()
-		DrawQuests()
+	header:SetSize(right - 2 * PAD - 20, FILTER + (two and FILTER_SECOND or 0))
+	self.search:SetWidth(left - 4)
+	list:SetSize(left, room - SEARCH - 8)
+	area:SetSize(right - 2 * PAD, room - 2 * PAD)
+	self.pageW, self.pageH = width - margin * 2, room
+	wideArea:SetSize(self.pageW, room)
+	local doors = self.carnet and ns.Doors()
+	if doors then doors.Carnet.Layout(self.pageW, room) end
+	if self:IsShown() and kind then
+		if LISTED[kind] then
+			DrawPlaces()
+			DrawQuests()
+		elseif kind == "carnet" then
+			if doors then doors.Carnet.Paint() end
+		else DrawWide() end
 	end
-	libraryView:Resize(width - margin * 2, room)
-	gearView:Resize(width - margin * 2, room)
 	TopLine()
 end
 
@@ -476,10 +588,13 @@ end
 local function BuildAll(self)
 	local margin, title = self.margin, self.title
 	local named = {}
-	for _, tab in ipairs(TABS) do named[#named + 1] = { tab[1], TabName(tab) } end
+	for _, tab in ipairs(TABS) do
+		if tab[1] ~= "carnet" or ns.Doors() then named[#named + 1] = { tab[1], L[tab[2]] } end
+	end
 	tabs = Skin.Tabs(self, named, ShowTab)
 	local game = Skin.GameWindows()
 	local base = Skin.Rule(self)
+	self.rule = base
 	if game then
 		tabs:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -GAME_LINE)
 		base:SetPoint("TOPLEFT", self, "TOPLEFT", margin, -GAME_RULE)
@@ -489,45 +604,70 @@ local function BuildAll(self)
 	end
 	base:SetPoint("RIGHT", self, "RIGHT", -margin, 0)
 	local under = game and GAME_RULE + 1 - GAME_TOP or -UNDER_TABS
-	-- A quest by its name, from every tab.
-	local searchSoon = U.Debounce(0.3, function() SearchQuests(self.search:GetText()) end)
-	self.search = Skin.CreateInput(self, nil, 60, { hint = L.QUEST_SEARCH, onChange = function() searchSoon() end })
-	self.search:SetSize(SEARCH_WIDTH, 24)
-	if game then
-		-- (level with the cog and the "?": its middle about 14 under the top)
-		self.search:SetPoint("TOPRIGHT", self, "TOPRIGHT", -GAME_SEARCH_RIGHT, -3)
-	else
-		self.search:SetPoint("BOTTOMRIGHT", base, "TOPRIGHT", 0, 3)
-	end
+	-- The group search, in a window of its own.
+	groupButton = Skin.SmallButton(self, L.TRIP_GROUP, function()
+		local doors = ns.Doors()
+		local entry = kind == "dungeons" and chosenDungeon
+		if doors then doors.Search(entry and entry.info and entry.info.map or nil) end
+	end, L.TRIP_GROUP_DESC, game and 22 or 28)
+	if game and (self.help or self.cog) then groupButton:SetPoint("RIGHT", self.help or self.cog, "LEFT", -6, 0)
+	else groupButton:SetPoint("TOPRIGHT", self, "TOPRIGHT", -(margin + 54), -margin + 2) end
+	self.groups = groupButton
 	-- Left: the places, on their pictures. Right: the filter, then the place chosen.
 	-- (in a frame of their own: their scroll bar comes and goes with them)
 	self.left = CreateFrame("Frame", nil, self)
 	self.left:SetAllPoints()
+	-- (over them: a place or a quest by its name, the quests from every list)
+	local searchSoon = U.Debounce(0.3, function() if LISTED[kind] then SearchQuests(self.search:GetText()) end end)
+	self.search = Skin.CreateInput(self.left, nil, 60, { hint = L.PLACE_SEARCH, onChange = function() searchSoon() end })
+	self.search:SetSize(LEFT_WIDTH, SEARCH)
+	self.search:SetPoint("TOPLEFT", base, "BOTTOMLEFT", 2, under)
 	list = Skin.PictureList(self.left, { tile = ns.PlacePage.Tile, onClick = ChooseDungeon })
-	list:SetPoint("TOPLEFT", base, "BOTTOMLEFT", 0, under)
+	list:SetPoint("TOPLEFT", base, "BOTTOMLEFT", 0, under - SEARCH - 8)
 	list:SetSize(LEFT_WIDTH, HEIGHT / 2)
 	local right = CreateFrame("Frame", nil, self)
 	self.right = right
-	right:SetPoint("TOPLEFT", list, "TOPRIGHT", GAP, 0)
+	right:SetPoint("TOPLEFT", list, "TOPRIGHT", GAP, SEARCH + 8)
 	right:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -margin, margin)
 	self.pick = Skin.Empty(right, L.NO_PLACE)
-	MakeHeader(right)
 	panel = Skin.Panel(right)
-	panel:SetPoint("TOPLEFT", right, "TOPLEFT", 0, -FILTER)
-	panel:SetPoint("BOTTOMRIGHT")
+	panel:SetAllPoints()
 	area = Skin.Scroller(panel, { inside = true })
 	area:SetPoint("TOPLEFT", PAD, -PAD)
 	area:SetSize(WIDTH - LEFT_WIDTH - GAP - margin * 2 - 2 * PAD, HEIGHT / 2)
 	area:EnableMouse(true)
 	area.padTip = true
 	story = Skin.Story(area)
-	-- The gear tab's sheets, then the books' tab, across the window.
-	gearView = ns.GearView(self, WIDTH - margin * 2)
-	gearView:SetPoint("TOPLEFT", base, "BOTTOMLEFT", 0, under)
-	gearView:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -margin, margin)
-	libraryView = ns.LibraryView(self, WIDTH - margin * 2)
-	libraryView:SetPoint("TOPLEFT", base, "BOTTOMLEFT", 0, under)
-	libraryView:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -margin, margin)
+	MakeHeader(area.canvas)
+	views = Skin.Tabs(area.canvas, { { "quests", L.VIEW_STORY } }, function(key)
+		if key == "groups" then
+			views:Select(placeView)
+			local doors, entry = ns.Doors(), chosenDungeon
+			if doors and entry and entry.info then doors.Search(entry.info.map) end
+			return
+		end
+		if placeView == "bosses" and key ~= "bosses" and ns.Doors() then ns.Doors().HideSheets(window) end
+		placeView = key
+		DrawQuests()
+	end)
+	views:Hide()
+	-- The pages of the whole width.
+	wide = CreateFrame("Frame", nil, self)
+	wide:SetAllPoints()
+	wide:Hide()
+	wideArea = Skin.Scroller(wide, { inside = true })
+	wideArea:SetPoint("TOPLEFT", base, "BOTTOMLEFT", 0, under)
+	wideArea:SetSize(WIDTH - margin * 2, HEIGHT / 2)
+	wideArea:EnableMouse(true)
+	wideArea.padTip = true
+	wideStory = Skin.Story(wideArea)
+	-- (a group found, a boss down, an item judged by the Adventures part: told on the page shown)
+	local told = U.Debounce(0.3, function()
+		if not self:IsShown() then return end
+		if LISTED[kind] then DrawQuests() elseif kind == "carnet" then Fill() else DrawWide() end
+	end)
+	local doors = ns.Doors()
+	if doors then doors.Hear(told) end
 	-- Each time it shows: where you stand (its scale and its layout are the maker's).
 	self:HookScript("OnShow", function()
 		ns.HearItems(true)
@@ -538,6 +678,9 @@ local function BuildAll(self)
 		ns.HearItems(false)
 		list:Rest()
 		story:Rest()
+		wideStory:Rest()
+		local found = ns.Doors()
+		if found then found.HideSheets(self) end
 	end)
 end
 
@@ -546,7 +689,7 @@ local function Create()
 	-- (the 5 of air over the tabs, in Wanderer's look)
 	local more = Skin.GameWindows() and 0 or 5
 	local maxHeight = math.max(MIN_HEIGHT + more, math.min(MAX_HEIGHT, (UIParent:GetHeight() or MAX_HEIGHT) - 48))
-	window = Skin.Window({ name = "WandererQuestsWindow", title = L.QUESTS, settings = { "module:quests", "QUESTS_MAPLOW", "QUESTS_REMIND" }, help = L.HELP_TIP, helpPad = L.HELP_TIP_PAD,
+	window = Skin.Window({ name = "WandererQuestsWindow", kicker = L.BOOK_NAME, title = L.TRIP_TITLE, settings = { "module:quests", "QUESTS_MAPLOW", "QUESTS_REMIND" }, help = L.HELP_TIP, helpPad = L.HELP_TIP_PAD,
 		point = { "CENTER", UIParent, "CENTER", 0, 40 }, save = "questsPos",
 		-- (the game's quest log sounds, as Wanderer's own reminders)
 		sounds = { "IG_QUEST_LOG_OPEN", "IG_QUEST_LOG_CLOSE" },
@@ -579,18 +722,23 @@ function ns.Open()
 	Present()
 end
 
--- A place shown here: its tab, it chosen (a search going on let go, the place shown instead).
-function ns.RevealPlace(tab, place)
+-- A place shown here: its page, it chosen (a search going on let go, the place shown instead).
+function ns.RevealPlace(page, place, view)
 	if not ns.HasData() or Off() then return end
 	if not window then Create() end
-	if searching then
-		searching = nil
-		window.search:SetText("")
-	end
-	kind = tab
-	State().tab = tab
-	chosenBy[tab] = place
-	Present()
+	-- (shown first: the page it draws then must not take the quest asked for)
+	local wanted = wantedQuest
+	wantedQuest = nil
+	if not window:IsShown() then window:Show() else Skin.Front(window) end
+	wantedQuest = wanted
+	ns.ReadYou()
+	ShowPage(TAB_OF[page] and page or "trip", place, view)
+end
+
+-- The book opened from elsewhere: on a page (the one left when none is said), a place, what is looked at there.
+function ns.OpenPage(page, place, view)
+	if not page then return ns.Open() end
+	ns.RevealPlace(page, place, view)
 end
 
 -- A quest of your log shown here: its tab, its place, it chosen, its sheet open (said when no list has it).
@@ -680,19 +828,10 @@ end
 local Again = Later(0.5, function()
 	if window and window:IsShown() then Shown() end
 end)
--- An item the game was fetching (a reward): the quests drawn again, their arrows with them.
+-- An item the game was fetching (a reward, a book), a book picked up: the page drawn again.
 local Redraw = Later(0.3, function()
-	if window and window:IsShown() then DrawQuests() end
-end)
-
--- A reward arrived on the gear tab: the gear read again, only it (once, a moment after).
-local GearAgain = Later(0.5, function()
-	if window and window:IsShown() and kind == "gear" then Fill() end
-end)
-
--- A book's name arrived, a book picked up: the books drawn again (once, a moment after).
-local BooksAgain = Later(0.3, function()
-	if window and window:IsShown() and kind == "books" then ns.DrawLibrary() end
+	if not (window and window:IsShown()) then return end
+	if LISTED[kind] then DrawQuests() else DrawWide() end
 end)
 
 -- Near a dungeon (in the zone of its entrance), at its levels, with quests of it to take: said once a
@@ -723,30 +862,18 @@ end
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event, ...)
 	if event == "ZONE_CHANGED_NEW_AREA" then return NearDungeon() end
-	if event == "BAG_UPDATE_DELAYED" then return BooksAgain() end -- (heard only while the window is shown, as the next one)
+	if event == "BAG_UPDATE_DELAYED" then return Redraw() end -- (heard only while the window is shown, as the next one)
 	-- (the game's quest windows loaded later: the buttons put there then)
 	if event == "ADDON_LOADED" then
 		if Attach() then events:UnregisterEvent("ADDON_LOADED") end
 		return
 	end
 	if event == "GET_ITEM_INFO_RECEIVED" then
-		-- (a reward arrived: the gear tab read again, only it; an item the server could not send: only no longer waited for)
-		local itemID, success = ...
-		if not ns.Awaited(itemID, success) then
-			if success == false and kind == "gear" then GearAgain() end
-			return
-		end
+		-- (an item the server could not send: only no longer waited for)
+		if not ns.Awaited(...) then return end
 		ns.ForgetGear()
 		ns.ForgetSecrets()
-		if kind == "gear" then
-			GearAgain()
-		elseif kind == "books" then
-			BooksAgain()
-		elseif kind == "secrets" and not searching then
-			Fill()
-		else
-			Redraw()
-		end
+		if kind == "secrets" and not searching then Fill() else Redraw() end
 		return
 	end
 	if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_LEVEL_UP" or event == "QUEST_TURNED_IN" then ns.ForgetGear() end
@@ -795,13 +922,13 @@ function ns.Init()
 		ranges = { ["quests.trackerHeight"] = { 200, 800, 20 }, ["quests.trackerScale"] = { 0.8, 1.6, 0.05 } },
 		-- (its list in the game's place: Wanderer's own look of the game's list has nothing to dress then)
 		takes = { trackerLook = function() return ns.TrackerOn() end },
-		launcher = { label = L.QUESTS, open = function() ns.Toggle() end },
+		launcher = { label = L.BOOK_NAME, open = function() ns.Toggle() end },
 		refresh = Refresh,
 		-- (the window on top; then the world map, the quest sheet, the notices)
 		options = function(o)
 			local enabled = o.Checkbox("quests", "enabled", L.MODULE_SWITCH:format(W.ModuleName("quests")), L.ENABLE_DESC, Refresh)
 			local on = o.IsOn("quests", "enabled")
-			o.Under(o.Button(L.QUESTS, L.OPEN, L.OPEN_DESC, function()
+			o.Under(o.Button(L.BOOK_NAME, L.OPEN, L.OPEN_DESC, function()
 				o.CloseSettings()
 				ns.Open()
 			end), enabled, on)
@@ -846,7 +973,8 @@ function ns.Init()
 	local function Live() return ns.Settings() ~= nil end
 	-- (what another addon gives may be anything: only a number is a quest's)
 	local function Known(id) return Live() and type(id) == "number" and ns.HasData() and ns.Quest(id) or nil end
-	_G.WandererQuests = { Reveal = function(id) if Live() then ns.Reveal(id) end end,
+	_G.WandererQuests = { OpenPage = function(page, place, view) if Live() then ns.OpenPage(page, place, view) end end,
+		Reveal = function(id) if Live() then ns.Reveal(id) end end,
 		IsOn = Live, -- (turned off: nobody offers to open a quest here)
 		-- (a quest the old world did not have, the sign wanted; its sign after a title, "" for the others; its words)
 		IsForever = function(id) return Live() and ns.IsForever(id) end,
@@ -959,7 +1087,7 @@ end
 
 -- Wanderer's key binding (the game's key options, W.ModuleName("quests"); none set by default).
 BINDING_HEADER_WANDERERQUESTS = "Wanderer: " .. W.ModuleName("quests")
-BINDING_NAME_WANDERERQUESTS_TOGGLE = L.QUESTS
+BINDING_NAME_WANDERERQUESTS_TOGGLE = L.BOOK_NAME
 -- (the key does nothing until the Quests module is set up)
 function WandererQuests_Toggle() if ns.ready then ns.Toggle() end end
 

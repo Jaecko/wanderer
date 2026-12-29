@@ -443,6 +443,9 @@ local LOCALES = {
 		PLAN_THERE = "%d pieces of your plan",
 		PLAN_GO = "Most of what you still need is here",
 		NEXT_BEST = "The greatest step for you: %s",
+		NEXT_STATS = "Your characteristics",
+		NEXT_STATS_SUB = "now → with these pieces",
+		GEAR_STAT = "%s: %s",
 	},
 }
 ns.LOCALES = LOCALES

@@ -97,6 +97,12 @@ function ns.WandererLauncher()
 	})
 end
 
+-- A module's window by its module's name; a part's (the quests' window) by its own, two never named alike.
+local function LauncherName(module)
+	local known = ns.ModuleOf(module.key)
+	return not (known and known.within) and ns.ModuleName(known) or module.title or module.addon
+end
+
 -- Wanderer's menu, and each module's window, as launchers (only once LibDataBroker is there).
 function ns.PublishLaunchers()
 	local broker = not published and Broker()
@@ -106,14 +112,14 @@ function ns.PublishLaunchers()
 	for _, module in ipairs(ns.LOADED) do
 		if type(module.launcher) == "table" and type(module.addon) == "string" then
 			Publish(broker, module.addon, {
-				type = "launcher", label = "Wanderer: " .. (ns.ModuleName(module.key) or module.title or module.addon), icon = U.ModuleIcon(module.addon) or ns.ICON,
+				type = "launcher", label = "Wanderer: " .. LauncherName(module), icon = U.ModuleIcon(module.addon) or ns.ICON,
 				OnClick = function()
 					local launcher = ns.LauncherOf(module)
 					if launcher then launcher.open() else ns.OpenOptions() end
 				end,
 				OnEnter = LauncherTip(function()
 					local launcher = ns.LauncherOf(module)
-					local lines = { ns.ModuleName(module.key) or module.title or module.addon }
+					local lines = { LauncherName(module) }
 					if not launcher then
 						local r, g, b = ns.Skin.RGB("muted")
 						lines[2] = { L.COMPAT_LAUNCHER_OFF, r, g, b }

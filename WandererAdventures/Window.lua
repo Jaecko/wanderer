@@ -1,12 +1,12 @@
 local ADDON, ns = ...
 local L = ns.L
 
--- The groups' window, laid as the family's other great windows (Mail): in the heading, how many groups want you; four pages
--- (dungeons, raids, quests and zones, the run book). On top, your role: three great tiles, the one chosen in gold,
--- each with how many groups have a place for it. On the left the places, each a line over its loading screen (those at your
--- level, or coming soon when there is none; the rest, greyed above you, behind "All dungeons") under their search. On the right the place
--- chosen: its banner (its loading screen, cut, never stretched, fading into the dark, its name in gold, its levels, its groups
--- and how many want you), then its views: its groups, its bosses and their loot, its quests (Place.lua). The groups: a card
+-- The group search, and nothing else (a place's bosses, quests and closed doors are told in the book of adventures, Chapters.lua, a
+-- button away): in the heading, how many groups want you; three pages (dungeons, raids, quests and zones). On top, your role: three
+-- great tiles, the one chosen in gold, each with how many groups have a place for it. On the left the places, each a line over its
+-- loading screen (those at your level, or coming soon when there is none; the rest, greyed above you, behind "All dungeons") under
+-- their search. On the right the place chosen: its banner (its loading screen, cut, never stretched, fading into the dark, its name
+-- in gold, its levels, its groups and how many want you), its page of the book, then its groups: a card
 -- each, five round places (a member: the class's crest ringed in its color, the role in a medallion, the name under it, the
 -- leader crowned; free: dotted, the role missing; free for your role: ringed in gold, "You?"), the leader, the comment and
 -- language, the bosses already down, and Join (a private message ready to send, sent by you; then written, answered). Then the
@@ -23,7 +23,7 @@ local LEAST_LIST = 160 -- (the least height of the list: a title and a card)
 local ROLE_SIZE = 40
 local GAP = 12 -- (between the window's great pieces)
 local BANNER_ART = 0.72 -- (the share of the banner's width the picture takes, on the right)
-local TILE_GAP, TILE_LEAST, SEARCH_H, VIEWS_H = 6, 52, 24, 30 -- (a place's line: a name over its counts)
+local TILE_GAP, TILE_LEAST, SEARCH_H, ROW_H = 6, 52, 24, 30 -- (a place's line: a name over its counts)
 local CARD_GAP, CARD_LEAST = 8, 600 -- (a card's least width: more width, more cards a line)
 -- A card's height: a little more for larger words.
 local function CardHeight() return 118 + math.floor(40 * (math.max(1, Skin.TextScale()) - 1) + 0.5) end
@@ -35,22 +35,17 @@ local DARK = Skin.Tint({ 0.05, 0.04, 0.03 }, { 0.027, 0.098, 0.106 })
 local DISC = Skin.Tint({ 0.06, 0.05, 0.04 }, { 0.027, 0.098, 0.106 }) -- (a face's round ground)
 -- (the leader's crown: the game's sign, else its old one)
 local CROWN, CROWN_FILE = "groupfinder-icon-leader", "Interface\\GroupFrame\\UI-Group-LeaderIcon"
--- (the first two: Wanderer's shared words; the carnet is the run book's page, Carnet.lua, access the ways in, AccessPage.lua:
--- no group search runs on either)
-local PAGES = { { "dungeons", "DUNGEONS" }, { "raids", "RAIDS" }, { "quests", "TAB_QUESTS" }, { "carnet", "TAB_BOOK" }, { "access", "TAB_ACCESS" } }
--- The pages with an area of their own (the run book, the ways in), in the place of the search's pieces.
-local function Areas() return { carnet = ns.Carnet, access = ns.AccessPage } end
-local function OwnArea(key) return Areas()[key] end
+-- (the first two: Wanderer's shared words)
+local PAGES = { { "dungeons", "DUNGEONS" }, { "raids", "RAIDS" }, { "quests", "TAB_QUESTS" } }
 local ICON = { TANK = "groupfinder-icon-role-large-tank", HEALER = "groupfinder-icon-role-large-heal", DAMAGER = "groupfinder-icon-role-large-dps" }
 local MICRO = { TANK = "groupfinder-icon-role-micro-tank", HEALER = "groupfinder-icon-role-micro-heal", DAMAGER = "groupfinder-icon-role-micro-dps" }
 -- (a game without the group finder's signs: the old icons of the same roles)
 local ROLE_FALLBACK = { TANK = "Interface\\Icons\\Ability_Defend", HEALER = "Interface\\Icons\\Spell_Holy_Heal", DAMAGER = "Interface\\Icons\\INV_Sword_04" }
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
-local window, tabs, roleButtons, placeList, placeBar, banner, views, tiles, list, bar, ageText, refreshButton, languageButton, mineText, signUp, languageCard, empty
+local window, tabs, roleButtons, placeList, placeBar, banner, pageButton, tiles, list, bar, ageText, refreshButton, languageButton, mineText, signUp, languageCard, empty
 local guildButton -- (with the Guilds module: the members online at the chosen place's levels)
 local filterButton, showAllButton, filterCard, gameWindow, footRule
-local searchParts, searchStates = {}, {} -- what the group search pages show and the carnet page hides (always there / drawn by their page)
 local tileW, tileH, listW, listH, bannerH = 240, TILE_LEAST, 100, 256, 124
 local tileCount, perLine, footLines, drawnSig = 6, 1, 1, nil -- (the places' lines, the cards a line, the foot's lines; what the last drawing was made for)
 local inLayout = false
@@ -63,7 +58,6 @@ local tileStart = {} -- page -> the first place shown among the lines
 local tileEntries, listEntries = {}, {}
 local unfolded = {} -- a player alone's listing -> its line unfolded
 local listOffset = 0
-local view = "groups" -- (what is shown of the place chosen: "groups", "bosses" or "quests", see Views)
 local cards, solos, heads, talks = {}, {}, {}, {}
 
 local function Category() return ns.CATEGORIES[page] end
@@ -327,9 +321,8 @@ local function DrawRoles()
 	end
 end
 
--- The heading: how many groups want you; a page with an area of its own, its name.
+-- The heading: how many groups want you.
 local function DrawHeading()
-	if OwnArea(page) then return window.title:SetText(page == "carnet" and L.TAB_BOOK or L.TAB_ACCESS) end
 	local count = PageNeeding(ns.Role()) or 0
 	window.title:SetText(count > 0 and U.Plural(count, L.BANNER_WANT_ONE, L.BANNER_WANT) or L.HEAD_FIND)
 end
@@ -571,7 +564,6 @@ local function Banner()
 	frame.want:SetPoint("BOTTOMLEFT", front, "BOTTOMLEFT", 20, 10)
 	frame.chip = Skin.Chip(front)
 	frame.chip:SetPoint("TOPRIGHT", front, "TOPRIGHT", -12, -12)
-	frame.access = ns.Access.Build(front)
 	-- (the way to its entrance, whether you join a group or not)
 	frame.door = Skin.DoorButton(front, 24)
 	frame.door:SetPoint("BOTTOMRIGHT", front, "BOTTOMRIGHT", -12, 9)
@@ -600,7 +592,6 @@ local function DrawBanner()
 		banner.key = key
 		Skin.FadeIn(banner.scene)
 	end
-	banner.access:Draw(activity)
 	banner.door:For(activity and ns.Loot.Area(activity.map))
 	Skin.PlaceArt(banner.art, activity or { category = Category() }, banner.artW / (bannerH - 2))
 	if not activity then
@@ -1258,7 +1249,7 @@ local function StopWaiting()
 end
 
 local function DrawAge()
-	if not window or OwnArea(page) then return end
+	if not window then return end
 	local can, why, wait = ns.CanSearch(Category())
 	refreshButton:SetEnabled(can and true or false)
 	empty.search:SetEnabled(can and true or false)
@@ -1341,7 +1332,7 @@ local function DrawFoot()
 	-- (and how many of them share a quest to do there)
 	local quests = activity and type(guild) == "table" and guild.QuestCountByName and guild.QuestCountByName(activity.name) or 0
 	guildButton.place = activity
-	guildButton:SetShown(((count or 0) > 0 or quests > 0) and window.searchShown ~= false)
+	guildButton:SetShown(((count or 0) > 0 or quests > 0))
 	if (count or 0) > 0 or quests > 0 then
 		guildButton:SetLabel(quests > 0 and L.IN_GUILD_QUESTS:format(count or 0, quests) or L.IN_GUILD:format(count))
 	end
@@ -1387,52 +1378,13 @@ local function LayoutFoot(inner)
 	return lines
 end
 
--- What the place chosen has to show: its groups always, its bosses, its quests when there are some. The view chosen stays from a
--- place to the next one that has it.
-local function Views()
+-- The page of the place chosen in the book of adventures: its quests, its bosses, its doors (nothing when the book does not know it).
+local function PlaceArea()
 	local activity = chosen[page] and ns.Activity(chosen[page])
-	local quests = ns.Place.Quests(activity)
-	return { groups = true, bosses = ns.Place.HasBosses(activity), quests = quests ~= nil }, quests and #quests or 0, activity
+	return activity and ns.Chapters.Map(ns.Loot.Area(activity.map)) and ns.Loot.Area(activity.map) or nil
 end
-
-local viewsSig
-local function DrawViews()
-	local has, quests, activity = Views()
-	local shown = has[view] and view or "groups"
-	local signature = tostring(has.bosses) .. tostring(has.quests)
-	if signature ~= viewsSig then
-		viewsSig = signature
-		local choices = { { "groups", L.VIEW_GROUPS } }
-		if has.bosses then choices[#choices + 1] = { "bosses", L.VIEW_BOSSES } end
-		if has.quests then choices[#choices + 1] = { "quests", L.QUESTS } end
-		views:SetList(choices)
-	end
-	local snapshot = ns.Snapshot(Category())
-	local bucket = ns.Age(snapshot, chosen[page]) and snapshot.byActivity[chosen[page]]
-	views:SetBadge("groups", bucket and #bucket.groups or nil, "gold")
-	views:SetBadge("quests", quests, "gold")
-	views:Select(shown)
-	local groups = shown == "groups"
-	list:SetShown(groups)
-	filterButton:SetShown(groups)
-	if not groups then
-		bar:Hide()
-		empty:Hide()
-	end
-	ns.Place.SetShown(not groups)
-	return shown, activity
-end
-
--- A page with its own area lays it over the search's: those pieces put away, and back with the other pages.
-local function ShowSearch(shown)
-	for _, part in ipairs(searchParts) do part:SetShown(shown) end
-	window.searchShown = shown
-	if not shown then
-		ns.Place.SetShown(false)
-		StopWaiting()
-		guildButton:Hide()
-		for _, part in ipairs(searchStates) do part:Hide() end
-	end
+local function DrawPageButton()
+	pageButton:SetShown(PlaceArea() ~= nil and U.Sister("WandererQuests") ~= nil)
 end
 
 -- The Filters button carries how many are on; "Show everything" only while some are.
@@ -1440,28 +1392,22 @@ local function DrawFilters()
 	local count = ns.FilterCount()
 	filterButton:SetLabel(count > 0 and (L.FILTERS .. " · " .. count) or L.FILTERS)
 	-- (where the views leave it the room: the filters' card drops them all too)
-	local room = banner:GetWidth() - views:GetWidth() - filterButton:GetWidth() - 20
-	showAllButton:SetShown(count > 0 and filterButton:IsShown() and showAllButton:GetWidth() <= room)
+	local room = banner:GetWidth() - (pageButton:IsShown() and pageButton:GetWidth() or 0) - filterButton:GetWidth() - 20
+	showAllButton:SetShown(count > 0 and showAllButton:GetWidth() <= room)
 end
 
 local function Draw()
 	if not (window and window:IsShown()) then return end
 	tabs:Select(page)
 	DrawHeading()
-	local own = OwnArea(page)
-	ShowSearch(not own)
-	for key, module in pairs(Areas()) do module.SetShown(key == page) end
-	if own then
-		return own.Draw()
-	end
 	if filter.hint then filter.hint:SetText(page == "quests" and L.FILTER_HINT_QUESTS or L.FILTER_HINT) end
 	filter.clear:SetShown((filter:GetText() or "") ~= "")
 	DrawRoles()
 	DrawTiles()
 	DrawBanner()
-	local shown, activity = DrawViews()
+	DrawPageButton()
 	DrawFilters()
-	if shown == "groups" then DrawList() else ns.Place.Draw(activity, shown) end
+	DrawList()
 	DrawAge()
 	DrawFoot()
 	-- (a new label or words: the foot in one line or two, and the list the height left)
@@ -1473,6 +1419,7 @@ ns.Draw = Draw
 local drawSoon -- (made with the window)
 function ns.Changed()
 	if window and window:IsShown() then drawSoon() end
+	ns.Chapters.Changed()
 end
 
 -- The languages' card: the three ways, then each language when it is your selection.
@@ -1551,7 +1498,6 @@ local function ToggleFilters(button)
 end
 
 local function Refresh()
-	if OwnArea(page) then return end
 	if not ns.Search(Category()) then return DrawAge() end
 	ns.failed, ns.refused = false, false
 	DrawAge()
@@ -1577,7 +1523,7 @@ local function Build(owner)
 	window.rule = rule
 	local pageList = {}
 	for _, entry in ipairs(PAGES) do
-		if ns.CATEGORIES[entry[1]] or OwnArea(entry[1]) then pageList[#pageList + 1] = { entry[1], L[entry[2]] } end
+		if ns.CATEGORIES[entry[1]] then pageList[#pageList + 1] = { entry[1], L[entry[2]] } end
 	end
 	tabs = Skin.Tabs(window, pageList, function(key)
 		page = key
@@ -1612,13 +1558,10 @@ local function Build(owner)
 	placeBar:SetPoint("TOPRIGHT", placeList, "TOPRIGHT", 0, 0)
 	placeBar:SetPoint("BOTTOMRIGHT", placeList, "BOTTOMRIGHT", 0, 0)
 	tiles = {}
-	-- On the right, the place chosen: its banner, its views, and the groups' filters beside them.
+	-- On the right, the place chosen: its banner, then its page in the book and the groups' filters.
 	banner = Banner()
-	views = Skin.Tabs(window, { { "groups", L.VIEW_GROUPS } }, function(key)
-		view, listOffset = key, 0
-		Draw()
-	end)
-	views:SetPoint("TOPLEFT", banner, "BOTTOMLEFT", 0, -4)
+	pageButton = Skin.SmallButton(window, L.PLACE_PAGE, function() ns.OpenBook("dungeons", PlaceArea()) end, L.PLACE_PAGE_DESC)
+	pageButton:SetPoint("TOPLEFT", banner, "BOTTOMLEFT", 0, -7)
 	filterButton = Skin.SmallButton(window, L.FILTERS, function(self) ToggleFilters(self) end, L.FILTERS_TIP)
 	filterButton:SetPoint("TOPRIGHT", banner, "BOTTOMRIGHT", 0, -7)
 	showAllButton = Skin.SmallButton(window, L.FILTERS_CLEAR, function()
@@ -1627,7 +1570,6 @@ local function Build(owner)
 		Draw()
 	end, L.FILTERS_CLEAR_DESC)
 	showAllButton:SetPoint("RIGHT", filterButton, "LEFT", -6, 0)
-	window.place = ns.Place.Build(window)
 	-- The list: the groups' cards, then the players alone (the wheel, or the controller's stick, scrolls it).
 	list = CreateFrame("Frame", nil, window)
 	list:SetClipsChildren(true) -- (its last entry cut at its foot)
@@ -1682,11 +1624,6 @@ local function Build(owner)
 	if game and (window.help or window.cog) then gameWindow:SetPoint("RIGHT", window.help or window.cog, "LEFT", -6, 0)
 	else gameWindow:SetPoint("TOPRIGHT", window, "TOPRIGHT", -(margin + 54), -margin + 2) end
 	ns.GameOpener(gameWindow, "WandererAdventuresGameWindow", window)
-	-- The pages' own areas, in the place of the search's pieces (which they hide).
-	for _, module in pairs(Areas()) do module.Build(window, rule, FIRST_W - 2 * margin, FIRST_H - RuleTop(margin) - 26 - margin) end
-	searchParts = { placeList, banner, views, filter, list, signUp, languageButton, refreshButton, ageText, mineText, footRule, filterButton }
-	for _, button in pairs(roleButtons) do searchParts[#searchParts + 1] = button end
-	searchStates = { bar, showAllButton }
 	-- (how old the results are, and Refresh's wait: told every second while the window is open)
 	local clock = 0
 	window:HookScript("OnUpdate", function(_, elapsed)
@@ -1726,7 +1663,7 @@ local function Layout(self, w, h)
 		box:SetPoint("TOPLEFT", self.rule, "BOTTOMLEFT", (index - 1) * (roleW + GAP), -GAP)
 	end
 	inLayout = true
-	if self:IsShown() and not OwnArea(page) then
+	if self:IsShown() then
 		DrawAge()
 		DrawFoot()
 	end
@@ -1748,24 +1685,20 @@ local function Layout(self, w, h)
 	tileCount = math.max(3, math.floor((body - SEARCH_H - 8 + TILE_GAP) / (tileH + TILE_GAP)))
 	PlaceTiles()
 	local rightW = inner - leftW - GAP
-	bannerH = math.max(banner:Need(), math.min(170, math.floor(body * 0.24), body - 8 - VIEWS_H - LEAST_LIST))
+	bannerH = math.max(banner:Need(), math.min(170, math.floor(body * 0.24), body - 8 - ROW_H - LEAST_LIST))
 	banner:ClearAllPoints()
 	banner:SetPoint("TOPLEFT", self.rule, "BOTTOMLEFT", leftW + GAP, -top)
 	banner:Fit(rightW, bannerH)
-	local listTop = top + bannerH + 4 + VIEWS_H + 8
+	local listTop = top + bannerH + 4 + ROW_H + 8
 	listW, listH = rightW - 14, math.max(60, body - (listTop - top))
 	perLine = math.max(1, math.min(2, math.floor((listW + CARD_GAP) / (CARD_LEAST * math.max(1, Skin.TextScale()) + CARD_GAP))))
 	list:ClearAllPoints()
 	list:SetPoint("TOPLEFT", self.rule, "BOTTOMLEFT", leftW + GAP, -listTop)
 	list:SetSize(listW, listH)
-	self.place:ClearAllPoints()
-	self.place:SetPoint("TOPLEFT", list, "TOPLEFT", 0, 0)
-	ns.Place.Layout(rightW, listH)
 	footRule:ClearAllPoints()
 	footRule:SetPoint("TOPLEFT", self.rule, "BOTTOMLEFT", 0, -(top + body + 12))
 	footRule:SetPoint("RIGHT", self, "RIGHT", -margin, 0)
 	empty.words:SetWidth(math.min(400, listW - 40))
-	for _, module in pairs(Areas()) do module.Layout(inner, h - ruleTop - 10 - 16 - margin) end
 	if not self:IsShown() then return end
 	local signature = table.concat({ tileCount, tileW, bannerH, listW, listH, perLine }, ":")
 	if signature == drawnSig then return end
@@ -1777,7 +1710,7 @@ end
 
 local function Create()
 	local margin = Skin.Margin() + 8
-	local least = RuleTop(margin) + 3 * GAP + ROLE_SIZE + 20 + BANNER_LEAST + 12 + VIEWS_H + LEAST_LIST + 22 + FootHeight(2) + margin + 6
+	local least = RuleTop(margin) + 3 * GAP + ROLE_SIZE + 20 + BANNER_LEAST + 12 + ROW_H + LEAST_LIST + 22 + FootHeight(2) + margin + 6
 	Skin.Window({ name = "WandererAdventuresWindow", kicker = L.TITLE, title = L.HEAD_FIND, titleFont = "GameFontNormalLarge", settings = "module:adventures",
 		help = L.HELP_TIP, helpPad = L.HELP_TIP_PAD, point = { "CENTER", UIParent, "CENTER", 0, 40 }, save = "adventuresPos", key = "adventures",
 		width = FIRST_W, height = FIRST_H, minWidth = LEAST_W, minHeight = least, maxWidth = GREATEST_W, maxHeight = GREATEST_H,
@@ -1786,34 +1719,41 @@ end
 
 local function SayOff() ns.SayOff() end
 
+-- (the search turned off, the rest of the module on: the book)
+local function Refused()
+	if ns.FinderOn() then return false end
+	if ns.On() and ns.OpenBook() then return true end
+	SayOff()
+	return true
+end
+
 function ns.Toggle()
-	if not ns.On() then return SayOff() end
+	if Refused() then return end
 	ns.AdsAttach()
 	if not window then Create() end
 	window:Toggle()
 end
 
 function ns.Open(pageKey)
-	if not ns.On() then return SayOff() end
+	if Refused() then return end
 	ns.AdsAttach()
 	if not window then Create() end
-	if pageKey and (ns.CATEGORIES[pageKey] or OwnArea(pageKey)) then page = pageKey end
+	if ns.CATEGORIES[pageKey or page] then page = pageKey or page end
 	window:Open()
 end
--- The place shown, on a boss of its own (from its banner: the one who has the key).
-function ns.ShowBoss(activity, boss)
-	view = "bosses"
-	ns.Place.Pick(activity, boss)
-	Draw()
-end
 
--- A place of a page opened on what it shows ("groups", "bosses", "quests"), a boss chosen (from the Outfits module).
+-- A place opened: its groups here ("groups"), its bosses (one of them chosen) and its quests in the book; without the book, its groups.
 function ns.OpenPlace(pageKey, id, what, boss)
 	if not ns.On() then return SayOff() end
+	local activity = ns.Activity(id)
+	local area = activity and ns.Loot.Area(activity.map)
+	if what ~= "groups" and area then
+		if boss then ns.Chapters.PickBoss(activity.map, boss) end
+		if ns.OpenBook("dungeons", area, what or "bosses") then return end
+	end
 	page = pageKey
-	picked[pageKey], view, query = id, what or view, ""
+	picked[pageKey], query = id, ""
 	if filter then filter:SetText("") end
-	if boss then ns.Place.Pick(ns.Activity(id), boss) end
 	ns.Open(pageKey)
 end
 ns.Window = function() return window end -- (tests)
@@ -1824,12 +1764,12 @@ ns.Refresh = Refresh -- (tests)
 ns.Tiles = function() return tiles end -- (tests)
 ns.Cards = function() return cards, solos, talks end -- (tests)
 ns.Banner = function() return banner end -- (tests)
-ns.View = function(key) if key then view = key Draw() end return views end -- (tests)
+ns.PageButton = function() return pageButton end -- (tests)
 
 -- Init ---------------------------------------------------------------------------------------------------------------
 
 BINDING_HEADER_WANDERERADVENTURES = "Wanderer: " .. W.ModuleName("adventures")
-BINDING_NAME_WANDERERADVENTURES_TOGGLE = L.TITLE
+BINDING_NAME_WANDERERADVENTURES_TOGGLE = L.HEAD_FIND
 -- (the key does nothing before Init has passed Wanderer's API check)
 function WandererAdventures_Toggle() if ns.ready then ns.Toggle() end end
 
@@ -1837,10 +1777,10 @@ function ns.Init()
 	if not (W and W.RegisterModule) then return end
 	-- Everything brought in line with the settings: this one turned on or off, another profile.
 	local function Apply()
-		ns.Listen(ns.On())
+		ns.Listen(ns.FinderOn())
 		ns.Loot.Listen(ns.On())
 		ns.Access.Listen(ns.On())
-		if not ns.On() and window then window:Hide() end
+		if not ns.FinderOn() and window then window:Hide() end
 		ns.CandidatesCheck()
 		ns.RefreshGameButton()
 		ns.PlaceKey()
@@ -1855,9 +1795,9 @@ function ns.Init()
 		title = W.ModuleName("adventures"),
 		news = L.NEWS_LINES,
 		newSettings = { "ADVENTURES_SESSIONS" }, -- (what the version published before did not have)
-		defaults = { enabled = true, gameButton = true, takeKey = true, book = true, sessions = true, runLine = true, runCard = true, ads = true },
+		defaults = { enabled = true, finder = true, gameButton = true, takeKey = true, book = true, sessions = true, runLine = true, runCard = true, ads = true },
 		launcher = {
-			label = L.TITLE,
+			label = L.HEAD_FIND,
 			open = function() ns.Toggle() end,
 			attention = function() return ns.CandidateCount() > 0 end,
 			count = function() return ns.CandidateCount() end,
@@ -1866,14 +1806,17 @@ function ns.Init()
 		options = function(o)
 			local enabled = o.Checkbox("adventures", "enabled", L.MODULE_SWITCH:format(W.ModuleName("adventures")), L.ENABLE_DESC, Apply)
 			local on = o.IsOn("adventures", "enabled")
-			o.Under(o.Button(L.TITLE, L.OPEN, L.OPEN_DESC, function()
+			local finder = o.Checkbox("adventures", "finder", L.HEAD_FIND, L.FINDER_DESC, Apply)
+			o.Under(finder, enabled, on)
+			local finderOn = o.IsOn("adventures", "finder")
+			o.Under(o.Button(L.HEAD_FIND, L.OPEN, L.OPEN_DESC, function()
 				o.CloseSettings()
 				ns.Open()
-			end), enabled, on)
-			o.Under(o.Checkbox("adventures", "takeKey", L.TAKE_KEY, L.TAKE_KEY_DESC, function() ns.PlaceKey() end), enabled, on)
-			o.Under(o.Checkbox("adventures", "gameButton", L.GAME_BUTTON, L.GAME_BUTTON_DESC, function() ns.RefreshGameButton() end), enabled, on)
+			end), finder, finderOn)
+			o.Under(o.Checkbox("adventures", "takeKey", L.TAKE_KEY, L.TAKE_KEY_DESC, function() ns.PlaceKey() end), finder, finderOn)
+			o.Under(o.Checkbox("adventures", "gameButton", L.GAME_BUTTON, L.GAME_BUTTON_DESC, function() ns.RefreshGameButton() end), finder, finderOn)
 			local ads = o.Checkbox("adventures", "ads", L.ADS, L.ADS_DESC, function() ns.AdsChanged() end)
-			o.Under(o.Needs(ads, function() ns.AdsAttach() return ns.Fed() end, L.MODULE_NEEDED:format(W.ModuleName("chat"))), enabled, on)
+			o.Under(o.Needs(ads, function() ns.AdsAttach() return ns.Fed() end, L.MODULE_NEEDED:format(W.ModuleName("chat"))), finder, finderOn)
 			local book = o.Checkbox("adventures", "book", L.BOOK, L.BOOK_DESC, function() ns.BookListen() end)
 			o.Under(book, enabled, on)
 			local bookOn = o.IsOn("adventures", "book")
@@ -1884,7 +1827,7 @@ function ns.Init()
 	})
 	SLASH_WANDERERADVENTURES1 = "/wadventures"
 	SlashCmdList.WANDERERADVENTURES = function(message) if not ns.BookSlash(message) then ns.Toggle() end end
-	ns.Listen(ns.On())
+	ns.Listen(ns.FinderOn())
 	ns.Loot.Init()
 	ns.InitGearOffers()
 	ns.Loot.Listen(ns.On())

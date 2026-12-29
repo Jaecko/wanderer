@@ -1606,29 +1606,11 @@ local function ClassBands()
 end
 
 -- Gear ----------------------------------------------------------------------------------------------------
--- The quests whose reward is better for you: from ns.GEAR_BELOW levels under yours (GearOffers.lua's too: one answer
--- everywhere) to GEAR_ABOVE over it (a quest far above says nothing yet, older ones give nothing worth a trip), for you, not done; grouped by the slot of their best
--- reward (Wanderer's comparison), the best gain first. Read again when asked after a change (ns.ForgetGear).
-local GEAR_ABOVE = 3
+-- What the quests can give you to wear: judged by Wanderer's comparison, from ns.GEAR_BELOW levels under yours (GearOffers.lua: older
+-- ones give nothing worth a trip). Read again when asked after a change (ns.ForgetGear).
 ns.GEAR_BELOW = 12
-local GEAR_SLOTS = {
-	{ "head", { "INVTYPE_HEAD" } }, { "neck", { "INVTYPE_NECK" } }, { "shoulder", { "INVTYPE_SHOULDER" } },
-	{ "back", { "INVTYPE_CLOAK" } }, { "chest", { "INVTYPE_CHEST", "INVTYPE_ROBE" } }, { "wrist", { "INVTYPE_WRIST" } },
-	{ "hand", { "INVTYPE_HAND" } }, { "waist", { "INVTYPE_WAIST" } }, { "legs", { "INVTYPE_LEGS" } },
-	{ "feet", { "INVTYPE_FEET" } }, { "finger", { "INVTYPE_FINGER" } }, { "trinket", { "INVTYPE_TRINKET" } },
-	{ "weapons", { "INVTYPE_WEAPON", "INVTYPE_2HWEAPON", "INVTYPE_WEAPONMAINHAND" } },
-	{ "offhand", { "INVTYPE_SHIELD", "INVTYPE_HOLDABLE", "INVTYPE_WEAPONOFFHAND" } },
-	{ "ranged", { "INVTYPE_RANGED", "INVTYPE_RANGEDRIGHT", "INVTYPE_THROWN", "INVTYPE_RELIC" } },
-}
-local SLOT_OF = {}
-for _, slot in ipairs(GEAR_SLOTS) do
-	for _, equip in ipairs(slot[2]) do SLOT_OF[equip] = slot[1] end
-end
-
-local gear -- { places, ids = slot -> quest ids, gain = quest id -> { gain, link }, coming = item ids }
 local bests = {} -- quest id -> its best reward for you, false: none (known once the game has sent them all)
 function ns.ForgetGear()
-	gear = nil
 	wipe(bests)
 end
 
@@ -1661,52 +1643,6 @@ function ns.EachRewardingQuest(from, to, fn)
 		end
 	end
 end
-
-local function Gear()
-	if gear then return gear end
-	gear = { places = {}, ids = {}, gain = {}, coming = {} }
-	if not W.PlayChoice() then return gear end
-	local level = ns.YourLevel()
-	ns.EachRewardingQuest(level - ns.GEAR_BELOW, level + GEAR_ABOVE, function(quest)
-		local id, rewards = quest.id, ns.Rewards(quest)
-		local best
-		for _, list in ipairs({ rewards.choice, rewards.given }) do
-			for _, item in ipairs(list) do
-				if not item.link then gear.coming[#gear.coming + 1] = item.id end
-				local gain = item.link and W.UpgradeGain(item.link)
-				if gain and (not best or gain > best.gain) then best = { gain = gain, link = item.link } end
-			end
-		end
-		local equip = best and select(4, U.ItemInstant(best.link))
-		local slot = equip and SLOT_OF[U.Clean(equip)]
-		if slot then
-			best.slot = slot
-			gear.gain[id] = best
-			if not gear.ids[slot] then
-				gear.ids[slot] = {}
-				gear.places[#gear.places + 1] = { id = slot }
-			end
-			table.insert(gear.ids[slot], id)
-		end
-	end)
-	for _, ids in pairs(gear.ids) do
-		table.sort(ids, function(a, b) return gear.gain[a].gain > gear.gain[b].gain end)
-	end
-	return gear
-end
-
--- Some of the rewards to judge are still on their way from the game.
-function ns.GearWaiting()
-	for _, id in ipairs(Gear().coming) do
-		if awaited[id] then return true end
-	end
-	return false
-end
-
--- How much better a quest's best reward is for you (and its link), when it is.
-function ns.GearGain(id) return Gear().gain[id] end
--- A slot's quests, the best gain first.
-function ns.GearQuestIds(slot) return Gear().ids[slot] or EMPTY end
 
 -- Secrets ------------------------------------------------------------------------------------------------
 -- Chains of quests each started by an object of the world (a note, a plank, a figurine...), no NPC giving
@@ -1749,7 +1685,6 @@ end
 function ns.ForgetSecrets() secrets = nil end
 
 function ns.Places(kind)
-	if kind == "gear" then return Gear().places end
 	if kind == "secrets" then return Secrets().places end
 	if kind == "class" then return ClassBands() end
 	return kind == "zones" and ns.Zones() or ns.Dungeons()
@@ -1860,7 +1795,6 @@ end
 
 -- The quests of a place.
 local function QuestIds(place, kind)
-	if kind == "gear" then return Gear().ids[place] or EMPTY end
 	if kind == "secrets" then return Secrets().ids[place] or EMPTY end
 	if kind == "class" then
 		local band = ClassBands()[place]
@@ -1989,6 +1923,14 @@ local function WorldOf(who)
 	local map = who and who.zone and who.x and MapOfArea(who.zone)
 	if not map then return nil end
 	return U.MapToWorld(map, who.x / 100, who.y / 100)
+end
+
+-- How far a place of a map (x, y: 0 to 100) is from you, in yards; math.huge on another continent, or when nobody can tell.
+function ns.FarFrom(map, x, y)
+	local hx, hy, here = U.Here()
+	if not (hx and map and x and y) then return math.huge end
+	local wx, wy, instance = U.MapToWorld(map, x / 100, y / 100)
+	return wx and instance == here and math.sqrt((wx - hx) ^ 2 + (wy - hy) ^ 2) or math.huge
 end
 
 -- The creatures that drop an item a quest asks: { Someone, ... } (one by name), those with a place first, the

@@ -27,13 +27,14 @@ local looking = false -- their prices looked up, the answer not come yet
 local asked = {} -- your auctions, your bids: asked (or waiting for the auction house), the answer not come yet
 local ANSWER_WAIT = 15 -- seconds: a word that never comes must not leave the list on its loading screen
 local Draw -- (below)
+local read = false -- your auctions answered this visit
 
 local Ready = ns.Ready
 
 local function Asked(kind)
 	asked[kind] = true
 	C_Timer.After(ANSWER_WAIT, function()
-		if asked[kind] and not waiting[kind] then asked[kind] = nil; Draw() end
+		if asked[kind] and not waiting[kind] then asked[kind] = nil; Draw(); if ns.DrawHome then ns.DrawHome() end end
 	end)
 end
 
@@ -424,7 +425,7 @@ end
 -- Reading ------------------------------------------------------------------------------------------------
 
 local function ReadOwned()
-	asked.owned = nil
+	asked.owned, read = nil, true
 	sales = {}
 	local owned = Safe(AH.GetOwnedAuctions)
 	-- (as the game gives them: the price of a commodity, for one or for all, to verify)
@@ -586,8 +587,21 @@ end
 
 local function Closed()
 	sales, bids, rows, canceling = {}, {}, {}, nil
-	waiting, looking, asked = {}, false, {}
+	waiting, looking, asked, read = {}, false, {}, false
 	if detail.takeBack then TakeBack(false) end
+end
+
+-- For today's page: your auctions as read (nil until the auction house answered; then whether the answer is awaited).
+function ns.Sales()
+	if read then return sales end
+	return nil, asked.owned or false
+end
+-- Where one stands: "sold", "under" (and that lower price), "cheapest", "unknown" (no price of the hour).
+function ns.SaleStand(entry)
+	if entry.sold then return "sold" end
+	local lowest = Undercut(entry)
+	if lowest then return "under", lowest end
+	return Fresh(entry) and "cheapest" or "unknown"
 end
 
 -- The tab: how many wait for you (cheaper elsewhere, outbid).
@@ -603,6 +617,7 @@ ns.PageHelp("follow", L.HELP_FOLLOW)
 function ns.OnArrive()
 	QueryOwned()
 	QueryBids()
+	if ns.DrawHome then ns.DrawHome() end
 end
 
 -- (the game says an auction house error: no cancel left waiting for its word)

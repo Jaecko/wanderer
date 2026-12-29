@@ -157,7 +157,7 @@ local function BuildCard(self)
 		local run = self.run
 		self:Hide()
 		if not run then return end
-		ns.Open("carnet")
+		ns.OpenBook("carnet")
 		ns.Carnet.Choose(run.kind, run.place)
 	end, "main", 140)
 	self.open:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -self.margin, self.margin)

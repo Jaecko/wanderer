@@ -3,7 +3,8 @@ local _, ns = ...
 -- A place of the window told as a journey (the core's pieces, Journey.lua). On the left the places on their pictures, by what
 -- you can do there now; on the right the one chosen: its banner (a word of its story, what is there for you, its door, the best
 -- its quests give you), the one quest to do now, then its chains: a road of seals for each, what is behind you and what is far ahead
--- folded in one line, what waits at its end last. Drawn only: which place, which filter, what a click does are the window's (Window.lua).
+-- folded in one line, what waits at its end last. A zone says its secret and its books too; a dungeon or a raid, what the Adventures
+-- part knows of it (its levels, the road to its keys and its door, its bosses, its groups: ns.Doors). Drawn only: which place, which filter, what a click does are the window's (Window.lua).
 
 local L = ns.L
 local W = Wanderer
@@ -40,17 +41,33 @@ local function AreaOf(place, kind)
 	return first
 end
 
-local HEADS = { now = "JOURNEY_NOW", later = "JOURNEY_LATER", low = "GROUP_LOW", done = "GROUP_DONE" }
-local ORDER = { "now", "later", "low", "done" }
+local HEADS = { now = "JOURNEY_NOW", doors = "GROUP_DOORS", later = "JOURNEY_LATER", low = "GROUP_LOW", done = "GROUP_DONE" }
+local CRAFTING = 16941 -- (the crafting quests' heading in the game's log, no land of its own: last)
+local ORDER = { "now", "doors", "later", "low", "done" }
+local DOORS_AHEAD = 10 -- (a closed door this far above you at most: a road to begin; farther, for later)
+
+-- A dungeon or a raid with its levels: by them, a door still closed apart.
+local function DungeonRank(entry)
+	local info, levels, level = entry.info, entry.levels, ns.YourLevel()
+	local low, high = info.low or levels.low or 0, info.high or levels.high
+	if info.gated then return low <= level + DOORS_AHEAD and "doors" or "later" end
+	if levels.log > 0 then return "now" end
+	if low > level then return "later" end
+	if high and level > high + ns.FAR_BELOW then return "low" end
+	return "now"
+end
 
 local function RankOf(entry, kind)
 	local levels = entry.levels
+	if entry.info and (entry.info.low or levels.low) then return DungeonRank(entry) end
 	if levels.done >= levels.total then return "done" end
 	if levels.log > 0 then return "now" end
 	if levels.take > 0 then return (levels.near >= FEW or levels.near * 3 >= levels.take) and "now" or "low" end
 	-- (nothing of its own to take: the quests that lead there may be; a zone's are another zone's)
 	local level, low = ns.YourLevel(), levels.low or 0
 	if kind ~= "zones" and low <= level + AHEAD and low >= level - ns.FAR_BELOW and Page.Current(ns.Tree(entry.dungeon.id, kind)) then return "now" end
+	-- (levels long behind you, nothing left to take there)
+	if (levels.high or low) < level - ns.FAR_BELOW then return "low" end
 	return "later"
 end
 
@@ -65,6 +82,16 @@ function Page.Groups(places, kind)
 		groups[entry.rank] = group
 		table.insert(group, entry.here and 1 or #group + 1, entry)
 	end
+	-- (the zones of your level: the ones with the most for you first, yours before them all)
+	if kind == "zones" and groups.now then
+		table.sort(groups.now, function(a, b)
+			if a.here ~= b.here then return a.here end
+			if (a.dungeon.id == CRAFTING) ~= (b.dungeon.id == CRAFTING) then return b.dungeon.id == CRAFTING end
+			local x, y = a.levels.near + a.levels.log, b.levels.near + b.levels.log
+			if x ~= y then return x > y end
+			return a.dungeon.name < b.dungeon.name
+		end)
+	end
 	for _, key in ipairs(ORDER) do
 		if groups[key] then
 			out[#out + 1] = { header = L[HEADS[key]], key = key }
@@ -76,20 +103,32 @@ end
 
 local function Range(levels)
 	if not levels.low then return nil end
+	if not levels.high then return levels.low .. "+" end
 	return levels.low == levels.high and tostring(levels.low) or levels.low .. "-" .. levels.high
 end
 local function Art(entry) return { area = entry.area, category = QUESTING } end
-local function Far(entry) return entry.rank == "later" end
+Page.Art = Art
+local function Far(entry) return entry.rank == "later" or entry.rank == "doors" end
+
+-- "7 quests, 1 secret, 2 books": what a place holds for you, in words.
+local function Holds(entry)
+	local levels, words = entry.levels, {}
+	local quests = levels.take + levels.log
+	if quests > 0 then words[1] = U.Plural(quests, L.HOLDS_QUESTS_ONE, L.HOLDS_QUESTS) end
+	if entry.secrets and entry.secrets[1] then words[#words + 1] = U.Plural(#entry.secrets, L.HOLDS_SECRETS_ONE, L.HOLDS_SECRETS) end
+	if entry.books and entry.books[1] then words[#words + 1] = U.Plural(#entry.books, L.HOLDS_BOOKS_ONE, L.HOLDS_BOOKS) end
+	return words[1] and table.concat(words, ", ") or nil
+end
 
 function Page.Tile(entry)
-	local levels, words = entry.levels, {}
-	if entry.here then words[1] = L.HERE_NOW end
-	words[#words + 1] = Range(levels)
-	if levels.log > 0 then words[#words + 1] = L.COUNT_LOG:format(levels.log) end
-	if levels.take > 0 then words[#words + 1] = L.COUNT_TAKE:format(levels.take) end
+	local levels, words, info = entry.levels, {}, entry.info
+	words[1] = entry.here and L.HERE_NOW or Range(info and info.low and info or levels)
+	local road = info and info.road
+	if road and road.rank ~= "done" then words[#words + 1] = (ns.Doors().RoadWord(road)) end
+	words[#words + 1] = Holds(entry)
 	local done = entry.rank == "done"
 	return { name = entry.dungeon.name, word = table.concat(words, " · "), role = entry.rank == "now" and "gold" or "soft", art = Art(entry), far = Far(entry),
-		sign = done and "check" or nil, signRole = "good", share = not done and levels.total > 0 and levels.done / levels.total or 0,
+		sign = done and "check" or info and info.run and "star" or nil, signRole = done and "good" or "gold", share = not done and levels.total > 0 and levels.done / levels.total or 0,
 		tip = L.PLACE_TIP:format(levels.take, levels.log, levels.done, levels.total) }
 end
 
@@ -200,6 +239,10 @@ end
 -- entrance (the door), Go() (the way to it), route (the way through the quests, a function) }. Returns the rows by quest.
 local function DrawBanner(view)
 	local entry, tree = view.entry, view.tree
+	-- (its bosses looked at: its name only, theirs are the pictures)
+	if entry.info and view.page == "bosses" then
+		return view.story:Banner({ art = Art(entry), far = Far(entry), name = entry.dungeon.name })
+	end
 	local take, log, done, total = Counts(tree)
 	local lines = { Skin.PlaceStory(entry.dungeon.id), nil }
 	if lines[1] then lines[2] = "" end
@@ -211,6 +254,18 @@ local function DrawBanner(view)
 	if view.entrance then
 		lines[#lines + 1] = Skin.Colorize(L.ENTRANCE:format(L.WHERE:format(ns.AreaName(view.entrance.area or entry.dungeon.zone) or "?", view.entrance.x, view.entrance.y)), "soft")
 	end
+	-- (its doors and levels, as the game's group finder says them)
+	local info, buttons, note, noteRole = entry.info, {}, nil, nil
+	-- (a run of it under way: how far it went)
+	if info and info.runWords then note, noteRole = info.runWords, "gold"
+	elseif info and info.gated then note, noteRole = info.raid and L.DOOR_CLOSED_RAID or L.DOOR_CLOSED, "warn"
+	elseif info and info.low and info.high and info.size then note = L.DUNGEON_LINE:format(info.low, info.high, info.size) end
+	if view.route then
+		buttons[1] = { L.PLACE_ROUTE, view.route, L.QUEST_ROUTE_DESC }
+		local holds = Holds(entry)
+		if view.kind == "zones" and holds then note, noteRole = L.ROUTE_HOLDS:format(holds), "good" end
+	end
+	if view.entrance then buttons[#buttons + 1] = { L.GO_THERE, view.Go, L.PIN_DESC, quiet = buttons[1] ~= nil } end
 	-- The best its quests give you (two at most), else what a chain of secrets ends on.
 	local best, rewards = {}, {}
 	for _, node in ipairs(tree) do
@@ -237,10 +292,10 @@ local function DrawBanner(view)
 		rewards[1] = { icon = U.ItemIcon(entry.dungeon.reward), item = entry.dungeon.reward, name = name, pending = not ready }
 	end
 	view.story:Banner({ art = Art(entry), far = Far(entry), name = entry.dungeon.raid and entry.dungeon.name .. "  " .. Skin.Colorize(L.RAID, "muted") or entry.dungeon.name,
-		story = table.concat(lines, "\n"), caption = rewards[1] and caption or nil, rewards = rewards })
+		story = table.concat(lines, "\n"), caption = rewards[1] and caption or nil, rewards = rewards, buttons = buttons[1] and buttons or nil, note = note, noteRole = noteRole })
 end
 
--- The one quest to do now, its button first; the way through all of them and the door beside it.
+-- The one quest to do now, its button first.
 local function DrawNow(view)
 	local buttons, node = {}, view.current
 	local spec
@@ -269,8 +324,6 @@ local function DrawNow(view)
 			spec = { caption = L.GROUP_DONE, name = L.ALL_BEHIND, sign = Skin.GlyphSign("check", "good") }
 		end
 	end
-	if view.route then buttons[#buttons + 1] = { L.QUEST_ROUTE, view.route, L.QUEST_ROUTE_DESC, quiet = true } end
-	if view.entrance then buttons[#buttons + 1] = { L.PIN_ENTRANCE, view.Go, L.PIN_DESC, quiet = true } end
 	spec.buttons = buttons
 	view.story:Now(spec)
 end
@@ -366,26 +419,96 @@ local function DrawChain(view, chain)
 	DrawTreasure(view, chain)
 end
 
+-- The secret and the books of an area, side by side (nothing when it has none).
+local function DrawFinds(view, area, title)
+	local secret = ns.Tales.In(area, view.secrets)[1]
+	local books, columns = ns.Library.On(ns.MapOf(area)), {}
+	if secret then columns[1] = ns.Tales.Column(secret, function(one) view.open("secrets", one.place.id) end) end
+	if books[1] then columns[#columns + 1] = ns.Tales.BooksColumn(books, function() view.open("books") end) end
+	if not columns[1] then return end
+	if title then
+		view.story:Head(title, 18)
+		view.story:Gap(-10)
+	end
+	view.story:Columns(columns, 300)
+end
+
+-- What waits behind a door still closed: its bosses, the pieces better for you.
+local function DrawBehind(view, info)
+	if info.bosses == 0 then return end
+	local better = view.doors.Better(info.map)
+	view.story:Head(L.BEHIND_DOOR, 18)
+	view.story:Line({ icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01", name = U.Plural(info.bosses, L.BEHIND_BOSSES_ONE, L.BEHIND_BOSSES), where = better > 0 and U.Plural(better, L.PLACE_BETTER_ONE, L.PLACE_BETTER) or nil,
+		whereRole = "good", button = { L.BEHIND_SEE, view.bosses, L.BEHIND_SEE_DESC }, run = view.bosses })
+end
+
+local function DrawQuests(view, own)
+	-- (a place of no quest for you: nothing to filter)
+	if not view.tree[1] then return end
+	if own then view.story:Head(L.QUESTS, 18) else view.story:Gap(14) end
+	view.story:Place(view.filter)
+	for _, section in ipairs(view.sections) do
+		view.story:Head(L[HEADS[section.key]], 14)
+		-- (the ones that stand alone share a road)
+		if #section.chains[1].nodes == 1 then view.story:Road() end
+		for _, chain in ipairs(section.chains) do DrawChain(view, chain) end
+	end
+	if not view.shown[1] then view.story:Words(view.empty, "GameTooltipText", "soft", 16) end
+end
+
+-- A dungeon or a raid told with its doors: the next step is the door's while it is closed, else the quests'.
+local function DrawDungeon(view, info)
+	local story, road = view.story, info.road
+	local open = not road or road.rank == "done"
+	local now = not open and view.doors.Now(road, view.roads) or nil
+	if view.current and not (info.gated and now and now.bright) then DrawNow(view)
+	elseif now then story:Now(now)
+	elseif view.tree[1] then DrawNow(view) end
+	if not open then
+		story:Head(info.gated and L.ROAD_DOOR or L.ROAD_KEYS, 18)
+		view.doors.DrawRoads(story, road, view.roads)
+	end
+	if info.gated then DrawBehind(view, info) end
+	DrawQuests(view, true)
+	if road and open then
+		story:Head(L.ROAD_KEYS, 18)
+		view.doors.DrawRoads(story, road, view.roads)
+	end
+end
+
+-- (view, more of it: page ("quests" or "bosses", a dungeon's), views (their buttons, a frame), filter (the quests' filter, a frame), doors
+-- (ns.Doors()), roads (its view: { sheet, boss, redraw }), secrets (Tales.Secrets), open(kind, id), bosses() (that page shown), back)
 function Page.Draw(view)
 	local story = view.story
 	view.rows = {}
 	story:Begin()
 	if view.entry then
+		local info = view.entry.info
 		view.current = Page.Current(view.tree)
+		if view.back then
+			story:Buttons({ { L.BACK_TALES, view.back, nil, quiet = true } }, 0)
+			story:Gap(8)
+		end
 		DrawBanner(view)
-		DrawNow(view)
-		for _, section in ipairs(view.sections) do
-			story:Head(L[HEADS[section.key]], 18)
-			-- (the ones that stand alone share a road)
-			if #section.chains[1].nodes == 1 then story:Road() end
-			for _, chain in ipairs(section.chains) do DrawChain(view, chain) end
+		if info then story:Place(view.views, 8) end
+		if info and view.page == "bosses" then
+			view.doors.DrawBosses(story, info.map, view.loot)
+			story:End()
+			return view.rows
+		end
+		if info then DrawDungeon(view, info) else DrawNow(view) end
+		if view.kind == "zones" then DrawFinds(view, view.entry.dungeon.id) end
+		if not info then DrawQuests(view, view.kind == "zones") end
+		if view.kind == "dungeons" then
+			local zone = view.entrance and view.entrance.area or view.entry.dungeon.zone
+			if zone then DrawFinds(view, zone, L.PLACE_AROUND) end
 		end
 	else
 		story:Words(view.title, "GameFontNormalLarge", "gold")
 		if view.shown[1] then story:Road() end
 		for _, node in ipairs(view.shown) do DrawQuest(view, node) end
 	end
-	if not view.shown[1] then story:Words(view.empty, "GameTooltipText", "soft", 16) end
+	if not view.entry and not view.shown[1] then story:Words(view.empty, "GameTooltipText", "soft", 16) end
 	story:End()
 	return view.rows
 end

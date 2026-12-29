@@ -439,4 +439,7 @@ ns.LOCALES.frFR = {
 	PLAN_THERE = "%d pièces de votre plan",
 	PLAN_GO = "C'est ici que se trouve l'essentiel de ce qui vous manque",
 	NEXT_BEST = "Votre plus grand progrès : %s",
+	NEXT_STATS = "Vos caractéristiques",
+	NEXT_STATS_SUB = "maintenant → avec ces pièces",
+	GEAR_STAT = "%s : %s",
 }

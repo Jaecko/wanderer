@@ -268,10 +268,13 @@ local function HomePage()
 
 end
 
--- The row of a loaded module's own switch (its page's first setting), nil when it is not there.
+-- The row of a loaded module's own switch (its page's first setting; a part's: on its module's page), nil when it is
+-- not there.
 function ns.ModuleSwitch(key)
+	local known = ns.ModuleOf(key)
+	local wanted = "module:" .. (known and known.within or key)
 	for _, each in ipairs(ns.SETTINGS_PAGES) do
-		if each.key == "module:" .. key then
+		if each.key == wanted then
 			for _, row in ipairs(each.rows) do
 				if row.variable == key:upper() .. "_ENABLED" then return row end
 			end
@@ -285,13 +288,15 @@ local function SwitchesPage()
 	Page(L.MODULES_PAGE, "modules")
 	Button(L.MODULES_RELOAD, L.RELOAD_NOW, L.MODULES_RELOAD_DESC, function() ns.OfferReload(true) end)
 	for _, part in ipairs(ns.MODULES) do
-		local row = Checkbox("MODULE_" .. part.key:upper(), ns.ModuleName(part), L[part.text], true,
-			function() return ns.ModuleOn(part.addon) end,
-			function(value) ns.SetModule(part.addon, value and true or false) end)
-		row.icon = part.icon
-		-- (loaded: the search finds the switch of its own page, once)
-		row.twin = function() return ns.ModuleLoaded(part.addon) end
-		row.hidden = function() return not ns.ModuleHere(part.addon) end
+		if not part.within then
+			local row = Checkbox("MODULE_" .. part.key:upper(), ns.ModuleName(part), L[part.text], true,
+				function() return ns.ModuleOn(part.addon) end,
+				function(value) ns.SetModule(part.addon, value and true or false) end)
+			row.icon = part.icon
+			-- (loaded: the search finds the switch of its own page, once)
+			row.twin = function() return ns.ModuleAtWork(part.addon) end
+			row.hidden = function() return not ns.ModuleHere(part.addon) end
+		end
 	end
 end
 
@@ -1174,6 +1179,56 @@ function ns.InitOptions()
 	end
 end
 
+-- The loaded modules' pages. A part's options follow its module's on the same page, under its own heading, its
+-- switch kept out of sight: the module's one switch sets every folder of it.
+local function ModulePages(tools)
+	local pages, switches = {}, {} -- module key -> its page; its folders' own switches
+	for _, parts in ipairs({ false, true }) do
+		for _, module in ipairs(ns.LOADED) do
+			local known = ns.ModuleOf(module.key)
+			if module.options and (known and known.within ~= nil or false) == parts then
+				local _, main = ns.ModuleFamily(module.key)
+				local key = main and main.key or tostring(module.key)
+				local shared = pages[key]
+				if shared then
+					page, pageName, sectionName, advanced = shared, shared.name, nil, false
+					page.parts[module.key] = Header(module.title)
+				else
+					pages[key] = Page(main and ns.ModuleName(main) or module.title, "module:" .. key, main and main.group or "more")
+					page.addon, page.parts = main and main.addon or module.addon, {}
+					switches[key] = {}
+				end
+				-- (an error in one page is told as the game tells them; the other pages go on)
+				ns.Util.Try(module.options, tools)
+				local switch = known and ns.ModuleSwitch(module.key)
+				if switch then
+					local first = switches[key][1]
+					if first then
+						local variable = module.key:upper() .. "_ENABLED"
+						switch.hidden = function() return true end
+						ns.OPTION_WORDS.variables[variable], ns.OPTION_WORDS.paths[module.key .. ".enabled"] = nil, nil
+						for _, row in ipairs(page.rows) do
+							if row.parent == switch then row.parent = first.row end
+						end
+					end
+					switches[key][#switches[key] + 1] = { row = switch, set = switch.set }
+				end
+			end
+		end
+	end
+	-- (one switch: every folder's setting with it, and what the game loads next time follows)
+	for key, list in pairs(switches) do
+		for _, each in ipairs(list) do
+			each.row.set = function(value)
+				for _, other in ipairs(list) do other.set(value) end
+				local main = ns.ModuleOf(key)
+				if value then ns.WantModule(main.addon) end
+				ns.KeepModule(main.addon, value and true or false)
+			end
+		end
+	end
+end
+
 -- Once logged in (the modules are loaded by then): their pages, the profiles last, the game's page.
 local finished = false
 function ns.FinishOptions()
@@ -1184,25 +1239,7 @@ function ns.FinishOptions()
 	-- folded under "More settings", see the top of this file)
 	local tools = { Header = Header, Checkbox = TableCheckbox, Toggle = Checkbox, Slider = Slider, Dropdown = Dropdown,
 		Button = Button, Under = Under, IsOn = IsOn, CloseSettings = CloseSettings, Yield = Yield, Needs = Needs }
-	for _, module in ipairs(ns.LOADED) do
-		if module.options then
-			local known = ns.ModuleOf(module.key)
-			local name = ns.ModuleName(known) or module.title
-			local own = Page(name, "module:" .. tostring(module.key), known and known.group or "more")
-			own.addon = module.addon
-			-- (an error in one page is told as the game tells them; the other pages go on)
-			ns.Util.Try(module.options, tools)
-			-- (its one switch: what the game loads next time follows it)
-			local switch = known and ns.ModuleSwitch(module.key)
-			if switch then
-				local set = switch.set
-				switch.set = function(value)
-					set(value)
-					ns.KeepModule(known.addon, value and true or false)
-				end
-			end
-		end
-	end
+	ModulePages(tools)
 	-- (the mirrors linked once every page is there, the modules' too: a mirror of a missing one is dropped)
 	LinkMirrors()
 	-- The modules turned off: a page each (one card: what it does, its switch), muted in the sidebar.

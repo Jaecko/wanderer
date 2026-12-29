@@ -327,6 +327,44 @@ function ns.GaveUp(link, quantity)
 	Take(hands.pool, quantity or 1)
 end
 
+-- Each item of this character back unsold and still in hand: fn(key, link kept, how many, the most times one came back).
+function ns.EachBack(fn)
+	local keys, me = {}, Me()
+	for key, item in pairs(Book().items) do
+		local mine = type(item.chars) == "table" and item.chars[me]
+		if type(mine) == "table" and mine.pool and mine.pool[1] then keys[#keys + 1] = key end
+	end
+	for _, key in ipairs(keys) do
+		local hands = ns.Held(key)
+		local n, times = 0, 0
+		for _, batch in ipairs(hands and hands.pool or {}) do n, times = n + batch.n, math.max(times, batch.times) end
+		if n > 0 then fn(key, Book().items[key].link, n, times) end
+	end
+end
+
+-- The account's sales since a time: { earned (net of the house's cut), lost (deposits), sold, posted (how many),
+-- best ({ id, link, earned }: the item that brought the most, nil when none sold) }.
+function ns.Week(since)
+	local week = { earned = 0, lost = 0, sold = 0, posted = 0 }
+	for key, item in pairs(Book().items) do
+		local earned = 0
+		for _, event in ipairs(item.log or {}) do
+			if (event.t or 0) >= since then
+				if event.k == "sold" then
+					week.sold = week.sold + event.n
+					earned = earned + (event.p or 0) * event.n
+				elseif event.k == "post" then week.posted = week.posted + event.n
+				elseif event.k == "back" or event.k == "cancel" then week.lost = week.lost + (event.d or 0) end
+			end
+		end
+		week.earned = week.earned + earned
+		if earned > 0 and (not week.best or earned > week.best.earned) then
+			week.best = { id = tonumber(tostring(key):match("^%d+")), link = item.link, earned = earned }
+		end
+	end
+	return week
+end
+
 -- The advice ------------------------------------------------------------------------------------------------------
 
 -- One copy put up at price, with this deposit, against the merchant. Only what is still to win counts: the

@@ -117,6 +117,14 @@ local function FromBags(list)
 	return seen
 end
 
+-- What of your bags sells better here than at a merchant, at once, the best first (today's page, Home.lua).
+function Gold.InBags()
+	local list = {}
+	FromBags(list)
+	table.sort(list, ByRank)
+	return list
+end
+
 -- Every item with a price, one in your bank worth a look: only what stacks (a lone piece there may be bound to you, nobody can tell).
 local function PricedIds()
 	local ids = {}

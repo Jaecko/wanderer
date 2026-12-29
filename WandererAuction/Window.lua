@@ -1,8 +1,8 @@
 local ADDON, ns = ...
 local L = ns.L
 
--- The auction house, in Wanderer's window: four tabs (to sell, to buy, your
--- auctions and bids, your shopping list), each a table on the
+-- The auction house, in Wanderer's window: today's page first (Home.lua), then its tabs (to sell, to buy, your
+-- auctions and bids, your shopping list...), each a table on the
 -- left and what is chosen on the right, one main button per page, a "Help"
 -- word per page at the end of the tabs, keys while the pointer is over the
 -- window (the page says which, its buttons show them). It opens and closes with the
@@ -75,7 +75,7 @@ end
 
 local window, money
 local pages, order = {}, {}
-local current = "sell"
+local current = "home"
 local atAuction = false -- the auction house open
 local switching = false -- Wanderer's window hidden to show the game's (the auction house stays open)
 
@@ -439,6 +439,7 @@ function ns.Close()
 	for _, page in pairs(pages) do
 		if page.onClose then page.onClose() end
 	end
+	current = order[1]
 end
 
 -- An item by its key: name, quality, icon, link (the game may send them a moment later: false then).

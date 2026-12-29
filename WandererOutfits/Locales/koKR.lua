@@ -439,4 +439,7 @@ ns.LOCALES.koKR = {
 	PLAN_THERE = "계획한 장비 %d개",
 	PLAN_GO = "아직 필요한 장비가 가장 많은 곳",
 	NEXT_BEST = "가장 큰 향상: %s",
+	NEXT_STATS = "내 능력치",
+	NEXT_STATS_SUB = "현재 → 이 장비 착용 시",
+	GEAR_STAT = "%s: %s",
 }

@@ -3,21 +3,33 @@ local L = ns.L
 local U = ns.Util
 
 -- Wanderer's card, opened from the minimap crest or the bar's first word (in the place of a plain menu): who
--- you are in Wanderer (the profile, the names, what you changed) and its switch; a tile for each window
--- (reminders, weights, characters, each module's), with what waits there and one sentence about it under
--- the mouse; then the quiet tools (placing, photos, other addons, recent notices, settings, welcome, news,
--- reload). Keys 1 to 9 open the tiles, Escape closes it, as does a click elsewhere or a second click on the crest.
--- Plain frames only: nothing protected, any time (the reload's secure button belongs to the screen).
+-- you are in Wanderer (the profile, the names, what you changed) and its switch; "what are you in the mood for?",
+-- a tile for every window a player can open, grouped by wish under a picture of the world, with what waits there
+-- (when its module says) and one sentence about it under the mouse; then the quiet tools (placing, photos, other
+-- addons, recent notices, welcome, news, reload). Keys 1 to 9 open the first tiles, Escape closes it, as does a
+-- click elsewhere or a second click on the crest. Plain frames only: nothing protected, any time (the reload's
+-- secure button belongs to the screen).
 
 local WIDTH = 316
 local MARGIN = 12
-local TILE_W, TILE_MOST, TILE_H, TILE_GAP, PER_ROW = 68, 92, 60, 6, 4 -- (as wide as their longest word, up to TILE_MOST)
+local TILE_W, TILE_MOST, TILE_H, TILE_GAP, COLUMNS = 190, 240, 38, 4, 3 -- (a group a column, as wide as the longest name)
+local GROUP_GAP, BANNER_H, ICON_SIZE = 10, 34, 26
 local CREST = 36
 ns.ICON = "Interface\\Icons\\INV_Misc_Spyglass_03" -- Wanderer's own, and a module's without one
 local HOVER_LINES = 2
 
+-- The groups in order, and their tiles' keys (a tile not listed here goes to the last one); art: Skin.PlaceArt's place.
+local GROUPS = {
+	{ word = "CARD_GROUP_ADVENTURE", art = { map = 36 }, "adventures", "find", "module:bestiary", "module:maps", "atlas" },
+	{ word = "CARD_GROUP_GEAR", art = { map = 229 }, "module:outfits:next", "module:outfits", "module:training", "talents", "pets", "weights" },
+	{ word = "CARD_GROUP_GOLD", art = { map = 43 }, "gold", "module:auction", "bags" },
+	{ word = "CARD_GROUP_TRADES", art = { map = 349 }, "module:professions", "fish", "rare" },
+	{ word = "CARD_GROUP_OTHERS", art = { map = 429 }, "module:guild", "module:chat", "loot" },
+	{ word = "CARD_GROUP_MINE", art = { map = 289 }, "characters", "todo", "settings", "errors" },
+}
+
 local card
-local tiles, rows, recentRows = {}, {}, {}
+local tiles, banners, rows, recentRows = {}, {}, {}, {}
 local recentOpen = false
 local Fill -- (the card drawn again)
 
@@ -31,39 +43,144 @@ local function TodoLines()
 	return lines
 end
 
--- The tiles, as things stand: { label, icon, count, summary() (lines), open, isOpen() }.
-function ns.CardTiles()
-	local list = {}
+local function Shown(name)
+	return function() return _G[name] and _G[name]:IsShown() end
+end
+
+local function About(text)
+	return function() return { { text = text } } end
+end
+
+-- A module's tile: its launcher's word on what waits there, under its name when it says one.
+local function FromLauncher(entry, launcher)
+	entry.count, entry.waits = ns.LauncherCount(launcher), U.Safe(launcher.attention) == true
+	if launcher.summary then
+		entry.summary = function() return ns.LauncherSummary(launcher) end
+		entry.state = ns.LauncherSummary(launcher)[1]
+	end
+	return entry
+end
+
+-- Every tile, as things stand, by key: { label, icon, count, state (a line { text, role }), summary() (lines),
+-- open, isOpen() }. A module's other windows are reached through its public functions, only while it is on.
+local function Tiles()
+	local list, order = {}, {}
+	local function Add(key, entry)
+		entry.key = key
+		list[key], order[#order + 1] = entry, key
+	end
+	local on, launchers = {}, {}
+	for _, module in ipairs(ns.LOADED or {}) do
+		local settings = ns.db[module.key]
+		on[module.key] = not (type(settings) == "table" and settings.enabled == false) and module or nil
+		launchers[module.key] = ns.LauncherOf(module)
+	end
+	local function Icon(key, default)
+		return on[key] and U.ModuleIcon(on[key].addon) or default or ns.ICON
+	end
 	local pending = ns.TodoPending()
-	list[#list + 1] = { key = "todo", label = L.TODO_TITLE, icon = "Interface\\Icons\\INV_Misc_Note_01", count = pending,
-		summary = TodoLines, open = function() ns.ToggleTodo() end,
-		isOpen = function() return _G.WandererTodo and _G.WandererTodo:IsShown() end }
+	Add("todo", { label = L.TODO_TITLE, icon = "Interface\\Icons\\INV_Misc_Note_01", count = pending, summary = TodoLines,
+		state = TodoLines()[1], open = function() ns.ToggleTodo() end, isOpen = Shown("WandererTodo") })
 	if ns.db.tooltips.upgrade then
-		list[#list + 1] = { key = "weights", label = L.WEIGHTS_BUTTON, icon = "Interface\\Icons\\INV_Sword_04",
-			summary = function() return { { text = L.WEIGHTS_OPEN_DESC } } end, open = function() ns.ToggleWeights() end,
-			isOpen = function() return _G.WandererWeights and _G.WandererWeights:IsShown() end }
+		Add("weights", { label = L.WEIGHTS_BUTTON, icon = "Interface\\Icons\\INV_Sword_04", summary = About(L.WEIGHTS_OPEN_DESC),
+			open = function() ns.ToggleWeights() end, isOpen = Shown("WandererWeights") })
 	end
 	if #ns.Characters() > 1 then
-		list[#list + 1] = { key = "characters", label = L.YOUR_CHARACTERS, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore",
-			summary = function() return { { text = L.CHARACTERS_DESC } } end, open = function() ns.ToggleCharacters() end,
-			isOpen = function() return _G.WandererCharacters and _G.WandererCharacters:IsShown() end }
+		Add("characters", { label = L.YOUR_CHARACTERS, icon = "Interface\\Icons\\INV_Misc_GroupNeedMore", summary = About(L.CHARACTERS_DESC),
+			open = function() ns.ToggleCharacters() end, isOpen = Shown("WandererCharacters") })
 	end
 	-- (only for who asked to be told of them: another addon's error is not Wanderer's to show to everyone)
 	if ns.db.errors.on and ns.db.errors.notice then
-		list[#list + 1] = { key = "errors", label = L.ERRORS_SHORT, icon = "Interface\\Icons\\INV_Misc_Wrench_01", count = ns.Errors.Count(),
-			summary = function() return { { text = L.ERRORS_DESC } } end, open = function() ns.Errors.Toggle() end,
-			isOpen = function() return _G.WandererErrors and _G.WandererErrors:IsShown() end }
+		Add("errors", { label = L.ERRORS_SHORT, icon = "Interface\\Icons\\INV_Misc_Wrench_01", count = ns.Errors.Count(),
+			summary = About(L.ERRORS_DESC), open = function() ns.Errors.Toggle() end, isOpen = Shown("WandererErrors") })
 	end
+	Add("settings", { label = L.SETTINGS, icon = "Interface\\Icons\\Trade_Engineering", open = function() ns.OpenOptions() end,
+		isOpen = Shown("WandererSettings") })
+	if ns.LootHistory then
+		Add("loot", { label = L.LOOT_HISTORY_TITLE, icon = "Interface\\Icons\\INV_Misc_Dice_01",
+			open = function() ns.LootHistory.Toggle() end, isOpen = Shown("WandererLootHistory") })
+	end
+	-- Each module's own window (Quests and Adventures' own go to the two tiles below).
 	for _, module in ipairs(ns.LOADED or {}) do
-		local launcher = ns.LauncherOf(module)
-		-- (every window has its tile: the card grows by a row)
+		local launcher = launchers[module.key]
 		if launcher then
-			list[#list + 1] = { key = "module:" .. tostring(module.key), label = launcher.label, icon = U.ModuleIcon(module.addon) or ns.ICON,
-				count = ns.LauncherCount(launcher), waits = U.Safe(launcher.attention) == true, open = function() launcher.open() end,
-				summary = function() return ns.LauncherSummary(launcher) end }
+			local key = "module:" .. tostring(module.key)
+			if module.key ~= "quests" and module.key ~= "adventures" then
+				Add(key, FromLauncher({ label = launcher.label, icon = U.ModuleIcon(module.addon) or ns.ICON,
+					open = function() launcher.open() end }, launcher))
+			end
 			for _, other in ipairs(launcher.more or {}) do
-				list[#list + 1] = { key = "module:" .. tostring(module.key) .. ":" .. tostring(other.key), label = other.label, icon = other.icon or ns.ICON,
-					summary = function() return { { text = other.desc } } end, open = function() other.open() end, isOpen = other.isOpen }
+				Add(key .. ":" .. tostring(other.key), { label = other.label, icon = other.icon or ns.ICON, summary = About(other.desc),
+					open = function() other.open() end, isOpen = other.isOpen })
+			end
+		end
+	end
+	-- "Adventures": the book (the Adventures module's door to it, else the Quests module's window). "Find a group": the
+	-- Adventures module's search, while it is on. Either folder alone gives its own.
+	local quests, adventures = launchers.quests, launchers.adventures
+	local api = rawget(_G, "WandererAdventures")
+	local book = adventures and type(api) == "table" and type(api.OpenBook) == "function" and api.OpenBook
+	if quests then
+		Add("adventures", FromLauncher({ label = ns.ModuleName("adventures") or quests.label, icon = Icon(book and "adventures" or "quests"),
+			open = function() if book then book() else quests.open() end end }, quests))
+	end
+	if adventures and not (ns.db.adventures and ns.db.adventures.finder == false) then
+		Add("find", FromLauncher({ label = L.CARD_FIND, icon = "Interface\\Icons\\INV_Misc_GroupLooking",
+			open = function() adventures.open() end }, adventures))
+	end
+	local maps = rawget(_G, "WandererMaps")
+	if on.maps and type(maps) == "table" and maps.AtlasOn and U.Safe(maps.AtlasOn) and rawget(_G, "WandererMaps_Atlas") then
+		Add("atlas", { label = L.CARD_ATLAS, icon = "Interface\\Icons\\INV_Misc_Map_01", open = function() _G.WandererMaps_Atlas() end,
+			isOpen = Shown("WandererMapsAtlas") })
+	end
+	if on.auction and rawget(_G, "WandererAuction_ToggleGold") then
+		Add("gold", { label = L.CARD_GOLD, icon = "Interface\\Icons\\INV_Misc_Coin_01", open = function() _G.WandererAuction_ToggleGold() end,
+			isOpen = Shown("WandererAuctionGold") })
+	end
+	local function Slash(name) return SlashCmdList and SlashCmdList[name] end
+	if on.bags and Slash("WANDERERBAGS") then
+		Add("bags", { label = ns.ModuleName("bags"), icon = Icon("bags", "Interface\\Icons\\INV_Misc_Bag_08"),
+			open = function() Slash("WANDERERBAGS")("") end })
+	end
+	if on.professions then
+		for _, page in ipairs({ { "fish", L.CARD_FISH, "Trade_Fishing", "WandererProfessions_ToggleFish" },
+			{ "rare", L.CARD_RARE, "INV_Scroll_03", "WandererProfessions_ToggleRare" } }) do
+			if rawget(_G, page[4]) then
+				Add(page[1], { label = page[2], icon = "Interface\\Icons\\" .. page[3], open = function() _G[page[4]]() end })
+			end
+		end
+	end
+	if on.training and Slash("WANDERERTRAINING") then
+		Add("talents", { label = L.CARD_TALENTS, icon = "Interface\\Icons\\Ability_Marksmanship",
+			open = function() Slash("WANDERERTRAINING")("talents") end, isOpen = Shown("WandererTrainingTalents") })
+		-- (a hunter's window: to others it only says so)
+		if select(2, UnitClass("player")) == "HUNTER" then
+			Add("pets", { label = L.CARD_PETS, icon = "Interface\\Icons\\Ability_Hunter_BeastTaming",
+				open = function() Slash("WANDERERTRAINING")("pets") end, isOpen = Shown("WandererTrainingPets") })
+		end
+	end
+	return list, order
+end
+
+-- The tiles in the order shown, each with its group's number: the groups' own order, then what no group names.
+function ns.CardTiles()
+	local all, order = Tiles()
+	local list, placed = {}, {}
+	for number, group in ipairs(GROUPS) do
+		local function Put(key)
+			local entry = all[key]
+			if not entry or placed[key] then return end
+			placed[key], entry.group = true, number
+			list[#list + 1] = entry
+		end
+		for _, key in ipairs(group) do Put(key) end
+		if number == #GROUPS then
+			for _, key in ipairs(order) do
+				local named = false
+				for _, other in ipairs(GROUPS) do
+					for _, known in ipairs(other) do named = named or known == key end
+				end
+				if not named then Put(key) end
 			end
 		end
 	end
@@ -78,30 +195,31 @@ function ns.OpenCardTile(tile)
 	tile.entry.open()
 end
 
--- A tile: its icon, its word under it, a gold count at its corner, a gold edge while its window is open.
+-- A tile: its icon, its name, what waits there under it, a count on its right, a gold edge while its window is open.
 local function Tile(index)
 	local tile = tiles[index]
 	if tile then return tile end
 	tile = CreateFrame("Button", nil, card)
 	tile:SetSize(TILE_W, TILE_H)
 	tile.icon = tile:CreateTexture(nil, "ARTWORK")
-	tile.icon:SetSize(28, 28)
-	tile.icon:SetPoint("TOP", tile, "TOP", 0, -9)
+	tile.icon:SetSize(ICON_SIZE, ICON_SIZE)
+	tile.icon:SetPoint("LEFT", tile, "LEFT", 6, 0)
 	tile.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	tile.word = ns.Skin.Text(tile, "GameFontNormalSmall", "soft")
-	tile.word:SetPoint("BOTTOMLEFT", tile, "BOTTOMLEFT", 3, 6)
-	tile.word:SetPoint("BOTTOMRIGHT", tile, "BOTTOMRIGHT", -3, 6)
-	tile.word:SetJustifyH("CENTER")
+	tile.word:SetJustifyH("LEFT")
 	if tile.word.SetWordWrap then tile.word:SetWordWrap(false) end
+	tile.state = ns.Skin.Text(tile, "GameTooltipTextSmall", "muted")
+	tile.state:SetJustifyH("LEFT")
+	if tile.state.SetWordWrap then tile.state:SetWordWrap(false) end
 	tile.count = ns.Skin.Chip(tile)
 	tile.count:SetHeight(15)
-	tile.count:SetPoint("TOPRIGHT", tile, "TOPRIGHT", -2, -2)
+	tile.count:SetPoint("RIGHT", tile, "RIGHT", -5, -3)
 	tile.dot = tile:CreateTexture(nil, "OVERLAY")
 	tile.dot:SetSize(9, 9)
 	tile.dot:SetColorTexture(C.gold[1], C.gold[2], C.gold[3], 1)
-	tile.dot:SetPoint("TOPRIGHT", tile, "TOPRIGHT", -5, -5)
+	tile.dot:SetPoint("RIGHT", tile, "RIGHT", -8, -3)
 	tile.key = ns.Skin.Text(tile, "GameTooltipTextSmall", "muted")
-	tile.key:SetPoint("TOPLEFT", tile, "TOPLEFT", 4, -3)
+	tile.key:SetPoint("TOPRIGHT", tile, "TOPRIGHT", -5, -3)
 	local function Paint(self, hovered)
 		-- (gold while open; the kit's light under the mouse)
 		self:Choose(self.entry and self.entry.isOpen and self.entry.isOpen())
@@ -121,6 +239,78 @@ local function Tile(index)
 	ns.Skin.ChoiceCard(tile)
 	tiles[index] = tile
 	return tile
+end
+
+-- What a tile says, laid in its size: the name alone in its middle, or over its state.
+local function SetTile(tile, entry, index, width, height)
+	tile.entry = entry
+	tile:SetSize(width, height)
+	tile.icon:SetTexture(entry.icon)
+	tile.word:SetText(entry.label or "")
+	tile.count:Set((entry.count or 0) > 0 and tostring(entry.count) or nil, "gold")
+	tile.dot:SetShown(entry.waits and (entry.count or 0) <= 0 or false)
+	tile.key:SetText(index <= 9 and tostring(index) or "")
+	-- (no number keys under the controller)
+	tile.key:SetShown(not U.UsingPad())
+	local state = entry.state
+	local said = state and type(state.text) == "string" and state.text ~= ""
+	local left, right = ICON_SIZE + 13, ((entry.count or 0) > 0 or entry.waits) and 30 or 16
+	tile.word:ClearAllPoints()
+	tile.word:SetPoint(said and "TOPLEFT" or "LEFT", tile, said and "TOPLEFT" or "LEFT", left, said and -6 or 0)
+	tile.word:SetWidth(width - left - 14)
+	tile.state:SetShown(said and true or false)
+	if said then
+		tile.state:ClearAllPoints()
+		tile.state:SetPoint("BOTTOMLEFT", tile, "BOTTOMLEFT", left, 5)
+		tile.state:SetWidth(width - left - right)
+		tile.state:SetText(state.text)
+		tile.state:SetTextColor(ns.Skin.RGB(state.role or (entry.waits and "good" or "muted")))
+	end
+	tile:Paint(false)
+	tile:Show()
+end
+
+-- A group's head: its wish over a picture of the world.
+local function Banner(index)
+	local banner = banners[index]
+	if banner then return banner end
+	banner = CreateFrame("Frame", nil, card)
+	ns.Skin.Picture(banner)
+	-- (its words above the picture's shade)
+	banner.words = CreateFrame("Frame", nil, banner)
+	banner.words:SetAllPoints()
+	banner.title = ns.Skin.Text(banner.words, "GameFontNormalLarge", "text")
+	banner.title:SetPoint("LEFT", banner, "LEFT", 9, 0)
+	banner.title:SetPoint("RIGHT", banner, "RIGHT", -6, 0)
+	banner.title:SetJustifyH("LEFT")
+	if banner.title.SetWordWrap then banner.title:SetWordWrap(false) end
+	banners[index] = banner
+	return banner
+end
+
+-- The groups that have a tile, and their tiles.
+local function Grouped(list)
+	local groups, last = {}, nil
+	for index, entry in ipairs(list) do
+		if entry.group ~= last then
+			last = entry.group
+			groups[#groups + 1] = { spec = GROUPS[last] }
+		end
+		local group = groups[#groups]
+		group[#group + 1] = { entry = entry, index = index }
+	end
+	return groups
+end
+
+-- How high the groups stand on so many columns: rows of groups, each as high as its fullest.
+local function GroupsHeight(groups, columns, banner, tall)
+	local total = 0
+	for first = 1, #groups, columns do
+		local most = 0
+		for at = first, math.min(#groups, first + columns - 1) do most = math.max(most, #groups[at]) end
+		total = total + banner + most * (tall + TILE_GAP) + GROUP_GAP
+	end
+	return total
 end
 
 -- Reload ------------------------------------------------------------------------------------------------------
@@ -351,7 +541,6 @@ local function Tools()
 				Fill()
 			end }
 	end
-	list[#list + 1] = { text = L.SETTINGS, glyph = "cog", onClick = Close(function() ns.OpenOptions() end) }
 	list[#list + 1] = { text = L.WELCOME_SHOW, glyph = "home", onClick = Close(function() ns.ShowWelcome() end) }
 	local unread = ns.NewsSections(true)[1] ~= nil
 	list[#list + 1] = { text = L.NEWS_SHOW, glyph = "star", right = unread and L.MENU_MORE_NEW or nil, role = unread and "gold" or nil,
@@ -413,55 +602,89 @@ Fill = function()
 	local changed = #ns.ChangedSettings()
 	card.changed:SetText(changed > 0 and U.Plural(changed, L.CARD_CHANGED_ONE, L.CARD_CHANGED) or L.CARD_CHANGED_NONE)
 	card.switch:Set(ns.db.enabled)
-	-- The tiles, four by row.
 	local list = ns.CardTiles()
 	card.entries = list
-	-- (very large words: the heading takes more, a tile is taller and may be wider)
-	local larger = math.max(0, ns.Skin.TextScale() - 1.3)
-	local top = MARGIN + CREST + 14 + math.floor(40 * larger)
-	local tall, widest = TILE_H + math.floor(30 * larger), math.floor(TILE_MOST * math.max(1, ns.Skin.TextScale() / 1.3))
-	local tileWidth = TILE_W
-	for index, entry in ipairs(list) do
-		local tile = Tile(index)
-		tile.entry = entry
-		tile.icon:SetTexture(entry.icon)
-		tile.word:SetText(entry.label or "")
-		tileWidth = math.max(tileWidth, math.min(widest, math.ceil(U.Measure(tile.word, "GetStringWidth", 0)) + 6))
+	local groups = Grouped(list)
+	-- (very large words: everything that holds them grows)
+	local text = math.max(1, Skin.TextScale())
+	local tall, banner = math.floor(TILE_H * text), math.floor(BANNER_H * text)
+	local head = MARGIN + math.max(CREST, math.floor(62 * text)) + 8
+	local tileWidth, most = math.floor(TILE_W * text), math.floor(TILE_MOST * text)
+	local probe = Tile(1)
+	local function Widen(piece, words)
+		if type(words) ~= "string" then return end
+		piece:SetWidth(0)
+		piece:SetText(words)
+		tileWidth = math.max(tileWidth, math.min(most, math.ceil(U.Measure(piece, "GetStringWidth", 0)) + ICON_SIZE + 29))
 	end
-	local width = WIDTH + PER_ROW * (tileWidth - TILE_W)
-	for index, entry in ipairs(list) do
-		local tile = tiles[index]
-		tile:SetSize(tileWidth, tall)
-		tile.count:Set((entry.count or 0) > 0 and tostring(entry.count) or nil, "gold")
-		tile.dot:SetShown(entry.waits and (entry.count or 0) <= 0 or false)
-		tile.key:SetText(index <= 9 and tostring(index) or "")
-		-- (no number keys under the controller)
-		tile.key:SetShown(not U.UsingPad())
-		local column, line = (index - 1) % PER_ROW, math.floor((index - 1) / PER_ROW)
-		tile:ClearAllPoints()
-		tile:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN + column * (tileWidth + TILE_GAP), -(top + line * (tall + TILE_GAP)))
-		tile:Paint(false)
-		tile:Show()
+	for _, entry in ipairs(list) do
+		Widen(probe.word, entry.label)
+		Widen(probe.state, entry.state and entry.state.text)
+	end
+	-- (the screen's room in the card's own units: more columns while it is too high, fewer while too wide)
+	local scale = Skin.Scale()
+	local roomWide = (U.Clean(UIParent:GetWidth()) or 0) / scale - 20
+	local roomHigh = (U.Clean(UIParent:GetHeight()) or 0) / scale - 20
+	local function Wide(columns) return math.max(WIDTH, MARGIN * 2 + columns * tileWidth + (columns - 1) * GROUP_GAP) end
+	local tools = Tools()
+	local function High(columns)
+		return head + GroupsHeight(groups, columns, banner, tall) + math.ceil(#tools / columns) * Skin.CARD_ROW + math.floor(75 * text)
+	end
+	-- (three, unless another number shows the card larger on this screen)
+	local function Fit(columns)
+		if roomWide <= 0 or roomHigh <= 0 then return 1 end
+		return math.min(1, roomWide / Wide(columns), roomHigh / High(columns))
+	end
+	local columns = math.max(1, math.min(COLUMNS, #groups))
+	local best = Fit(columns)
+	for other = 1, #groups do
+		local fit = Fit(other)
+		if fit > best + 0.01 then columns, best = other, fit end
+	end
+	local width = Wide(columns)
+	local column = math.floor((width - MARGIN * 2 - (columns - 1) * GROUP_GAP) / columns)
+	-- The groups, row by row, each under its picture.
+	local y = head
+	for first = 1, #groups, columns do
+		local fullest = 0
+		for at = first, math.min(#groups, first + columns - 1) do
+			local group, band = groups[at], Banner(at)
+			local x = MARGIN + (at - first) * (column + GROUP_GAP)
+			band:ClearAllPoints()
+			band:SetPoint("TOPLEFT", card, "TOPLEFT", x, -y)
+			band:SetSize(column, banner)
+			band:Paint(group.spec.art, column * 0.7, banner)
+			band.title:SetText(L[group.spec.word])
+			band:Show()
+			for line, one in ipairs(group) do
+				local tile = Tile(one.index)
+				SetTile(tile, one.entry, one.index, column, tall)
+				tile:ClearAllPoints()
+				tile:SetPoint("TOPLEFT", card, "TOPLEFT", x, -(y + banner + TILE_GAP + (line - 1) * (tall + TILE_GAP)))
+			end
+			fullest = math.max(fullest, #group)
+		end
+		y = y + banner + fullest * (tall + TILE_GAP) + GROUP_GAP
 	end
 	for index = #list + 1, #tiles do tiles[index]:Hide() end
-	local y = top + math.ceil(#list / PER_ROW) * (tall + TILE_GAP)
+	for index = #groups + 1, #banners do banners[index]:Hide() end
 	card.hover:ClearAllPoints()
-	card.hover:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN, -(y + 2))
+	card.hover:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN, -y)
 	card.hover:SetWidth(width - MARGIN * 2)
 	card.ShowSummary(nil)
 	-- (its room follows the size of the words: Wanderer's windows' text size)
 	local _, size = card.hover:GetFont()
 	local room = HOVER_LINES * math.ceil((tonumber(size) or 11) + 3)
 	card.hover:SetHeight(room)
-	y = y + 2 + room + 8
+	y = y + room + 8
 	card.rule:ClearAllPoints()
 	card.rule:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN, -y)
 	card.rule:SetPoint("RIGHT", card, "RIGHT", -MARGIN, 0)
 	y = y + 6
-	-- The tools, the recent notices unfolded under their line.
-	local used, usedRecent = 0, 0
+	-- The tools on as many columns, then the recent notices unfolded under them.
+	local used, usedRecent, recentAsked = 0, 0, false
 	card.reloadRow = nil
-	for _, entry in ipairs(Tools()) do
+	for _, entry in ipairs(tools) do
 		used = used + 1
 		local row = rows[used] or Skin.CardRow(card)
 		rows[used] = row
@@ -469,21 +692,23 @@ Fill = function()
 		-- (a controller's bottom button on the Reload line: the secure cover's click, the only one that may reload)
 		row.padBinding = entry.key == "reload" and ReloadBinding or nil
 		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN - 6, -y)
-		row:SetPoint("RIGHT", card, "RIGHT", -(MARGIN - 6), 0)
-		y = y + Skin.CARD_ROW
+		row:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN - 6 + ((used - 1) % columns) * (column + GROUP_GAP),
+			-(y + math.floor((used - 1) / columns) * Skin.CARD_ROW))
+		row:SetWidth(column + (columns == 1 and 12 or GROUP_GAP))
 		if entry.key == "reload" then card.reloadRow = row end
-		if entry.keep and recentOpen then
-			for _, notice in ipairs(RecentEntries()) do
-				usedRecent = usedRecent + 1
-				local sub = recentRows[usedRecent] or Skin.CardRow(card)
-				recentRows[usedRecent] = sub
-				sub:Set(notice)
-				sub:ClearAllPoints()
-				sub:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN + 16, -y)
-				sub:SetPoint("RIGHT", card, "RIGHT", -(MARGIN - 6), 0)
-				y = y + Skin.CARD_ROW
-			end
+		recentAsked = recentAsked or (entry.keep and recentOpen) or false
+	end
+	y = y + math.ceil(used / columns) * Skin.CARD_ROW
+	if recentAsked then
+		for _, notice in ipairs(RecentEntries()) do
+			usedRecent = usedRecent + 1
+			local sub = recentRows[usedRecent] or Skin.CardRow(card)
+			recentRows[usedRecent] = sub
+			sub:Set(notice)
+			sub:ClearAllPoints()
+			sub:SetPoint("TOPLEFT", card, "TOPLEFT", MARGIN + 16, -y)
+			sub:SetPoint("RIGHT", card, "RIGHT", -(MARGIN - 6), 0)
+			y = y + Skin.CARD_ROW
 		end
 	end
 	for index = used + 1, #rows do rows[index]:Set(nil) end
@@ -494,6 +719,10 @@ Fill = function()
 	card.foot:SetWidth(width - MARGIN * 2)
 	y = y + 6 + U.Measure(card.foot, "GetStringHeight", 12)
 	card:SetSize(width, y + MARGIN)
+	-- (still larger than the screen: the whole card smaller)
+	local fit = 1
+	if roomHigh > 0 and roomWide > 0 then fit = math.min(1, roomWide / width, roomHigh / (y + MARGIN)) end
+	card:SetScale(scale * fit)
 	Skin.Get(card):Layout()
 	-- (the reload's secure button over its line, once the card stands where it is shown)
 	if card:IsShown() and card.reloadRow then CoverReloadRow(card.reloadRow) else UncoverReloadRow() end
@@ -536,8 +765,14 @@ local function Create()
 	if not Skin.RoundMask(card, card.crest) then card.crest:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
 	card.kicker = Skin.Caps(card, L.ADDON_TITLE, "kicker")
 	card.kicker:SetPoint("TOPLEFT", card.crest, "TOPRIGHT", 10, 0)
+	card.wish = Skin.Text(card, "GameFontNormalLarge", "gold")
+	card.wish:SetPoint("TOPLEFT", card.kicker, "BOTTOMLEFT", 0, -3)
+	card.wish:SetPoint("RIGHT", card, "RIGHT", -MARGIN, 0)
+	card.wish:SetJustifyH("LEFT")
+	if card.wish.SetWordWrap then card.wish:SetWordWrap(false) end
+	card.wish:SetText(L.CARD_WISH)
 	card.state = Skin.Text(card, "GameTooltipTextSmall", "soft")
-	card.state:SetPoint("TOPLEFT", card.kicker, "BOTTOMLEFT", 0, -3)
+	card.state:SetPoint("TOPLEFT", card.wish, "BOTTOMLEFT", 0, -4)
 	card.state:SetPoint("RIGHT", card, "RIGHT", -MARGIN, 0)
 	if card.state.SetWordWrap then card.state:SetWordWrap(false) end
 	card.changed = Skin.Text(card, "GameTooltipTextSmall", "muted")
@@ -604,7 +839,6 @@ function ns.ShowMenu(owner)
 	if ns.HideBarMore then ns.HideBarMore() end
 	if ns.HideIconDrawer then ns.HideIconDrawer() end
 	card.owner = owner
-	card:SetScale(ns.Skin.Scale())
 	Fill()
 	Anchor(owner)
 	card:Show()

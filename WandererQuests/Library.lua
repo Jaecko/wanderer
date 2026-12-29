@@ -1,22 +1,21 @@
 local _, ns = ...
 local L = ns.L
 
--- The books tab: the books of the libraries (LibraryData.lua), each with where it lies and where you stand
--- with it: to find, in your bags (to hand in), handed in; those not in the game yet, apart. On top, how many
--- you have handed in and the next reward; your librarian on the map; with the Maps module, a route through the
--- books still to find. A book clicked: followed (the Maps module) or the game's own pin on it, one in your bags
--- to whoever takes it (the librarian, or for some the mage trainer); right click: its menu.
+-- The books of the libraries (LibraryData.lua), for the pages of the book of adventures: each with where it lies and where you
+-- stand with it: to find, in your bags (to hand in), handed in, not in the game yet; how many you have handed in and the next
+-- reward; those of a map, the nearest from you; your librarian; with the Maps module, a route through the books still to find.
+-- A book clicked: followed (the Maps module) or the game's own pin on it, one in your bags to whoever takes it (the librarian,
+-- or for some the mage trainer); right click: its menu.
 
 local W = Wanderer
 local U = W.Util
 local Skin = W.Skin
 local Safe, Clean = U.Safe, U.Clean
 
-local MAX_ROWS = 40
 local ICON = "Interface\\Icons\\INV_Misc_Book_07"
 
-local view, list
-local rows = {}
+local Library = { ICON = ICON }
+ns.Library = Library
 
 local function Side() return Clean(Safe(UnitFactionGroup, "player")) end
 
@@ -40,13 +39,10 @@ local function State(book)
 end
 
 local ORDER = { carried = 1, find = 2, soon = 3, done = 4 }
-local CHIPS = {
-	done = { "LIBRARY_DONE", "green" }, carried = { "LIBRARY_CARRIED", "gold" },
-	soon = { "LIBRARY_SOON", "grey" },
-}
+local CHIPS = { done = { "LIBRARY_DONE", "good" }, carried = { "LIBRARY_CARRIED", "gold" }, soon = { "LIBRARY_SOON", "muted" } }
 
 -- The books your side can take, in the order to see them: in your bags, to find (by level), not yet, handed in.
-local function Books()
+function Library.Books()
 	local side, found = Side(), {}
 	for _, book in ipairs(ns.LIBRARY_BOOKS or {}) do
 		if not book.side or book.side == side then
@@ -138,145 +134,138 @@ local function BookMenu(owner, entry)
 	Skin.ActionCard(owner, { title = entry.name, rows = choices, atCursor = true, width = several and 320 or nil })
 end
 
--- On top: how many handed in, the next reward.
-local function Summary(found)
-	local done, total = 0, 0
-	for _, entry in ipairs(found) do
+-- How many are handed in, of how many, and the next reward: { books, level, left (books still to hand in), ready, waits (its level) }.
+function Library.Counts(books)
+	local done, total, carried, next = 0, 0, 0, nil
+	for _, entry in ipairs(books) do
 		if entry.state ~= "soon" then total = total + 1 end
-		if entry.state == "done" then done = done + 1 end
+		if entry.state == "done" then done = done + 1 elseif entry.state == "carried" then carried = carried + 1 end
 	end
-	local parts = { L.LIBRARY_COUNT:format(done, total) }
 	for _, reward in ipairs(ns.LIBRARY_REWARDS or {}) do
 		if not Done(reward.quest) then
-			-- (enough books, but a level still to reach: said with it)
-			if done >= reward.books and ns.YourLevel() < (reward.level or 1) then
-				parts[#parts + 1] = L.LIBRARY_REWARD_LEVEL:format(reward.books, reward.level)
-			elseif done >= reward.books then
-				parts[#parts + 1] = Skin.Colorize(L.LIBRARY_REWARD_READY:format(reward.books), "good")
-			else
-				parts[#parts + 1] = L.LIBRARY_REWARD_NEXT:format(reward.books - done, reward.books)
-			end
+			local level = reward.level or 1
+			next = { books = reward.books, level = level, left = math.max(0, reward.books - done) }
+			next.waits = next.left == 0 and ns.YourLevel() < level
+			next.ready = next.left == 0 and not next.waits
 			break
 		end
 	end
-	return table.concat(parts, U.SEPARATOR)
+	return done, total, carried, next
 end
 
-function ns.DrawLibrary()
-	if not (view and view:IsShown()) then return end
-	rows = Books()
-	view.summary:SetText(Summary(rows))
-	view.route:SetShown(ns.Maps() ~= nil and ns.Maps().Route ~= nil)
-	local offset = list:Clamp(#rows)
-	for index, row in ipairs(list.rows) do
-		local entry = rows[index + offset]
-		-- (the "⋯" under the mouse, as every row of Wanderer: its right click's choices)
-		if not row.menu then row.menu = Skin.RowMore(row, function(owner) if owner.entry then BookMenu(owner, owner.entry) end end) end
-		if entry then
-			local book, map = entry.book, entry.book.at[1][1]
-			entry.icon = ICON
-			entry.color = entry.state == "done" and ns.STATUS_COLORS.closed or entry.state == "soon" and Skin.COLORS.muted or nil
-			local where = MapName(map) .. (book.at[2] and (" / " .. MapName(book.at[2][1])) or "")
-			local chip = CHIPS[entry.state]
-			-- (hovered: its level, who takes it, where it lies)
-			local to = entry.state ~= "done" and HandIn(book)
-			entry.tip = { entry.name, L.LEVEL:format(book.level), to and HandText(to) or nil }
-			if book.unsure then entry.tip[#entry.tip + 1] = L.LIBRARY_UNSURE end
-			row:Fill(entry, false, {
-				zone = (book.unsure and Skin.Colorize(L.LIBRARY_UNSURE, "muted") .. U.SEPARATOR or "") .. Skin.Colorize(where, "label"),
-				level = Skin.Colorize(tostring(book.level), "muted"),
-			}, chip and L[chip[1]] or nil, chip and chip[2] or nil)
-		else
-			row:Fill(nil)
+-- The next reward in words, and their role.
+function Library.RewardWords(next)
+	if not next then return nil end
+	if next.waits then return L.LIBRARY_REWARD_LEVEL:format(next.books, next.level), "soft" end
+	if next.ready then return L.LIBRARY_REWARD_READY:format(next.books), "good" end
+	return L.LIBRARY_REWARD_NEXT:format(next.left, next.books), "soft"
+end
+
+-- Those still to find on a map (a zone's), those of your level first.
+function Library.On(map, books)
+	local found = {}
+	for _, entry in ipairs(map and (books or Library.Books()) or {}) do
+		if entry.state == "find" then
+			for _, at in ipairs(entry.book.at) do
+				if at[1] == map then
+					found[#found + 1] = entry
+					break
+				end
+			end
 		end
 	end
-	list.empty:SetShown(#rows == 0)
-	view:Place()
+	return found
+end
+
+-- The nearest from you among those to find (its place sure, of your level); nil: none.
+function Library.Nearest(books)
+	local best, far
+	for _, entry in ipairs(books or Library.Books()) do
+		if entry.state == "find" and not entry.book.unsure and entry.book.level <= ns.YourLevel() + 3 then
+			for _, at in ipairs(entry.book.at) do
+				local away = ns.FarFrom(at[1], at[2], at[3])
+				if not far or away < far then best, far = entry, away end
+			end
+		end
+	end
+	return best
+end
+
+-- A book as a line of a page: its place, where you stand with it, the way there.
+function Library.Line(entry, rule, place)
+	local book = entry.book
+	local chip = CHIPS[entry.state]
+	local to = entry.state ~= "done" and HandIn(book)
+	local where = {}
+	if place then
+		where[1] = MapName(book.at[1][1]) .. (book.at[2] and " / " .. MapName(book.at[2][1]) or "")
+	end
+	if entry.state == "carried" then where = { to and HandText(to) or nil }
+	elseif entry.state ~= "done" and book.level > 1 then where[#where + 1] = L.LEVEL:format(book.level) end
+	if book.unsure and entry.state ~= "done" then where[#where + 1] = L.LIBRARY_UNSURE end
+	local button
+	if entry.state == "carried" then button = { L.GO_HANDIN, function() GoTo(entry) end }
+	elseif entry.state == "find" then button = { L.GO_THERE, function() GoTo(entry) end } end
+	return { icon = ICON, name = entry.name, nameRole = entry.state == "done" and "muted" or entry.state == "soon" and "soft" or "text", where = where[1] and table.concat(where, " · ") or nil,
+		state = chip and entry.state ~= "carried" and L[chip[1]] or nil, stateRole = chip and chip[2], button = button, rule = rule, padRight = true,
+		tip = { entry.name, L.LEVEL:format(book.level), to and HandText(to) or nil }, run = function(_, mouse)
+			if mouse == "RightButton" then return BookMenu(nil, entry) end
+			if entry.state ~= "done" then GoTo(entry) end
+		end }
+end
+
+-- The books still to find as stops of a route (map: that one's alone).
+function Library.Stops(map)
+	local places = {}
+	for _, entry in ipairs(Library.Books()) do
+		if entry.state == "find" and not entry.book.unsure then
+			for _, at in ipairs(entry.book.at) do
+				if not map or at[1] == map then
+					places[#places + 1] = { map = at[1], x = at[2] / 100, y = at[3] / 100, title = entry.name }
+					break
+				end
+			end
+		end
+	end
+	return places
 end
 
 -- The books still to find as a route of the Maps module (each the nearest from the last).
-local function BooksRoute()
+function Library.Route()
 	local maps = ns.Maps()
 	if not (maps and maps.Route) then return end
-	local places = {}
-	for _, entry in ipairs(rows) do
-		if entry.state == "find" and not entry.book.unsure then
-			local map, x, y = Spot(entry.book)
-			places[#places + 1] = { map = map, x = x / 100, y = y / 100, title = entry.name }
-		end
-	end
+	local places = Library.Stops()
 	if not places[1] or maps.Route(places) == 0 then W.Print(L.LIBRARY_ROUTE_NONE) end
 end
 
-local function Librarian()
+function Library.Librarian()
 	local at = ns.LIBRARIANS and ns.LIBRARIANS[Side() or ""]
 	if not at then return end
 	ns.GoOrSay(at[1], at[2], at[3], L.LIBRARY_LIBRARIAN)
 end
 
-function ns.LibraryView(parent, width)
-	view = CreateFrame("Frame", nil, parent)
-	view.summary = Skin.Text(view, "GameTooltipText", "text")
-	view.summary:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -10)
-	view.summary:SetJustifyH("LEFT")
-	view.librarian = Skin.Button(view, L.LIBRARY_LIBRARIAN, Librarian)
-	view.librarian:SetHeight(Skin.BUTTON.main) -- (beside the route, as tall)
-	Skin.Tooltip(view.librarian, L.LIBRARY_LIBRARIAN_DESC)
-	-- (the main action, as the route of the other tabs' quests)
-	view.route = Skin.Button(view, L.LIBRARY_ROUTE, BooksRoute, "main")
-	view.route:SetHeight(Skin.BUTTON.main)
-	view.route:SetPoint("TOPRIGHT")
-	Skin.Tooltip(view.route, L.LIBRARY_ROUTE_DESC)
-	list = Skin.Table(view, {
-		width = width, rows = MAX_ROWS, rowHeight = Skin.ROW.compact, titles = false, icon = true, nameMost = 400,
-		onClick = function(entry, mouse)
-			if mouse == "RightButton" then
-				for _, row in ipairs(list.rows) do
-					if row.entry == entry then return BookMenu(row, entry) end
-				end
-				return
-			end
-			if entry.state ~= "done" then GoTo(entry) end
-		end,
-		onDraw = ns.DrawLibrary,
-		padRight = true, padRightWord = "MORE", -- (its right click: the book's choices)
-		columns = { { key = "zone", width = 230, grow = 1 }, { key = "level", width = 40, justify = "RIGHT" },
-			{ key = "pad", width = Skin.ROW_MORE } },
-	})
-	list:SetPoint("RIGHT", view, "RIGHT", 0, 0)
-	list.empty:SetText(L.LIBRARY_NONE)
-	-- Its summary beside the buttons when it fits there; else under them, on its own lines (and the list lower).
-	function view:Place()
-		local across = self.width
-		self.librarian:ClearAllPoints()
-		if self.route:IsShown() then
-			self.librarian:SetPoint("RIGHT", self.route, "LEFT", -6, 0)
+-- Every book, on a page of its own (from the tales).
+function Library.Draw(story, back)
+	local books = Library.Books()
+	local done, total, _, next = Library.Counts(books)
+	local maps = ns.Maps()
+	story:Begin()
+	story:Buttons({ { L.BACK_TALES, back, nil, quiet = true } }, 0)
+	story:Gap(8)
+	story:Banner({ over = L.TALES_BOOKS, name = L.LIBRARY_COUNT:format(done, total), art = ns.BOOKS_ART, story = (Library.RewardWords(next)), buttons = {
+		maps and maps.Route and { L.LIBRARY_ROUTE, Library.Route, L.LIBRARY_ROUTE_DESC } or { L.LIBRARY_LIBRARIAN, Library.Librarian, L.LIBRARY_LIBRARIAN_DESC },
+		maps and maps.Route and { L.LIBRARY_LIBRARIAN, Library.Librarian, L.LIBRARY_LIBRARIAN_DESC, quiet = true } or nil } })
+	local state
+	local heads = { carried = L.LIBRARY_CARRIED, find = L.BOOKS_FIND, soon = L.LIBRARY_SOON, done = L.LIBRARY_DONE }
+	for _, entry in ipairs(books) do
+		if entry.state ~= state then
+			state = entry.state
+			story:Head(heads[state], 18)
+			story:Line(Library.Line(entry, false, true))
 		else
-			self.librarian:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, 0)
+			story:Line(Library.Line(entry, true, true))
 		end
-		local buttons = view.librarian:GetWidth() + (view.route:IsShown() and view.route:GetWidth() + 6 or 0)
-		local room = across - buttons - 10
-		view.summary:ClearAllPoints()
-		view.summary:SetWordWrap(true)
-		local top = 40
-		if U.Measure(view.summary, "GetStringWidth", 0) <= room then
-			view.summary:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -10)
-			view.summary:SetWidth(room)
-		else
-			view.summary:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -38)
-			view.summary:SetWidth(across)
-			top = 44 + U.Measure(view.summary, "GetStringHeight", 14)
-		end
-		list:ClearAllPoints()
-		list:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -top)
-		list:SetPoint("RIGHT", view, "RIGHT", 0, 0)
-		list:Resize(across, (self.height or 0) - top)
 	end
-	function view:Resize(newWidth, height)
-		self.width, self.height = newWidth, height
-		self:Place()
-	end
-	view.width = width
-	view:Hide()
-	return view
+	if not books[1] then story:Words(L.LIBRARY_NONE, "GameTooltipText", "soft", 16) end
+	story:End()
 end

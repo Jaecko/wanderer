@@ -864,7 +864,7 @@ _G.WandererAdventures = { GoldPlaces = function()
 	for _, row in ipairs(ns.BookOn() and ns.BookSummary(me) or {}) do
 		list[#list + 1] = { name = ns.PlaceName(row), perHour = row.perHour[mode], runs = row.runs, mean = ns.Clock(row.avg),
 			last = tonumber(ns.BookRuns(me, row.key)[1].start), open = function()
-				ns.Open("carnet")
+				ns.OpenBook("carnet")
 				ns.Carnet.Choose(row.kind, row.place)
 			end }
 	end
@@ -932,7 +932,7 @@ function ns.BookSlash(message)
 	local word, rest = U.Fold(message):match("^%s*(%S+)%s*(%S*)")
 	if word == "carnet" or word == "book" then
 		-- (the carnet's page; "carnet texte": the old summary in the chat)
-		if rest == "texte" or rest == "text" then ns.BookPrint() elseif ns.Open then ns.Open("carnet") else ns.BookPrint() end
+		if rest == "texte" or rest == "text" or not (ns.On() and ns.OpenBook("carnet")) then ns.BookPrint() end -- (off: said, no page)
 	elseif word == "debug" then ns.BookDebug()
 	elseif word == "tournee" or word == "tour" then ns.BookTour()
 	else return false end

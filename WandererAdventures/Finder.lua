@@ -32,6 +32,11 @@ end
 local kit = W and W.ModuleKit and W.ModuleKit("adventures") or {}
 ns.Settings, ns.On = kit.Settings or function() return nil end, kit.On or function() return false end
 ns.SayOff = kit.SayOff or function() end
+-- The group search has its own switch in the module: its window, its key, the game's button, the ads of the chat.
+function ns.FinderOn()
+	local settings = ns.On() and ns.Settings()
+	return settings and settings.finder ~= false or false
+end
 
 function ns.Level() return tonumber(Clean(Safe(UnitLevel, "player"))) or 1 end
 
@@ -757,7 +762,7 @@ function ns.AdsAttach()
 	if attached or type(chat) ~= "table" or not (chat.Heard and chat.ReadAd and chat.Active) then return attached end
 	attached = true
 	chat.Heard(function(line)
-		if not ns.On() then return end
+		if not ns.FinderOn() then return end
 		if line.kind == "channel" then OnAd(line)
 		elseif line.kind == "whisper" then ns.OnWhisper(line.text, line.sender, line.guid) end
 	end)
@@ -863,7 +868,7 @@ end
 function ns.CandidatesCheck()
 	if not next(candidates) and not next(dismissed) then return false end
 	local recruiting, mine = false, nil
-	if ns.On() then recruiting, mine = ns.Recruiting() end
+	if ns.FinderOn() then recruiting, mine = ns.Recruiting() end
 	local changed = false
 	if not recruiting or Complete(mine) then
 		changed = next(candidates) ~= nil

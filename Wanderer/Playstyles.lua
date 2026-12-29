@@ -467,9 +467,8 @@ local function ExtState(section)
 			return type(settings) == "table" and settings.enabled == false and "off" or "ok"
 		end
 	end
-	for _, offer in ipairs(ns.ModulesOff()) do
-		if offer.addon == MODULE_ADDON[section] then return "missing" end
-	end
+	local addon = MODULE_ADDON[section]
+	if ns.ModuleHere(addon) and not ns.ModuleLoaded(addon) then return "missing" end
 	-- (there, but not loaded: switched off in the game's list)
 	return "off"
 end

@@ -1253,7 +1253,16 @@ local function KeyGroups()
 			for _, command in ipairs(all) do
 				if command:sub(1, #prefix) == prefix then list[#list + 1] = command end
 			end
-			if list[1] then groups[#groups + 1] = { title = ns.ModuleName(module.key) or module.title or module.addon, commands = list } end
+			local title, group = ns.ModuleName(module.key) or module.title or module.addon, nil
+			-- (a module of two folders: one group)
+			for _, known in ipairs(groups) do
+				if known.title == title then group = known end
+			end
+			if group then
+				for _, command in ipairs(list) do group.commands[#group.commands + 1] = command end
+			elseif list[1] then
+				groups[#groups + 1] = { title = title, commands = list }
+			end
 		end
 	end
 	return groups
@@ -1774,10 +1783,10 @@ end
 local GROUPS = {
 	{ "wanderer", "ADDON_TITLE", { "home", "modules", "themes", "playstyles", "profiles" } },
 	{ "screen", "GROUP_SCREEN", { "interface", "unitframes", "bars", "tooltips", "image" } },
-	{ "world", "SECTION_IN_WORLD", { "names", "label", "conversations", "immersion", "module:quests", "module:maps", "module:bestiary" } },
+	{ "world", "SECTION_IN_WORLD", { "names", "label", "conversations", "immersion", "module:adventures", "module:maps", "module:bestiary" } },
 	{ "character", "GROUP_CHARACTER", { "practical", "module:outfits", "module:training", "module:professions" } },
 	{ "goods", "GROUP_GOODS", { "module:bags", "module:auction", "module:mail" } },
-	{ "people", "GROUP_PEOPLE", { "group", "social", "module:chat", "module:guild", "module:adventures" } },
+	{ "people", "GROUP_PEOPLE", { "group", "social", "module:chat", "module:guild" } },
 	{ "more", "SETTINGS_GROUP_MORE", {} },
 }
 
@@ -2169,6 +2178,14 @@ function ns.OpenOptions(key)
 	if variable then
 		key = key:match("^[^#]+")
 		row = ns.SettingRow(variable)
+	end
+	-- (a part of a module: on its module's page, at its heading when no setting is named)
+	local part = type(key) == "string" and ns.ModuleOf(key:match("^module:(.+)$") or "")
+	if part and part.within then
+		key = "module:" .. part.within
+		for _, page in ipairs(ns.SETTINGS_PAGES) do
+			if page.key == key and not row then row = page.parts and page.parts[part.key] end
+		end
 	end
 	if not window then Create() end
 	if window:IsShown() then

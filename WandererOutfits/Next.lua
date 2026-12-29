@@ -320,6 +320,97 @@ function Next.View()
 	return view
 end
 
+-- Your characteristics if you wore the best piece of each place -------------------------------------------------------------
+
+-- The game's name of each, the items' key of it, the game's number of the attribute (none: armor).
+local STATS = {
+	{ "SPELL_STAT1_NAME", "ITEM_MOD_STRENGTH_SHORT", 1 }, { "SPELL_STAT2_NAME", "ITEM_MOD_AGILITY_SHORT", 2 },
+	{ "SPELL_STAT3_NAME", "ITEM_MOD_STAMINA_SHORT", 3 }, { "SPELL_STAT4_NAME", "ITEM_MOD_INTELLECT_SHORT", 4 },
+	{ "SPELL_STAT5_NAME", "ITEM_MOD_SPIRIT_SHORT", 5 }, { "ARMOR", "RESISTANCE0_NAME" },
+}
+
+local function Worn(slot) return Clean(Safe(GetInventoryItemLink, "player", slot)) end
+local function WornWorth(slot)
+	local link = Worn(slot)
+	return link and W.UpgradeScore(link) or -1
+end
+local function Kind(link) return Clean(select(4, U.ItemInstant(link or 0))) end
+
+-- The pieces the page puts forward, each with the worn places it takes: { offer, slot, ... }. Never one piece twice, never
+-- a two-handed weapon beside another hand.
+local function Swaps(view)
+	local swaps = {}
+	for _, place in ipairs(Next.PLACES) do
+		local key, offers = place[1], view.places[place[1]]
+		if offers and key ~= "main" and key ~= "off" then
+			-- (the weaker worn one leaves first; the second piece only if it is worth more than the other)
+			local slots = { unpack(place[2]) }
+			if slots[2] and WornWorth(slots[2]) < WornWorth(slots[1]) then slots[1], slots[2] = slots[2], slots[1] end
+			local taken, used = 0, {}
+			for _, offer in ipairs(offers) do
+				local slot = slots[taken + 1]
+				if not slot then break end
+				if not used[offer.judged.id] and (taken == 0 or offer.worth > WornWorth(slot)) then
+					used[offer.judged.id], taken = true, taken + 1
+					swaps[#swaps + 1] = { offer, slot }
+				end
+			end
+		end
+	end
+	local main, off = view.places.main and view.places.main[1], view.places.off and view.places.off[1]
+	local kind = main and W.GearFits(main.judged.link)
+	-- (a two-handed weapon or the other hand's piece: the one that brings more)
+	if kind == "INVTYPE_2HWEAPON" and off then
+		if (off.judged.percent or 0) > (main.judged.percent or 0) then main = nil else off = nil end
+	end
+	if main then
+		local slot = 16
+		-- (a one-handed weapon in the weaker hand, when you may hold two)
+		if kind == "INVTYPE_WEAPON" and Worn(16) and Clean(Safe(rawget(_G, "CanDualWield"))) and Kind(Worn(16)) ~= "INVTYPE_2HWEAPON" then
+			local held = Worn(17) and Kind(Worn(17))
+			if (not held or held == "INVTYPE_WEAPON" or held == "INVTYPE_WEAPONOFFHAND") and WornWorth(17) < WornWorth(16) then slot = 17 end
+		end
+		if slot == 17 and off then
+			if (off.judged.percent or 0) > (main.judged.percent or 0) then main = nil else off = nil end
+		end
+		if main then swaps[#swaps + 1] = { main, slot, kind == "INVTYPE_2HWEAPON" and 17 or nil } end
+	end
+	if off then swaps[#swaps + 1] = { off, 17 } end
+	return swaps
+end
+
+-- Your characteristics now and with those pieces: { { name, now, with } }; nil while the pieces are sought, before you say
+-- what you play, or when none of them would change.
+function Next.Stats(view)
+	if Next.Busy() or not Next.Known() or not W.ComparisonOn() or not W.PlayChoice() then return nil end
+	local sum = {}
+	local function Add(link, sign)
+		for key, value in pairs(U.ItemStats(link)) do
+			value = tonumber(Clean(value))
+			if value then sum[key] = (sum[key] or 0) + sign * value end
+		end
+	end
+	for _, swap in ipairs(Swaps(view)) do
+		Add(swap[1].judged.link, 1)
+		for index = 2, 3 do
+			local worn = swap[index] and Worn(swap[index])
+			if worn then Add(worn, -1) end
+		end
+	end
+	local list, changed_ = {}, false
+	for index, stat in ipairs(STATS) do
+		local now
+		if stat[3] then now = select(2, Safe(UnitStat, "player", stat[3]))
+		else now = select(2, Safe(UnitArmor, "player")) end
+		now = Clean(now)
+		if not now then return nil end
+		local change = math.floor((sum[stat[2]] or 0) + 0.5)
+		changed_ = changed_ or change ~= 0
+		list[index] = { name = rawget(_G, stat[1]) or stat[1], now = now, with = now + change }
+	end
+	return changed_ and list or nil
+end
+
 -- The plan of one place: { offers = what you chose, the goal first, then what could be, the best first, counts = kind -> pieces }.
 function Next.PlanView(place)
 	local off = U.Sub(Next.Prefs(), "planOff")

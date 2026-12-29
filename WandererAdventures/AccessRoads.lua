@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- The roads to the closed places (AccessData.lua): what each asks, the quests that lead there by the levels they ask, the one to do
 -- now, and where all this stands for you: open, within your reach now, soon, later. Read by the page of the ways in
--- (AccessPage.lua) and, for the road you follow, by the Quests module's list on the screen. Nothing is drawn here.
+-- (Chapters.lua) and, for the road you follow, by the Quests module's list on the screen. Nothing is drawn here.
 
 local W = Wanderer
 local U = W and W.Util
@@ -138,23 +138,29 @@ function Roads.Place(map)
 	return { map = map, name = name, known = known, said = said, ways = ways, way = ways[1], rank = ways[1].rank, start = ways[1].start }
 end
 
--- A place in a few words for its line: the words and their role.
-function Roads.Word(entry)
-	local way = entry.way
-	if entry.rank == "done" then
-		for _, one in ipairs(entry.ways) do
-			if one.held == "bank" then return L.ACCESS_ROW_BANK, "warn" end
-		end
-		return entry.said.items[1] and (#entry.ways > 1 and L.ACCESS_KEYS or L.ACCESS_KEY) or L.ACCESS_OPEN, "good"
+-- A road in a few words: the words and their role.
+function Roads.WayWord(way)
+	if way.rank == "done" then
+		if way.held == "bank" then return L.ACCESS_ROW_BANK, "warn" end
+		return way.item and L.ACCESS_KEY or L.ACCESS_OPEN, "good"
 	end
-	if entry.rank == "unknown" then return L.ACCESS_QUEST, "soft" end
-	if entry.rank == "now" then
+	if way.lost then return L.ACCESS_ROW_MISSING, "warn" end
+	if way.rank == "unknown" then return L.ACCESS_QUEST, "soft" end
+	if way.rank == "now" then
 		if way.boss then return L.ACCESS_ROW_BOSS, "text" end
 		return U.Plural(way.open, L.ACCESS_ROW_OPEN_ONE, L.ACCESS_ROW_OPEN), "text"
 	end
-	if way.lost then return L.ACCESS_ROW_MISSING, "warn" end
 	if way.start > ns.Level() then return L.ACCESS_ROW_FROM:format(way.start), "muted" end
 	return L.JOURNEY_LATER, "muted"
+end
+
+-- A place in a few words for its line: its nearest road (one that waits in the bank said first).
+function Roads.Word(entry)
+	if entry.rank == "done" then
+		for _, one in ipairs(entry.ways) do if one.held == "bank" then return Roads.WayWord(one) end end
+		if #entry.ways > 1 then return L.ACCESS_KEYS, "good" end
+	end
+	return Roads.WayWord(entry.way)
 end
 
 -- How far along a road is, 0 to 1 (nil: it has no steps).
@@ -212,9 +218,6 @@ function Roads.Followed()
 		words = Roads.Word(entry)
 	end
 	return { title = entry.name, count = way.steps and L.JOURNEY_COUNT:format(#way.behind, #way.steps) or "", words = words, run = run,
-		open = function()
-			ns.Open("access")
-			ns.AccessPage.Pick(map)
-		end, unfollow = function() Roads.Follow(map) end }
+		open = function() ns.OpenBook("dungeons", ns.Loot.Area(map)) end, unfollow = function() Roads.Follow(map) end }
 end
 _G.WandererAdventures.FollowedRoad = Roads.Followed

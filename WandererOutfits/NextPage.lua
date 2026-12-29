@@ -2,7 +2,8 @@ local _, ns = ...
 local L = ns.L
 
 -- The window of your next piece (Next.lua): at the top how many places can be better, what you play, now or in a few levels; then the
--- one piece that brings the most, on the picture of where it is, with the way to it;
+-- one piece that brings the most, on the picture of where it is, with the way to it; your characteristics now and with the
+-- best piece of each place (one line when the window lacks height);
 -- the kinds of sources as chips; two tabs, by where they are worn or by where they are (zones, dungeons, raids, the rest); on the left your places with the best gain of each (or the places of the world, with their pieces), on the right what is better for the one
 -- chosen, the best first, each with where it is, what it takes and the way there; at the foot the outings that bring the most.
 -- The third tab is your plan (Plan.lua): the piece you aim at for each place, from every level, and what the whole gives.
@@ -21,7 +22,7 @@ local HERO_MIDDLE = 170 -- (the same, before the piece put forward leaves)
 local LEAST_MIDDLE = 250 -- (the height the lists keep before the outings leave)
 local RAID_ICON = "Interface\\Icons\\INV_Misc_Head_Dragon_01"
 
-local window, head, hero, chips, tabs, list, panel, area, loading, foot
+local window, head, hero, block, chips, tabs, list, panel, area, loading, foot
 local outings = {}
 local view = { places = {}, counts = {}, better = 0, outings = {}, coming = {}, sites = {}, site = {} }
 local plan -- the plan's view, in its tab (nil in the others)
@@ -159,6 +160,70 @@ local function MakeHero(parent)
 	return card
 end
 
+-- Your characteristics, now and with the best pieces (Next.Stats): a line each, or all in one when folded (the whole then
+-- under the mouse).
+local function Change(one)
+	local change = one.with - one.now
+	if change == 0 then return "" end
+	return Skin.Colorize((change > 0 and "+" or "") .. change, change > 0 and "good" or "bad")
+end
+
+local function MakeStats(parent)
+	local box = CreateFrame("Button", nil, parent)
+	box.title = Skin.Caps(box, "", "kicker")
+	box.title:SetPoint("TOPLEFT")
+	box.title:SetJustifyH("LEFT")
+	box.title:SetWordWrap(true)
+	box.short = Skin.Text(box, "GameTooltipText", "soft")
+	box.short:SetPoint("TOPLEFT")
+	box.short:SetJustifyH("LEFT")
+	box.short:SetWordWrap(false)
+	box.cells = {}
+	for index = 1, 6 do box.cells[index] = Skin.Text(box, "GameTooltipText", "soft") end
+	local function Said(one)
+		local value = one.with == one.now and tostring(one.now) or one.now .. " → " .. one.with
+		local change = Change(one)
+		return L.GEAR_STAT:format(one.name, value) .. (change ~= "" and "  " .. change or "")
+	end
+	function box:Tell(values)
+		self.values = values
+		self:SetShown(values ~= nil)
+		if not values then return end
+		local title = L.NEXT_STATS .. " · " .. L.NEXT_STATS_SUB
+		self.title:SetText(Skin.GameWindows() and title or U.Upper(title))
+		local gains = {}
+		for index, one in ipairs(values) do
+			self.cells[index]:SetText(Said(one))
+			if one.with ~= one.now then gains[#gains + 1] = Change(one) .. " " .. one.name end
+		end
+		self.short:SetText(L.GEAR_STAT:format(L.NEXT_STATS, table.concat(gains, ", ")))
+	end
+	function box:Lay(width, folded)
+		self.folded = folded
+		self.title:SetShown(not folded)
+		self.short:SetShown(folded)
+		for _, cell in ipairs(self.cells) do cell:SetShown(not folded) end
+		local height
+		if folded then
+			self.short:SetWidth(width)
+			height = math.ceil(U.Measure(self.short, "GetStringHeight", 14))
+		else
+			self.title:SetWidth(width)
+			local top = math.ceil(U.Measure(self.title, "GetStringHeight", 12)) + 5
+			height = top + math.ceil(Skin.Flow(self, self.cells, 0, top, width, 22, 4))
+		end
+		self:SetSize(width, height)
+		return height
+	end
+	Skin.Tooltip(box, function(self)
+		if not (self.folded and self.values) then return nil end
+		local lines = { L.NEXT_STATS .. " · " .. L.NEXT_STATS_SUB }
+		for _, one in ipairs(self.values) do lines[#lines + 1] = { Said(one), Skin.RGB("soft") } end
+		return lines
+	end)
+	return box
+end
+
 -- Drawn -----------------------------------------------------------------------------------------------------------------------
 
 local function DrawHead()
@@ -176,6 +241,8 @@ local function DrawHead()
 	head.when:Select(prefs.later and "later" or "now")
 	head.when:SetShown(not plan)
 	hero:Tell(not plan and compared and known and view.best or nil)
+	-- (the plan says its own changes at its foot)
+	block:Tell(not plan and Next.Stats(view) or nil)
 	tabs:Select(prefs.plan and "plan" or prefs.sites and "sites" or "worn")
 	local off, counts = plan and U.Sub(prefs, "planOff") or prefs.off, plan and plan.counts or view.counts
 	for _, chip in ipairs(chips) do
@@ -370,28 +437,46 @@ local function Place()
 	head.when:SetPoint("BOTTOMRIGHT", window, "TOPLEFT", width - margin, -(y - 8))
 	local heroH = hero.offer and hero:Lay(room) or 0
 	-- (what the chips and the tabs under it take, about: their own height is not known before they are laid)
-	local on = heroH > 0 and height - y - heroH - GAP - 24 - GAP - tabs:GetHeight() - 6 - margin >= HERO_MIDDLE
+	-- (what comes under: the chips, the tabs, the foot's margin)
+	local rest = 24 + GAP + tabs:GetHeight() + 6 + margin
+	local on = heroH > 0 and height - y - heroH - GAP - rest >= HERO_MIDDLE
 	hero:SetShown(on)
 	if on then
 		hero:ClearAllPoints()
 		hero:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -y)
 		y = y + heroH + GAP
 	end
+	-- The outings' height, when there are some.
+	local footH, boxH = 0, 0
+	local shown = {}
+	for index = 1, foot.count or 0 do shown[index] = outings[index] end
+	if shown[1] then
+		boxH = Skin.StatRow(shown, math.floor((room - (OUTINGS - 1) * GAP) / OUTINGS))
+		footH = math.ceil(U.Measure(foot, "GetStringHeight", 14)) + 6 + boxH + GAP
+		-- (by places: the list already says it, what brings the most first)
+		if Next.Prefs().sites then footH = 0 end
+	end
+	-- Your characteristics under the piece put forward: whole when the lists and the outings keep their room, else one line,
+	-- else left to the lists.
+	if block.values then
+		local tall = block:Lay(room, false)
+		if height - y - tall - GAP - rest - footH < LEAST_MIDDLE then
+			tall = block:Lay(room, true)
+			if height - y - tall - GAP - rest < HERO_MIDDLE then tall = 0 end
+		end
+		block:SetShown(tall > 0)
+		if tall > 0 then
+			block:ClearAllPoints()
+			block:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -y)
+			y = y + tall + GAP
+		end
+	end
 	y = y + math.ceil(Skin.Flow(window, chips, margin, y, room, 6, 6)) + GAP
 	tabs:ClearAllPoints()
 	tabs:SetPoint("TOPLEFT", window, "TOPLEFT", margin, -y)
 	y = y + math.ceil(tabs:GetHeight()) + (Skin.GameWindows() and 0 or 6)
 	-- The outings, when the lists keep their room.
-	local footH, boxH = 0, 0
-	local shown = {}
-	for index = 1, foot.count or 0 do shown[index] = outings[index] end
-	if shown[1] then
-		local each = math.floor((room - (OUTINGS - 1) * GAP) / OUTINGS)
-		boxH = Skin.StatRow(shown, each)
-		footH = math.ceil(U.Measure(foot, "GetStringHeight", 14)) + 6 + boxH + GAP
-		-- (by places: the list already says it, what brings the most first)
-		if Next.Prefs().sites or height - y - footH - margin < LEAST_MIDDLE then footH = 0 end
-	end
+	if height - y - footH - margin < LEAST_MIDDLE then footH = 0 end
 	local bottom = height - margin - footH
 	foot:SetShown(footH > 0)
 	foot:ClearAllPoints()
@@ -463,6 +548,8 @@ local function Build(self)
 		Draw()
 	end)
 	hero = MakeHero(self)
+	block = MakeStats(self)
+	block:Hide()
 	chips = {}
 	for index, kind in ipairs(Next.KINDS) do
 		local chip = Skin.Chip(self, ChipTip, function(chip)
@@ -551,5 +638,5 @@ end
 function ns.ToggleNext() if window and window:IsShown() then window:Hide() else ns.OpenNext() end end
 
 -- (tests)
-ns.NextWindow = function() return window, { head = head, hero = hero, chips = chips, tabs = tabs, list = list, panel = panel, area = area, loading = loading, cards = area and area.cards, outings = outings, foot = foot } end
+ns.NextWindow = function() return window, { head = head, hero = hero, stats = block, chips = chips, tabs = tabs, list = list, panel = panel, area = area, loading = loading, cards = area and area.cards, outings = outings, foot = foot } end
 ns.NextDraw = function() Draw() end

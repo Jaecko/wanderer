@@ -439,4 +439,7 @@ ns.LOCALES.zhTW = {
 	PLAN_THERE = "計畫中的 %d 件裝備",
 	PLAN_GO = "你還缺的裝備大多在這裡",
 	NEXT_BEST = "最大的提升：%s",
+	NEXT_STATS = "你的屬性",
+	NEXT_STATS_SUB = "目前 → 裝備這些後",
+	GEAR_STAT = "%s：%s",
 }

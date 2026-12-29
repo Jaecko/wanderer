@@ -1385,7 +1385,7 @@ local function ModulesPage()
 	local page = Page("modules", "WELCOME_STEP_MODULES", "WELCOME_MODULES_DESC")
 	local previous, rows = page.rule, {}
 	for _, part in ipairs(ns.MODULES) do
-		if ns.ModuleHere(part.addon) then
+		if not part.within and ns.ModuleHere(part.addon) then
 			previous = ModuleRow(page, part, previous, #rows == 0)
 			rows[#rows + 1] = previous
 		end

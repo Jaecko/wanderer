@@ -2158,7 +2158,9 @@ SLASH_WANDERER1 = "/wanderer"
 -- turned off: its page of the settings. True when the word is a module's.
 local function OpenModule(word)
 	for _, part in ipairs(ns.MODULES) do
-		if word ~= "" and (word == part.key or word == (ns.ModuleName(part) or ""):lower()) then
+		-- (the quests' window keeps its word, "/wanderer quêtes")
+		local name = part.key == "quests" and ns.L.QUESTS or ns.ModuleName(part)
+		if word ~= "" and (word == part.key or word == (name or ""):lower()) then
 			for _, module in ipairs(ns.LOADED) do
 				if module.key == part.key then
 					local launcher = ns.LauncherOf(module)
@@ -2313,8 +2315,17 @@ SlashCmdList.WANDERER = function(msg)
 		ns.Tell(L.MSG_PRESET:format(L["PRESET_" .. preset:upper()]))
 	else
 		local lines = { L.SLASH_HELP }
+		local at = {} -- (a module of two folders: one line)
 		for _, module in ipairs(ns.LOADED) do
-			if module.slash then lines[#lines + 1] = (ns.ModuleName(module.key) or module.title) .. ": " .. table.concat(SlashWords(module.slash), ", ") end
+			if module.slash then
+				local name, words = ns.ModuleName(module.key) or module.title, table.concat(SlashWords(module.slash), ", ")
+				if at[name] then
+					lines[at[name]] = lines[at[name]] .. ", " .. words
+				else
+					lines[#lines + 1] = name .. ": " .. words
+					at[name] = #lines
+				end
+			end
 		end
 		ns.Tell(table.concat(lines, "\n"), { duration = 20 })
 	end

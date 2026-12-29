@@ -27,7 +27,7 @@ local Skin, U = ns.Skin, ns.Util
 Skin.COLORS = {
 	gold = { 0.98, 0.62, 0.3 }, kicker = { 0.62, 0.78, 0.73 }, label = { 0.62, 0.76, 0.72 }, text = { 0.97, 0.93, 0.86 },
 	soft = { 0.8, 0.85, 0.8 }, muted = { 0.56, 0.68, 0.65 }, good = { 0.56, 0.88, 0.64 }, bad = { 0.97, 0.52, 0.49 },
-	warn = { 0.96, 0.8, 0.36 }, blue = { 0.61, 0.78, 0.96 },
+	warn = { 0.96, 0.8, 0.36 }, blue = { 0.61, 0.78, 0.96 }, violet = { 0.77, 0.66, 0.97 },
 	edge = { 1, 0.69, 0.42 }, night = { 0.027, 0.098, 0.106 },
 	goldDeep = { 0.957, 0.569, 0.239 }, onGold = { 0.114, 0.059, 0.016 },
 	title = { 0.93, 0.9, 0.83 }, objective = { 0.7, 0.77, 0.73 }, done = { 0.54, 0.64, 0.61 },
@@ -37,7 +37,7 @@ Skin.COLORS = {
 local CLASSIC_COLORS = {
 	gold = { 1, 0.82, 0 }, kicker = { 0.85, 0.75, 0.5 }, label = { 0.75, 0.68, 0.5 }, text = { 0.9, 0.88, 0.82 },
 	soft = { 0.81, 0.78, 0.72 }, muted = { 0.64, 0.6, 0.52 }, good = { 0.56, 0.88, 0.64 }, bad = { 0.95, 0.54, 0.49 },
-	warn = { 0.88, 0.63, 0.25 }, blue = { 0.61, 0.78, 0.96 },
+	warn = { 0.88, 0.63, 0.25 }, blue = { 0.61, 0.78, 0.96 }, violet = { 0.77, 0.66, 0.97 },
 	edge = { 0.79, 0.64, 0.15 }, night = { 0.055, 0.059, 0.071 },
 	goldDeep = { 0.48, 0.38, 0.06 }, onGold = { 1, 0.96, 0.84 },
 	title = { 0.88, 0.85, 0.77 }, objective = { 0.7, 0.66, 0.58 }, done = { 0.6, 0.57, 0.5 },
@@ -66,7 +66,7 @@ local GAME_COLORS = {
 	label = { "NORMAL_FONT_COLOR", 1, 0.82, 0 }, text = { "HIGHLIGHT_FONT_COLOR", 1, 1, 1 },
 	soft = { "VERY_LIGHT_GRAY_COLOR", 0.9, 0.9, 0.9 }, muted = { "LIGHTGRAY_FONT_COLOR", 0.6, 0.6, 0.6 },
 	good = { "GREEN_FONT_COLOR", 0.1, 1, 0.1 }, bad = { "RED_FONT_COLOR", 1, 0.1, 0.1 },
-	warn = { "ORANGE_FONT_COLOR", 1, 0.5, 0.25 }, blue = { "LIGHTBLUE_FONT_COLOR", 0.53, 0.67, 1 },
+	warn = { "ORANGE_FONT_COLOR", 1, 0.5, 0.25 }, blue = { "LIGHTBLUE_FONT_COLOR", 0.53, 0.67, 1 }, violet = { "EPIC_PURPLE_COLOR", 0.72, 0.45, 1 },
 }
 -- The pieces of the screen that are no windows (the bar of links, the loot recap, the objectives, the chat, the
 -- arrow, the minimap, the label): Wanderer's own colors in either look, never the game's windows' ones.

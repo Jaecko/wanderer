@@ -439,4 +439,7 @@ ns.LOCALES.ptBR = {
 	PLAN_THERE = "%d peças do seu plano",
 	PLAN_GO = "A maior parte do que falta está aqui",
 	NEXT_BEST = "Seu maior avanço: %s",
+	NEXT_STATS = "Seus atributos",
+	NEXT_STATS_SUB = "agora → com estas peças",
+	GEAR_STAT = "%s: %s",
 }

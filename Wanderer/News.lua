@@ -69,11 +69,18 @@ end
 -- new } (new: not seen yet). onlyNew: those not seen yet only.
 function ns.NewsSections(onlyNew)
 	local sections = {}
+	local byName = {} -- (a module of two folders: one section)
 	local function Add(addon, name, text, new)
 		local lines = Lines(text)
-		if lines[1] and (new or not onlyNew) then
-			sections[#sections + 1] = { addon = addon, name = name, lines = lines, new = new }
+		if not (lines[1] and (new or not onlyNew)) then return end
+		local section = byName[name]
+		if section then
+			for _, line in ipairs(lines) do section.lines[#section.lines + 1] = line end
+			section.new = section.new or new
+			return
 		end
+		byName[name] = { addon = addon, name = name, lines = lines, new = new }
+		sections[#sections + 1] = byName[name]
 	end
 	Add("Wanderer", L.ADDON_TITLE, L.NEWS_LINES, ns.root ~= nil and ns.root.seenVersion ~= Mark(L.NEWS_LINES))
 	local seen = ns.root and type(ns.root.seenNews) == "table" and ns.root.seenNews or {}
@@ -235,6 +242,8 @@ function ns.InitNews()
 			end
 			-- (the modules the update brought, or the chat kept for one turned off: said once to this character)
 			ns.TellModules()
+			-- (a module's second folder added for this character: the reload that loads it)
+			if ns.joinWaits then ns.OfferReload(false) end
 			if not ns.NewsSections(true)[1] then return end
 			if InCombatLockdown() then
 				self:RegisterEvent("PLAYER_REGEN_ENABLED")

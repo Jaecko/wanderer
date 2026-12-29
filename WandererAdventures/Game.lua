@@ -48,11 +48,11 @@ function ns.WatchGameWindow()
 		point = { "BOTTOMRIGHT", "BOTTOMRIGHT", -34, 48 }, onClick = function() ns.Open() end,
 		text = function()
 			local count = ns.CandidateCount()
-			return count > 0 and (L.TITLE .. " · " .. count) or L.TITLE
+			return count > 0 and (L.HEAD_FIND .. " · " .. count) or L.HEAD_FIND
 		end,
 		shown = function()
 			local settings = ns.Settings()
-			return settings ~= nil and settings.enabled and settings.gameButton and true or false
+			return settings ~= nil and ns.FinderOn() and settings.gameButton and true or false
 		end })
 end
 
@@ -67,6 +67,6 @@ function ns.WatchKeys()
 	keys = Skin.TakeGameKeys({ key = "adventuresKey", map = { TOGGLEGROUPFINDER = "WANDERERADVENTURES_TOGGLE", TOGGLELFGPARENT = "WANDERERADVENTURES_TOGGLE" },
 		wanted = function()
 			local settings = ns.Settings()
-			return ns.ready and settings and settings.enabled and settings.takeKey ~= false
+			return ns.ready and settings and ns.FinderOn() and settings.takeKey ~= false
 		end })
 end

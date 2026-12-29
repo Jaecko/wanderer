@@ -506,6 +506,7 @@ end
 
 -- The rows, from what Carnet.Draw last gathered (also as the room changes: nothing asked of the book again).
 function Carnet.Paint()
+	if carnet and view == "sessions" then return ns.SessionsPage.Paint() end
 	if not (carnet and shownRow and view == "places") then return end
 	DrawTiles(shownMode)
 	main:Draw(list, shownRow)

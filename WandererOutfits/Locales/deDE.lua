@@ -439,4 +439,7 @@ ns.LOCALES.deDE = {
 	PLAN_THERE = "%d Teile deines Plans",
 	PLAN_GO = "Das meiste, was dir fehlt, ist hier",
 	NEXT_BEST = "Euer größter Fortschritt: %s",
+	NEXT_STATS = "Deine Werte",
+	NEXT_STATS_SUB = "jetzt → mit diesen Teilen",
+	GEAR_STAT = "%s: %s",
 }
