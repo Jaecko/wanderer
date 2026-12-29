@@ -31,7 +31,7 @@ local CARD_HEIGHT, MAX_CARDS = 42, 8 -- (a reagent's card, its step down the sta
 local CARD_LEAST, CARD_MOST = 38, 54 -- (that step, down and up)
 local MAX_SUGGEST = 3 -- (the crafts that help now, on one line: as many as the model gives)
 local TREE_ROW = 21
-local TREE_LEAST = 12 -- (a deep tree: its rows drawn closer, down to this height; more rows than that fit go by pages)
+local TREE_LEAST = 16 -- (a deep tree: its rows drawn closer, down to this height; more rows than that fit go by pages)
 local HIGHEST_SKILL = 300
 local PAGE_BUTTON, PAGE_BUTTON_LEAST = 46, 34
 local READ_MOST = 5 -- seconds a profession just opened may take to give its recipes
@@ -40,7 +40,7 @@ local SKILL_COLORS = ns.SKILL_COLORS
 local GOLD = Skin and Skin.COLORS.gold
 -- (the game look drawn: the game's own rows, headers and pictures)
 local function GameLook() return Skin.GameWindows() end
-local function Grown(size) return math.floor(size * math.max(1, Skin.TextScale()) + 0.5) end -- (with the words chosen)
+local Grown = Skin and Skin.Grown -- (with the words chosen)
 -- (the game look: the name in the game's bar, everything as much higher, the window as much less tall)
 local function Top() return GameLook() and GAME_TOP or TOP + Grown(34) - 34 end
 local function Height() return HEIGHT - (TOP - Top()) end

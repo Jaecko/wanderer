@@ -167,13 +167,7 @@ local function CreateByHand()
 	icon:SetTexture(ICON)
 	if not Crest(button, icon) then icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
 
-	button:SetScript("OnClick", function(self, mouseButton)
-		if mouseButton == "RightButton" then
-			ns.ToggleOptions()
-		else
-			ns.ShowMenu(self)
-		end
-	end)
+	button:SetScript("OnClick", ns.LauncherClick)
 	button:SetScript("OnDragStart", function(self) self:SetScript("OnUpdate", OnDragUpdate) end)
 	button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
 	-- (hidden mid-drag, its bar shown meanwhile: no drag stop comes, the follow ends here)

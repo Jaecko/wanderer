@@ -413,8 +413,7 @@ local function MakeButton()
 	if holder.SetIgnoreParentAlpha then holder:SetIgnoreParentAlpha(true) end
 	holder:Hide()
 	ns.Placeable({ key = "travelCinema", label = function() return ns.L.PLACING_TRAVEL_CINEMA end, frame = holder, size = { 28, 28 },
-		default = { "BOTTOMRIGHT", "BOTTOMRIGHT", -40, 40 },
-		enabled = function() return ns.db and ns.db.enabled and ns.db.travel.enabled and true or false end })
+		default = { "BOTTOMRIGHT", "BOTTOMRIGHT", -40, 40 }, enabled = Allowed })
 	if not ns.PlaceApply("travelCinema", holder) then holder:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -40, 40) end
 	button = ns.Skin.GlyphButton(holder, "camera", 18, ButtonLines, function(self)
 		ns.TravelCamToggle()

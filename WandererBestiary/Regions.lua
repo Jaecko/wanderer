@@ -87,10 +87,6 @@ local function Higher(a, b)
 	if a.low ~= b.low then return a.low > b.low end
 	return a.name < b.name
 end
-local function Lower(a, b)
-	if a.low ~= b.low then return a.low < b.low end
-	return a.name < b.name
-end
 
 -- The regions counted anew, in their groups: { { key ("here", "level", "later", "easy", "whole"), regions } }, the empty ones left out.
 function ns.RegionGroups()
@@ -110,7 +106,7 @@ function ns.RegionGroups()
 	end
 	local out = {}
 	for _, key in ipairs({ "here", "level", "later", "easy", "whole" }) do
-		table.sort(groups[key], (key == "level" or key == "easy") and Higher or Lower)
+		table.sort(groups[key], (key == "level" or key == "easy") and Higher or ns.ByLevel)
 		if groups[key][1] then out[#out + 1] = { key = key, regions = groups[key] } end
 	end
 	return out

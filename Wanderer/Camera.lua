@@ -135,7 +135,7 @@ local SETTINGS = { -- set while the camera is borrowed only
 -- Framing the character: a hidden setting, only when asked (scene.cameraFrame).
 local FRAME_SETTING, FRAME_VALUE = "test_cameraTargetFocusInteractEnable", "1"
 local HOLD_DELAY = 0.4 -- a window must stay open this long before the camera moves
-local RELEASE_DELAY = 1 -- a window may open right after another one
+local RELEASE_DELAY = 0.4 -- a window may open right after another one
 
 -- Windows of a character: the event that opens one, the one that closes it.
 local HOLDS = {
@@ -227,6 +227,17 @@ local function ZoomTo(distance, done)
 	C_Timer.After(LOOK_EVERY, function() Look(this) end)
 end
 
+-- Your character aside, then the camera closer: one after the other, a setting written stops the camera on its way.
+local function Closer(saved)
+	local function Go()
+		if Saved() ~= saved or saved.leaving then return end
+		saved.aim = DISTANCE
+		ZoomTo(DISTANCE)
+	end
+	move = nil
+	if ns.db.scene.cameraSide then ns.SlideFrame("talk", true, Go) else Go() end
+end
+
 -- saved.zoom: the player's distance; saved.aim: where Wanderer sent the camera.
 local function ZoomIn()
 	if not (GetCameraZoom and CameraZoomIn) then return end
@@ -235,17 +246,12 @@ local function ZoomIn()
 		-- Still going back: it comes close again, from where it is now.
 		if saved.leaving then
 			saved.leaving = false
-			if saved.zoom and saved.zoom > DISTANCE then
-				ZoomTo(DISTANCE)
-				saved.aim = DISTANCE
-			end
+			if saved.zoom and saved.zoom > DISTANCE then Closer(saved) end
 		end
 		return
 	end
 	saved = { zoom = Clean(Safe(GetCameraZoom)), cvars = {} }
 	saved.aim = saved.zoom
-	-- (your character aside, seen as the camera comes closer; already close, nothing moves)
-	if ns.db.scene.cameraSide and saved.zoom and saved.zoom > DISTANCE then ns.Frame("talk", true) end
 	local settings = {}
 	for cvar, value in pairs(SETTINGS) do settings[cvar] = value end
 	if ns.db.scene.cameraFrame then settings[FRAME_SETTING] = FRAME_VALUE end
@@ -257,27 +263,33 @@ local function ZoomIn()
 		end
 	end
 	ns.Keep("sceneCamera", saved)
+	-- (already close, nothing moves)
 	if saved.zoom and saved.zoom > DISTANCE then
-		ZoomTo(DISTANCE)
-		saved.aim = DISTANCE
+		Closer(saved)
 		ns.CameraNotice()
 	end
 end
 
--- Back to the player's distance; the slow speed stays until the camera is there.
-local function ZoomOut()
+-- Back to the player's distance; the slow speed stays until the camera is there. At once (a fight begins, its
+-- settings locked from the next moment on): your character at its place without sliding.
+local function ZoomOut(atOnce)
 	local saved = Saved()
 	if not saved or saved.leaving then return end
 	saved.leaving = true
-	saved.aim = saved.zoom
-	-- Your settings given back only once the camera is there: a camera setting
-	-- written stops it where it is (it would stay half way).
-	ZoomTo(saved.zoom, function()
-		-- Borrowed again meanwhile: it will be given back later.
-		local now = Saved()
-		if now and not now.leaving then return end
-		ns.Frame("talk", false)
-		if now == saved then GiveBack(saved) end
+	move = nil
+	if atOnce then ns.Frame("talk", false) end
+	-- Your character slides back to its place first, then the camera leaves: nothing is left to jump once it is there.
+	ns.SlideFrame("talk", false, function()
+		if Saved() ~= saved or not saved.leaving then return end
+		saved.aim = saved.zoom
+		-- Your settings given back only once the camera is there: a camera setting
+		-- written stops it where it is (it would stay half way).
+		ZoomTo(saved.zoom, function()
+			-- Borrowed again meanwhile: it will be given back later.
+			local now = Saved()
+			if now and not now.leaving then return end
+			if now == saved then GiveBack(saved) end
+		end)
 	end)
 end
 
@@ -353,7 +365,7 @@ function ns.InitCamera()
 		elseif event == "PLAYER_REGEN_DISABLED" then
 			-- A fight: the camera is the player's again at once.
 			wipe(holders)
-			ZoomOut()
+			ZoomOut(true)
 		else
 			RestoreAfterCrash()
 		end

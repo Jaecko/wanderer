@@ -92,13 +92,16 @@ local function WayTo(water)
 	end
 end
 
+-- The fish's schools shown on the Atlas, as a button.
+local function Schools(atlas, offer)
+	return { L.FISH_SCHOOLS, function() atlas.ShowHabitat("fish", Name(offer.id), { { map = offer.map, points = offer.schools } }) end, L.FISH_SCHOOLS_DESC }
+end
+
 local function Actions(offer)
 	local list, atlas = {}, Maps()
 	if offer.areas then list[1] = WayTo(offer) end
 	if atlas and offer.map then
-		if offer.schools then
-			list[#list + 1] = { L.FISH_SCHOOLS, function() atlas.ShowHabitat("fish", Name(offer.id), { { map = offer.map, points = offer.schools } }) end, L.FISH_SCHOOLS_DESC }
-		end
+		if offer.schools then list[#list + 1] = Schools(atlas, offer) end
 		list[#list + 1] = { L.FISH_ATLAS, function() atlas.ShowMap(offer.map) end, L.FISH_ATLAS_DESC }
 	end
 	local auction = not offer.areas and ns.Rare.Auction()
@@ -112,8 +115,7 @@ local function FishLine(story, offer, where, rule)
 	link = link or "item:" .. offer.id
 	local auction, atlas = ns.Rare.Auction(), Maps()
 	local sheet = auction and { L.RARE_SHEET, function() auction.ShowItemSheet(offer.id) end, L.RARE_SHEET_DESC }
-	local schools = atlas and offer.schools and { L.FISH_SCHOOLS, function() atlas.ShowHabitat("fish", Name(offer.id), { { map = offer.map, points = offer.schools } }) end,
-		L.FISH_SCHOOLS_DESC }
+	local schools = atlas and offer.schools and Schools(atlas, offer)
 	local state, role = Caught(offer.id)
 	story:Line({ icon = U.ItemIcon(offer.id), quality = quality, name = name or Name(offer.id), item = link, rule = rule,
 		where = where, state = state, stateRole = role, share = math.min(1, offer.share / 100), button = schools or sheet or nil,
@@ -251,7 +253,7 @@ local function DrawHere(story, bites, none)
 	if atlas and found.map then
 		for _, offer in ipairs(found.here) do
 			if offer.schools then
-				buttons[1] = { L.FISH_SCHOOLS, function() atlas.ShowHabitat("fish", Name(offer.id), { { map = offer.map, points = offer.schools } }) end, L.FISH_SCHOOLS_DESC }
+				buttons[1] = Schools(atlas, offer)
 				break
 			end
 		end

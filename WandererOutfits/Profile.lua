@@ -585,12 +585,7 @@ local function Sum(gear)
 	local out = {}
 	for slot = 1, 19 do
 		local link = gear and gear[slot]
-		if link then
-			for key, value in pairs(U.ItemStats(link)) do
-				value = Clean(value)
-				if type(value) == "number" then out[key] = (out[key] or 0) + value end
-			end
-		end
+		if link then ns.Next.AddStats(out, link, 1) end
 	end
 	return out
 end
@@ -603,8 +598,8 @@ local function DrawCompared(page, who)
 		return Layout(page)
 	end
 	-- (none of their pieces: said, never a column of zeros)
-	if not next(who.gear or {}) then
-		Note(page, who.readAt and L.STATS_NONE or L.STATE_LATER)
+	if not next(who and who.gear or {}) then
+		Note(page, who and who.readAt and L.STATS_NONE or L.STATE_LATER)
 		return Layout(page)
 	end
 	Note(page, L.STATS_NOTE_THEM)

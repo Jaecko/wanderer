@@ -397,16 +397,8 @@ function ns.ApplyPlaystyle(key, remember)
 	if not (way and ns.root and ns.db) or InCombatLockdown() then return false end
 	if remember then undo = Snapshot() end
 	if way.places == "make" then ns.MakePlaceProfiles(true) end
-	local done = {}
-	local function To(profile)
-		if type(profile) ~= "table" or done[profile] then return end
-		done[profile] = true
-		ApplyTo(profile, way)
-	end
-	To(ns.db)
-	To(ns.root.profiles[ns.ChosenProfile()])
 	-- (the places' profiles too, also when let go: the same way if they are taken again)
-	for _, name in pairs(ns.PlaceProfiles()) do To(ns.root.profiles[name]) end
+	ns.EachProfile(function(profile) ApplyTo(profile, way) end)
 	if way.places == "make" then
 		ns.MakePlaceProfiles()
 	elseif way.places == "clear" then

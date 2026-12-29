@@ -527,7 +527,11 @@ function ns.BuildSend(frame)
 		if Clean(Safe(rawget(_G, "CursorHasItem"))) then Safe(rawget(_G, "ClickSendMailItemButton")) end
 	end)
 	form.squares = {}
-	for slot = 1, MAX_SEND do form.squares[slot] = Square(slot) end
+	for slot = 1, MAX_SEND do
+		form.squares[slot] = Square(slot)
+		-- (over the ground where an item is dropped, never beside it: a click on a square is the square's)
+		form.squares[slot]:SetFrameLevel(form.drop:GetFrameLevel() + 2)
+	end
 	-- (the names of what is carried; the help while nothing is)
 	form.attachNames = Skin.Text(page, "GameTooltipTextSmall", "muted")
 	form.attachNames:SetJustifyH("LEFT")

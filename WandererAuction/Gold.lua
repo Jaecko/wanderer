@@ -78,6 +78,7 @@ local function ByRank(a, b)
 	if a.rank ~= b.rank then return a.rank > b.rank end
 	return a.id < b.id
 end
+ns.ByRank = ByRank -- (the home page sorts what is wanted the same way)
 
 -- To sell ---------------------------------------------------------------------------------------------------------------------
 

@@ -751,24 +751,6 @@ function ns.RewardIds(quest)
 	return ids
 end
 
--- One of its rewards better for you (Wanderer's comparison, for your branch): true, false, or nil while the
--- game is still fetching one of them.
-function ns.RewardUpgrade(quest)
-	local rewards = ns.Rewards(quest)
-	local waiting = false
-	for _, list in ipairs({ rewards.choice, rewards.given }) do
-		for _, item in ipairs(list) do
-			if not item.link then
-				waiting = true
-			elseif W.IsUpgrade(item.link) then
-				return true
-			end
-		end
-	end
-	if waiting then return nil end
-	return false
-end
-
 -- A dungeon's own quests you could take now (to take, not in your log), and its levels.
 function ns.Waiting(dungeon)
 	local count = 0

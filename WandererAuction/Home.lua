@@ -95,10 +95,7 @@ local function Bargains()
 			end
 		end
 	end
-	table.sort(list, function(a, b)
-		if a.rank ~= b.rank then return a.rank > b.rank end
-		return a.id < b.id
-	end)
+	table.sort(list, ns.ByRank)
 	return list[1], #list
 end
 

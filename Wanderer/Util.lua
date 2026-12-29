@@ -1171,6 +1171,17 @@ function Util.Debounce(delay, fn)
 	end
 end
 
+-- An OnUpdate script that runs fn every so many seconds.
+function Util.Throttled(every, fn)
+	local since = 0
+	return function(_, elapsed)
+		since = since + elapsed
+		if since < every then return end
+		since = 0
+		fn()
+	end
+end
+
 -- You and your world ------------------------------------------------------------------------------------
 
 -- Your professions (the primary ones, fishing, cooking, first aid): { { name, icon, rank, most (the rank when the game
@@ -1429,6 +1440,11 @@ function Util.MapKind(map)
 	local info = map and C_Map and Util.Safe(C_Map.GetMapInfo, map)
 	if type(info) ~= "table" then return nil end
 	return Util.Clean(info.mapType), Util.Clean(info.parentMapID)
+end
+-- The map of a zone or of a town, never a continent's.
+function Util.ZoneOrTown(map)
+	local kind = Util.MapKind(map)
+	return kind == Util.MAP_TYPES.zone or kind == Util.MAP_TYPES.micro
 end
 
 -- What an addon writes into the game's own state (its quest watch list, its pin, the quest chosen in its log) makes

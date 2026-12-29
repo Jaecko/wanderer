@@ -227,6 +227,15 @@ local function Objectives(id)
 end
 ns.Objectives = Objectives
 
+-- How many of a quest's objectives are done, in words; nil: it has none.
+function ns.Doing(id)
+	local list, done = Objectives(id), 0
+	for _, objective in ipairs(list) do
+		if objective.done then done = done + 1 end
+	end
+	return list[1] and L.NEXT_DOING:format(done, #list) or nil
+end
+
 -- The quests followed: { id, index, title, level, tag, header, complete, failed, timeLeft, readAt, objectives,
 -- dungeon } in the log's order.
 function ns.TrackedQuests()

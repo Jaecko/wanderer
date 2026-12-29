@@ -1,13 +1,13 @@
 local _, ns = ...
 local L = ns.L
 
--- The carnet (2026-12-12): the run book's page in the Adventures window, in two views: the play sessions (SessionsPage.lua),
+-- The carnet (2026-12-12): the run book's page in the book of adventures, in two views: the play sessions (SessionsPage.lua),
 -- which open by themselves, and the places, here. On top, the two views, what it is, how it counts (sure: the
 -- merchants' prices; probable: the auction's, an item already sold at the price it really fetched), how many dungeons
 -- this hour and the tour's button. Then three great tiles (your best place, all your runs, all they brought in), left out of
 -- a window too low for them. Then the places on their pictures, the best per hour first, and the one chosen told beside them
 -- (its picture, its story, its figures); under them your
--- runs of that place, one removable each, and where its money comes from, on average. The window (Window.lua) lays
+-- runs of that place, one removable each, and where its money comes from, on average. The book's window (WandererQuests/Window.lua) lays
 -- it in its own area when its tab is chosen; nothing here asks the game for a group.
 
 local W = Wanderer

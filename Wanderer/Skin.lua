@@ -272,6 +272,8 @@ end
 
 -- The size chosen for the words of the windows (0.9 to 1.6).
 function Skin.TextScale() return ns.db and ns.db.label and tonumber(ns.db.label.textScale) or 1 end
+-- A size with the words chosen larger (never under the size itself).
+function Skin.Grown(size) return math.floor(size * math.max(1, Skin.TextScale()) + 0.5) end
 
 function Skin.ApplyFont()
 	local path = ChosenPath(ns.db.label.font)

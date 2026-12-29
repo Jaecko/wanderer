@@ -259,7 +259,9 @@ local function Walk(frame, window, area, clipLeft, clipRight, clipTop, clipBotto
 				-- (padOutside: a button that stands beside its window on purpose)
 				local inside = child.padOutside or (x >= clipLeft and x <= clipRight and y <= clipTop and y >= clipBottom)
 				if inside and not child.padPass and child ~= window.closeButton and Usable(child) and (right - left) * (top - bottom) < area * 0.6 then
-					found[#found + 1] = { frame = child, left = left, right = right, top = top, bottom = bottom, x = x, y = y }
+					-- (seen: what its scrolling area shows of it, all it can hide of the others)
+					found[#found + 1] = { frame = child, left = left, right = right, top = top, bottom = bottom, x = x, y = y,
+						seen = { math.max(left, clipLeft), math.min(right, clipRight), math.min(top, clipTop), math.max(bottom, clipBottom) } }
 				end
 				if child:GetObjectType() == "ScrollFrame" or (child.DoesClipChildren and child:DoesClipChildren()) then
 					innerLeft, innerRight = math.max(clipLeft, left), math.min(clipRight, right)
@@ -281,7 +283,8 @@ local function Height(frame)
 end
 
 -- What a mouse could not reach either: a button whose middle lies under another one drawn above it (a box with a
--- button of its own laid over it for the controller), unless one holds the other.
+-- button of its own laid over it for the controller), unless one holds the other. A button of its own that covers it whole
+-- (the game's secure one over ours) is the one reached: the same press as a mouse's.
 local function Uncovered(found)
 	if #found < 2 then return found end
 	for _, target in ipairs(found) do target.height = Height(target.frame) end
@@ -289,9 +292,11 @@ local function Uncovered(found)
 	for _, target in ipairs(found) do
 		local covered = false
 		for _, other in ipairs(found) do
-			if other ~= target and other.height > target.height and target.x >= other.left and target.x <= other.right
-				and target.y <= other.top and target.y >= other.bottom
-				and not Inside(target.frame, other.frame) and not Inside(other.frame, target.frame) then
+			local left, right, top, bottom = other.left, other.right, other.top, other.bottom
+			if other.seen and not other.frame.padOutside then left, right, top, bottom = other.seen[1], other.seen[2], other.seen[3], other.seen[4] end
+			local whole = left <= target.left + 1 and right >= target.right - 1 and top >= target.top - 1 and bottom <= target.bottom + 1
+			if other ~= target and other.height > target.height and target.x >= left and target.x <= right and target.y <= top and target.y >= bottom
+				and not Inside(target.frame, other.frame) and (whole or not Inside(other.frame, target.frame)) then
 				covered = true
 				break
 			end
@@ -451,6 +456,11 @@ local function Nearest(direction, found)
 		if left then from = { left = left, right = right, top = top, bottom = bottom, x = (left + right) / 2, y = (top + bottom) / 2 } end
 	end
 	if not from then return nil end
+	-- (the smallest line that holds the button chosen)
+	from.holder = nil
+	for _, target in ipairs(found) do
+		if target.frame ~= current and Inside(current, target.frame) and (not from.holder or Inside(target.frame, from.holder.frame)) then from.holder = target end
+	end
 	local across = direction == "left" or direction == "right"
 	local best, bestScore, bestInLine
 	for _, target in ipairs(found) do
@@ -468,6 +478,8 @@ local function Nearest(direction, found)
 			end
 		end
 	end
+	-- (a line holding buttons of its own: left of its first one is the line itself, before what stands beside it)
+	if direction == "left" and current and not (best and bestInLine and from.holder and Inside(best, from.holder.frame)) and from.holder then return from.holder.frame end
 	return best
 end
 

@@ -51,7 +51,7 @@ function ns.ToggleCard(id, beside)
 end
 
 -- (words as large as chosen ask for more room)
-local function Grown(size) return math.floor(size * math.max(1, Skin.TextScale()) + 0.5) end
+local Grown = Skin and Skin.Grown
 local function Span(region) return region.low == region.high and tostring(region.low) or region.low .. "-" .. region.high end
 local function Count(region) return L.PLACE_COUNT:format(U.Thousands(region.met), U.Thousands(region.of), U.Thousands(region.killed)) end
 

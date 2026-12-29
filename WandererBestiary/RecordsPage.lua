@@ -17,8 +17,7 @@ local TROPHY, FIGURE, KIND = 230, 150, 250 -- (the least room of each)
 local window, page, area, story
 local pools = { trophy = {}, figure = {}, kind = {}, place = {}, import = {} }
 
-local function Grown(size) return math.floor(size * math.max(1, Skin.TextScale()) + 0.5) end
-local function Tall(text, least) return math.ceil(U.Measure(text, "GetStringHeight", least or 14)) end
+local Grown, Tall = Skin and Skin.Grown, Skin and Skin.TextHeight
 
 -- The pieces ----------------------------------------------------------------------------------------------------------
 

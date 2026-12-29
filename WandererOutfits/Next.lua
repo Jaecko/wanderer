@@ -58,13 +58,25 @@ function Next.PlaceOf(item) return PLACE_OF[W.GearFits(item) or ""] end
 
 local function Level() return Clean(Safe(UnitLevel, "player")) or 1 end
 
+-- The link of what you wear in a slot.
+local function Worn(slot) return Clean(Safe(GetInventoryItemLink, "player", slot)) end
+Next.Worn = Worn
+
+-- A piece's characteristics added to a sum (sign -1: taken away).
+function Next.AddStats(sum, link, sign)
+	for key, value in pairs(U.ItemStats(link)) do
+		value = tonumber(Clean(value))
+		if value then sum[key] = (sum[key] or 0) + sign * value end
+	end
+end
+
 -- What your bags hold ---------------------------------------------------------------------------------------------------------
 
 -- The place a piece of your bags goes to: an empty one, else the one worth less to you.
 local function SlotFor(place)
 	local best, least
 	for _, slot in ipairs(place[2]) do
-		local worn = Clean(Safe(GetInventoryItemLink, "player", slot))
+		local worn = Worn(slot)
 		local worth = worn and W.UpgradeScore(worn) or -1
 		if not least or worth < least then best, least = slot, worth end
 	end
@@ -329,7 +341,6 @@ local STATS = {
 	{ "SPELL_STAT5_NAME", "ITEM_MOD_SPIRIT_SHORT", 5 }, { "ARMOR", "RESISTANCE0_NAME" },
 }
 
-local function Worn(slot) return Clean(Safe(GetInventoryItemLink, "player", slot)) end
 local function WornWorth(slot)
 	local link = Worn(slot)
 	return link and W.UpgradeScore(link) or -1
@@ -384,17 +395,12 @@ end
 function Next.Stats(view)
 	if Next.Busy() or not Next.Known() or not W.ComparisonOn() or not W.PlayChoice() then return nil end
 	local sum = {}
-	local function Add(link, sign)
-		for key, value in pairs(U.ItemStats(link)) do
-			value = tonumber(Clean(value))
-			if value then sum[key] = (sum[key] or 0) + sign * value end
-		end
-	end
+	local Add = Next.AddStats
 	for _, swap in ipairs(Swaps(view)) do
-		Add(swap[1].judged.link, 1)
+		Add(sum, swap[1].judged.link, 1)
 		for index = 2, 3 do
 			local worn = swap[index] and Worn(swap[index])
-			if worn then Add(worn, -1) end
+			if worn then Add(sum, worn, -1) end
 		end
 	end
 	local list, changed_ = {}, false

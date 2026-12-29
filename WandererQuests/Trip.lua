@@ -59,14 +59,7 @@ local function QuestLine(quest, view, rule)
 	local words, who, info, tip = ns.MainAction(quest, "active", ns.Asks(quest))
 	local zone = who and who.zone and ns.AreaName(who.zone) or ns.AreaName(quest.zone)
 	local where = ready and L.TRIP_READY or L.JOURNEY_ACTIVE
-	if not ready then
-		local done, all = 0, 0
-		for _, objective in ipairs(ns.Objectives(quest.id)) do
-			all = all + 1
-			if objective.done then done = done + 1 end
-		end
-		if all > 0 then where = L.NEXT_DOING:format(done, all) end
-	end
+	if not ready then where = ns.Doing(quest.id) or where end
 	return { sign = function(texture) ns.SetSign(texture, quest, "active") end, role = ready and "good" or "gold", name = ns.QuestName(quest), where = zone and where .. ", " .. zone or where,
 		button = words and { ready and L.TRIP_HAND_IN or L.TRIP_CONTINUE, function() ns.Follow(who, info) end, tip } or nil, rule = rule, run = function() view.quest(quest) end,
 		tip = { ns.QuestName(quest), L.OPEN_SHEET_TIP } }
@@ -120,10 +113,14 @@ local function RoadLine(one, view, rule)
 		share = one.share, rule = rule, run = one.area and function() view.place("dungeons", one.area) end or nil }
 end
 
-local function RoadsColumn(view, roads)
+local function KeysCount(roads)
 	local done = 0
 	for _, one in ipairs(roads) do if one.done then done = done + 1 end end
-	return { title = L.TRIP_KEYS, count = L.TRIP_KEYS_COUNT:format(done, #roads), draw = function(story)
+	return L.TRIP_KEYS_COUNT:format(done, #roads)
+end
+
+local function RoadsColumn(view, roads)
+	return { title = L.TRIP_KEYS, count = KeysCount(roads), draw = function(story)
 		for index = 1, math.min(ROADS, #roads) do story:Line(RoadLine(roads[index], view, index > 1)) end
 		if #roads > ROADS then story:Buttons({ { L.TRIP_KEYS_ALL, function() view.place("keys") end, nil, quiet = true } }) end
 	end }
@@ -173,11 +170,10 @@ end
 -- Every key and every door, on a page of its own.
 function Trip.DrawKeys(view, back)
 	local story, doors = view.story, ns.Doors()
-	local roads, done = doors and doors.Accesses() or {}, 0
-	for _, one in ipairs(roads) do if one.done then done = done + 1 end end
+	local roads = doors and doors.Accesses() or {}
 	story:Begin()
 	story:Buttons({ { L.BACK_TRIP, back, nil, quiet = true } }, 0)
-	story:Head(L.TRIP_KEYS_COUNT:format(done, #roads))
+	story:Head(KeysCount(roads))
 	for index, one in ipairs(roads) do story:Line(RoadLine(one, view, index > 1)) end
 	story:End()
 end

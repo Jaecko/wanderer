@@ -62,6 +62,12 @@ end
 
 function ns.Known(id) return ns.Creature(id) ~= nil end
 
+-- The order of creatures and regions: the lowest first, then by name.
+function ns.ByLevel(a, b)
+	if a.low ~= b.low then return a.low < b.low end
+	return a.name < b.name
+end
+
 -- Every creature you may fight (those friendly to your side left out), made once.
 function ns.All()
 	if list then return list end
@@ -73,10 +79,7 @@ function ns.All()
 		local creature = ns.Creature(id)
 		if creature and not (mine and creature.side == mine) then list[#list + 1] = creature end
 	end
-	table.sort(list, function(a, b)
-		if a.low ~= b.low then return a.low < b.low end
-		return a.name < b.name
-	end)
+	table.sort(list, ns.ByLevel)
 	return list
 end
 

@@ -103,12 +103,6 @@ end
 -- In a fight nothing is drawn (the pins wait for its end).
 local function AfterFight() U.AfterFight("questsPins", ns.RefreshMapPins) end
 
--- A zone's map (or a town's): yes; a continent, the world, an instance: no.
-local function ZoneMap(map)
-	local kind = U.MapKind(map)
-	return kind == U.MAP_TYPES.zone or kind == U.MAP_TYPES.micro
-end
-
 local function Provider()
 	if provider or not (WorldMapFrame and WorldMapFrame.AddDataProvider and MapCanvasDataProviderMixin) then return provider end
 	provider = CreateFromMixins(MapCanvasDataProviderMixin)
@@ -120,7 +114,7 @@ local function Provider()
 		if not Wanted() then return end
 		if InCombatLockdown() then return AfterFight() end
 		local map = Clean(Safe(self:GetMap().GetMapID, self:GetMap()))
-		if not ZoneMap(map) then return end
+		if not U.ZoneOrTown(map) then return end
 		ns.ReadYou()
 		for _, giver in ipairs(ns.GiversOn(map, ns.Settings().mapLow)) do
 			self:GetMap():AcquirePin(TEMPLATE, giver)

@@ -21,8 +21,6 @@ local passedOpen = {} -- map -> the quests behind you unfolded
 local picked = {} -- map -> the boss chosen
 local Glyph = Skin.GlyphSign
 
-local function Addon(name) return U.Sister(name) end
-
 function Book.On() return ns.ready and ns.On() and true or false end
 function Book.FinderOn() return ns.FinderOn() end
 
@@ -336,7 +334,7 @@ function Book.DrawBosses(story, map, view)
 		local inside = plan.has(best.id)
 		buttons[1] = { inside and L.PLAN_REMOVE or L.PLAN_ADD, function() plan.set(best.id, not inside, { from = view.name, note = chosen.name }) end, inside and L.PLAN_REMOVE_DESC or L.PLAN_ADD_DESC, quiet = inside }
 	end
-	local bestiary, maps = Addon("WandererBestiary"), Addon("WandererMaps")
+	local bestiary, maps = U.Sister("WandererBestiary"), U.Sister("WandererMaps")
 	if chosen.npc and bestiary and bestiary.Known and bestiary.Known(chosen.npc) then
 		buttons[#buttons + 1] = { L.SHEET, function()
 			if bestiary.Shown and bestiary.Shown(view.window) == chosen.npc then return bestiary.Hide(view.window) end
@@ -386,14 +384,14 @@ end
 
 -- The sheets of the bestiary opened from the book, put away with it.
 function Book.HideSheets(window)
-	local bestiary = Addon("WandererBestiary")
+	local bestiary = U.Sister("WandererBestiary")
 	if bestiary and bestiary.Hide then bestiary.Hide(window) end
 end
 
 -- The book opened from here: a tab ("trip", "zones", "dungeons", "tales", "carnet"), a dungeon's area, what is looked at there
 -- ("quests", "bosses"). False without the quests' part (or turned off): there is no book then.
 function ns.OpenBook(page, area, view)
-	local quests = Addon("WandererQuests")
+	local quests = U.Sister("WandererQuests")
 	if not (quests and quests.OpenPage) or quests.IsOn and not quests.IsOn() then return false end
 	quests.OpenPage(page, area, view)
 	return true

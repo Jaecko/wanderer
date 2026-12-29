@@ -116,10 +116,8 @@ local function Way(map, item, quest, done)
 	return way
 end
 
--- A place's roads: { map, name, known, said (Access.Entrance's), ways (the nearest first), way (the one that counts), rank, start }.
+-- A place's roads: { map, name, known, ways (the nearest first), way (the one that counts), rank, start }.
 function Roads.Place(map)
-	local place = ns.ACCESS[map]
-	if not (place and (place.quest or place.item or place.keys)) then return nil end
 	local said = Access.Entrance({ map = map })
 	if not said then return nil end
 	local ways = {}
@@ -135,7 +133,7 @@ function Roads.Place(map)
 		return (a.index or 0) < (b.index or 0)
 	end)
 	local name, known = Roads.Name(map)
-	return { map = map, name = name, known = known, said = said, ways = ways, way = ways[1], rank = ways[1].rank, start = ways[1].start }
+	return { map = map, name = name, known = known, ways = ways, way = ways[1], rank = ways[1].rank, start = ways[1].start }
 end
 
 -- A road in a few words: the words and their role.

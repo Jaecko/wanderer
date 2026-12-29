@@ -1194,17 +1194,92 @@ ns.HoldCVar = Hold
 -- The framing asked for or let go by a reason. To be called before a zoom, or once it is over: the game stops the
 -- camera where it is when one of its settings is written.
 local FRAMING = { "CameraKeepCharacterCentered", "test_cameraDynamicPitch", "test_cameraOverShoulder" }
+local function WriteFraming()
+	for _, cvar in ipairs(FRAMING) do
+		if not Hold(cvar, MANAGED_CVARS[cvar](ns.db)) then ns.DeferApply() end
+	end
+	local _, written = Held()
+	ns.root.dirty = next(written) ~= nil
+end
+
 function ns.Frame(reason, on)
 	on = on and true or nil
 	if frames[reason] == on then return end
 	local before = Framed()
 	frames[reason] = on
 	if Framed() == before or not (ns.root and ns.db and ns.db.enabled) then return end
-	for _, cvar in ipairs(FRAMING) do
-		if not Hold(cvar, MANAGED_CVARS[cvar](ns.db)) then ns.DeferApply() end
+	WriteFraming()
+end
+
+-- The same, your character sliding to its place instead of jumping there; done (optional) once it stands there.
+-- Asked again on its way, it leaves from where it is and the first done is dropped.
+local SHOULDER = "test_cameraOverShoulder"
+local SLIDE = 0.5 -- seconds
+local slide -- the one under way
+local slider
+
+local function EndSlide(this)
+	slide = nil
+	slider:Hide()
+	if this.on then WriteFraming() else ns.Frame(this.reason, false) end
+	if this.done then this.done() end
+end
+
+local function Slide(_, elapsed)
+	local this = slide
+	if not this then return slider:Hide() end
+	local original, written = Held()
+	-- (a fight, a flight, or a value changed meanwhile: the rest at once)
+	if InCombatLockdown() or not ns.db.enabled or Framed() ~= this.framed or not SameValue(GetCVar(SHOULDER), this.last) then return EndSlide(this) end
+	this.time = this.time + elapsed
+	local part = math.min(1, this.time / SLIDE)
+	if part >= 1 then return EndSlide(this) end
+	part = part * part * (3 - 2 * part)
+	if written[SHOULDER] == nil then original[SHOULDER] = this.last end
+	WriteCVar(SHOULDER, ("%.3f"):format(this.from + (this.to - this.from) * part), true)
+	-- (each step written down as Wanderer's: your own value stays the one to give back)
+	this.last = GetCVar(SHOULDER)
+	written[SHOULDER], heldThisSession[SHOULDER], ns.root.dirty = this.last, true, true
+end
+
+function ns.SlideFrame(reason, on, done)
+	on = on and true or nil
+	slide = nil
+	local function Done() if done then done() end end
+	if not (ns.root and ns.db and ns.db.enabled and CVarExists(SHOULDER)) then
+		ns.Frame(reason, on)
+		return Done()
 	end
-	local _, written = Held()
-	ns.root.dirty = next(written) ~= nil
+	if not (on or frames[reason]) then return Done() end
+	if InCombatLockdown() then
+		-- (its settings wait for the end of the fight; the camera does not)
+		if not on then ns.Util.AfterFight("slideFrame", function() ns.SlideFrame(reason, false) end) end
+		return Done()
+	end
+	-- Where it goes: as Wanderer wants it then, else your own value.
+	local was = frames[reason]
+	frames[reason] = on
+	local to = MANAGED_CVARS[SHOULDER](ns.db)
+	if not on then frames[reason] = was end
+	local original, written, left = Held()
+	local now = GetCVar(SHOULDER)
+	if to == nil then to = written[SHOULDER] ~= nil and original[SHOULDER] or now end
+	local from, goal = tonumber(now), tonumber(to)
+	if on then
+		-- (the game's centring let go first: it holds your character in the middle)
+		for _, cvar in ipairs(FRAMING) do
+			if cvar ~= SHOULDER and not Hold(cvar, MANAGED_CVARS[cvar](ns.db)) then ns.DeferApply() end
+		end
+	end
+	local this = { reason = reason, on = on, done = done, from = from, to = goal, last = now, time = 0, framed = Framed() }
+	if not slider then
+		slider = CreateFrame("Frame", "WandererCameraSlide")
+		slider:Hide()
+		slider:SetScript("OnUpdate", Slide)
+	end
+	if not (from and goal) or math.abs(goal - from) < 0.01 or left[SHOULDER] ~= nil or Framed() ~= "talk" then return EndSlide(this) end
+	slide = this
+	slider:Show()
 end
 
 -- Settings an older Wanderer wrote and no longer touches (threatShowNumeric: 1.4.171 and 1.4.172 asked the game for its
@@ -2332,7 +2407,8 @@ SlashCmdList.WANDERER = function(msg)
 end
 
 -- (as the crest on the minimap: a left click the card, a right click the settings)
-function Wanderer_OnAddonCompartmentClick(_, mouseButton, menuButton)
+function ns.LauncherClick(owner, mouseButton)
 	if mouseButton == "RightButton" then return ns.ToggleOptions() end
-	ns.ShowMenu(menuButton)
+	ns.ShowMenu(owner)
 end
+function Wanderer_OnAddonCompartmentClick(_, mouseButton, menuButton) ns.LauncherClick(menuButton, mouseButton) end

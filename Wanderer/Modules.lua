@@ -169,7 +169,7 @@ function ns.FollowModules()
 end
 
 -- fn(profile) for each profile of this character in use: the active one, its own or chosen one, its places'.
-local function EachProfile(fn)
+function ns.EachProfile(fn)
 	local done = {}
 	local function To(profile)
 		if type(profile) ~= "table" or done[profile] then return end
@@ -184,7 +184,7 @@ end
 -- A module turned off by its own setting before it was left out: wanted again, in this character's places too.
 function ns.WantModule(addon)
 	local family = Family(addon)
-	EachProfile(function(profile)
+	ns.EachProfile(function(profile)
 		for _, part in ipairs(family) do
 			local settings = profile[part.key]
 			if type(settings) == "table" and settings.enabled == false then settings.enabled = true end
@@ -345,7 +345,7 @@ local function JoinParts()
 			end
 		end
 		if used and joining[1] then
-			EachProfile(function(profile)
+			ns.EachProfile(function(profile)
 				for _, part in ipairs(joining) do
 					local settings = ns.Util.Sub(profile, part.key)
 					settings.enabled = true

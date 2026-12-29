@@ -491,18 +491,6 @@ end
 
 -- Reading what is shared ------------------------------------------------------------------------------------------------
 
--- The members (and their quests) who have dungeon quests there: { { member, quests } }.
-function ns.QuestNeeders(area)
-	local out = {}
-	for full, card in pairs(Cards()) do
-		local list = card.quests and card.quests[area]
-		local member = ns.Member(full)
-		if member and list and list[1] then out[#out + 1] = { member = member, quests = list } end
-	end
-	table.sort(out, function(a, b) return #a.quests > #b.quests end)
-	return out
-end
-
 -- Every dungeon someone of the guild has quests in: { area -> count of members }.
 function ns.QuestPlaces()
 	local out = {}

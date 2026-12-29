@@ -190,12 +190,6 @@ end
 
 local provider
 
--- A zone's or a town's map: the services shown there (never on a continent).
-local function ShowsServices(map)
-	local kind = U.MapKind(map)
-	return kind == U.MAP_TYPES.zone or kind == U.MAP_TYPES.micro
-end
-
 local function Provider()
 	if provider or not (WorldMapFrame and WorldMapFrame.AddDataProvider and MapCanvasDataProviderMixin) then return provider end
 	provider = CreateFromMixins(MapCanvasDataProviderMixin)
@@ -208,7 +202,7 @@ local function Provider()
 		if not (settings and settings.enabled and settings.services) then return end
 		if InCombatLockdown() then return U.AfterFight("services", ns.RefreshServices) end
 		local map = Clean(self:GetMap():GetMapID())
-		if not ShowsServices(map) then return end
+		if not U.ZoneOrTown(map) then return end
 		for _, kind in ipairs(ns.SERVICE_ORDER) do
 			for _, place in ipairs(ns.Services(kind)) do
 				local x, y = ns.OnMap(place, map)

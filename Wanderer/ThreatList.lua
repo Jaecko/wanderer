@@ -202,12 +202,6 @@ function ns.InitThreatList()
 	-- (checked a little while it shows only: a change of list in a fight is not always told)
 	ticker = CreateFrame("Frame")
 	ticker:Hide()
-	local since = 0
-	ticker:SetScript("OnUpdate", function(_, elapsed)
-		since = since + elapsed
-		if since < CHECK_EVERY then return end
-		since = 0
-		Update()
-	end)
+	ticker:SetScript("OnUpdate", U.Throttled(CHECK_EVERY, Update))
 	ns.RefreshThreatList()
 end

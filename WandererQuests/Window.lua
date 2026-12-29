@@ -31,10 +31,7 @@ local ACTIVE_ICON = "Interface\\GossipFrame\\ActiveQuestIcon"
 local INCOMPLETE_ICON = "Interface\\GossipFrame\\IncompleteQuestIcon" -- (held, not finished yet: the game's grey "?")
 ns.AVAILABLE_ICON = AVAILABLE_ICON
 
--- A quest behind you (done, passed, another of its choice taken), in a color.
 local C = Skin.COLORS
-local STATUS = { closed = C.done }
-ns.STATUS_COLORS = STATUS -- (the quest sheet's too)
 local window, list, header, views, panel, area, story, wide, wideArea, wideStory
 local wantedQuest -- a quest asked from the game's log: chosen when its place is drawn
 local places, tree, sections, shown = {}, {}, {}, {} -- shown: the tree as the filter leaves it, in the order it is drawn
@@ -612,7 +609,6 @@ local function BuildAll(self)
 	end, L.TRIP_GROUP_DESC, game and 22 or 28)
 	if game and (self.help or self.cog) then groupButton:SetPoint("RIGHT", self.help or self.cog, "LEFT", -6, 0)
 	else groupButton:SetPoint("TOPRIGHT", self, "TOPRIGHT", -(margin + 54), -margin + 2) end
-	self.groups = groupButton
 	-- Left: the places, on their pictures. Right: the filter, then the place chosen.
 	-- (in a frame of their own: their scroll bar comes and goes with them)
 	self.left = CreateFrame("Frame", nil, self)
@@ -980,22 +976,6 @@ function ns.Init()
 		IsForever = function(id) return Live() and ns.IsForever(id) end,
 		-- (the dungeon quests of your log, by the dungeon's area: the Guilds module shares them with your guild)
 		DungeonQuests = function() return Live() and ns.DungeonQuests() or {} end,
-		-- (the Adventures module: a dungeon's own quests for you, by its area, the lowest first: { id, name, level, finished, words (where you
-		-- stand), chip, tone (the chip's, nil: none), Sign(texture) })
-		PlaceQuests = function(dungeon)
-			local out = {}
-			if not (Live() and type(dungeon) == "number" and ns.HasData()) then return out end
-			ns.ReadYou()
-			for _, node in ipairs(ns.Tree(dungeon, "dungeons")) do
-				if node.dungeon then
-					local quest, status = node.quest, node.status
-					local chip, tone = ns.StatusChip(quest, status)
-					out[#out + 1] = { id = quest.id, name = ns.QuestName(quest), level = quest.questLevel, finished = status == "done" or status == "passed" or status == "closed",
-						words = ns.StatusText(quest, status), chip = chip, tone = tone, Sign = function(texture) ns.SetSign(texture, quest, status) end }
-				end
-			end
-			return out
-		end,
 		ForeverMark = function(id, size) return Live() and ns.ForeverMark(id, size) or "" end,
 		FOREVER_WORDS = L.FOREVER_WORDS,
 		-- (the Maps module's atlas: the dungeon doors { name, map, x, y, raid } and the givers on a map { name, x, y, quests })

@@ -78,17 +78,11 @@ function Plan.Count()
 	return chosen, got
 end
 
-local function Add(sum, link, sign)
-	for key, value in pairs(U.ItemStats(link)) do
-		value = tonumber(Clean(value))
-		if value then sum[key] = (sum[key] or 0) + sign * value end
-	end
-end
-
 -- What the goals change of your characteristics, in the places they go to: { { name, change } }, the greatest first; nil while the
 -- game fetches one of them.
 function Plan.Stats()
 	local sum, waiting, done = {}, false, {}
+	local Add, Worn = ns.Next.AddStats, ns.Next.Worn
 	EachGoal(function(one, place)
 		local _, link = U.ItemInfo(one.item or one.id)
 		if not link then
@@ -99,10 +93,10 @@ function Plan.Stats()
 		Add(sum, link, 1)
 		-- (as many worn pieces leave as goals come; a two-handed goal takes the other hand's place too)
 		done[place[1]] = (done[place[1]] or 0) + 1
-		local worn = Clean(Safe(GetInventoryItemLink, "player", place[2][done[place[1]]]))
+		local worn = Worn(place[2][done[place[1]]])
 		if worn then Add(sum, worn, -1) end
 		if place[1] == "main" and select(4, U.ItemInstant(one.id)) == "INVTYPE_2HWEAPON" and #Plan.List("off") == 0 then
-			local off = Clean(Safe(GetInventoryItemLink, "player", 17))
+			local off = Worn(17)
 			if off then Add(sum, off, -1) end
 		end
 	end)

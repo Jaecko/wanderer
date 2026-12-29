@@ -4070,6 +4070,7 @@ local function Crumb(n)
 	if crumb then return crumb end
 	crumb = CreateFrame("Button", nil, ui.trail)
 	crumb:SetHeight(20)
+	crumb:SetHitRectInsets(-4, -4, -3, -3) -- (a short name, easier to press)
 	crumb.text = Skin.Text(crumb, "GameTooltipHeaderText", "gold")
 	crumb.text:SetPoint("LEFT")
 	if crumb.text.SetWordWrap then crumb.text:SetWordWrap(false) end

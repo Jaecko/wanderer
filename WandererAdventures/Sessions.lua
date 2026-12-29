@@ -81,7 +81,6 @@ local function Sum(map)
 end
 
 function Sessions.Got(session) return Sum(session.got) end
-function Sessions.Paid(session) return Sum(session.paid) end
 function Sessions.Net(session) return Sum(session.got) - Sum(session.paid) end
 
 -- Its time, the one counting now included (the time away left out).

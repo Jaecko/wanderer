@@ -1381,7 +1381,7 @@ end
 -- The page of the place chosen in the book of adventures: its quests, its bosses, its doors (nothing when the book does not know it).
 local function PlaceArea()
 	local activity = chosen[page] and ns.Activity(chosen[page])
-	return activity and ns.Chapters.Map(ns.Loot.Area(activity.map)) and ns.Loot.Area(activity.map) or nil
+	return activity and ns.Loot.Area(activity.map) or nil
 end
 local function DrawPageButton()
 	pageButton:SetShown(PlaceArea() ~= nil and U.Sister("WandererQuests") ~= nil)

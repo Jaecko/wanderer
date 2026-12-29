@@ -15,7 +15,9 @@ local WHITE = "Interface\\Buttons\\WHITE8X8"
 local TILE, SIGN, REWARD = 50, 16, 34
 local ART = 0.62 -- (the picture's share of a banner, from its right)
 
+-- How tall some words stand.
 local function Tall(text, least) return math.ceil(U.Measure(text, "GetStringHeight", least or 14)) end
+Skin.TextHeight = Tall
 
 -- A glyph as a sign: what a card's or a seal's "sign" takes, painted on its texture in a role's color.
 function Skin.GlyphSign(name, role)
@@ -23,6 +25,17 @@ function Skin.GlyphSign(name, role)
 		Skin.SetGlyph(texture, name)
 		texture:SetVertexColor(Skin.RGB(role))
 	end
+end
+
+-- A row or a node of the story: its action on a click, its item's tooltip (frame[field]), else its own words.
+local function Clickable(frame, field)
+	frame:SetScript("OnClick", function(self, mouse)
+		if not self.run then return end
+		Skin.Play("click")
+		self.run(self, mouse)
+	end)
+	Skin.ItemTooltip(frame, function(self) return self[field] end, "ANCHOR_RIGHT")
+	Skin.Tooltip(frame, function(self) return not self[field] and self.tip or nil end)
 end
 
 -- (a sign's texture as new before it is painted: the one before may have cut or tinted it)
@@ -592,13 +605,7 @@ function Skin.Story(area, opts)
 		row.name:SetWordWrap(true)
 		row.state = Skin.Text(row, "GameTooltipTextSmall", "muted")
 		row.state:SetPoint("RIGHT", -8, 0)
-		row:SetScript("OnClick", function(self, button)
-			if not self.run then return end
-			Skin.Play("click")
-			self.run(self, button)
-		end)
-		Skin.ItemTooltip(row, function(self) return self.link end, "ANCHOR_RIGHT")
-		Skin.Tooltip(row, function(self) return not self.link and self.tip or nil end)
+		Clickable(row, "link")
 		return row
 	end
 	function story:Step(spec)
@@ -683,13 +690,7 @@ function Skin.Story(area, opts)
 		row.go = Skin.SmallButton(row, "", function(self) if self.run then self.run() end end)
 		row.go:SetPoint("RIGHT", -4, 0)
 		Skin.Tooltip(row.go, function(self) return self.tip end)
-		row:SetScript("OnClick", function(self, mouse)
-			if not self.run then return end
-			Skin.Play("click")
-			self.run(self, mouse)
-		end)
-		Skin.ItemTooltip(row, function(self) return self.item end, "ANCHOR_RIGHT")
-		Skin.Tooltip(row, function(self) return not self.item and self.tip or nil end)
+		Clickable(row, "item")
 		return row
 	end
 	function story:Line(spec)
@@ -779,13 +780,7 @@ function Skin.Story(area, opts)
 		local hover = node:CreateTexture(nil, "HIGHLIGHT")
 		hover:SetAllPoints()
 		hover:SetColorTexture(1, 1, 1, Skin.HOVER / 2)
-		node:SetScript("OnClick", function(self, mouse)
-			if not self.run then return end
-			Skin.Play("click")
-			self.run(self, mouse)
-		end)
-		Skin.ItemTooltip(node, function(self) return self.link end, "ANCHOR_RIGHT")
-		Skin.Tooltip(node, function(self) return not self.link and self.tip or nil end)
+		Clickable(node, "link")
 		return node
 	end
 	local function MakeArrow()

@@ -59,7 +59,7 @@ end
 local function Wear(place)
 	local names, icon = {}, nil
 	for _, slot in ipairs(place[2]) do
-		local link = Clean(Safe(GetInventoryItemLink, "player", slot))
+		local link = Next.Worn(slot)
 		if link then
 			names[#names + 1] = Skin.Colorize(U.LinkName(link) or "?", "soft")
 			icon = icon or { U.ItemIcon(link), (select(3, U.ItemInfo(link))) }

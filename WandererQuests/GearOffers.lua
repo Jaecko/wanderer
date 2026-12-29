@@ -12,12 +12,7 @@ local LATER = { level = true, shut = true } -- (not to be done yet, whatever the
 local function StateWords(quest, status)
 	if status ~= "active" then return ns.StatusText(quest, status) end
 	if ns.Ready(quest) then return L.NEXT_READY end
-	local done, all = 0, 0
-	for _, objective in ipairs(ns.Objectives(quest.id)) do
-		all = all + 1
-		if objective.done then done = done + 1 end
-	end
-	return all > 0 and L.NEXT_DOING:format(done, all) or L.STATUS_ACTIVE
+	return ns.Doing(quest.id) or L.STATUS_ACTIVE
 end
 
 local function Actions(quest, status)

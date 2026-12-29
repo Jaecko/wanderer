@@ -190,15 +190,18 @@ end
 
 local function FavorData() return ns.PROF_FAVOR or EMPTY end
 
--- How much you hold (nil: this client does not say).
-function ns.FavorAmount()
+-- One field of the Favor, a currency or else an item (nil: this client does not say).
+local function Favor(field, ofItem)
 	local data = FavorData()
 	if data.currency and C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo then
 		local info = Safe(C_CurrencyInfo.GetCurrencyInfo, data.currency)
-		return type(info) == "table" and Clean(info.quantity) or nil
+		return type(info) == "table" and Clean(info[field]) or nil
 	end
-	return data.item and U.ItemCount(data.item) or nil
+	return data.item and ofItem(data.item) or nil
 end
+
+-- How much you hold.
+function ns.FavorAmount() return Favor("quantity", U.ItemCount) end
 
 -- Its cost: what a merchant was seen asking comes before the database. { cost, rep }
 function ns.FavorOf(spell)
@@ -352,18 +355,9 @@ function ns.InitTooltip()
 	end)
 end
 
-local function FavorName()
-	local data = FavorData()
-	if data.currency and C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo then
-		local info = Safe(C_CurrencyInfo.GetCurrencyInfo, data.currency)
-		return type(info) == "table" and Clean(info.name) or nil
-	end
-	return data.item and U.ItemName(data.item) or nil
-end
-
 -- A merchant open: what it really asks in Favor, kept for the account.
 function ns.ReadMerchant()
-	local name = FavorName()
+	local name = Favor("name", U.ItemName)
 	local count = name and Clean(Safe(GetMerchantNumItems))
 	if not count or not GetMerchantItemCostInfo then return end
 	local changed = false

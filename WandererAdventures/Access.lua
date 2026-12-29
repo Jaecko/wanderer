@@ -29,35 +29,15 @@ Access.Source = Source
 
 local function QuestDone(quest) return Clean(Safe(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted, quest)) and true or false end
 
--- (a name the game does not have yet: drawn again when it comes)
-local function ItemWord(item) return (U.ItemLabel(item, ns.Changed)) end
-
 -- An item needed: where it is ("bag", "bank", nil) and who has it.
 local function Held(item) return U.ItemCount(item) > 0 and "bag" or U.ItemCount(item, true) > 0 and "bank" or nil end
 
--- What a place's entrance says, nil when nothing: { text, tone, items = { { id, held } }, quest (the raid's), done, level }.
+-- What a place's entrance asks, nil when nothing: { items = { { id, held } }, quest (the raid's), done }.
 function Access.Entrance(activity)
 	local place = activity and ns.ACCESS[activity.map]
-	if not place then return nil end
+	if not (place and (place.quest or place.item or place.keys)) then return nil end
 	local said = { items = {}, quest = place.quest, done = place.quest and QuestDone(place.quest) }
 	for _, item in ipairs(place.item and { place.item } or place.keys or NONE) do said.items[#said.items + 1] = { id = item, held = Held(item) } end
-	local items, mine, missing = said.items, 0, nil
-	for _, one in ipairs(items) do
-		if one.held == "bag" then mine = mine + 1 elseif not missing then missing = one end
-	end
-	said.missing = missing
-	if place.level and ns.Level() < place.level then
-		said.level, said.text, said.tone = place.level, L.ACCESS_LEVEL:format(place.level), "grey"
-	elseif place.quest then
-		said.text, said.tone = said.done and L.ACCESS_OPEN or L.ACCESS_QUEST, said.done and "green" or "red"
-	elseif missing and missing.held == "bank" then
-		said.text, said.tone = L.ACCESS_BANK:format(ItemWord(missing.id)), "warn"
-	elseif place.item then
-		said.text, said.tone = missing and L.ACCESS_NEED:format(ItemWord(place.item)) or L.ACCESS_OPEN, missing and "red" or "green"
-	elseif #items == 0 then return nil
-	elseif not missing then said.text, said.tone = #items > 1 and L.ACCESS_KEYS or L.ACCESS_KEY, "green"
-	elseif #items > 1 then said.text, said.tone = L.ACCESS_KEYS_SOME:format(mine, #items), "gold"
-	else said.text, said.tone = L.ACCESS_KEY_NONE:format(ItemWord(missing.id)), "gold" end
 	return said
 end
 

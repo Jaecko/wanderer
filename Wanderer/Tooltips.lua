@@ -176,13 +176,7 @@ local function MakeTooltipPower()
 	powerBar = U.NewBar(GameTooltip, 3, "WandererTooltipPower")
 	powerBar:SetPoint("TOPLEFT", health, "BOTTOMLEFT", 0, -1)
 	powerBar:SetPoint("TOPRIGHT", health, "BOTTOMRIGHT", 0, -1)
-	local since = 0
-	powerBar:SetScript("OnUpdate", function(_, elapsed)
-		since = since + elapsed
-		if since < POWER_REFRESH then return end
-		since = 0
-		UpdateTooltipPower()
-	end)
+	powerBar:SetScript("OnUpdate", U.Throttled(POWER_REFRESH, UpdateTooltipPower))
 	GameTooltip:HookScript("OnHide", function() powerBar:Hide() end)
 	if TooltipDataProcessor and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Unit then
 		TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tooltip)

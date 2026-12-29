@@ -28,7 +28,6 @@ local ICON = "Interface\\Icons\\Ability_SteelMelee"
 ns.UNTAGGED_ICON = ICON -- (the target block's line too)
 
 local marks = {} -- nameplate -> mark window
-local sinceCheck = 0
 local touched = {} -- monster (its GUID, or its nameplate) -> time of the blow that touched it
 local struck -- time a monster last struck you
 local TOUCH_KEEP = 120 -- seconds a blow is remembered
@@ -142,12 +141,7 @@ function ns.InitTagging()
 	-- A monster on you means a fight: the check runs only during one.
 	local driver = CreateFrame("Frame")
 	driver:Hide()
-	driver:SetScript("OnUpdate", function(_, elapsed)
-		sinceCheck = sinceCheck + elapsed
-		if sinceCheck < CHECK_DELAY then return end
-		sinceCheck = 0
-		Update()
-	end)
+	driver:SetScript("OnUpdate", U.Throttled(CHECK_DELAY, Update))
 	driver:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
 	driver:RegisterEvent("PLAYER_REGEN_DISABLED")
 	driver:RegisterEvent("PLAYER_REGEN_ENABLED")

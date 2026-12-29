@@ -71,19 +71,24 @@ local GAME_COLORS = {
 -- The pieces of the screen that are no windows (the bar of links, the loot recap, the objectives, the chat, the
 -- arrow, the minimap, the label): Wanderer's own colors in either look, never the game's windows' ones.
 Skin.SCREEN_COLORS = WANDERER_COLORS
-function Skin.ScreenRGB(role, alpha)
-	local c = WANDERER_COLORS[role] or WANDERER_COLORS.text
-	if alpha then return c[1], c[2], c[3], alpha end
-	return c[1], c[2], c[3]
+-- A palette's three words: a role's color as numbers (r, g, b; then alpha when given) for the calls that take
+-- them (SetColorTexture, SetVertexColor, Skin.Edges, Skin.CreateText...), words in that color, a text in it.
+local function Palette(colors)
+	local function RGB(role, alpha)
+		local c = colors[role] or colors.text
+		if alpha then return c[1], c[2], c[3], alpha end
+		return c[1], c[2], c[3]
+	end
+	local function Colorize(text, role) return U.Colorize(text, RGB(role)) end
+	local function Text(parent, template, role)
+		local c = colors[role or "text"] or colors.text
+		return Skin.CreateText(parent, template or "GameTooltipText", c[1], c[2], c[3])
+	end
+	return RGB, Colorize, Text
 end
-function Skin.ScreenColorize(text, role)
-	local c = WANDERER_COLORS[role] or WANDERER_COLORS.text
-	return U.Colorize(text, c[1], c[2], c[3])
-end
-function Skin.ScreenText(parent, template, role)
-	local c = WANDERER_COLORS[role or "text"] or WANDERER_COLORS.text
-	return Skin.CreateText(parent, template or "GameTooltipText", c[1], c[2], c[3])
-end
+Skin.ScreenRGB, Skin.ScreenColorize, Skin.ScreenText = Palette(WANDERER_COLORS)
+-- (the windows' own)
+Skin.RGB, Skin.Colorize, Skin.Text = Palette(COLORS)
 -- A color or a set of numbers of a piece's own, by palette: the table given back is the one to keep, its numbers
 -- change in place when the palette does (read once, before the windows are built).
 Skin.gamePalette, Skin.classicPalette = false, false
@@ -279,20 +284,6 @@ Skin.OnPalette(function()
 	U.SEPARATOR = "  " .. Skin.ScreenColorize("\194\183", "muted") .. "  "
 end)
 
--- A role's color as numbers (r, g, b; then alpha when given), for the calls that take them: the last arguments
--- of SetColorTexture, SetVertexColor, Skin.Edges, Skin.CreateText...
-function Skin.RGB(role, alpha)
-	local c = COLORS[role] or COLORS.text
-	if alpha then return c[1], c[2], c[3], alpha end
-	return c[1], c[2], c[3]
-end
-
--- Words in a role's color.
-function Skin.Colorize(text, role)
-	local c = COLORS[role] or COLORS.text
-	return U.Colorize(text, c[1], c[2], c[3])
-end
-
 -- The heights of a row every window shares: a window drawn with them reads as one hand.
 local ROWS = { compact = 24, normal = 34, rich = 54 }
 Skin.ROW = { compact = 24, normal = 34, rich = 54 }
@@ -377,12 +368,6 @@ function Skin.GlyphText(name, role, size)
 end
 
 -- Texts -----------------------------------------------------------------------------------------------------
-
--- A text in a role's color.
-function Skin.Text(parent, template, role)
-	local c = COLORS[role or "text"] or COLORS.text
-	return Skin.CreateText(parent, template or "GameTooltipText", c[1], c[2], c[3])
-end
 
 -- A small title in capitals: "kicker" for the title of a section or of a card, muted (no role) for what names a column, a field or a figure.
 function Skin.Caps(parent, text, role)
@@ -2530,6 +2515,7 @@ function Skin.Table(parent, spec)
 		local function Sorter(title, sort)
 			if not (sort and spec.onSort) then return end
 			local button = CreateFrame("Button", nil, list)
+			button:SetHitRectInsets(0, 0, -4, -4) -- (small words, easier to press)
 			button:SetAllPoints(title)
 			button:SetScript("OnClick", function()
 				Skin.Play("click")
@@ -2876,6 +2862,9 @@ function Skin.ScrollBar(parent, onOffset)
 	thumb.fill = thumb:CreateTexture(nil, "ARTWORK")
 	thumb.fill:SetAllPoints()
 	thumb.fill:SetColorTexture(COLORS.kicker[1], COLORS.kicker[2], COLORS.kicker[3], 0.5)
+	-- (thin to the eye, easier to catch under the mouse)
+	bar:SetHitRectInsets(-3, -4, 0, 0)
+	thumb:SetHitRectInsets(-4, -5, 0, 0)
 	bar.thumb = thumb
 	bar.total, bar.part, bar.offset = 0, 0, 0
 	-- (a mouse's bar: a controller scrolls with its right stick, Pad.lua)

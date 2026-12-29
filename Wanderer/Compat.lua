@@ -86,9 +86,7 @@ function ns.WandererLauncher()
 	if known then return known end
 	return broker:NewDataObject("Wanderer", {
 		type = "launcher", label = L.ADDON_TITLE, icon = ns.ICON,
-		OnClick = function(frame, button)
-			if button == "RightButton" then ns.ToggleOptions() else ns.ShowMenu(frame) end
-		end,
+		OnClick = ns.LauncherClick,
 		OnEnter = LauncherTip(function()
 			local r, g, b = ns.Skin.RGB("muted")
 			return { L.ADDON_TITLE, L.MINIMAP_PRESET:format(L["PRESET_" .. ns.db.preset:upper()]), { L.MINIMAP_HINT, r, g, b } }
