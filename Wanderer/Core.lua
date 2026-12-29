@@ -360,7 +360,8 @@ ns.LOADED = {}
 
 -- A module's launcher in the menu and the bar, while it is on: spec.launcher = { label (a text, or a
 -- function giving it), open, shown() (false: not offered now), attention() (true: something waits there),
--- count() (a number shown beside it, 0: none), summary() (up to 3 lines { text, role } said on hover) }.
+-- count() (a number shown beside it, 0: none), summary() (up to 3 lines { text, role } said on hover),
+-- more (its other windows worth a tile of their own on the card: { { key, label, desc, icon, open, isOpen() } }) }.
 function ns.LauncherOf(module)
 	local launcher = module.launcher
 	if type(launcher) ~= "table" or not (launcher.label and launcher.open) then return nil end
@@ -372,7 +373,8 @@ function ns.LauncherOf(module)
 	if type(label) == "function" then label = ns.Util.Safe(label) or module.title or module.addon end
 	return { label = label, open = launcher.open, attention = type(launcher.attention) == "function" and launcher.attention or nil,
 		count = type(launcher.count) == "function" and launcher.count or nil,
-		summary = type(launcher.summary) == "function" and launcher.summary or nil, module = module }
+		summary = type(launcher.summary) == "function" and launcher.summary or nil,
+		more = type(launcher.more) == "table" and launcher.more or nil, module = module }
 end
 
 -- What a launcher says on hover: up to 3 lines { text, role } (its summary failing or empty: none).

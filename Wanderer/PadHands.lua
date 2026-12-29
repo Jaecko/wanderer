@@ -334,9 +334,12 @@ local function Put(cell)
 	if not (spell and cell.slot) then return end
 	if InCombatLockdown() then return ns.Tell(L.PLACING_COMBAT, { wait = 1 }) end
 	local pick = _G.C_Spell and _G.C_Spell.PickupSpell or _G.PickupSpell
-	if not pick then return end
+	local book = _G.C_SpellBook and _G.C_SpellBook.PickupSpellBookItem
+	if not (pick or book) then return end
 	Safe(_G.ClearCursor)
-	Safe(pick, spell.id)
+	-- (by its place in the spell book first: by its number the game takes nothing for some spells)
+	if book and spell.slot then Safe(book, spell.slot, Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0) end
+	if pick and not Clean(Safe(_G.GetCursorInfo)) then Safe(pick, spell.id) end
 	-- (nothing in hand, a passive spell: nothing is moved)
 	if not Clean(Safe(_G.GetCursorInfo)) then return Skin.Play("refuse") end
 	Safe(_G.PlaceAction, cell.slot)
@@ -398,15 +401,15 @@ local function Bars()
 	return bars
 end
 
--- The bars shown for a spell ({ id, name }): a button chosen, the spell is on it. False when the game has no such bars.
-function Skin.PadPlaceSpell(id, name)
+-- The bars shown for a spell (slot: its place in the spell book, when it has one): a button chosen, the spell is on it. False when the game has no such bars.
+function Skin.PadPlaceSpell(id, name, slot)
 	if InCombatLockdown() then
 		ns.Tell(L.PLACING_COMBAT, { wait = 1 })
 		return false
 	end
 	if not (id and ns.PadBarsKnown()) then return false end
 	local window = Bars()
-	window.spell = { id = id, name = name or "" }
+	window.spell = { id = id, name = name or "", slot = slot }
 	window.words:SetText(Skin.Colorize(name or "", "gold"))
 	-- (the page the game shows now)
 	local main = _G.GamepadMainActionBarFrame

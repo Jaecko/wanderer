@@ -54,7 +54,7 @@ local function SpellsByLine()
 					local icon = book.GetSpellBookItemTexture and U.Clean(U.Safe(book.GetSpellBookItemTexture, slot, bank)) or U.SpellIcon(id)
 					local passive = book.IsSpellBookItemPassive and U.Clean(U.Safe(book.IsSpellBookItemPassive, slot, bank)) == true
 					sub = U.Clean(sub)
-					list[#list + 1] = { id = id, name = name or "?", sub = (type(sub) == "string" and sub ~= "") and sub or nil, icon = icon,
+					list[#list + 1] = { id = id, slot = slot, name = name or "?", sub = (type(sub) == "string" and sub ~= "") and sub or nil, icon = icon,
 						passive = passive, future = future ~= nil and kind == future }
 					if #list >= MOST_SPELLS then break end
 				end
@@ -359,9 +359,21 @@ end
 
 -- The spells ---------------------------------------------------------------------------------------------------------
 
-local function PickUp(id)
-	if C_Spell and C_Spell.PickupSpell then return C_Spell.PickupSpell(id) end
-	if _G.PickupSpell then return _G.PickupSpell(id) end
+-- A spell taken in hand, as the game's own book does it: by its place in the spell book (Blizzard_ProfessionsBook.lua:413).
+-- By its number alone the game takes nothing for some spells, without a word: only for one that has no place there (Poisons).
+local function PickUp(spell)
+	if spell.slot and C_SpellBook and C_SpellBook.PickupSpellBookItem then
+		U.Safe(C_SpellBook.PickupSpellBookItem, spell.slot, Bank())
+		if not GetCursorInfo or U.Clean(U.Safe(GetCursorInfo)) then return end
+	end
+	U.Safe(C_Spell and C_Spell.PickupSpell or _G.PickupSpell, spell.id)
+end
+
+-- The drag, of the button over the picture and of the picture and its name under it.
+local function Drag(self)
+	local spell = self.spell
+	if InCombatLockdown() or not spell or spell.passive or spell.future then return end
+	PickUp(spell)
 end
 
 -- The secure buttons are not children of the window: they hang on the kit's carrier (Skin.SecureCarrier), shown only
@@ -381,6 +393,8 @@ local function Place(button, slot)
 	button:SetScale((slot:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1))
 	button:ClearAllPoints()
 	button:SetPoint("LEFT", UIParent, "BOTTOMLEFT", left, centre)
+	-- (the window goes up a layer when it comes in front: the button with it, or the picture would take the mouse)
+	button:SetFrameStrata(slot:GetFrameStrata())
 	button:SetFrameLevel(slot:GetFrameLevel() + 3)
 end
 
@@ -415,14 +429,10 @@ local function NewSpellButton(number)
 	button.padAlt = function(self)
 		local spell = self.spell
 		if not spell or spell.passive or spell.future then return end
-		Skin.PadPlaceSpell(spell.id, spell.name)
+		Skin.PadPlaceSpell(spell.id, spell.name, spell.slot)
 	end
 	button.padAltWord = "BAR"
-	button:SetScript("OnDragStart", function(self)
-		local spell = self.spell
-		if InCombatLockdown() or not spell or spell.passive or spell.future then return end
-		PickUp(spell.id)
-	end)
+	button:SetScript("OnDragStart", Drag)
 	return button
 end
 
@@ -466,6 +476,8 @@ local function NewSlot()
 	slot.name:SetJustifyH("LEFT")
 	slot.name:SetWordWrap(false)
 	slot:EnableMouse(true)
+	slot:RegisterForDrag("LeftButton")
+	slot:SetScript("OnDragStart", Drag)
 	slot:SetScript("OnEnter", function(self)
 		if not self.spell then return end
 		Skin.ShowHelp(self, function(owner)

@@ -61,6 +61,10 @@ function ns.CardTiles()
 			list[#list + 1] = { key = "module:" .. tostring(module.key), label = launcher.label, icon = U.ModuleIcon(module.addon) or ns.ICON,
 				count = ns.LauncherCount(launcher), waits = U.Safe(launcher.attention) == true, open = function() launcher.open() end,
 				summary = function() return ns.LauncherSummary(launcher) end }
+			for _, other in ipairs(launcher.more or {}) do
+				list[#list + 1] = { key = "module:" .. tostring(module.key) .. ":" .. tostring(other.key), label = other.label, icon = other.icon or ns.ICON,
+					summary = function() return { { text = other.desc } } end, open = function() other.open() end, isOpen = other.isOpen }
+			end
 		end
 	end
 	return list

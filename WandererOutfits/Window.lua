@@ -707,7 +707,10 @@ function ns.Init()
 		-- (the situations: on, but nothing happens until an outfit is tied to one)
 		-- (the character sheet: Wanderer's, the game's a link away; off: the game's, as before; the same sheet to inspect)
 		defaults = { enabled = true, situations = true, suggest = true, poleOnCast = true, weaponsOnMount = true, sheet = true, inspect = true, gearLog = true },
-		launcher = { label = L.TITLE, open = function() ns.Toggle() end },
+		launcher = { label = L.TITLE, open = function() ns.Toggle() end, more = {
+			{ key = "next", label = L.NEXT_TITLE, desc = L.NEXT_OPEN_DESC, icon = "Interface\\Icons\\INV_Chest_Plate01", open = function() ns.ToggleNext() end,
+				isOpen = function() return _G.WandererOutfitsNext and _G.WandererOutfitsNext:IsShown() end },
+		} },
 		refresh = function() ns.Changed() end,
 		-- (as every page: the switch, its window, what is done for you)
 		options = function(o)
