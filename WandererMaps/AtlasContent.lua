@@ -116,8 +116,8 @@ local index -- the search's places
 local arc = {} -- the line shown while a dock is under the mouse
 local zones -- where your quests' objectives lie: { wide, tall, cells = { cell -> { quest = true } }, quests = { quest -> { title, words } } }
 local hoveredZone -- the quests of the zone under the mouse
-local panelView = "map" -- what the panel shows when nothing is chosen: "map" (this map) or "journal" (all your quests)
-local lists = {} -- the two lists of quests (the journal's, this map's): { frame, rows, offset, search, cross, scroll, empty }
+local panelView = "map" -- what the panel shows when nothing is chosen: "map" (this map), "journal" (all your quests) or "places" (the dungeons and raids)
+local lists = {} -- the lists of the panel (the journal's, this map's, the dungeons'): { frame, rows, offset, search, cross, scroll, empty }
 local listQuery = "" -- what the quests' search says (both lists, one search)
 
 local function Shown(key)
@@ -420,7 +420,7 @@ function ns.Doors()
 	local quests, doors = _G.WandererQuests, {}
 	for _, door in ipairs(type(quests) == "table" and quests.Entrances and quests.Entrances() or {}) do
 		if door.map and door.x and door.y then
-			doors[#doors + 1] = { map = door.map, x = door.x / 100, y = door.y / 100, name = door.name, title = door.name, raid = door.raid }
+			doors[#doors + 1] = { map = door.map, x = door.x / 100, y = door.y / 100, name = door.name, title = door.name, raid = door.raid, area = door.area }
 		end
 	end
 	return doors
@@ -3112,6 +3112,48 @@ local function MapEntries()
 	return out
 end
 
+-- The dungeons and raids: those of your level, then the other dungeons, then the raids. The one whose floors are on the map is lit.
+local function PlaceEntries()
+	local under, level = ns.Underground, Clean(Safe(UnitLevel, "player")) or 1
+	local groups = { { L.AT_LEVEL }, { L.DUNGEONS }, { L.RAIDS } }
+	local shown = under.Floors(ns.AtlasMap())
+	for _, place in ipairs(under.Places()) do
+		local group = place.raid and 3 or place.low <= level and level <= place.high and 1 or 2
+		table.insert(groups[group], { place = place, title = place.name, open = place.floor ~= nil and shown ~= nil and shown[1] == place.floor })
+	end
+	local out = {}
+	for _, group in ipairs(groups) do
+		if group[2] then
+			out[#out + 1] = { header = group[1], section = true }
+			for at = 2, #group do out[#out + 1] = group[at] end
+		end
+	end
+	return out
+end
+
+-- A dungeon clicked: its floors (the one last looked at there); without a map of its own, or with the right button, its entrance.
+local function OpenDungeon(place, button)
+	local db = ns.AtlasDb()
+	if place.floor and not (button == "RightButton" and place.door) then
+		local floors, last = ns.Underground.Floors(place.floor), nil
+		for _, floor in ipairs(floors) do
+			if floor == db.floor then last = floor end
+		end
+		Skin.Play("click")
+		return ns.AtlasSetMap(last or place.floor)
+	end
+	if not place.door then return end
+	Skin.Play("click")
+	ns.AtlasShow(place.door.map, place.door.x, place.door.y)
+end
+
+local function PlaceTip(place)
+	local lines = { place.name, ns.TipLine(place.raid and L.ATLAS_RAID or L.ATLAS_DUNGEON, "muted") }
+	if place.floor then lines[#lines + 1] = L.ATLAS_PLACE_PLAN else lines[#lines + 1] = L.ATLAS_PLACE_NO_PLAN end
+	if place.floor and place.door then lines[#lines + 1] = L.ATLAS_PLACE_DOOR end
+	return lines
+end
+
 -- What the search keeps, whatever the case and the accents: a quest whose title, objectives or zone (the title above
 -- it) say it; a title only above a quest kept.
 local function Filtered(entries)
@@ -3177,8 +3219,9 @@ local function ListRow(list, at)
 	SelectLine(row)
 	row:SetScript("OnEnter", function(self)
 		local entry = self.entry
-		if not (entry and (entry.id or entry.unit)) then return end
+		if not (entry and (entry.id or entry.unit or entry.place)) then return end
 		Paint(self, true)
+		if entry.place then Skin.ShowTip(self, PlaceTip(entry.place)) end
 		if entry.id then
 			ns.AtlasLitQuest(entry.id)
 			-- (a title cut for the room: whole under the mouse)
@@ -3188,7 +3231,7 @@ local function ListRow(list, at)
 	end)
 	row:SetScript("OnLeave", function(self)
 		local entry = self.entry
-		if not (entry and (entry.id or entry.unit)) then return end
+		if not (entry and (entry.id or entry.unit or entry.place)) then return end
 		Paint(self, false)
 		if entry.id then ns.AtlasLitQuest(nil) end
 		Skin.HideTip(self)
@@ -3199,6 +3242,7 @@ local function ListRow(list, at)
 		local entry = self.entry
 		if not entry then return end
 		if entry.unit then return OpenCreature(entry.unit, entry.title) end
+		if entry.place then return OpenDungeon(entry.place, button) end
 		if not entry.id then return end
 		if button == "RightButton" then return ns.AtlasQuestCard(entry.id, entry.title, QuestOf({ quest = entry.id }), self) end
 		if IsShiftKeyDown() then return LinkQuest(entry.id, entry.title) end
@@ -3215,7 +3259,7 @@ local function FillRow(row, entry)
 	local quest = entry.id ~= nil
 	-- (a zone's title, a creature: no box to follow)
 	row.watch:SetShown(quest)
-	row.padRight = quest -- (a title or a creature: no quest's card)
+	row.padRight = quest or (entry.place ~= nil and entry.place.floor ~= nil and entry.place.door ~= nil) -- (a title or a creature: no quest's card)
 	if quest then row.watch:Refresh() end
 	row.selected = (quest and entry.id == ChosenQuest()) or entry.open == true
 	row.line:SetShown(row.selected)
@@ -3258,6 +3302,15 @@ local function FillRow(row, entry)
 			return
 		end
 		row.icon:SetTexCoord(0, 1, 0, 1)
+		if entry.place then
+			-- (a dungeon: its door, its name, its levels in the color of their distance to yours)
+			local place = entry.place
+			row.icon:SetTexture(place.raid and RAID_ICON or DOOR_ICON)
+			row.text:SetText(place.name)
+			row.text:SetTextColor(Skin.RGB(entry.open and "gold" or "text"))
+			row.count:SetText(place.low == place.high and tostring(place.low) or place.low .. "-" .. place.high)
+			return
+		end
 		row.icon:SetTexture(QuestDone(entry.id) and COMPLETE_ICON or OBJECTIVE_ICON)
 		row.text:SetText(entry.level and ("[" .. entry.level .. (entry.tag or "") .. "] " .. entry.title) or entry.title)
 		if entry.failed then
@@ -3351,8 +3404,14 @@ function DrawJournal()
 	DrawList(lists.journal, JournalEntries(), 0, L.ATLAS_JOURNAL_EMPTY)
 end
 
--- A list of quests: its search (a cross to clear it; Escape clears, then closes), its scroll, its word for nothing.
-function BuildList(frame, rows)
+function ns.AtlasDrawPlaces()
+	ui.kicker:SetText("")
+	ui.placeTitle:SetText("")
+	DrawList(lists.places, PlaceEntries(), 0, L.NOTHING_FOUND)
+end
+
+-- A list: its search (a cross to clear it; Escape clears, then closes), its scroll, its word for nothing.
+function BuildList(frame, rows, hint)
 	-- (row: a line's height, read once the kit has fitted it to the size of words chosen)
 	local list = { frame = frame, rows = rows, offset = 0, row = Skin.ROW.compact }
 	list.cross = Skin.GlyphButton(frame, "close", 10, L.ATLAS_CLEAR, function()
@@ -3362,7 +3421,7 @@ function BuildList(frame, rows)
 	end)
 	list.cross:SetPoint("TOPRIGHT", -Skin.SCROLL_WIDTH + 2, -3)
 	list.cross:Hide()
-	list.search = Skin.CreateInput(frame, nil, 40, { hint = L.ATLAS_QUEST_SEARCH,
+	list.search = Skin.CreateInput(frame, nil, 40, { hint = hint or L.ATLAS_QUEST_SEARCH,
 		onChange = function(input, typed)
 			if typed then SetFilter(input:GetText() or "") end
 		end,
@@ -3595,6 +3654,8 @@ function DrawPanel()
 		DrawChosen()
 	elseif panelView == "journal" then
 		DrawJournal()
+	elseif panelView == "places" then
+		ns.AtlasDrawPlaces()
 	else
 		DrawOverview()
 	end
@@ -3603,6 +3664,8 @@ end
 function ns.AtlasPanelView() return panelView end
 -- byYou: a tab clicked (the choice let go); else the atlas opening on a view (the quest you follow kept chosen).
 function ns.AtlasSetPanel(view, byYou)
+	-- (words typed for your quests say nothing of the dungeons, and the other way round)
+	if (view == "places") ~= (panelView == "places") then listQuery = "" end
 	panelView, chosen, autoChosen = view, nil, false
 	for _, list in pairs(lists) do list.offset = 0 end
 	-- (the journal asked for, by its key or its tab: the journal shows, nothing chosen over it)
@@ -4282,7 +4345,7 @@ function ns.AtlasBuildContent(window, margin, top, rightWidth, strip)
 	card:SetWidth(rightWidth)
 	ui.card = card
 	ui.kicker = Skin.Text(card, "GameTooltipTextSmall", "kicker")
-	ui.tabs = Skin.Tabs(card, { { "map", L.ATLAS_TAB_MAP }, { "journal", L.ATLAS_TAB_JOURNAL } }, function(view) ns.AtlasSetPanel(view, true) end)
+	ui.tabs = Skin.Tabs(card, { { "map", L.ATLAS_TAB_MAP }, { "journal", L.ATLAS_TAB_JOURNAL }, { "places", L.DUNGEONS } }, function(view) ns.AtlasSetPanel(view, true) end)
 	ui.tabs:SetPoint("TOPLEFT", 0, 0)
 	-- (the game look: the game's tabs stand on its divider, the panel's page under it)
 	if gameLine then
@@ -4352,6 +4415,11 @@ function ns.AtlasBuildContent(window, margin, top, rightWidth, strip)
 	ui.mapList:SetPoint("TOPLEFT", ui.listTop, "BOTTOMLEFT")
 	ui.mapList:SetPoint("BOTTOMRIGHT")
 	lists.map = BuildList(ui.mapList, ui.rows)
+	-- (the dungeons and raids, each to its own map)
+	ui.places = CreateFrame("Frame", nil, card)
+	ui.places:SetPoint("TOPLEFT", 0, -TABS_HEIGHT)
+	ui.places:SetPoint("BOTTOMRIGHT")
+	lists.places = BuildList(ui.places, {}, L.ATLAS_PLACE_SEARCH)
 	ui.lists = lists
 	ui.goButton = Skin.Button(card, L.GO_THERE, function() if ui.current then ns.GoTo(ui.current) end end, "main")
 	ui.goButton:SetPoint("BOTTOMLEFT", 0, 62)

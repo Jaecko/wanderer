@@ -2099,4 +2099,5 @@ for key, text in pairs({
 	MODULE_NEEDED = "「%s」模块",
 	STYLE_WANDERER = "Wanderer",
 	THEME_DESC_WANDERER = "Wanderer 自己的风格：深青色，余烬色点缀，细线边框。",
+	AT_LEVEL = "适合你的等级",
 }) do L[key] = text end

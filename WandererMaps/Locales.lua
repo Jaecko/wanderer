@@ -366,6 +366,10 @@ local LOCALES = {
 		DANGER_STOP = "Stop warning of dangers",
 		DANGER_STOPPED = "The arrow no longer warns of dangers. The options of the Maps module bring it back.",
 		ATLAS_HABITAT_ROUND = "The clear line is its round.",
+		ATLAS_PLACE_SEARCH = "Search a dungeon or a raid...",
+		ATLAS_PLACE_PLAN = "Click: its map, floor by floor.",
+		ATLAS_PLACE_NO_PLAN = "No map of its own. Click: its entrance.",
+		ATLAS_PLACE_DOOR = "Right-click: its entrance.",
 	},
 }
 ns.LOCALES = LOCALES

@@ -36,7 +36,6 @@ ns.LOCALES.deDE = {
 	FAILED = "Die Suche bekam keine Antwort: erneut versuchen",
 	REFUSED = "Das Spiel hat das Modul Abenteuer das nicht erlaubt: nutze sein eigenes Gruppenfenster (der Knopf Spielfenster).",
 	REFUSED_SHORT = "Vom Spiel abgelehnt: nutze sein Fenster",
-	AT_LEVEL = "Auf deiner Stufe",
 	SOON = "Bald",
 	ALL_DUNGEONS = "Alle Dungeons · %d",
 	ALL_RAIDS = "Alle Schlachtzüge · %d",

@@ -4,7 +4,7 @@ local L = ns.L
 -- The groups' window, laid as the family's other great windows (Mail): in the heading, how many groups want you; four pages
 -- (dungeons, raids, quests and zones, the run book). On top, your role: three great tiles, the one chosen in gold,
 -- each with how many groups have a place for it. On the left the places, each a line over its loading screen (those at your
--- level first, then those coming soon, greyed, the rest behind "All dungeons") under their search. On the right the place
+-- level, or coming soon when there is none; the rest, greyed above you, behind "All dungeons") under their search. On the right the place
 -- chosen: its banner (its loading screen, cut, never stretched, fading into the dark, its name in gold, its levels, its groups
 -- and how many want you), then its views: its groups, its bosses and their loot, its quests (Place.lua). The groups: a card
 -- each, five round places (a member: the class's crest ringed in its color, the role in a medallion, the name under it, the
@@ -303,13 +303,16 @@ local function RoleHeight()
 	return math.max(ROLE_SIZE + 20, Skin.LineHeight(box.value) + Skin.LineHeight(box.line) + 22)
 end
 
--- The groups of this page with a free place for a role, each once (a group may be listed for several places).
+-- The groups of this page's places of yours (ns.Yours) with a free place for a role, each once (a group may be listed for
+-- several places); nil when nothing was searched, or when no place here is of your level: nothing is said then.
 local function PageNeeding(role)
 	local snapshot = ns.Snapshot(Category())
-	if not snapshot then return nil end
+	local mine = ns.Yours(Category())
+	if not snapshot or not mine[1] or ns.Where(mine[1]) == "other" then return nil end
 	local seen, count = {}, 0
-	for _, bucket in pairs(snapshot.byActivity) do
-		for _, entry in ipairs(bucket.groups) do
+	for _, activity in ipairs(mine) do
+		local bucket = snapshot.byActivity[activity.id]
+		for _, entry in ipairs(bucket and bucket.groups or {}) do
 			if not seen[entry.id] and entry.free and (entry.free[role] or 0) > 0 then seen[entry.id], count = true, count + 1 end
 		end
 	end
@@ -406,23 +409,17 @@ local function Found(activity)
 	return false
 end
 
--- The places of this page for the lines: yours (at your level, then soon), or all of them; while searching,
--- those found among all of them.
+-- The places of this page for the lines: yours (ns.Yours), or all of them; while searching, those found among all of them.
 local function BuildTiles()
 	wipe(tileEntries)
 	local level = ns.Level()
-	local all, mine, here = ns.Activities(Category()), {}, {}
-	for _, activity in ipairs(all) do
-		local where = ns.Where(activity, level)
-		if where ~= "other" then mine[#mine + 1] = activity end
-		if where == "here" then here[#here + 1] = activity end
-	end
+	local mine, all = ns.Yours(Category())
 	-- The place clicked; before any click, at your level the one with the most groups, else the first one offered.
 	chosen[page] = picked[page] and ns.Activity(picked[page]) and picked[page] or nil
 	if not chosen[page] then
 		local snapshot = ns.Snapshot(Category())
 		local best, most = nil, -1
-		for _, activity in ipairs(#here > 0 and here or #mine > 0 and mine or all) do
+		for _, activity in ipairs(mine) do
 			local bucket = snapshot and snapshot.byActivity[activity.id]
 			local count = bucket and #bucket.groups or 0
 			if count > most then best, most = activity, count end
@@ -430,7 +427,7 @@ local function BuildTiles()
 		chosen[page] = best and best.id or nil
 	end
 	local searching = query ~= ""
-	local showAll = ns.DB().unfolded and true or #mine == 0
+	local showAll = ns.DB().unfolded and true or #mine == #all
 	local places = {}
 	if searching then
 		for _, activity in ipairs(all) do
@@ -445,7 +442,7 @@ local function BuildTiles()
 		for _, activity in ipairs(places) do inside = inside or activity.id == chosen[page] end
 		if not inside and chosen[page] and ns.Activity(chosen[page]) then table.insert(places, 1, ns.Activity(chosen[page])) end
 	end
-	local toggle = not searching and #mine > 0 and (showAll or #all > #mine)
+	local toggle = not searching and #all > #mine
 	local per = toggle and tileCount - 1 or tileCount
 	local first = math.max(1, math.min(tileStart[page] or 1, #places - per + 1))
 	tileStart[page] = first

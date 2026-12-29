@@ -82,6 +82,17 @@ function ns.Where(activity, level)
 	return "other"
 end
 
+-- A category's places that are yours now: at your level; when it has none, those a few levels ahead; else all of them.
+-- What is counted and shown first is theirs alone: a level 48 is not told of the groups of Shadowfang Keep.
+function ns.Yours(category)
+	local level, all, by = ns.Level(), ns.Activities(category), { here = {}, soon = {}, other = {} }
+	for _, activity in ipairs(all) do
+		local list = by[ns.Where(activity, level)]
+		list[#list + 1] = activity
+	end
+	return by.here[1] and by.here or by.soon[1] and by.soon or all, all
+end
+
 -- "13-18", "60", "40+" (its levels as the game gives them; "?" when it gives none).
 function ns.Levels(activity)
 	if activity.low <= 0 and activity.high <= 0 then return "?" end

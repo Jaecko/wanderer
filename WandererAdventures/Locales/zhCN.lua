@@ -36,7 +36,6 @@ ns.LOCALES.zhCN = {
 	FAILED = "搜索没有回应：请重试",
 	REFUSED = "游戏不允许「冒险」模块这样做：请使用游戏自己的队伍窗口（游戏窗口按钮）。",
 	REFUSED_SHORT = "被游戏拒绝：请用游戏窗口",
-	AT_LEVEL = "适合你的等级",
 	SOON = "即将",
 	ALL_DUNGEONS = "所有地下城 · %d",
 	ALL_RAIDS = "所有团队副本 · %d",

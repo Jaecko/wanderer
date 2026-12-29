@@ -362,4 +362,8 @@ ns.LOCALES.koKR = {
 	DANGER_STOP = "위험 알림 끄기",
 	DANGER_STOPPED = "화살표가 더 이상 위험을 알리지 않습니다. 지도 모듈 설정에서 다시 켤 수 있습니다.",
 	ATLAS_HABITAT_ROUND = "밝은 선은 순찰 경로입니다.",
+	ATLAS_PLACE_SEARCH = "던전 또는 공격대 검색...",
+	ATLAS_PLACE_PLAN = "클릭: 층별 지도.",
+	ATLAS_PLACE_NO_PLAN = "별도 지도 없음. 클릭: 입구.",
+	ATLAS_PLACE_DOOR = "오른쪽 클릭: 입구.",
 }

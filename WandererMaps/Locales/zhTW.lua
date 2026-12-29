@@ -362,4 +362,8 @@ ns.LOCALES.zhTW = {
 	DANGER_STOP = "不再提示危險",
 	DANGER_STOPPED = "箭頭不再提示危險。可在「地圖」模組選項中重新開啟。",
 	ATLAS_HABITAT_ROUND = "亮線是牠的巡邏路線。",
+	ATLAS_PLACE_SEARCH = "搜尋地城或團隊副本...",
+	ATLAS_PLACE_PLAN = "點擊：逐層檢視地圖。",
+	ATLAS_PLACE_NO_PLAN = "沒有單獨的地圖。點擊：入口。",
+	ATLAS_PLACE_DOOR = "右鍵點擊：入口。",
 }

@@ -2113,6 +2113,7 @@ local L = {
 	MODULE_NEEDED = "the %s module",
 	STYLE_WANDERER = "Wanderer",
 	THEME_DESC_WANDERER = "Wanderer's own: deep blue-green, ember accents, a thin line.",
+	AT_LEVEL = "At your level",
 }
 
 

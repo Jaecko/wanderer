@@ -36,7 +36,6 @@ ns.LOCALES.ptBR = {
 	FAILED = "A busca não teve resposta: tente de novo",
 	REFUSED = "O jogo não deixou o módulo Aventuras fazer isso: use a própria janela de grupo dele (o botão Janela do jogo).",
 	REFUSED_SHORT = "Recusado pelo jogo: use a janela dele",
-	AT_LEVEL = "No seu nível",
 	SOON = "Em breve",
 	ALL_DUNGEONS = "Todas as masmorras · %d",
 	ALL_RAIDS = "Todas as raides · %d",

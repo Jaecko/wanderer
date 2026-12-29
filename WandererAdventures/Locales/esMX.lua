@@ -36,7 +36,6 @@ ns.LOCALES.esES = {
 	FAILED = "La búsqueda no obtuvo respuesta: inténtalo de nuevo",
 	REFUSED = "El juego no dejó que el módulo Aventuras hiciera esto: usa su propia ventana de grupo (el botón Ventana del juego).",
 	REFUSED_SHORT = "Rechazado por el juego: usa su ventana",
-	AT_LEVEL = "A tu nivel",
 	SOON = "Pronto",
 	ALL_DUNGEONS = "Todas las mazmorras · %d",
 	ALL_RAIDS = "Todas las bandas · %d",

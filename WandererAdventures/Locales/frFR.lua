@@ -36,7 +36,6 @@ ns.LOCALES.frFR = {
 	FAILED = "La recherche n'a pas répondu : réessayez",
 	REFUSED = "Le jeu n'a pas laissé le module Aventures faire cela : passez par sa propre fenêtre de groupe (le bouton Fenêtre du jeu).",
 	REFUSED_SHORT = "Refusé par le jeu : passez par sa fenêtre",
-	AT_LEVEL = "À votre niveau",
 	SOON = "Bientôt",
 	ALL_DUNGEONS = "Tous les donjons · %d",
 	ALL_RAIDS = "Tous les raids · %d",

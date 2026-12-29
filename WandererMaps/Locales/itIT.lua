@@ -362,4 +362,8 @@ ns.LOCALES.itIT = {
 	DANGER_STOP = "Non avvisare più dei pericoli",
 	DANGER_STOPPED = "La freccia non avvisa più dei pericoli. Le opzioni del modulo Mappe lo riattivano.",
 	ATLAS_HABITAT_ROUND = "La linea chiara è la sua ronda.",
+	ATLAS_PLACE_SEARCH = "Cerca una spedizione o un'incursione...",
+	ATLAS_PLACE_PLAN = "Clic: la sua mappa, piano per piano.",
+	ATLAS_PLACE_NO_PLAN = "Nessuna mappa propria. Clic: il suo ingresso.",
+	ATLAS_PLACE_DOOR = "Clic destro: il suo ingresso.",
 }

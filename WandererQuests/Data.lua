@@ -1507,7 +1507,7 @@ function ns.EntranceList()
 	local list = {}
 	for _, dungeon in ipairs(ns.Dungeons()) do
 		local door = ns.Entrance(dungeon)
-		if door then list[#list + 1] = { name = dungeon.name, map = door.map or door[1], x = door.x or door[2], y = door.y or door[3], raid = dungeon.raid } end
+		if door then list[#list + 1] = { name = dungeon.name, map = door.map or door[1], x = door.x or door[2], y = door.y or door[3], raid = dungeon.raid, area = dungeon.id } end
 	end
 	return list
 end

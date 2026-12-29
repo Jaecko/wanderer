@@ -36,7 +36,6 @@ ns.LOCALES.itIT = {
 	FAILED = "La ricerca non ha avuto risposta: riprova",
 	REFUSED = "Il gioco non ha permesso al modulo Avventure di farlo: usa la sua finestra di gruppo (il pulsante Finestra del gioco).",
 	REFUSED_SHORT = "Rifiutato dal gioco: usa la sua finestra",
-	AT_LEVEL = "Al tuo livello",
 	SOON = "Presto",
 	ALL_DUNGEONS = "Tutte le spedizioni · %d",
 	ALL_RAIDS = "Tutte le incursioni · %d",

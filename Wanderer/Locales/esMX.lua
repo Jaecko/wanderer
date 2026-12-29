@@ -2099,4 +2099,5 @@ for key, text in pairs({
 	MODULE_NEEDED = "el módulo %s",
 	STYLE_WANDERER = "Wanderer",
 	THEME_DESC_WANDERER = "El estilo de Wanderer: verde azulado profundo, acentos de brasa, una línea fina.",
+	AT_LEVEL = "A tu nivel",
 }) do L[key] = text end

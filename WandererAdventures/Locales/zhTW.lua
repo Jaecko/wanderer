@@ -36,7 +36,6 @@ ns.LOCALES.zhTW = {
 	FAILED = "搜尋沒有回應：請重試",
 	REFUSED = "遊戲不允許「冒險」模組這樣做：請使用遊戲自己的隊伍視窗（遊戲視窗按鈕）。",
 	REFUSED_SHORT = "被遊戲拒絕：請用遊戲視窗",
-	AT_LEVEL = "適合你的等級",
 	SOON = "即將",
 	ALL_DUNGEONS = "所有地城 · %d",
 	ALL_RAIDS = "所有團隊副本 · %d",

@@ -362,4 +362,8 @@ ns.LOCALES.ptBR = {
 	DANGER_STOP = "Não avisar mais dos perigos",
 	DANGER_STOPPED = "A seta não avisa mais dos perigos. As opções do módulo Mapas reativam isso.",
 	ATLAS_HABITAT_ROUND = "A linha clara é a ronda dela.",
+	ATLAS_PLACE_SEARCH = "Procurar masmorra ou raide...",
+	ATLAS_PLACE_PLAN = "Clique: o mapa dela, andar por andar.",
+	ATLAS_PLACE_NO_PLAN = "Sem mapa próprio. Clique: a entrada.",
+	ATLAS_PLACE_DOOR = "Clique direito: a entrada.",
 }

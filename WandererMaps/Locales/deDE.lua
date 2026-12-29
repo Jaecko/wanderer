@@ -362,4 +362,8 @@ ns.LOCALES.deDE = {
 	DANGER_STOP = "Nicht mehr vor Gefahren warnen",
 	DANGER_STOPPED = "Der Pfeil warnt nicht mehr vor Gefahren. In den Optionen des Moduls Karten schaltest du das wieder ein.",
 	ATLAS_HABITAT_ROUND = "Die helle Linie ist ihre Runde.",
+	ATLAS_PLACE_SEARCH = "Dungeon oder Schlachtzug suchen...",
+	ATLAS_PLACE_PLAN = "Klick: seine Karte, Ebene für Ebene.",
+	ATLAS_PLACE_NO_PLAN = "Keine eigene Karte. Klick: sein Eingang.",
+	ATLAS_PLACE_DOOR = "Rechtsklick: sein Eingang.",
 }

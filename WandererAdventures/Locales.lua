@@ -40,7 +40,6 @@ local LOCALES = {
 		FAILED = "The search got no answer: try again",
 		REFUSED = "The game did not let the Adventures module do this: use its own group window (the Game window button).",
 		REFUSED_SHORT = "Refused by the game: use its window",
-		AT_LEVEL = "At your level",
 		SOON = "Soon",
 		ALL_DUNGEONS = "All dungeons · %d",
 		ALL_RAIDS = "All raids · %d",

@@ -362,4 +362,8 @@ ns.LOCALES.zhCN = {
 	DANGER_STOP = "不再提示危险",
 	DANGER_STOPPED = "箭头不再提示危险。可在「地图」模块选项中重新开启。",
 	ATLAS_HABITAT_ROUND = "亮线是它的巡逻路线。",
+	ATLAS_PLACE_SEARCH = "搜索地下城或团队副本...",
+	ATLAS_PLACE_PLAN = "点击：逐层查看地图。",
+	ATLAS_PLACE_NO_PLAN = "没有单独的地图。点击：入口。",
+	ATLAS_PLACE_DOOR = "右键点击：入口。",
 }

@@ -36,7 +36,6 @@ ns.LOCALES.koKR = {
 	FAILED = "검색 응답이 없습니다. 다시 시도하세요",
 	REFUSED = "게임이 모험 모듈의 이 동작을 허용하지 않았습니다. 게임의 파티 창(게임 창 버튼)을 사용하세요.",
 	REFUSED_SHORT = "게임이 거부함: 게임 창을 사용하세요",
-	AT_LEVEL = "내 레벨",
 	SOON = "곧",
 	ALL_DUNGEONS = "모든 던전 · %d",
 	ALL_RAIDS = "모든 공격대 · %d",

@@ -2099,4 +2099,5 @@ for key, text in pairs({
 	MODULE_NEEDED = "%s 모듈",
 	STYLE_WANDERER = "Wanderer",
 	THEME_DESC_WANDERER = "Wanderer 고유의 스타일: 깊은 청록색, 잉걸불빛 강조, 가는 선.",
+	AT_LEVEL = "내 레벨",
 }) do L[key] = text end

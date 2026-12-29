@@ -37,6 +37,37 @@ function UG.FirstFloor(instance)
 	return dungeon and dungeon.floors[1] and dungeon.floors[1].id or nil
 end
 
+-- Each dungeon's and raid's area (its name and its levels are the core's: Util.AreaName, ZoneLevels), by its instance.
+local AREAS = { [33] = 209, [34] = 717, [36] = 1581, [43] = 718, [47] = 1717, [48] = 719, [70] = 1517, [90] = 133, [109] = 1417, [129] = 722,
+	[189] = 796, [209] = 978, [229] = 1583, [230] = 1584, [249] = 2159, [289] = 2057, [309] = 1977, [329] = 2017, [349] = 2100, [389] = 2437,
+	[409] = 2717, [429] = 2557, [469] = 2677, [509] = 3429, [531] = 3428, [533] = 3456 }
+UG.AREAS = AREAS
+
+-- Every dungeon and raid, the lowest first, for the atlas's list: { name, raid, low, high, floor (its first floor, nil: no map of it),
+-- door (its entrance, as ns.Doors gives it, nil: not known) }. One with neither a map nor a door is left out: nothing to show.
+function UG.Places()
+	local floors, doors, list = {}, {}, {}
+	for instance, area in pairs(AREAS) do floors[area] = UG.FirstFloor(instance) end
+	for _, door in ipairs(ns.Doors()) do
+		if door.area then doors[door.area] = door end
+	end
+	for _, place in ipairs(W.ZoneLevels() or {}) do
+		local floor, door = floors[place.area], doors[place.area]
+		if place.kind ~= "zone" and (floor or door) then
+			local name = Util.AreaName(place.area) or door and door.name or UG.Names(floor)
+			if name then
+				list[#list + 1] = { name = name, raid = place.kind == "raid", low = place.low, high = place.high, floor = floor, door = door }
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.low ~= b.low then return a.low < b.low end
+		if a.high ~= b.high then return a.high < b.high end
+		return a.name < b.name
+	end)
+	return list
+end
+
 -- The place's name and the floor's (nil on a place with one floor), in the client's language.
 function UG.Names(id)
 	local names = DATA.names[id]

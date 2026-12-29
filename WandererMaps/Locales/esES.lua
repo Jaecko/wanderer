@@ -362,4 +362,8 @@ ns.LOCALES.esES = {
 	DANGER_STOP = "No avisar más de los peligros",
 	DANGER_STOPPED = "La flecha ya no avisa de los peligros. Las opciones del módulo Mapas lo reactivan.",
 	ATLAS_HABITAT_ROUND = "La línea clara es su ronda.",
+	ATLAS_PLACE_SEARCH = "Buscar una mazmorra o banda...",
+	ATLAS_PLACE_PLAN = "Clic: su mapa, planta por planta.",
+	ATLAS_PLACE_NO_PLAN = "Sin mapa propio. Clic: su entrada.",
+	ATLAS_PLACE_DOOR = "Clic derecho: su entrada.",
 }

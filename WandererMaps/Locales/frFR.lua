@@ -362,4 +362,8 @@ ns.LOCALES.frFR = {
 	DANGER_STOP = "Ne plus prévenir des dangers",
 	DANGER_STOPPED = "La flèche ne prévient plus des dangers. Les options du module Cartes la remettent.",
 	ATLAS_HABITAT_ROUND = "Le trait clair est sa ronde.",
+	ATLAS_PLACE_SEARCH = "Rechercher un donjon ou un raid...",
+	ATLAS_PLACE_PLAN = "Clic : son plan, étage par étage.",
+	ATLAS_PLACE_NO_PLAN = "Pas de plan pour ce lieu. Clic : son entrée.",
+	ATLAS_PLACE_DOOR = "Clic droit : son entrée.",
 }
