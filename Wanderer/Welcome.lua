@@ -973,10 +973,11 @@ end
 -- Your screen: lighter (its switches, then the fade's choice of three), then its look (the bar, the movable
 -- windows, the minimap's and the quest tracker's looks), each group under its name.
 -- A small picture of the screen over the tiles: where each piece stands, the ones the tile under the mouse
--- changes lit in gold. { key, left, top, width, height (shares of the picture), round }.
+-- changes lit in gold. { key, left, top, width, height (shares of the picture), round
+-- (as wide as it is high, against its right side) }.
 local SCREEN_ZONES = {
 	{ "bar", 0.01, 0.04, 0.22, 0.08 }, { "portraits", 0.01, 0.16, 0.2, 0.2 }, { "icons", 0.77, 0.04, 0.1, 0.13 },
-	{ "minimap", 0.885, 0.04, 0.105, 0.32, true }, { "tracker", 0.84, 0.41, 0.15, 0.32 }, { "window", 0.36, 0.06, 0.28, 0.4 },
+	{ "minimap", 0.885, 0.04, 0.105, 0.44, true }, { "tracker", 0.84, 0.53, 0.15, 0.32 }, { "window", 0.36, 0.06, 0.28, 0.4 },
 	{ "scene", 0.3, 0.52, 0.4, 0.27 }, { "chat", 0.01, 0.6, 0.26, 0.36 }, { "bars", 0.33, 0.84, 0.34, 0.13 },
 }
 local SCREEN_HEIGHT = 118
@@ -1025,8 +1026,10 @@ local function ScreenPicture(page)
 		for _, zone in pairs(self.zones) do
 			local spec = zone.spec
 			zone:ClearAllPoints()
-			zone:SetPoint("TOPLEFT", self, "TOPLEFT", math.floor(spec[2] * w), -math.floor(spec[3] * h))
-			zone:SetSize(math.floor(spec[4] * w), math.floor(spec[5] * h))
+			local left, wide, high = math.floor(spec[2] * w), math.floor(spec[4] * w), math.floor(spec[5] * h)
+			if spec[6] then left, wide = left + wide - high, high end
+			zone:SetPoint("TOPLEFT", self, "TOPLEFT", left, -math.floor(spec[3] * h))
+			zone:SetSize(wide, high)
 			zone.label:SetWidth(math.max(10, zone:GetWidth() - 6))
 			-- (a name too long for its zone: none, the zone alone)
 			zone.label:SetShown(U.Measure(zone.label, "GetUnboundedStringWidth", 40) <= zone:GetWidth() - 6)

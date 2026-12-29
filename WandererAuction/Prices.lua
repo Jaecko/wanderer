@@ -665,8 +665,29 @@ function ns.InitTooltip()
 		if not (shown and type(link) == "string" and U.ItemID(link) == id) then link = id end
 		-- (the price first: most items have none, nothing more asked then)
 		local price, age, sold = ns.FreshPrice(id)
-		local settings = price and ns.Settings()
+		-- (a piece with a suffix, "of the Bear": its own price, when it was seen)
+		local key = type(link) == "string" and ns.ItemKey and ns.ItemKey(link) or id
+		if key ~= id then
+			local own, ownAge = ns.Price(key)
+			if own then price, age = own, ownAge end
+		end
+		-- (no price: silent, unless you put it aside for the auction house, or Shift asks and the price companion knows it)
+		local aside = ns.Marks().IsForAuction
+		if aside and id then
+			local ok, said = pcall(aside, id)
+			aside = ok and said or nil
+		end
+		local shift = U.PadShiftDown()
+		local settings = (price or aside or shift) and ns.Settings()
 		local priced = settings and settings.tooltip and price
+		if settings and settings.tooltip and not price then
+			local known = ns.MarketItem and ns.MarketItem(id)
+			if aside or known then
+				Add(L.PLAN_NO_PRICE, "muted", true)
+				if known and known.sold then Add(L.TOOLTIP_SOLD:format(U.Thousands(known.sold)), "blue") end
+				if known and known.chance then Add(L.MARKET_CHANCE:format(known.chance), "text", true) end
+			end
+		end
 		if priced then
 			Add(L.TOOLTIP_PRICE:format(U.Coins(price), ns.Age(age)), "blue")
 			if sold then Add(L.TOOLTIP_SOLD:format(U.Thousands(sold)), "blue") end
@@ -681,7 +702,7 @@ function ns.InitTooltip()
 		if priced and type(link) == "string" then
 			local advice = Advice(link, price, not (copies and copies[1]))
 			if advice[1] then
-				if U.PadShiftDown() then
+				if shift then
 					for _, line in ipairs(advice) do Add(line[1], line[2] or "text", true) end
 					-- (the whole house, the price companion's: what is listed, its prices, its day; the sheet's words)
 					local m = ns.MarketItem and ns.MarketItem(id)
