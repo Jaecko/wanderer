@@ -384,7 +384,7 @@ end
 local function RowFor(spec)
 	local row = { label = L[spec.words], desc = L[spec.words .. "_DESC"] }
 	if spec.choices then
-		row.kind, row.segmented, row.choices = "dropdown", true, Choices(spec)
+		row.kind, row.choices = "dropdown", Choices(spec)
 	elseif spec.min then
 		row.kind, row.min, row.max, row.step = "slider", spec.min, spec.max, spec.step
 		if spec.sharp then row.min, row.max, row.step = 0, 100, 5 end
@@ -458,7 +458,7 @@ function ns.ImageRows(add, header)
 
 	local presets = {}
 	for index, key in ipairs(PRESETS) do presets[index] = { tostring(index), L[key] } end
-	Row({ kind = "dropdown", segmented = true, label = L.IMAGE_PRESET, desc = L.IMAGE_PRESET_DESC, choices = presets,
+	Row({ kind = "dropdown", label = L.IMAGE_PRESET, desc = L.IMAGE_PRESET_DESC, choices = presets,
 		get = PresetShown, set = function(value) SetPreset(tonumber(value)) end,
 		hidden = function() return not HasPresets() end })
 	Row({ kind = "button", label = L.IMAGE_UNDO, desc = L.IMAGE_UNDO_DESC, text = L.CHANGES_UNDO, onClick = ns.UndoImage,
@@ -482,7 +482,7 @@ function ns.ImageRows(add, header)
 			if ns.CombatFontRows then ns.CombatFontRows(Row) end
 			local named = {}
 			for index, preset in ipairs(NUMBER_PRESETS) do named[index] = { tostring(index), L[preset[1]] } end
-			Row({ kind = "dropdown", segmented = true, label = L.CTEXT_PRESET, desc = L.CTEXT_PRESET_DESC, choices = named,
+			Row({ kind = "dropdown", label = L.CTEXT_PRESET, desc = L.CTEXT_PRESET_DESC, choices = named,
 				get = NumberPresetShown, set = function(value) SetNumberPreset(tonumber(value)) end,
 				hidden = function() return #NumberSpecs() == 0 end })
 		end

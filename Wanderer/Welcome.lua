@@ -766,7 +766,7 @@ local function LookPage()
 	local page = Page("look", "WELCOME_STEP_LOOK", "WELCOME_LOOK_DESC")
 	-- First, how Wanderer's windows are drawn: its own look or the game's (seen after a reload, asked then).
 	local windows = LookRow(page, { "WINDOW_LOOK", ns.WindowLook, ns.SetWindowLook, keys = { "wanderer", "game" }, words = "WINDOW_LOOK_" }, page.rule)
-	local grid = ns.CreateThemeGrid(page, { columns = 3, cardHeight = 96, quiet = true })
+	local grid = ns.CreateThemeGrid(page, { columns = 3, cardHeight = 96 })
 	local caption = ns.Skin.Caps(page, L.WELCOME_UNIT_FRAMES, "kicker")
 	caption:SetPoint("TOPLEFT", page.rule, "BOTTOMLEFT", 0, -12)
 	caption:SetPoint("RIGHT", page, "RIGHT", 0, 0)
@@ -908,8 +908,8 @@ local function SwitchRow(page, path, key, previous, descKey, icon)
 	end, previous, descKey, icon)
 end
 
--- A look chosen among three (the game's, discreet, Wanderer's style): its name and line at the left, the choices
--- at the right, the one now in gold. icon: made a tile (its choices under its name, its words in its tooltip).
+-- A look chosen among three (the game's, discreet, Wanderer's style): its name and line at the left, the choice
+-- at the right, in a list. icon: made a tile (its list under its name, its words in its tooltip).
 function LookRow(page, look, previous, icon)
 	local row = CreateFrame("Frame", nil, page)
 	row:SetHeight(ROW_HEIGHT)
@@ -918,11 +918,15 @@ function LookRow(page, look, previous, icon)
 		row:SetPoint("RIGHT", page, "RIGHT", 0, 0)
 	end
 	local list = {}
-	for _, key in ipairs(look.keys or ns.LOOK_CHOICES) do list[#list + 1] = { key, LookWords(look, key) } end
-	row.choices = ns.Skin.Choices(row, list, function(value)
+	for _, key in ipairs(look.keys or ns.LOOK_CHOICES) do list[#list + 1] = { id = key, label = LookWords(look, key) } end
+	-- (taken by a module of the family: its "Done by" line, in place of the description)
+	local function Taken() return look.yield and ns.YieldText(look.yield) or nil end
+	local function Tip() return { L[look[1]], Taken() or L[look[1] .. "_DESC"] } end
+	row.choices = ns.Skin.Dropdown(row, function() return list end, function() return look[2]() end, function(value)
 		ns.ChangeEverywhere(function() look[3](value) end)
 		ns.RefreshAll()
-	end, 26)
+	end, nil, 170, nil, Tip)
+	row.choices:SetHeight(26)
 	row.choices:SetPoint("RIGHT", row, "RIGHT", -6, 0)
 	row.title = ns.Skin.Text(row, "GameTooltipText", "text")
 	row.title:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -7)
@@ -947,24 +951,16 @@ function LookRow(page, look, previous, icon)
 	end
 	row.title:SetText(L[look[1]])
 	row.text:SetText(L[look[1] .. "_DESC"])
-	-- (taken by a module of the family: its "Done by" line, in place of the description)
-	local function Taken() return look.yield and ns.YieldText(look.yield) or nil end
-	local function Tip() return { L[look[1]], Taken() or L[look[1] .. "_DESC"] } end
 	row:EnableMouse(true)
 	ns.Skin.Tooltip(row, Tip)
-	-- (a controller stops on the choices, never on the line: told there too, greyed or not)
-	for _, button in ipairs(row.choices.buttons) do
-		if button.SetMotionScriptsWhileDisabled then button:SetMotionScriptsWhileDisabled(true) end
-		ns.Skin.Tooltip(button, Tip)
-	end
+	-- (a controller stops on the list, never on the line: told there too, greyed or not)
+	if row.choices.SetMotionScriptsWhileDisabled then row.choices:SetMotionScriptsWhileDisabled(true) end
 	function row:Refresh()
-		self.choices:Select(look[2]())
+		self.choices:Refresh()
 		local taken = Taken()
 		self:SetAlpha(taken and 0.45 or 1)
-		for _, button in ipairs(self.choices.buttons) do
-			button:SetEnabled(not taken)
-			button.padTip = taken and true or nil
-		end
+		self.choices:SetEnabled(not taken)
+		self.choices.padTip = taken and true or nil
 		self.text:SetText(taken or L[look[1] .. "_DESC"])
 	end
 	return row

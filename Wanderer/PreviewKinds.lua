@@ -211,7 +211,7 @@ ns.RegisterPreview("bars", {
 -- A conversation's subtitles -------------------------------------------------------------------------------------
 -- The scene's panel: the speaker's name and title, then what is said, at the size, opacity and paper chosen.
 
-ns.RegisterPreview("scene", {
+local scene = {
 	Focus = { SCENE_ENABLED = "whole", SCENE_TEXT_SIZE = "words", SCENE_BG_OPACITY = "whole", SCENE_PARCHMENT = "whole" },
 	Make = function(parent)
 		local frame = CreateFrame("Frame", nil, parent)
@@ -273,6 +273,145 @@ ns.RegisterPreview("scene", {
 		frame.light:SetShown(focus == "words")
 		frame.edges.Color(ns.Skin.RGB("gold", focus == "whole" and 0.9 or 0))
 		frame:SetSize(WIDTH + 8, height + 12)
+	end,
+}
+ns.RegisterPreview("scene", scene)
+
+-- The Styles page ------------------------------------------------------------------------------------------------
+-- What the look is made of, each under its name: the label (its frame, font, background, spacing), a window of
+-- Wanderer's in the look chosen, and a conversation's panel.
+
+local SCENE_ROOM = 290 -- what the conversation's panel and the preview's own words take
+
+local function Kicker(frame, words)
+	local caps = ns.Skin.Caps(frame, words)
+	caps:SetWidth(WIDTH)
+	caps:SetJustifyH("LEFT")
+	return caps
+end
+
+ns.RegisterPreview("styles", {
+	Focus = { LABEL_STYLE = "label", LABEL_FONT = "all", LABEL_SCALE = "all", LABEL_BG_OPACITY = "label", LABEL_PADDING = "label",
+		WINDOW_LOOK = "window", LABEL_TEXT_SCALE = "window", LABEL_WINDOW_SCALE = "window", COLOR_MODE = "words", SCENE_PARCHMENT = "scene" },
+	Make = function(parent)
+		local frame = CreateFrame("Frame", nil, parent)
+		frame.labelCaps, frame.windowCaps, frame.sceneCaps = Kicker(frame, L.STYLES_LABEL), Kicker(frame, L.SECTION_WINDOWS), Kicker(frame, L.STYLES_READING)
+		frame.labelCaps:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, 0)
+		frame.label, frame.skin = ns.Skin.CreateWindow(nil, nil, frame)
+		frame.skin.minOpacity = nil -- (the opacity chosen, as it is)
+		frame.label:SetPoint("TOPLEFT", frame.labelCaps, "BOTTOMLEFT", 0, -8)
+		frame.label:EnableMouse(false)
+		frame.label:Show()
+		frame.lines = {}
+		for index, line in ipairs(ns.Skin.SAMPLE_LINES) do
+			frame.lines[index] = ns.Skin.CreateText(frame.label, "GameTooltipText", line[3], line[4], line[5])
+			frame.lines[index]:SetText(L[line[1]])
+			frame.lines[index]:SetJustifyH("LEFT")
+		end
+		-- (both looks of a window, the one chosen shown: the real windows take it at the next /reload)
+		frame.windows = {}
+		frame.windows.wanderer, frame.own = ns.Skin.CreateWindow(nil, nil, frame)
+		frame.windows.wanderer:Show()
+		if ns.Skin.HasTemplate("DefaultPanelTemplate") then
+			local ok, panel = pcall(CreateFrame, "Frame", nil, frame, "DefaultPanelTemplate")
+			frame.windows.game = ok and panel or nil
+		end
+		frame.words = CreateFrame("Frame", nil, frame)
+		for _, key in ipairs({ "title", "friend", "enemy", "loot" }) do
+			frame[key] = ns.Skin.CreateText(frame.words, "GameTooltipText")
+			frame[key]:SetJustifyH("LEFT")
+		end
+		frame.title:SetText(L.ADDON_TITLE)
+		frame.friend:SetText(L.PREVIEW_FRIEND)
+		frame.enemy:SetText(L.PREVIEW_ENEMY)
+		frame.loot:SetText(L.PREVIEW_LOOT_RARE)
+		frame.friend:SetPoint("TOPLEFT", frame.words, "TOPLEFT", 14, -34)
+		frame.enemy:SetPoint("LEFT", frame.friend, "RIGHT", 14, 0)
+		frame.loot:SetPoint("TOPLEFT", frame.friend, "BOTTOMLEFT", 0, -6)
+		frame.light = Light(frame.words, frame.friend)
+		frame.lightEnemy = Light(frame.words, frame.enemy)
+		frame.scene = scene.Make(frame)
+		frame.labelEdges, frame.windowEdges = Around(frame, frame.label), Around(frame, frame.words)
+		return frame
+	end,
+	Signature = function()
+		local l, host = ns.db.label, ns.SettingsPreviewHost()
+		return table.concat({ tostring(host and math.floor(host:GetHeight())), scene.Signature(), tostring(l.scale), tostring(l.bgOpacity), tostring(l.padding), tostring(l.windowLook),
+			tostring(l.textScale), tostring(l.windowScale), tostring(ns.Skin.ColorMode()) }, "|")
+	end,
+	Draw = function(frame, focus)
+		local l = ns.db.label
+		local font, scale, margin = ns.Skin.FontPath(l.font), l.scale or 1, ns.Skin.Margin()
+		-- The label.
+		local height, width = margin, 0
+		for index, line in ipairs(ns.Skin.SAMPLE_LINES) do
+			local text = frame.lines[index]
+			if font then text:SetFont(font, math.floor(line[2] * scale + 0.5), "") end
+			if index == 1 then text:SetTextColor(ns.Skin.ScreenRGB("good")) end
+			text:SetWidth(WIDTH - margin * 2)
+			text:ClearAllPoints()
+			text:SetPoint("TOPLEFT", frame.label, "TOPLEFT", margin, -height)
+			height = height + U.Measure(text, "GetStringHeight", line[2]) + 2
+			width = math.max(width, U.Measure(text, "GetStringWidth", 100))
+		end
+		height = height - 2 + margin
+		frame.label:SetSize(math.min(WIDTH, width + margin * 2 + 2), height)
+		frame.skin:SetFixedStyle(l.style, l.bgOpacity)
+		frame.skin:Layout()
+		local total = U.Measure(frame.labelCaps, "GetStringHeight", 12) + 8 + height + 16
+		-- The window: its look, its words' size, its own size (never past the column).
+		local game = l.windowLook == "game" and frame.windows.game ~= nil
+		local size = 12 * (l.textScale or 1) * (l.windowScale or 1) * scale
+		for _, key in ipairs({ "title", "friend", "enemy", "loot" }) do
+			if font then frame[key]:SetFont(font, math.floor(size + (key == "title" and not game and 2 or 0) + 0.5), "") end
+		end
+		frame.title:SetTextColor(ns.Skin.ScreenRGB("gold"))
+		frame.friend:SetTextColor(ns.Skin.ScreenRGB("good"))
+		frame.enemy:SetTextColor(ns.Skin.ScreenRGB("bad"))
+		frame.loot:SetTextColor(0, 0.44, 0.87)
+		frame.title:ClearAllPoints()
+		if game then frame.title:SetPoint("TOP", frame.words, "TOP", 0, -5) else frame.title:SetPoint("TOPLEFT", frame.words, "TOPLEFT", 14, -10) end
+		local head = 10 + U.Measure(frame.title, "GetStringHeight", size) + 8
+		frame.friend:SetPoint("TOPLEFT", frame.words, "TOPLEFT", 14, -head)
+		frame.loot:SetWidth(WIDTH - 28)
+		local tall = head + U.Measure(frame.friend, "GetStringHeight", size) + 6 + U.Measure(frame.loot, "GetStringHeight", size) + 14
+		frame.windowCaps:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -total)
+		total = total + U.Measure(frame.windowCaps, "GetStringHeight", 12) + 8
+		for key, window in pairs(frame.windows) do
+			window:SetShown((key == "game") == game)
+			window:EnableMouse(false)
+			window:ClearAllPoints()
+			window:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -total)
+			window:SetSize(WIDTH, tall)
+		end
+		frame.own:SetFixedStyle(l.style, math.max(l.bgOpacity or 0, 90))
+		frame.own:Layout()
+		frame.words:ClearAllPoints()
+		frame.words:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -total)
+		frame.words:SetSize(WIDTH, tall)
+		frame.words:SetFrameLevel(frame:GetFrameLevel() + 8)
+		frame.light:SetShown(focus == "words")
+		frame.lightEnemy:SetShown(focus == "words")
+		total = total + tall + 16
+		frame.labelEdges.Color(ns.Skin.RGB("gold", (focus == "label" or focus == "all") and 0.9 or 0))
+		frame.windowEdges.Color(ns.Skin.RGB("gold", (focus == "window" or focus == "all") and 0.9 or 0))
+		-- The conversation's panel: under them where the window is tall enough, else in their place while its setting is under the mouse.
+		local host = ns.SettingsPreviewHost()
+		local short = host ~= nil and total + SCENE_ROOM > host:GetHeight()
+		local alone = short and focus == "scene"
+		for _, piece in ipairs({ frame.labelCaps, frame.label, frame.windowCaps, frame.words }) do piece:SetShown(not alone) end
+		if alone then
+			total = 0
+			for _, window in pairs(frame.windows) do window:Hide() end
+		end
+		frame.sceneCaps:SetShown(alone or not short)
+		frame.scene:SetShown(alone or not short)
+		if short and not alone then return frame:SetSize(WIDTH + 8, total - 16) end
+		frame.sceneCaps:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -total)
+		total = total + U.Measure(frame.sceneCaps, "GetStringHeight", 12) + 2
+		scene.Draw(frame.scene, (focus == "scene" or focus == "all") and "whole" or nil)
+		frame.scene:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -total)
+		frame:SetSize(WIDTH + 8, total + frame.scene:GetHeight())
 	end,
 })
 

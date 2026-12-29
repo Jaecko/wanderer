@@ -2,8 +2,8 @@ local _, ns = ...
 local L = ns.L
 
 -- Predefined styles: one click sets the whole look of the label and the
--- tooltips (frame, font, opacity, spacing). The first page of the options
--- shows them as cards, each with a real preview drawn by the shared engine.
+-- tooltips (frame, font, opacity, spacing). A list on the settings' Styles page; the
+-- welcome shows them as cards, each with a real preview drawn by the shared engine.
 
 ns.THEMES = {
 	{ key = "wanderer", style = "wanderer", font = "default", bgOpacity = 55, padding = 8 },
@@ -40,7 +40,6 @@ function ns.CurrentTheme()
 end
 
 -- Grid of cards ----------------------------------------------------------------------
--- Shared by the settings window and the welcome screen: every grid stays in sync.
 
 
 local GAP = 12
@@ -59,7 +58,6 @@ function GridMixin:Refresh()
 		card:Choose(selected, card.title)
 		card.check:SetShown(selected)
 	end
-	if self.onRefresh then self.onRefresh(currentKey) end
 end
 
 local function RefreshGrids()
@@ -168,7 +166,6 @@ local function CreateCard(grid, index, theme)
 	card:SetScript("OnClick", function()
 		-- (as any setting you change: in every profile of this character, its places' too)
 		ns.ChangeEverywhere(function() ns.ApplyTheme(theme.key) end)
-		if not grid.quiet then ns.Tell(L.MSG_THEME:format(L["STYLE_" .. theme.key:upper()])) end
 		RefreshGrids()
 		ns.Skin.Play("click")
 	end)
@@ -182,12 +179,11 @@ local function CreateCard(grid, index, theme)
 	grid.cards[#grid.cards + 1] = card
 end
 
--- options: columns, cardHeight, quiet (no chat message), onRefresh(currentKey).
+-- options: columns, cardHeight.
 function ns.CreateThemeGrid(parent, options)
 	local grid = setmetatable({
 		parent = parent, cards = {},
 		columns = options.columns or 3, most = options.columns or 3, cardHeight = options.cardHeight or 124,
-		quiet = options.quiet, onRefresh = options.onRefresh,
 	}, { __index = GridMixin })
 	for index, theme in ipairs(ns.THEMES) do CreateCard(grid, index, theme) end
 	grids[#grids + 1] = grid

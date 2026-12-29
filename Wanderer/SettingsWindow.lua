@@ -358,35 +358,21 @@ local function PlaceRow(frame, canvas, y, width, depth)
 		frame.icon:SetPoint("TOPLEFT", frame, "TOPLEFT", indent + 10, -9)
 		indent = indent + 34
 	end
-	-- (a row of choices too wide for the page: its list instead, its value and state given at once)
-	if frame.bar then
-		local fits = frame.bar:GetWidth() <= width - indent - 20
-		local wanted = fits and frame.bar or frame.list
-		if frame.control ~= wanted then
-			frame.control:Hide()
-			frame.control = wanted
-			wanted:Show()
-			if wanted.Refresh then wanted:Refresh() elseif wanted.Select then wanted:Select(frame.row.get()) end
-			if wanted.SetEnabled then wanted:SetEnabled(frame.usable ~= false) end
-			wanted:SetAlpha(frame.usable == false and 0.45 or 1)
-		end
-	end
 	-- (a list's long choice takes more than the usual room, up to under half the page; an action's keys what they need)
 	local room = CONTROL
 	local control = frame.control
-	local segmented = control and control.segmented
 	local narrow = width < NARROW_PAGE
 	local wanted
 	if control and control.Fit and (frame.command or frame.row.kind == "dropdown" or frame.row.kind == "button") then
 		control:Fit()
 		wanted = control:GetWidth()
 		room = math.max(CONTROL, wanted)
-	elseif narrow and control and not segmented and (control:GetWidth() or 0) > 0 and control:GetWidth() < 100 then
+	elseif narrow and control and (control:GetWidth() or 0) > 0 and control:GetWidth() < 100 then
 		-- (a small switch on a narrow page: the words take what it leaves)
 		room = control:GetWidth() + 10
 	end
-	-- (a control with too little room left for the words: under them, as a row of choices is)
-	local under = control and not segmented and width - indent - room - 44 < MIN_WORDS
+	-- (a control with too little room left for the words: under them)
+	local under = control and width - indent - room - 44 < MIN_WORDS
 	if under then
 		room = 0
 		if wanted then
@@ -396,8 +382,6 @@ local function PlaceRow(frame, canvas, y, width, depth)
 	elseif wanted then
 		control:SetWidth(math.min(wanted, room))
 	end
-	-- (a row of choices stands under its words: they take the width, the undo glyph at the right)
-	if segmented then room = 0 end
 	if frame.reset then
 		frame.reset:ClearAllPoints()
 		frame.reset:SetPoint("RIGHT", frame, "RIGHT", -(10 + room + 2), 0)
@@ -423,10 +407,7 @@ local function PlaceRow(frame, canvas, y, width, depth)
 		frame.needs:SetPoint("TOPLEFT", frame.desc:IsShown() and frame.desc or frame.label, "BOTTOMLEFT", 0, -3)
 		height = height + 3 + Height(frame.needs, 12)
 	end
-	-- (a row of choices: every choice in view, under its words)
-	if segmented or under then
-		-- (a control drawn for the room it has: the pictured choices, on as many columns as fit)
-		if frame.control.Arrange then frame.control:Arrange(width - indent - 20) end
+	if under then
 		frame.control:ClearAllPoints()
 		frame.control:SetPoint("TOPLEFT", frame, "TOPLEFT", indent + 10, -height)
 		height = height + frame.control:GetHeight() + 10
@@ -440,7 +421,7 @@ local function PlaceRow(frame, canvas, y, width, depth)
 		frame.guide:SetPoint("TOPLEFT", frame, "TOPLEFT", indent - 6, -4)
 		frame.guide:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", indent - 6, 4)
 	end
-	if frame.control and not segmented and not under then
+	if frame.control and not under then
 		frame.control:ClearAllPoints()
 		frame.control:SetPoint("RIGHT", frame, "RIGHT", -10, 0)
 	end
@@ -478,102 +459,6 @@ local function Choices(row)
 	return list
 end
 
--- A list shown as a row of choices, every one in view: asked by its row, or a short list of short words (three
--- choices at most, fixed ones), which fits under its name in any language that keeps them short.
-local SHORT_LIST = 34 -- the letters of all its choices, at most
-local function ShortList(row)
-	if row.segmented then return true end
-	if type(row.choices) ~= "table" or #row.choices < 2 or #row.choices > 3 then return false end
-	local letters = 0
-	-- (letters, not bytes)
-	for _, choice in ipairs(row.choices) do letters = letters + select(2, tostring(choice[2]):gsub("[^\128-\191]", "")) end
-	return letters <= SHORT_LIST
-end
-
--- The styles of the label and the tooltips as pictures: a small sample in each, its name under it, the chosen one
--- framed in gold. control:Arrange(width) lays them on as many columns as fit, control:Select(style) marks one.
-local STYLE_CARD = { least = 118, gap = 8, picture = 40 }
-local function StyleCards(frame, row, onPick)
-	local holder = CreateFrame("Frame", nil, frame)
-	holder.cards = {}
-	for index, choice in ipairs(Choices(row)) do
-		local card = CreateFrame("Button", nil, holder)
-		card.key = choice.id
-		Skin.ChoiceCard(card)
-		card.picture, card.look = Skin.CreateWindow(nil, nil, card)
-		card.look.minOpacity = nil -- (the opacity chosen, as it is)
-		card.picture:SetPoint("TOPLEFT", card, "TOPLEFT", 6, -6)
-		card.picture:SetPoint("TOPRIGHT", card, "TOPRIGHT", -6, -6)
-		card.picture:SetHeight(STYLE_CARD.picture)
-		card.picture:EnableMouse(false)
-		local name = Skin.CreateText(card.picture, "GameTooltipTextSmall", Skin.RGB("good"))
-		name:SetText(L.THEME_SAMPLE_NAME)
-		name:SetPoint("TOPLEFT", card.picture, "TOPLEFT", 7, -6)
-		name:SetPoint("RIGHT", card.picture, "RIGHT", -6, 0)
-		local detail = Skin.CreateText(card.picture, "GameTooltipTextSmall", Skin.RGB("soft"))
-		detail:SetText(L.THEME_SAMPLE_DETAIL)
-		detail:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -2)
-		detail:SetPoint("RIGHT", card.picture, "RIGHT", -6, 0)
-		for _, text in ipairs({ name, detail }) do
-			if text.SetWordWrap then text:SetWordWrap(false) end
-		end
-		card.picture:Show()
-		card.label = Skin.Text(card, "GameTooltipTextSmall", "soft")
-		card.label:SetText(choice.label)
-		card.label:SetPoint("TOPLEFT", card.picture, "BOTTOMLEFT", 0, -5)
-		card.label:SetJustifyH("LEFT")
-		card:SetScript("OnClick", function(self)
-			Skin.Play("click")
-			onPick(self.key)
-		end)
-		Skin.Tooltip(card, function() return { choice.label, row.desc } end)
-		holder.cards[index] = card
-	end
-	function holder:Arrange(width)
-		local gap = STYLE_CARD.gap
-		-- (larger words: larger cards, their sample whole)
-		local scale = math.max(1, Skin.TextScale())
-		local columns = Skin.Within(math.floor((width + gap) / (STYLE_CARD.least * scale + gap)), 1, 4)
-		-- (its lines even: six cards are three and three, never four and two)
-		columns = math.ceil(#self.cards / math.ceil(#self.cards / columns))
-		local cardWidth = math.floor((width - (columns - 1) * gap) / columns)
-		-- (a long name on two lines: every card as tall as the tallest)
-		local words = 0
-		for _, card in ipairs(self.cards) do
-			card.label:SetWidth(cardWidth - 12)
-			words = math.max(words, Height(card.label, 12))
-		end
-		local picture = math.ceil(STYLE_CARD.picture * scale)
-		local cardHeight = 6 + picture + 5 + words + 7
-		for index, card in ipairs(self.cards) do
-			local column, line = (index - 1) % columns, math.floor((index - 1) / columns)
-			card:ClearAllPoints()
-			card:SetPoint("TOPLEFT", self, "TOPLEFT", column * (cardWidth + gap), -line * (cardHeight + gap))
-			card:SetSize(cardWidth, cardHeight)
-			card.picture:SetHeight(picture)
-		end
-		local lines = math.ceil(#self.cards / columns)
-		self:SetSize(width, lines * cardHeight + (lines - 1) * gap)
-	end
-	-- (each picture drawn with its style and the label's opacity of now; the chosen one framed in gold)
-	function holder:Select(key)
-		self.chosen = key
-		local opacity = ns.db and ns.db.label and ns.db.label.bgOpacity
-		for _, card in ipairs(self.cards) do
-			card.look:SetFixedStyle(card.key, opacity)
-			card.look:Layout()
-			local on = card.key == key
-			card:Choose(on)
-			card.label:SetTextColor(ns.Skin.RGB(on and "gold" or "soft"))
-		end
-	end
-	function holder:SetEnabled(on)
-		for _, card in ipairs(self.cards) do card:SetEnabled(on) end
-	end
-	holder:Arrange(CONTROL * 2)
-	return holder
-end
-
 -- A value changed: the page drawn again (the options under it, their state).
 local function Changed()
 	ns.RefreshSettingsWindow()
@@ -582,9 +467,11 @@ end
 -- A list of choices, opened by a click.
 local function ListControl(frame, row)
 	local control = Skin.Dropdown(frame, function() return Choices(row) end, row.get, function(value)
+		-- (greyed since the menu opened: nothing written)
+		if not frame.usable then return Skin.Play("refuse") end
 		row.set(value)
 		Changed()
-	end, nil, 120, DROPDOWN_MOST)
+	end, nil, 180, DROPDOWN_MOST)
 	control:SetHeight(26)
 	return control
 end
@@ -605,30 +492,6 @@ local function Control(frame, row)
 			row.set(value)
 			Changed()
 		end)
-	elseif row.kind == "dropdown" and row.pictures == "style" then
-		frame.control = StyleCards(frame, row, function(value)
-			if not frame.usable then return Skin.Play("refuse") end
-			row.set(value)
-			Changed()
-		end)
-		frame.control.segmented = true
-	elseif row.kind == "dropdown" and ShortList(row) then
-		local list = {}
-		for _, choice in ipairs(Choices(row)) do list[#list + 1] = { choice.id, choice.label } end
-		local bar
-		bar = Skin.Choices(frame, list, function(value)
-			if not frame.usable then
-				bar:Select(row.get())
-				return Skin.Play("refuse")
-			end
-			row.set(value)
-			Changed()
-		end, 26)
-		bar.segmented = true
-		-- (the same as a list, for a page too narrow for the whole row: PlaceRow takes the one that fits)
-		frame.bar, frame.list = bar, ListControl(frame, row)
-		frame.list:Hide()
-		frame.control = bar
 	elseif row.kind == "dropdown" then
 		frame.control = ListControl(frame, row)
 	elseif row.kind == "button" then
@@ -722,8 +585,6 @@ local function RefreshRow(frame)
 	elseif row.kind == "slider" then
 		control:Set(tonumber(row.get()) or row.min)
 		control:SetUsable(usable)
-	elseif control.segmented then
-		control:Select(row.get())
 	elseif row.kind == "dropdown" then
 		control:Refresh()
 	end
@@ -887,7 +748,7 @@ local function PageView(page)
 	local view = { page = page, frames = {}, folded = 0, cards = {} }
 	function view:Build()
 		-- (the intro: the words of its main switch, when it stands in the heading)
-		Heading(self, ns.SettingsPageTitle(page), "", ns.SettingsPageIcon(page.key))
+		Heading(self, ns.SettingsPageTitle(page), page.desc or "", ns.SettingsPageIcon(page.key))
 		-- At the title's right: the page back to its defaults (asked first), then its undo for a while.
 		self.resetLink = Skin.CreateLink(self.canvas, "", function()
 			if self.undoUntil and GetTime() < self.undoUntil and ns.CanUndoReset() then
@@ -957,7 +818,7 @@ local function PageView(page)
 			main.inHead = width - need - HEAD_ICON - 12 >= 240
 			mainWidth = main.inHead and need or 0
 			local desc = pad and main.row.descPad or main.row.desc
-			self.intro:SetText(main.inHead and desc or "")
+			self.intro:SetText(main.inHead and desc or page.desc or "")
 		end
 		self.intro:SetShown((self.intro:GetText() or "") ~= "")
 		local linkWidth = self.resetLink:IsShown() and (self.resetLink:GetWidth() or 0) or 0
@@ -1100,31 +961,6 @@ local function PageView(page)
 			if frame.row == row then return frame end
 		end
 	end
-	return view
-end
-
--- Predefined styles: the cards of Themes.lua -----------------------------------------------------------------------
-
-local function ThemesView()
-	local view = {}
-	function view:Build()
-		Heading(self, L.PAGE_THEMES, L.THEMES_DESC, ns.SettingsPageIcon("themes"))
-		self.custom = Skin.Text(self.canvas, "GameTooltipTextSmall", "muted")
-		self.custom:SetText(L.THEMES_CUSTOM)
-		self.grid = ns.CreateThemeGrid(self.canvas, {
-			onRefresh = function(key) self.custom:SetShown(key == nil) end,
-		})
-	end
-	function view:Layout(width)
-		local y = LayoutHeading(self, width)
-		self.grid:Layout(self.base, width - 6, HEADING_GAP)
-		y = y + self.grid:Height() + 12
-		self.custom:ClearAllPoints()
-		self.custom:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", 0, -y)
-		self.custom:SetWidth(width - 10)
-		return y + 30
-	end
-	function view:Refresh() self.grid:Refresh() end
 	return view
 end
 
@@ -1655,7 +1491,7 @@ local function NewsView()
 end
 
 -- Search ----------------------------------------------------------------------------------------------------------
--- Every row's name and description, its page and section, and who does its job; the pages by their names. Found
+-- Every row's name and description, its choices, its page and section, and who does its job; the pages by their names. Found
 -- by their names first. A result opens its page there, the row lit a moment.
 
 local SYSTEM = { { "keys", "KEYBINDS" }, { "changes", "CHANGES_TITLE" }, { "place", "PLACING_TITLE" }, { "news", "NEWS_SHOW" } }
@@ -1671,6 +1507,16 @@ function ns.SearchSettings(query)
 			list[#list + 1] = result
 		end
 	end
+	-- (else every word of it, wherever each stands: "square minimap")
+	local wanted = {}
+	for word in folded:gmatch("%S+") do wanted[#wanted + 1] = word end
+	local function EveryWord(text)
+		if not wanted[2] then return false end
+		for _, word in ipairs(wanted) do
+			if not U.Matches(text, word, true) then return false end
+		end
+		return true
+	end
 	for _, page in ipairs(ns.SETTINGS_PAGES) do
 		-- (a module turned off: no settings to find there)
 		if not page.part and U.Matches(page.name, folded, true) then Add(named, { key = page.key, label = page.name }) end
@@ -1681,11 +1527,16 @@ function ns.SearchSettings(query)
 				local where = page.name
 				if row.section and row.section ~= page.name then where = where .. " · " .. row.section end
 				local result = { key = page.key, row = row, label = row.label, where = where }
+				-- (a list: its choices' words, with its name before them)
+				local words = { (U.UsingPad() and row.descPad or row.desc) or "", row.section or "", page.name, ns.SettingsRowNote(row) or "" }
+				if row.kind == "dropdown" then
+					for _, choice in ipairs(Choices(row)) do words[#words + 1] = row.label .. " " .. tostring(choice.label) end
+				end
 				if U.Matches(row.label, folded, true) then
 					Add(named, result)
-				elseif U.Matches(table.concat({ (U.UsingPad() and row.descPad or row.desc) or "", row.section or "", page.name, ns.SettingsRowNote(row) or "" }, " "),
-					folded, true) then
-					Add(described, result)
+				else
+					local text = row.label .. " " .. table.concat(words, " ")
+					if U.Matches(text, folded, true) or EveryWord(text) then Add(described, result) end
 				end
 			end
 		end
@@ -1759,8 +1610,7 @@ end
 
 local function MakeView(key)
 	local view
-	if key == "themes" then view = ThemesView()
-	elseif key == "playstyles" then view = PlaystylesView()
+	if key == "playstyles" then view = PlaystylesView()
 	elseif key == "keys" then view = KeysView()
 	elseif key == "changes" then view = ChangesView()
 	elseif key == "place" then view = PlaceView()

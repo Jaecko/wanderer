@@ -527,7 +527,7 @@ function UpdateSale()
 	detail.max:SetText(L.SELL_MAX:format(most))
 	detail.max:Fit()
 	detail.max:SetEnabled(not OnePerAuction(selected) and most > 1)
-	detail.durations:Select(Duration())
+	detail.durations:Refresh()
 	if not detail.priceBox.input:HasFocus() then detail.priceBox:Set(price) end
 	-- Why this price, in one line.
 	local waiting = not selected.searched and (look.sent == selected or look.want == selected)
@@ -1134,11 +1134,14 @@ local function Build(page)
 	detail.what:SetPoint("LEFT", detail.max, "RIGHT", 10, 0)
 	local durationCaps = Skin.Caps(frame, L.SELL_DURATION)
 	durationCaps:SetPoint("TOPLEFT", detail.qtyBox, "BOTTOMLEFT", 0, -14)
-	detail.durations = Skin.Choices(frame, { { 1, ns.DurationName(1) }, { 2, ns.DurationName(2) }, { 3, ns.DurationName(3) } }, function(value)
+	local durations = {}
+	for value = 1, 3 do durations[value] = { id = value, label = ns.DurationName(value) } end
+	detail.durations = Skin.Dropdown(frame, function() return durations end, function() return Duration() end, function(value)
 		-- (the last one chosen, kept: the next sale uses it)
 		W.ChangeEverywhere(function() if ns.Settings() then ns.Settings().duration = tostring(value) end end)
 		UpdateSale()
-	end, Skin.BUTTON.small)
+	end, nil, 110, nil, { L.SELL_DURATION })
+	detail.durations:SetHeight(Skin.BUTTON.small)
 	detail.durations:SetPoint("TOPLEFT", durationCaps, "BOTTOMLEFT", 0, -6)
 	detail.priceCaps, detail.qtyCaps, detail.durationCaps = priceCaps, qtyCaps, durationCaps
 	-- The money.

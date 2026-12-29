@@ -162,6 +162,24 @@ local function Slider(variable, label, path, format, onChange)
 		step = step, text = function(value) return ns.SettingText(words, value) end, default = ns.DEFAULTS[section][key] })
 end
 
+-- A yes or no that chooses between two looks: a list of the two, said by their names.
+local function TableChoice(tableName, key, label, tooltip, on, off, onChange)
+	local variable = tableName:upper() .. "_" .. key:upper()
+	local row = Dropdown(variable, label, tooltip, ns.DEFAULTS[tableName][key], { { true, on }, { false, off } },
+		function() return ns.db[tableName][key] and true or false end,
+		function(value)
+			ns.db[tableName][key] = value
+			if onChange then onChange() end
+		end)
+	ns.OPTION_WORDS.paths[tableName .. "." .. key] = ns.OPTION_WORDS.variables[variable]
+	return row
+end
+
+-- On a page whose look is set with everything else's: the way to the Styles page.
+local function StylesLink()
+	return Shortcut(L.SECTION_LOOK, L.PAGE_THEMES, L.STYLES_LINK_DESC, function() ns.OpenOptions("themes") end)
+end
+
 -- Checkbox bound to a key of a sub-table of the active profile.
 local function TableCheckbox(tableName, key, label, tooltip, onChange)
 	local variable = tableName:upper() .. "_" .. key:upper()
@@ -300,10 +318,96 @@ local function SwitchesPage()
 	end
 end
 
--- The predefined styles: cards with previews, drawn by the window (Themes.lua). (no rows: the game keeps
--- its name only)
+-- Everything about the look, in one place: Wanderer's windows, the label and the tooltips, the game's own pieces, the
+-- colours. The other pages lead here (StylesLink).
 local function ThemesPage()
 	Page(L.PAGE_THEMES, "themes", "wanderer")
+	page.desc, page.preview = L.THEMES_DESC, "styles"
+	-- One choice for the frame, the font, the background and the spacing; touched up since: "Customised", never picked.
+	Dropdown("LABEL_STYLE", L.LABEL_STYLE, L.LABEL_STYLE_DESC, "wanderer", function()
+		local list = {}
+		for _, theme in ipairs(ns.THEMES) do list[#list + 1] = { theme.key, L["STYLE_" .. theme.key:upper()] } end
+		if ns.db and not ns.CurrentTheme() then list[#list + 1] = { "custom", L.WELCOME_SUM_CUSTOM } end
+		return list
+	end, function() return ns.CurrentTheme() or "custom" end, function(value) ns.ApplyTheme(value) end)
+	-- (undone: all it had set goes back with it)
+	ns.OPTION_WORDS.variables.LABEL_STYLE.with = { "label.style", "label.font", "label.bgOpacity", "label.padding" }
+
+	Header(L.SECTION_WINDOWS)
+	-- (the windows are built once: a new look shows after a /reload, offered just under it)
+	Dropdown("WINDOW_LOOK", L.WINDOW_LOOK, L.WINDOW_LOOK_DESC, "wanderer",
+		{ { "wanderer", L.WINDOW_LOOK_WANDERER }, { "game", L.WINDOW_LOOK_GAME } },
+		ns.WindowLook, ns.SetWindowLook)
+	Shortcut(L.STYLES_RELOAD, L.RELOAD_NOW, L.STYLES_RELOAD_DESC, function() ns.OfferReload(true) end).hidden = function()
+		return ns.ReloadReasons()[1] == nil
+	end
+	Slider("LABEL_TEXT_SCALE", L.LABEL_TEXT_SCALE, "label.textScale", "%.2f", function()
+		ns.Skin.ApplyFont()
+		ns.RefreshAll()
+	end)
+	-- (the windows take the new size when they open: not while this one is being dragged)
+	Slider("LABEL_WINDOW_SCALE", L.LABEL_WINDOW_SCALE, "label.windowScale", "%.2f")
+	TableChoice("scene", "parchment", L.STYLES_READING, L.SCENE_PARCHMENT_DESC, L.STYLES_READING_PAPER, L.STYLES_READING_SAME, ns.RefreshScene)
+
+	Header(L.STYLES_LABEL)
+	local fontChoices = {}
+	for _, font in ipairs(ns.FONTS) do fontChoices[#fontChoices + 1] = { font.key, L["FONT_" .. font.key:upper()] } end
+	Dropdown("LABEL_FONT", L.LABEL_FONT, L.LABEL_FONT_DESC, "default", fontChoices,
+		function() return ns.db.label.font end,
+		function(value) ns.db.label.font = value; ns.RefreshAll() end)
+	Slider("LABEL_SCALE", L.LABEL_SCALE, "label.scale", "%.1f", ns.RefreshAll)
+	Slider("LABEL_BG_OPACITY", L.LABEL_BG_OPACITY, "label.bgOpacity", "%d %%", ns.RefreshAll)
+	Slider("LABEL_PADDING", L.LABEL_PADDING, "label.padding", "%d", ns.RefreshAll)
+
+	Header(L.STYLES_GAME)
+	-- (the game's windows dressed once: off, their own look comes back at the next /reload)
+	TableChoice("label", "gameSkins", L.STYLES_GAME_WINDOWS, L.LABEL_GAME_SKINS_DESC, L.STYLES_COLOURS, L.STYLES_GAME_OWN, function()
+		if not ns.db.label.gameSkins and ns.NeedReload then ns.NeedReload(L.RELOAD_FOR_GAME_SKINS) end
+		ns.RefreshGameSkins()
+	end)
+	-- (the square map: only in Wanderer's style, which draws the map's edge itself)
+	local function Minimap(profile)
+		local look = ns.MinimapLook(profile)
+		return look == "wanderer" and (profile or ns.db).world.squareMinimap and "square" or look
+	end
+	Dropdown("MINIMAP_LOOK", L.MINIMAP_LOOK, L.MINIMAP_LOOK_DESC, "game",
+		{ { "game", L.WINDOW_LOOK_GAME }, { "discreet", L.STYLES_MAP_DISCREET }, { "wanderer", L.STYLES_MAP_ROUND }, { "square", L.STYLES_MAP_SQUARE } },
+		function() return Minimap() end,
+		function(value)
+			if value == "wanderer" or value == "square" then ns.db.world.squareMinimap = value == "square" end
+			ns.SetMinimapLook(value == "square" and "wanderer" or value)
+		end)
+	local looks = {}
+	for _, key in ipairs(ns.LOOK_CHOICES) do looks[#looks + 1] = { key, L["LOOK_" .. key:upper()] } end
+	-- (the Quests module's own list in the game's place: nothing of the game's to dress)
+	Yield(Dropdown("TRACKER_LOOK", L.TRACKER_LOOK, L.TRACKER_LOOK_DESC, "game", looks,
+		function() return ns.TrackerLook() end, function(value) ns.SetTrackerLook(value) end), "trackerLook")
+	Composite("MINIMAP_LOOK", Minimap, { "world.cleanMinimap", "world.styledMinimap", "world.squareMinimap" })
+	Composite("TRACKER_LOOK", ns.TrackerLook, { "world.cleanTracker", "world.styledTracker" })
+	Needs(Dropdown("METER_LOOK", L.STYLES_METER, L.METER_LOOK_DESC, "game",
+		{ { "game", L.LOOK_GAME }, { "text", L.METER_LOOK_TEXT } },
+		function() return ns.db.meter.look end,
+		function(value)
+			ns.db.meter.look = value
+			ns.ApplyMeter()
+		end), function() return ns.db.meter.show ~= "off" end, L.METER_SHOW)
+	TableChoice("world", "noticeLook", L.STYLES_NOTICES, L.NOTICE_LOOK_DESC, L.LOOK_WANDERER, L.STYLES_GAME_OWN, ns.RefreshNotices)
+	-- (the game's notice of the middle of the screen, as it shows now)
+	Button(L.PREVIEW_TEST_NOTICE, L.PREVIEW_TEST, L.PREVIEW_TEST_NOTICE_DESC, function()
+		local frame, info = rawget(_G, "RaidWarningFrame"), rawget(_G, "ChatTypeInfo")
+		if not frame then return end
+		-- (the frame's own method; RaidNotice_AddMessage is a deprecated name the game may not load)
+		local add = type(frame.AddMessage) == "function" and frame.AddMessage or rawget(_G, "RaidNotice_AddMessage")
+		if add then pcall(add, frame, L.STYLES_NOTICES, info and info.RAID_WARNING or { r = 1, g = 0.28, b = 0.04 }) end
+	end)
+
+	-- Colour vision: one choice for the whole family (kept for this character, outside its profiles).
+	Header(L.STYLES_EYES)
+	local visions = {}
+	for _, key in ipairs(ns.Skin.COLOR_MODES) do visions[#visions + 1] = { key, L["COLOR_MODE_" .. key:upper()] } end
+	Dropdown("COLOR_MODE", L.COLOR_MODE, L.COLOR_MODE_DESC, "normal", visions,
+		function() return ns.Skin.ColorMode() end,
+		ns.Skin.ChooseColorMode)
 end
 
 -- The ways to play: the cards of Playstyles.lua, drawn by the window (no rows either).
@@ -412,15 +516,13 @@ local function LabelPage()
 	-- Three levels; the lines, for whoever wants to set them one by one, under the fold.
 	local levels = {}
 	for _, level in ipairs(ns.LABEL_CONTENT_ORDER) do levels[#levels + 1] = { level, L["LABEL_CONTENT_" .. level:upper()] } end
-	local content = Under(Dropdown("LABEL_CONTENT", L.LABEL_CONTENT, L.LABEL_CONTENT_DESC, "complete", levels,
+	Under(Dropdown("LABEL_CONTENT", L.LABEL_CONTENT, L.LABEL_CONTENT_DESC, "complete", levels,
 		function() return ns.db.label.content end,
 		function(value)
 			if value ~= "custom" then ns.SetLabelContent(value) else ns.db.label.content = value end
 			ns.RefreshOptions()
 		end), enabled, labelOn)
-	-- (its three levels and "custom": every one in view)
-	content.segmented = true
-	local anchor = Under(Dropdown("LABEL_ANCHOR", L.LABEL_ANCHOR, L.LABEL_ANCHOR_DESC, "head",
+	Under(Dropdown("LABEL_ANCHOR", L.LABEL_ANCHOR, L.LABEL_ANCHOR_DESC, "head",
 		{ { "head", L.ANCHOR_HEAD }, { "cursor", L.ANCHOR_CURSOR } },
 		function() return ns.db.label.anchor end,
 		function(value)
@@ -428,40 +530,13 @@ local function LabelPage()
 			ns.Apply()
 			ns.RefreshPlates()
 		end), enabled, labelOn)
-	anchor.segmented = true
 	Checkbox("HIDE_TOOLTIP", L.HIDE_TOOLTIP, L.HIDE_TOOLTIP_DESC, ns.DEFAULTS.hideUnitTooltip,
 		function() return ns.db.hideUnitTooltip end,
 		function(value) ns.db.hideUnitTooltip = value end)
 	Under(LabelCheckbox("combatLight", L.LABEL_COMBAT_LIGHT, L.LABEL_COMBAT_LIGHT_DESC), enabled, labelOn)
 	Under(LabelCheckbox("hideInCombat", L.LABEL_COMBAT, L.LABEL_COMBAT_DESC), enabled, labelOn)
 
-	Header(L.SECTION_LOOK)
-	local styleChoices = {}
-	for _, style in ipairs(ns.STYLES) do styleChoices[#styleChoices + 1] = { style, L["STYLE_" .. style:upper()] } end
-	-- (the style, the font, the size and the spacing are also those of the tooltips and Wanderer's windows: never
-	-- greyed with the label; only its background follows the label alone)
-	local style = Dropdown("LABEL_STYLE", L.LABEL_STYLE, L.LABEL_STYLE_DESC, "wanderer", styleChoices,
-		function() return ns.db.label.style end,
-		function(value) ns.db.label.style = value; ns.StyleChosen(); ns.RefreshAll() end)
-	-- (each style as a small picture of itself: SettingsWindow.lua)
-	style.pictures = "style"
-	local fontChoices = {}
-	for _, font in ipairs(ns.FONTS) do fontChoices[#fontChoices + 1] = { font.key, L["FONT_" .. font.key:upper()] } end
-	Dropdown("LABEL_FONT", L.LABEL_FONT, L.LABEL_FONT_DESC, "default", fontChoices,
-		function() return ns.db.label.font end,
-		function(value) ns.db.label.font = value; ns.RefreshAll() end)
-	Slider("LABEL_SCALE", L.LABEL_SCALE, "label.scale", "%.1f", ns.RefreshAll)
-	Slider("LABEL_PADDING", L.LABEL_PADDING, "label.padding", "%d", ns.RefreshAll)
-	Under(Slider("LABEL_BG_OPACITY", L.LABEL_BG_OPACITY, "label.bgOpacity", "%d %%", ns.RefreshAll), enabled, labelOn)
-	-- (the windows are built once: a new look shows after a /reload, asked on Wanderer's card)
-	Dropdown("WINDOW_LOOK", L.WINDOW_LOOK, L.WINDOW_LOOK_DESC, "wanderer",
-		{ { "wanderer", L.WINDOW_LOOK_WANDERER }, { "game", L.WINDOW_LOOK_GAME } },
-		ns.WindowLook, ns.SetWindowLook)
-	-- (the game's windows dressed once: off, their own look comes back at the next /reload)
-	TableCheckbox("label", "gameSkins", L.LABEL_GAME_SKINS, L.LABEL_GAME_SKINS_DESC, function()
-		if not ns.db.label.gameSkins and ns.NeedReload then ns.NeedReload(L.RELOAD_FOR_GAME_SKINS) end
-		ns.RefreshGameSkins()
-	end)
+	StylesLink()
 
 	Header(L.SECTION_HIGHLIGHTS)
 	LabelCheckbox("highlight", L.LABEL_HIGHLIGHT, L.LABEL_HIGHLIGHT_DESC)
@@ -571,18 +646,7 @@ local function InterfacePage()
 	TableCheckbox("world", "filterErrors", L.WORLD_ERRORS, L.WORLD_ERRORS_DESC, ns.RefreshScreen)
 
 	Header(L.SECTION_MINIMAP_TRACKER)
-	local looks = {}
-	for _, key in ipairs(ns.LOOK_CHOICES) do looks[#looks + 1] = { key, L["LOOK_" .. key:upper()] } end
-	local minimapLook = Dropdown("MINIMAP_LOOK", L.MINIMAP_LOOK, L.MINIMAP_LOOK_DESC, "game", looks,
-		function() return ns.MinimapLook() end, function(value) ns.SetMinimapLook(value) end)
-	-- (a square map: only in Wanderer's style, which draws the map's edge itself)
-	Under(TableCheckbox("world", "squareMinimap", L.MINIMAP_SQUARE, L.MINIMAP_SQUARE_DESC, ns.RefreshMinimapLook),
-		minimapLook, function() return ns.MinimapLook() == "wanderer" end)
-	-- (the Quests module's own list in the game's place: nothing of the game's to dress)
-	Yield(Dropdown("TRACKER_LOOK", L.TRACKER_LOOK, L.TRACKER_LOOK_DESC, "game", looks,
-		function() return ns.TrackerLook() end, function(value) ns.SetTrackerLook(value) end), "trackerLook")
-	Composite("MINIMAP_LOOK", ns.MinimapLook, { "world.cleanMinimap", "world.styledMinimap" })
-	Composite("TRACKER_LOOK", ns.TrackerLook, { "world.cleanTracker", "world.styledTracker" })
+	StylesLink()
 	TableCheckbox("world", "gatherIcons", L.GATHER_ICONS, L.GATHER_ICONS_DESC, ns.RefreshIcons)
 	TableCheckbox("world", "layer", L.LAYER_OPTION, L.LAYER_OPTION_DESC, function() ns.RefreshLayer() end)
 
@@ -601,16 +665,6 @@ local function InterfacePage()
 		CloseSettings()
 		ns.ShowLevelCard(true)
 	end), levelCard, IsOn("world", "levelCard"))
-	TableCheckbox("world", "noticeLook", L.NOTICE_LOOK, L.NOTICE_LOOK_DESC, ns.RefreshNotices)
-	-- (the game's notice of the middle of the screen, as it shows now)
-	Button(L.PREVIEW_TEST_NOTICE, L.PREVIEW_TEST, L.PREVIEW_TEST_NOTICE_DESC, function()
-		local frame, info = rawget(_G, "RaidWarningFrame"), rawget(_G, "ChatTypeInfo")
-		if not frame then return end
-		-- (the frame's own method; RaidNotice_AddMessage is a deprecated name the game may not load)
-		local add = type(frame.AddMessage) == "function" and frame.AddMessage or rawget(_G, "RaidNotice_AddMessage")
-		if add then pcall(add, frame, L.NOTICE_LOOK, info and info.RAID_WARNING or { r = 1, g = 0.28, b = 0.04 }) end
-	end)
-
 	-- One choice for the fade (never, when calm, out of a fight), written in its two settings (cinema.enabled,
 	-- cinema.combatOnly: the ways to play and the profiles by place keep them); opacity and delay under it.
 	Header(L.SECTION_FADE)
@@ -618,7 +672,6 @@ local function InterfacePage()
 	for _, key in ipairs(ns.FADE_CHOICES) do fadeChoices[#fadeChoices + 1] = { key, L["CINEMA_MODE_" .. key:upper()] } end
 	local fade = Dropdown("CINEMA_MODE", L.CINEMA_MODE, L.CINEMA_MODE_DESC, "none", fadeChoices,
 		function() return ns.FadeMode() end, function(value) ns.SetFadeMode(value) end)
-	fade.segmented = true
 	Composite("CINEMA_MODE", ns.FadeMode, { "cinema.enabled", "cinema.combatOnly" })
 	local fading = function() return ns.db and ns.FadeMode() ~= "none" end
 	Under(Slider("CINEMA_ALPHA", L.CINEMA_ALPHA, "cinema.alpha", "%d %%"), fade, fading)
@@ -652,21 +705,6 @@ local function InterfacePage()
 	end), nodes, marking)
 	TableCheckbox("world", "lootSparkle", L.LOOT_SPARKLE, L.LOOT_SPARKLE_DESC, ns.Apply)
 	TableCheckbox("world", "navigation", L.NAV_MARKER, L.NAV_MARKER_DESC, ns.Apply)
-
-	-- Wanderer's own windows: the size of their words (rarely changed: folded).
-	Header(L.SECTION_WINDOWS, { advanced = true })
-	Slider("LABEL_TEXT_SCALE", L.LABEL_TEXT_SCALE, "label.textScale", "%.2f", function()
-		ns.Skin.ApplyFont()
-		ns.RefreshAll()
-	end)
-	-- (the windows take the new size when they open: not while this one is being dragged)
-	Slider("LABEL_WINDOW_SCALE", L.LABEL_WINDOW_SCALE, "label.windowScale", "%.2f")
-	-- Colour vision: one choice for the whole family (kept for this character, outside its profiles).
-	local visions = {}
-	for _, key in ipairs(ns.Skin.COLOR_MODES) do visions[#visions + 1] = { key, L["COLOR_MODE_" .. key:upper()] } end
-	Dropdown("COLOR_MODE", L.COLOR_MODE, L.COLOR_MODE_DESC, "normal", visions,
-		function() return ns.Skin.ColorMode() end,
-		ns.Skin.ChooseColorMode)
 end
 
 -- The game's picture settings (Image.lua declares its rows).
@@ -701,7 +739,6 @@ local function UnitFramesPage()
 				ns.db.unitFrames[field] = value
 				Apply()
 			end)
-		row.segmented = true
 		ns.OPTION_WORDS.paths["unitFrames." .. field] = ns.OPTION_WORDS.variables[variable]
 		return Under(row, switch, on)
 	end
@@ -755,7 +792,6 @@ local function UnitFramesPage()
 				ns.db.unitFrames.show[key] = value
 				Apply()
 			end)
-		row.segmented = true
 		ns.OPTION_WORDS.paths["unitFrames.show." .. key] = ns.OPTION_WORDS.variables[variable]
 		Under(row, switch, on)
 	end
@@ -861,7 +897,7 @@ local function ConversationsPage()
 		IsOn("scene", "enabled"))
 	TableCheckbox("scene", "hush", L.SCENE_HUSH, L.SCENE_HUSH_DESC)
 	TableCheckbox("scene", "reader", L.SCENE_READER, L.SCENE_READER_DESC, ns.RefreshReader)
-	TableCheckbox("scene", "parchment", L.SCENE_PARCHMENT, L.SCENE_PARCHMENT_DESC, ns.RefreshScene)
+	StylesLink()
 	local camera = TableCheckbox("scene", "camera", L.SCENE_CAMERA, L.SCENE_CAMERA_DESC)
 	Under(TableCheckbox("scene", "cameraShops", L.SCENE_CAMERA_SHOPS, L.SCENE_CAMERA_SHOPS_DESC),
 		camera, IsOn("scene", "camera"))
@@ -1032,20 +1068,14 @@ local function GroupPage()
 
 	-- The game's damage meter: shown by profile (the dungeons' one: shown), text only is Wanderer's.
 	Header(L.SECTION_METER)
-	local meter = Dropdown("METER_SHOW", L.METER_SHOW, L.METER_SHOW_DESC, "own",
+	Dropdown("METER_SHOW", L.METER_SHOW, L.METER_SHOW_DESC, "own",
 		{ { "own", L.METER_SHOW_OWN }, { "on", L.METER_SHOW_ON }, { "off", L.METER_SHOW_OFF } },
 		function() return ns.db.meter.show end,
 		function(value)
 			ns.db.meter.show = value
 			ns.Apply()
 		end)
-	Under(Dropdown("METER_LOOK", L.METER_LOOK, L.METER_LOOK_DESC, "game",
-		{ { "game", L.METER_LOOK_GAME }, { "text", L.METER_LOOK_TEXT } },
-		function() return ns.db.meter.look end,
-		function(value)
-			ns.db.meter.look = value
-			ns.ApplyMeter()
-		end), meter, function() return ns.db.meter.show ~= "off" end)
+	StylesLink()
 
 	Header(L.SECTION_DOTS)
 	local dots = TableCheckbox("dots", "enabled", L.DOTS_ENABLE, L.DOTS_ENABLE_DESC, ns.RefreshDots)

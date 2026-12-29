@@ -67,7 +67,7 @@ local function AutoSubject()
 	-- (nothing carried: nothing to ask on delivery)
 	if not first and cod then
 		cod = false
-		form.choices:Select("send")
+		form.choices:Refresh()
 	end
 end
 
@@ -226,7 +226,7 @@ local function Empty()
 	form.body:SetText("")
 	form.money:Set(0)
 	cod, previousItem = false, ""
-	form.choices:Select("send")
+	form.choices:Refresh()
 end
 
 -- "Clear": emptied, what it carried back into your bags.
@@ -271,7 +271,7 @@ function ns.HandDraft(toGame)
 	else
 		local gold, asked = ns.Carried()
 		cod = asked > 0
-		form.choices:Select(cod and "cod" or "send")
+		form.choices:Refresh()
 		form.money:Set(cod and asked or gold)
 	end
 end
@@ -538,17 +538,15 @@ function ns.BuildSend(frame)
 	form.attachNames:SetJustifyV("TOP")
 	-- Gold sent, or asked on delivery (only with an item: said when chosen without one).
 	form.moneyCaps = Caption(L.COL_GOLD, "kicker")
-	form.choices = Skin.Choices(page, { { "send", L.SEND_GOLD }, { "cod", L.COD } }, function(key)
-		if key == "cod" and not Attached()[1] then
-			form.choices:Select("send")
-			return Say(L.COD_NEEDS_ITEM, "warn")
-		end
+	local ways = { { id = "send", label = L.SEND_GOLD }, { id = "cod", label = L.COD } }
+	form.choices = Skin.Dropdown(page, function() return ways end, function() return cod and "cod" or "send" end, function(key)
+		if key == "cod" and not Attached()[1] then return Say(L.COD_NEEDS_ITEM, "warn") end
 		cod = key == "cod"
 		Clamp()
 		Say(nil)
 		ns.DrawSend()
-	end, Skin.BUTTON.small)
-	form.choices:Select("send")
+	end, nil, 140)
+	form.choices:SetHeight(Skin.BUTTON.small)
 	form.money = Skin.Money(page, function()
 		Clamp()
 		if form.postage then ns.DrawSend() end

@@ -106,7 +106,7 @@ function ns.ChangedSettings()
 			entry.paths[#entry.paths + 1] = path
 			if path < entry.path then entry.path = path end
 		elseif type(value) == type(default) and not Same(value, default) then
-			list[#list + 1] = { path = path, paths = { path }, value = value, default = default, words = words }
+			list[#list + 1] = { path = path, paths = words.with or { path }, value = value, default = default, words = words }
 		end
 	end)
 	for _, entry in pairs(composite) do
@@ -121,9 +121,10 @@ end
 
 -- A value as the options say it: on or off, the dropdown's words, the slider's format.
 function ns.SettingText(words, value)
-	if type(value) == "boolean" then return value and L.CHANGES_ON or L.CHANGES_OFF end
 	words = words or {}
-	if type(value) == "string" then
+	-- (a yes or no between two looks says the look)
+	if type(value) == "boolean" and not words.choices then return value and L.CHANGES_ON or L.CHANGES_OFF end
+	if type(value) == "string" or type(value) == "boolean" then
 		local choices = words.choices
 		if type(choices) == "function" then
 			local ok, made = pcall(choices)
@@ -132,7 +133,7 @@ function ns.SettingText(words, value)
 		for _, choice in ipairs(type(choices) == "table" and choices or {}) do
 			if choice[1] == value then return tostring(choice[2]) end
 		end
-		return value
+		return tostring(value)
 	end
 	if type(value) == "number" then
 		local format = words.format
