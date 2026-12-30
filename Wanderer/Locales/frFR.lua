@@ -1741,7 +1741,6 @@ for key, text in pairs({
 	WELCOME_IMAGE_ALL_DESC = "Ferme l'accueil et ouvre la page Image des réglages.",
 	GROUPLANG_WAIT = "Nouvelle recherche possible dans %d s.",
 	IMAGE_REFUSED = "Le jeu n'accepte pas cette valeur : %s.",
-	WELCOME_AFTER_FIGHT = "En combat : la bienvenue s'ouvre à la fin.",
 	MODULE_ADVENTURES_SHORT = "votre livre d'aventures, vos quêtes et vos groupes",
 	MODULE_ADVENTURES = "Un livre d'aventures (où aller, quêtes, zones, donjons et raids, accès et clés, boss et butin, secrets, livres), la liste de quêtes à l'écran, la recherche de groupe et le carnet de sorties.",
 	MODULE_GUILD_SHORT = "votre guilde dans une fenêtre : les membres, leurs fiches, le journal et les outils des officiers",

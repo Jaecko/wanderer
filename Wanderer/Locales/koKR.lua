@@ -1741,7 +1741,6 @@ for key, text in pairs({
 	WELCOME_IMAGE_ALL_DESC = "환영 창을 닫고 설정의 화면 페이지를 엽니다.",
 	GROUPLANG_WAIT = "%d초 후에 다시 검색할 수 있습니다.",
 	IMAGE_REFUSED = "게임이 이 값을 받아들이지 않습니다: %s.",
-	WELCOME_AFTER_FIGHT = "전투 중: 환영 창은 전투가 끝나면 열립니다.",
 	MODULE_ADVENTURES_SHORT = "모험의 책, 퀘스트, 파티",
 	MODULE_ADVENTURES = "모험의 책(갈 곳, 퀘스트, 지역, 던전과 공격대, 입장 조건과 열쇠, 우두머리와 전리품, 비밀, 책), 화면의 퀘스트 목록, 파티 찾기, 원정 기록.",
 	MODULE_GUILD_SHORT = "길드를 한 창에서: 길드원, 길드원 정보, 길드 기록, 관리자 도구",

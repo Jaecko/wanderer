@@ -1741,7 +1741,6 @@ for key, text in pairs({
 	WELCOME_IMAGE_ALL_DESC = "Schließt die Begrüßung und öffnet die Seite Bild der Einstellungen.",
 	GROUPLANG_WAIT = "Neue Suche in %d s möglich.",
 	IMAGE_REFUSED = "Das Spiel nimmt diesen Wert nicht an: %s.",
-	WELCOME_AFTER_FIGHT = "Im Kampf: Die Begrüßung öffnet sich, wenn er vorbei ist.",
 	MODULE_ADVENTURES_SHORT = "dein Abenteuerbuch, deine Quests und deine Gruppen",
 	MODULE_ADVENTURES = "Ein Abenteuerbuch (wohin als Nächstes, Quests, Zonen, Dungeons und Schlachtzüge, Zugänge und Schlüssel, Bosse und Beute, Geheimnisse, Bücher), die Questliste auf dem Bildschirm, die Gruppensuche und das Laufbuch.",
 	MODULE_GUILD_SHORT = "deine Gilde in einem Fenster: Mitglieder, ihre Steckbriefe, das Protokoll und die Offizierswerkzeuge",

@@ -1795,11 +1795,6 @@ end
 
 function ns.ShowWelcome()
 	if not ns.root then return end
-	if InCombatLockdown() then
-		ns.Tell(L.WELCOME_AFTER_FIGHT)
-		ns.Util.AfterFight("welcome", ns.ShowWelcome)
-		return
-	end
 	if not window then CreateWindow() end
 	if window:IsShown() then ShowStep(1) else window:Show() end
 end
@@ -1845,7 +1840,7 @@ function ns.InitWelcome()
 	if ns.Welcomed() then return end
 	local frame = CreateFrame("Frame")
 	frame:RegisterEvent("PLAYER_ENTERING_WORLD")
-	-- Never over a fight, nor over another addon's first window: it waits for the next quiet moment.
+	-- Never over another addon's first window: it waits until that one closes.
 	local function Due()
 		return not ns.Welcomed() and not (window and window:IsShown())
 	end
@@ -1854,18 +1849,7 @@ function ns.InitWelcome()
 		if ns.Welcomed() then return end
 		C_Timer.After(_G.NaowhForever and SHOW_DELAY_BESIDE or SHOW_DELAY, function()
 			if not Due() then return end
-			if InCombatLockdown() then
-				self:RegisterEvent("PLAYER_REGEN_ENABLED")
-				return
-			end
-			ns.AfterOtherWelcome(function()
-				if not Due() then return end
-				if InCombatLockdown() then
-					self:RegisterEvent("PLAYER_REGEN_ENABLED")
-				else
-					ns.ShowWelcome()
-				end
-			end)
+			ns.AfterOtherWelcome(function() if Due() then ns.ShowWelcome() end end)
 		end)
 	end)
 end

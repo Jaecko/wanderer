@@ -1741,7 +1741,6 @@ for key, text in pairs({
 	WELCOME_IMAGE_ALL_DESC = "关闭欢迎窗口，打开设置中的画面页。",
 	GROUPLANG_WAIT = "%d秒后可再次搜索。",
 	IMAGE_REFUSED = "游戏不接受这个数值：%s。",
-	WELCOME_AFTER_FIGHT = "战斗中：战斗结束后打开欢迎界面。",
 	MODULE_ADVENTURES_SHORT = "你的冒险之书、任务和队伍",
 	MODULE_ADVENTURES = "一本冒险之书（去哪里、任务、区域、地下城和团队副本、进入条件和钥匙、首领和掉落、秘密、书籍），屏幕上的任务列表、队伍查找和出行记录。",
 	MODULE_GUILD_SHORT = "在一个窗口中查看公会：成员、成员资料、公会日志和官员工具",

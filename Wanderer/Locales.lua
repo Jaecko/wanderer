@@ -1755,7 +1755,6 @@ local L = {
 	WELCOME_IMAGE_ALL_DESC = "Closes the welcome and opens the Picture page of the settings.",
 	GROUPLANG_WAIT = "Next search possible in %d s.",
 	IMAGE_REFUSED = "The game does not accept this value: %s.",
-	WELCOME_AFTER_FIGHT = "In a fight: the welcome opens when it ends.",
 	MODULE_ADVENTURES_SHORT = "your adventure book, your quests and your groups",
 	MODULE_ADVENTURES = "An adventure book (where to go, quests, zones, dungeons and raids, access and keys, bosses and loot, secrets, books), the quest list on screen, the group finder and the run book.",
 	MODULE_GUILD_SHORT = "your guild in one window: members, their sheets, the log and the officers' tools",

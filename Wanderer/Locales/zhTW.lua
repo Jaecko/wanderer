@@ -1741,7 +1741,6 @@ for key, text in pairs({
 	WELCOME_IMAGE_ALL_DESC = "關閉歡迎視窗，開啟設定中的畫面頁面。",
 	GROUPLANG_WAIT = "%d秒後可再次搜尋。",
 	IMAGE_REFUSED = "遊戲不接受這個數值：%s。",
-	WELCOME_AFTER_FIGHT = "戰鬥中：戰鬥結束後開啟歡迎畫面。",
 	MODULE_ADVENTURES_SHORT = "你的冒險之書、任務和隊伍",
 	MODULE_ADVENTURES = "一本冒險之書（去哪裡、任務、區域、地城和團隊副本、進入條件和鑰匙、首領和掉落、秘密、書籍），畫面上的任務清單、隊伍搜尋和出行紀錄。",
 	MODULE_GUILD_SHORT = "在一個視窗中查看公會：成員、成員資料、公會日誌和幹部工具",

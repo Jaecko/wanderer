@@ -1741,7 +1741,6 @@ for key, text in pairs({
 	WELCOME_IMAGE_ALL_DESC = "Cierra la bienvenida y abre la página Imagen de los ajustes.",
 	GROUPLANG_WAIT = "Podrás volver a buscar en %d s.",
 	IMAGE_REFUSED = "El juego no acepta este valor: %s.",
-	WELCOME_AFTER_FIGHT = "En combate: la bienvenida se abrirá cuando termine.",
 	MODULE_ADVENTURES_SHORT = "tu libro de aventuras, tus misiones y tus grupos",
 	MODULE_ADVENTURES = "Un libro de aventuras (adónde ir, misiones, zonas, mazmorras y bandas, accesos y llaves, jefes y botín, secretos, libros), la lista de misiones en pantalla, la búsqueda de grupo y el cuaderno de salidas.",
 	MODULE_GUILD_SHORT = "tu hermandad en una ventana: miembros, sus fichas, el registro y las herramientas de oficiales",
