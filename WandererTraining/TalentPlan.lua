@@ -290,7 +290,11 @@ function ns.PlanFromYours()
 	return true
 end
 
-function ns.PlanClear() ns.SetPlanSteps({}) end
+-- (plan: the one a question was asked about; another shown meanwhile is left as it is)
+function ns.PlanClear(plan)
+	if plan and plan ~= ns.CurrentPlan() then return end
+	ns.SetPlanSteps({})
+end
 
 -- Plans, each with its name and note; the one shown changed, one for each specialization.
 function ns.ChoosePlan(index)
@@ -310,31 +314,40 @@ function ns.NewPlan(name, copy)
 	return store.chosen
 end
 
-function ns.RenamePlan(name)
+-- (plan: the one it was asked about, the one shown when not said)
+function ns.RenamePlan(name, plan)
 	if not (name and name ~= "") then return false end
-	ns.CurrentPlan().name = name
+	plan = plan or ns.CurrentPlan()
+	plan.name = name
 	Told()
 	return true
 end
 
-function ns.SetPlanNote(note)
-	ns.CurrentPlan().note = note or ""
+function ns.SetPlanNote(note, plan)
+	plan = plan or ns.CurrentPlan()
+	plan.note = note or ""
 	Told()
 end
 
--- The plan shown taken away (the last one is only emptied).
-function ns.DeletePlan()
+-- A plan taken away: the one it was asked about, the one shown when not said (the last one is only emptied).
+function ns.DeletePlan(plan)
 	local store = ns.PlanStore()
+	local gone = store.chosen
+	if plan then
+		gone = nil
+		for index, one in ipairs(store.list) do if one == plan then gone = index end end
+		if not gone then return false end
+	end
 	if #store.list <= 1 then
 		ns.PlanClear()
 		return false
 	end
-	local gone = store.chosen
 	table.remove(store.list, gone)
 	for group, index in pairs(store.forSpec) do
 		if index == gone then store.forSpec[group] = nil elseif index > gone then store.forSpec[group] = index - 1 end
 	end
-	store.chosen = math.max(1, math.min(gone, #store.list))
+	if gone < store.chosen then store.chosen = store.chosen - 1 end
+	store.chosen = math.max(1, math.min(store.chosen, #store.list))
 	Told()
 	return true
 end

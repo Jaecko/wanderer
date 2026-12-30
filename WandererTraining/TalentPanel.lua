@@ -821,7 +821,10 @@ local function MakePanel()
 			local build = Row("build")
 			build.buttons = {
 				Skin.SmallButton(build, L.PLAN_FROM_YOURS, function() ns.PlanFromYours() end, L.PLAN_FROM_YOURS_DESC),
-				Skin.SmallButton(build, L.PLAN_CLEAR, function() Skin.Ask(L.PLAN_CLEAR_ASK, function() ns.PlanClear() end) end),
+				Skin.SmallButton(build, L.PLAN_CLEAR, function()
+					local plan = ns.CurrentPlan()
+					Skin.Ask(L.PLAN_CLEAR_ASK, function() ns.PlanClear(plan) end)
+				end),
 			}
 			local compare = Row("compare")
 			compare:SetHeight(24)
@@ -837,13 +840,23 @@ local function MakePanel()
 			view.compareBox:SetPoint("LEFT", compare, "LEFT")
 			local plans = Row("plans")
 			view.tie = Skin.SmallButton(plans, L.PLAN_TIE, function() ns.TiePlanToSpec(not ns.PlanTiedTo()) end, L.PLAN_TIE_DESC)
+			-- (each question keeps the plan it was asked about: another may be chosen before the answer)
 			plans.buttons = {
 				Skin.SmallButton(plans, L.PLAN_NEW, function() Skin.AskText(L.PLAN_NEW_ASK, "", function(name) ns.NewPlan(name, false) end, 40, true) end),
 				Skin.SmallButton(plans, L.COPY, function() ns.NewPlan(L.PLAN_COPY_NAME:format(ns.CurrentPlan().name), true) end),
-				Skin.SmallButton(plans, L.RENAME, function() Skin.AskText(L.PLAN_RENAME_ASK, ns.CurrentPlan().name, function(name) ns.RenamePlan(name) end, 40) end),
-				Skin.SmallButton(plans, L.PLAN_NOTE, function() Skin.AskText(L.PLAN_NOTE_ASK, ns.CurrentPlan().note, function(note) ns.SetPlanNote(note) end, 200, true) end),
+				Skin.SmallButton(plans, L.RENAME, function()
+					local plan = ns.CurrentPlan()
+					Skin.AskText(L.PLAN_RENAME_ASK, plan.name, function(name) ns.RenamePlan(name, plan) end, 40)
+				end),
+				Skin.SmallButton(plans, L.PLAN_NOTE, function()
+					local plan = ns.CurrentPlan()
+					Skin.AskText(L.PLAN_NOTE_ASK, plan.note, function(note) ns.SetPlanNote(note, plan) end, 200, true)
+				end),
 				view.tie,
-				Skin.SmallButton(plans, L.DELETE, function() Skin.Ask(L.PLAN_DELETE_ASK:format(ns.CurrentPlan().name), function() ns.DeletePlan() end) end),
+				Skin.SmallButton(plans, L.DELETE, function()
+					local plan = ns.CurrentPlan()
+					Skin.Ask(L.PLAN_DELETE_ASK:format(plan.name), function() ns.DeletePlan(plan) end)
+				end),
 			}
 			local share = Row("share")
 			view.inspect = Skin.SmallButton(share, L.SHARE_COPY_INSPECTED, function()
