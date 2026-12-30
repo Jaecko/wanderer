@@ -257,6 +257,7 @@ local LOCALES = {
 		ALERT_COD = "To pay before taking",
 		ALERT_COD_LINE = "From %s. Never taken with the rest.",
 		ALERT_LOOK = "Look",
+		SEND_CHANGED = "The letter changed since the question: nothing was sent.",
 	},
 }
 ns.LOCALES = LOCALES

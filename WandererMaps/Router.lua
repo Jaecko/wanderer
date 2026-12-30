@@ -317,8 +317,10 @@ local function LeftOfWay(route)
 	return total
 end
 
+-- again: the look made now and then; you stand still, the same step on the same way: nothing worked out again.
 local lastSaid = 0
-function ns.BetterWay()
+local looked = {}
+function ns.BetterWay(again)
 	local settings = ns.Settings()
 	local route = ns.Route()
 	local step = ns.CurrentStep()
@@ -327,8 +329,11 @@ function ns.BetterWay()
 	-- (a crossing or the stone under way: kept)
 	local leg = route.legs and route.legs[route.leg or 1]
 	if leg and leg.kind ~= "walk" then return false end
+	local x, y = ns.Here()
+	if again and x and x == looked.x and y == looked.y and step == looked.step and route.legs == looked.legs then return false end
 	local left = LeftOfWay(route)
 	if not left then return false end
+	looked.x, looked.y, looked.step, looked.legs = x, y, step, route.legs
 	local wx, wy, instance = ns.WorldOf(step.map, step.x, step.y)
 	if not wx then return false end
 	local legs = ns.Plan({ wx = wx, wy = wy, instance = instance, map = step.map, x = step.x, y = step.y, title = step.title })
@@ -356,7 +361,7 @@ function ns.InitRouter()
 		local route = ns.Route()
 		local on = ns.On() and route and route.steps and route.steps[1] ~= nil
 		if on and not ticker then
-			ticker = C_Timer.NewTicker(LOOK_EVERY, function() ns.BetterWay() end)
+			ticker = C_Timer.NewTicker(LOOK_EVERY, function() ns.BetterWay(true) end)
 		elseif not on and ticker then
 			ticker:Cancel()
 			ticker = nil

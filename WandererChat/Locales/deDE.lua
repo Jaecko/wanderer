@@ -240,4 +240,5 @@ ns.LOCALES.deDE = {
 	LINES_KNOWN = "Wer ist das?",
 	MESSAGES_START = "Klicke im Chat auf einen Namen, um dieser Person zu schreiben: Das Gespräch öffnet sich hier.",
 	MESSAGES_START_PAD = "Wähle in den Zeilen des Chats die Zeile einer Person, um ihr zu schreiben: Das Gespräch öffnet sich hier.",
+	MESSAGES_LOCKED = "Das Spiel verschickt gerade keine Nachrichten: Euer Text bleibt in der Zeile, sendet ihn gleich noch einmal.",
 }

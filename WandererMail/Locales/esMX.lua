@@ -253,4 +253,5 @@ ns.LOCALES.esES = {
 	ALERT_COD = "Hay que pagar antes de recoger",
 	ALERT_COD_LINE = "De %s. Nunca se recoge con lo demás.",
 	ALERT_LOOK = "Ver",
+	SEND_CHANGED = "La carta ha cambiado desde la pregunta: no se ha enviado nada.",
 }

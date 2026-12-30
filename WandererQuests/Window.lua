@@ -822,7 +822,12 @@ end
 
 -- A quest taken, given back, a level gained: where you stand, drawn again (once, a moment after).
 local Again = Later(0.5, function()
-	if window and window:IsShown() then Shown() end
+	if window and window:IsShown() then return Shown() end
+	-- (the sheet beside another window, the Maps module's atlas)
+	if ns.SheetShown() then
+		ns.ReadYou()
+		ns.RefreshSheet()
+	end
 end)
 -- An item the game was fetching (a reward, a book), a book picked up: the page drawn again.
 local Redraw = Later(0.3, function()
@@ -857,6 +862,11 @@ end
 
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event, ...)
+	-- (an objective done: "to hand in", under your eyes)
+	if event == "UNIT_QUEST_LOG_CHANGED" then
+		if U.Clean((...)) == "player" and (window and window:IsShown() or ns.SheetShown()) then Again() end
+		return
+	end
 	if event == "ZONE_CHANGED_NEW_AREA" then return NearDungeon() end
 	if event == "BAG_UPDATE_DELAYED" then return Redraw() end -- (heard only while the window is shown, as the next one)
 	-- (the game's quest windows loaded later: the buttons put there then)
@@ -875,7 +885,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 	if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_LEVEL_UP" or event == "QUEST_TURNED_IN" then ns.ForgetGear() end
 	-- (the givers on the world map: one quest less or more to take)
 	if event ~= "PLAYER_EQUIPMENT_CHANGED" then ns.MapPinsSoon() end
-	if window and window:IsShown() then Again() end
+	if window and window:IsShown() or ns.SheetShown() then Again() end
 end)
 
 -- The names and rewards the game sends, your bags (often, everywhere): heard only while the window is shown.
@@ -1059,7 +1069,7 @@ function ns.Init()
 	SlashCmdList.WANDERERQUESTS = function() ns.Toggle() end
 	ns.ready = true
 	for _, event in ipairs({ "QUEST_TURNED_IN", "QUEST_ACCEPTED", "QUEST_REMOVED", "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA",
-		"PLAYER_EQUIPMENT_CHANGED" }) do
+		"PLAYER_EQUIPMENT_CHANGED", "UNIT_QUEST_LOG_CHANGED" }) do
 		pcall(events.RegisterEvent, events, event)
 	end
 	if not Attach() then events:RegisterEvent("ADDON_LOADED") end

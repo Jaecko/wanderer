@@ -253,4 +253,5 @@ ns.LOCALES.koKR = {
 	ALERT_COD = "받기 전에 지불해야 함",
 	ALERT_COD_LINE = "보낸 사람: %s. 다른 것과 함께 받지 않습니다.",
 	ALERT_LOOK = "보기",
+	SEND_CHANGED = "질문 이후 편지가 바뀌어 아무것도 보내지 않았습니다.",
 }

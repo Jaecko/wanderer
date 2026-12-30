@@ -246,7 +246,8 @@ end
 
 -- Close enough to be inspected (unknown counts as close).
 local function InReach(unit)
-	if not CheckInteractDistance then return true end
+	-- (the game forbids the question to addons in a fight)
+	if not CheckInteractDistance or InCombatLockdown() then return true end
 	local close = Safe(CheckInteractDistance, unit, 1)
 	return IsSecret(close) or close ~= false
 end

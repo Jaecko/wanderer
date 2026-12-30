@@ -956,6 +956,13 @@ function ns.NewInventory(spec)
 		end
 		local function Accept(withCostly)
 			local lot = Lot(withCostly)
+			-- (marked to be kept while it was asked: kept)
+			for index = #lot, 1, -1 do
+				if ns.NeverSold(lot[index].id) then
+					table.remove(lot, index)
+					aside = aside + 1
+				end
+			end
 			if not lot[1] then return end
 			-- (the merchant gone since the question: nothing sold, the selection kept as it was)
 			if W.SellItems(lot) == false then return end

@@ -2360,6 +2360,7 @@ end
 local EVENTS = { "UNIT_HEAL_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_PREDICTION", "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED", "UNIT_DISPLAYPOWER", "UNIT_MAXPOWER", "UPDATE_SHAPESHIFT_FORM", "GROUP_ROSTER_UPDATE",
 	"UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE", "INSTANCE_ENCOUNTER_ENGAGE_UNIT", "UNIT_PET", "UNIT_CONNECTION", "UNIT_FACTION",
 	"UNIT_THREAT_SITUATION_UPDATE", "UNIT_FLAGS", "PLAYER_UPDATE_RESTING", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
+local HEALS = { UNIT_HEAL_ABSORB_AMOUNT_CHANGED = true, UNIT_HEAL_PREDICTION = true }
 -- (those events, while the look is on, draw the portraits too: Portraits.lua leaves them to it)
 ns.UF_EVENTS = {}
 for _, event in ipairs(EVENTS) do ns.UF_EVENTS[event] = true end
@@ -2371,6 +2372,15 @@ function ns.InitUnitFrames()
 		-- (a unit's event for a unit none of these frames shows: nothing to draw; raids fire them all the time)
 		if event:sub(1, 5) == "UNIT_" and not ns.UF_UNITS[Clean(unit) or ""] then return end
 		if not On() then return end
+		-- (heals on their way, or absorbed: only their bands on the bars showing that unit, never the portraits)
+		if HEALS[event] then
+			unit = Clean(unit)
+			for _, state in pairs(dressed) do
+				local shown = state.mirrored and state.mirror and state.health
+				if shown and (shown == unit or Clean(Safe(UnitIsUnit, shown, unit))) then Absorb(state.mirror, shown) end
+			end
+			return
+		end
 		-- (out of a fight: everything drawn again, whatever a fight left behind; the pieces it could not make, made)
 		if event == "PLAYER_REGEN_ENABLED" then
 			return ns.ApplyUnitFrames()

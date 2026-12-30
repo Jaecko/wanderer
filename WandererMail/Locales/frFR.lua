@@ -253,4 +253,5 @@ ns.LOCALES.frFR = {
 	ALERT_COD = "À payer avant de prendre",
 	ALERT_COD_LINE = "De %s. Jamais pris avec le reste.",
 	ALERT_LOOK = "Regarder",
+	SEND_CHANGED = "La lettre a changé depuis la question : rien n'est parti.",
 }

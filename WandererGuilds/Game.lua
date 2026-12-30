@@ -70,11 +70,11 @@ function ns.RankButton(under, up)
 	end, function() ns.AskAgainSoon() C_Timer.After(1, ns.Ask) end)
 end
 
--- A player invited into the guild by the game's own command, the name taken from a field.
+-- A player invited into the guild by the game's own command, the name taken from a field (two words: Forever has such names).
 function ns.InviteButton(under, field)
 	return ns.SecureOver(under, "WandererGuildsInvite", function()
 		local name = field and strtrim(field:GetText() or "") or ""
-		if name == "" or name:find("[%s/]") or not ns.Guild().can.invite or ns.Banned(name) then return nil end
+		if name == "" or name:find("[%c/]") or not ns.Guild().can.invite or ns.Banned(name) then return nil end
 		return { "macro", "/ginvite " .. name }
 	end, function()
 		field:SetText("")

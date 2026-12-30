@@ -240,4 +240,5 @@ ns.LOCALES.zhTW = {
 	LINES_KNOWN = "這是誰？",
 	MESSAGES_START = "點擊聊天中的名字來寫訊息給對方：對話會在這裡開啟。",
 	MESSAGES_START_PAD = "在聊天的每一行中選擇某人的一行來寫訊息給對方：對話會在這裡開啟。",
+	MESSAGES_LOCKED = "遊戲目前無法傳送訊息：你的文字會留在輸入欄中，請稍後再傳送。",
 }

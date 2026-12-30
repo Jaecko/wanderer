@@ -382,8 +382,10 @@ local function StoreBank(sender, text)
 	local t, rank, tabs = text:match("^(%d+)~(%d+)~(.*)$")
 	t, rank = tonumber(t), tonumber(rank)
 	if not t then return end
+	-- (a clock ahead of yours never holds back the readings to come)
+	t = math.min(t, Now())
 	local data = ns.GuildData()
-	if type(data.bank) == "table" and (data.bank.t or 0) >= t then return end
+	if type(data.bank) == "table" and math.min(data.bank.t or 0, Now()) >= t then return end
 	local bank = { t = t, by = sender, rank = rank, tabs = {} }
 	for _, piece in ipairs(Split(tabs, ";")) do
 		local tab, name, items = piece:match("^(%d+)=([^=]*)=(.*)$")

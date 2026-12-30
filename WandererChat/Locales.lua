@@ -244,6 +244,7 @@ local LOCALES = {
 		LINES_KNOWN = "Who they are",
 		MESSAGES_START = "Click a name in the chat to write to them: the conversation opens here.",
 		MESSAGES_START_PAD = "Choose someone's line among the chat's lines to write to them: the conversation opens here.",
+		MESSAGES_LOCKED = "The game sends no message right now: your words stay in the line, send them again in a moment.",
 	},
 }
 ns.LOCALES = LOCALES

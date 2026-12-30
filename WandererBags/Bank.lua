@@ -191,6 +191,12 @@ end
 -- opening. So the game's own tab is never changed from here: the account's bank shown, a right click is ours.
 function ns.OurRightClick() return atBank and not gameShown and bankType ~= nil and bankType == Types().Account end
 
+-- What its merchant would still take back: into the account's bank, that is lost.
+local function Refundable(item)
+	local place = ItemLocation and Safe(ItemLocation.CreateFromBagAndSlot, ItemLocation, item.bag, item.slot)
+	return place and C_Item and Clean(Safe(C_Item.CanBeRefunded, place)) and true or false
+end
+
 -- Into the account's bank (what could still be refunded asks first, as in the game), or out of it.
 function ns.RightClick(item, inBank)
 	if not (item and ns.OurRightClick()) then return end
@@ -201,8 +207,7 @@ function ns.RightClick(item, inBank)
 		if not (ns.OurRightClick() and type(info) == "table" and Clean(info.itemID) == item.id) then return end
 		Safe(C_Container.UseContainerItem, item.bag, item.slot, nil, kind)
 	end
-	local place = ItemLocation and Safe(ItemLocation.CreateFromBagAndSlot, ItemLocation, item.bag, item.slot)
-	if place and C_Item and Clean(Safe(C_Item.CanBeRefunded, place)) and _G.END_REFUND then return W.Skin.Ask(_G.END_REFUND, Deposit) end
+	if _G.END_REFUND and Refundable(item) then return W.Skin.Ask(_G.END_REFUND, Deposit) end
 	Deposit()
 end
 
@@ -443,17 +448,31 @@ function ns.DepositChosen(items, done)
 	for _, item in ipairs(items or {}) do
 		if item.id then list[#list + 1] = { bag = item.bag, slot = item.slot, id = item.id } end
 	end
-	return MoveOneByOne(list, function(entry)
-		local info = StillThere(entry)
-		if not info then return nil end
-		entry.count = Clean(info.stackCount) or 1
-		-- (a right click's move: into the tab shown; an older bank has but one)
-		Safe(C_Container.UseContainerItem, entry.bag, entry.slot, nil, type(bankType) == "number" and bankType or nil)
-		return "sent"
-	end, function(job)
-		SayDeposited(job)
-		if done then done(job.done) end
-	end)
+	-- (the bank shown now, for all of them: another tab opened meanwhile changes nothing)
+	local kind = type(bankType) == "number" and bankType or nil
+	local function Go()
+		return MoveOneByOne(list, function(entry)
+			local info = StillThere(entry)
+			if not info then return nil end
+			entry.count = Clean(info.stackCount) or 1
+			-- (a right click's move: into the tab shown; an older bank has but one)
+			Safe(C_Container.UseContainerItem, entry.bag, entry.slot, nil, kind)
+			return "sent"
+		end, function(job)
+			SayDeposited(job)
+			if done then done(job.done) end
+		end)
+	end
+	-- (into the account's: a refund lost asks first, as for one item)
+	if kind and kind == Types().Account and _G.END_REFUND then
+		for _, entry in ipairs(list) do
+			if Refundable(entry) then
+				W.Skin.Ask(_G.END_REFUND, Go)
+				return false
+			end
+		end
+	end
+	return Go()
 end
 
 -- An outfit's pieces out of the bank ------------------------------------------------------------------------

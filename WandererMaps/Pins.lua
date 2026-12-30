@@ -200,6 +200,10 @@ function Route:Look(elapsed)
 	self.since = (self.since or 0) + elapsed
 	if self.since < LOOK_EVERY then return end
 	self.since = 0
+	-- (you stand still: the same dots)
+	local map = self:GetMap()
+	local x, y = YouOn(map and map:GetMapID())
+	if x == self.youX and y == self.youY then return end
 	self:Draw()
 end
 
@@ -218,6 +222,7 @@ function Route:Draw()
 	local yardsPerPixel = mapYards and mapYards / (width * toScreen) or nil
 	local list = {}
 	local youX, youY = YouOn(mapID)
+	self.youX, self.youY = youX, youY
 	if youX and points[1] and points[1].current then list[1] = { youX, youY } end
 	for _, point in ipairs(points) do list[#list + 1] = point end
 	local count = 0

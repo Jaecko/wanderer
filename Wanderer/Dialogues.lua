@@ -101,22 +101,36 @@ local function ClearMarks()
 	for _, coin in pairs(marked) do coin:Hide() end
 end
 
--- The reward to choose that sells for the most, by its place: nil under two choices, no price known, or the option off.
+local pricesAsked = {} -- link -> asked of the game, once a reward page
+
+-- The reward to choose that sells for the most, by its place: nil under two choices, a price still on its way (the item
+-- asked for: never the coin on the wrong one), none worth anything, or the option off.
 -- (the scenes' rewards too, Scene.lua)
 function ns.BestChoice()
 	local db = ns.db
 	local count = Clean(Safe(GetNumQuestChoices)) or 0
 	if not (db and db.enabled and db.quest.bestReward) or count < 2 then return nil end
-	local best, bestPrice = nil, 0
+	local best, bestPrice, waited = nil, 0, false
 	for index = 1, count do
 		-- (the whole reward: its price times how many it gives)
 		local _, _, many = Safe(GetQuestItemInfo, "choice", index)
-		local price = (U.SellPrice(Safe(GetQuestItemLink, "choice", index)) or 0) * (Clean(many) or 1)
+		local link = Clean(Safe(GetQuestItemLink, "choice", index))
+		local each = link and U.SellPrice(link)
+		if not each then
+			if link and not pricesAsked[link] then
+				pricesAsked[link] = true
+				U.LoadItem(link)
+			end
+			waited = true
+		end
+		local price = (each or 0) * (Clean(many) or 1)
 		if price > bestPrice then best, bestPrice = index, price end
 	end
+	if waited then return nil end
 	return best
 end
 
+local rewardPage = false
 local function MarkBestReward()
 	ClearMarks()
 	local rewards = QuestInfoFrame and rawget(QuestInfoFrame, "rewardsFrame")
@@ -138,10 +152,21 @@ local function MarkBestReward()
 	coin:Show()
 end
 
-local function OnEvent(_, event)
+-- (the rewards' items come many at once: marked once for all, while their page is open)
+local markSoon = U.Debounce(0.1, function() if rewardPage then MarkBestReward() end end)
+
+local function OnEvent(self, event)
+	if event == "GET_ITEM_INFO_RECEIVED" then return markSoon() end
 	answered[event] = nil
-	if event == "QUEST_FINISHED" then return ClearMarks() end
+	if event == "QUEST_FINISHED" then
+		rewardPage = false
+		self:UnregisterEvent("GET_ITEM_INFO_RECEIVED")
+		return ClearMarks()
+	end
 	if event == "QUEST_COMPLETE" then
+		rewardPage = true
+		wipe(pricesAsked)
+		self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 		-- The reward buttons are laid out by the game first.
 		C_Timer.After(0, MarkBestReward)
 	end

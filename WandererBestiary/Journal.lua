@@ -250,7 +250,8 @@ local function Looted()
 		local sources = { Safe(GetLootSourceInfo, slot) }
 		for at = 1, #sources, 2 do
 			local guid, amount = Clean(sources[at]), Clean(sources[at + 1])
-			local id = U.NpcID(guid)
+			-- (a corpse's only: a vein, a chest, an herb have numbers of their own, some of them a creature's too)
+			local id = guid and (guid:find("^Creature") or guid:find("^Vehicle")) and U.NpcID(guid)
 			if id and ns.Known(id) then
 				shown[guid] = shown[guid] or {}
 				if item then shown[guid][item] = (shown[guid][item] or 0) + (tonumber(amount) or 1) end

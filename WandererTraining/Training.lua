@@ -838,13 +838,15 @@ local held, heldAt
 function ns.RankInHand()
 	if placing or not (GetCursorInfo and ns.Settings()) then return end
 	local kind, _, _, id = GetCursorInfo()
-	if kind == "spell" and id then held, heldAt = id, GetTime() end
+	-- (held as long as you like: the moment counts from when your hand is empty)
+	if kind == "spell" and id then held, heldAt = id, nil
+	elseif held and not heldAt then heldAt = GetTime() end
 end
 
 function ns.RankPlaced(slot)
 	if placing or not (held and GetActionInfo and type(slot) == "number" and ns.Settings()) then return false end
 	local kind, id = GetActionInfo(slot)
-	if kind ~= "spell" or id ~= held or GetTime() - heldAt > 2 then return false end
+	if kind ~= "spell" or id ~= held or heldAt and GetTime() - heldAt > 2 then return false end
 	held = nil
 	if not ns.BestRank(id) or ns.DB().keepRanks[id] then return false end
 	ns.KeepRank(id, true)

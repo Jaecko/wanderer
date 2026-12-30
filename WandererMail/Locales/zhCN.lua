@@ -253,4 +253,5 @@ ns.LOCALES.zhCN = {
 	ALERT_COD = "需先付款",
 	ALERT_COD_LINE = "寄件人：%s。绝不会和其他东西一起收取。",
 	ALERT_LOOK = "查看",
+	SEND_CHANGED = "信件在询问后有改动：没有寄出任何东西。",
 }

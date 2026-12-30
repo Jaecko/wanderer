@@ -480,7 +480,8 @@ local function Prices(rewards)
 		local itemLink = Clean(Safe(GetQuestItemLink, reward.kind, reward.index))
 		local unknown
 		reward.compare, unknown, reward.compareWord = Compare(reward, itemLink)
-		if unknown then missing = true end
+		-- (its link itself not there yet: read again when the items come)
+		if unknown or not itemLink then missing = true end
 		if reward.kind == "choice" then
 			choices = choices + 1
 			local price = U.SellPrice(itemLink)
@@ -495,6 +496,15 @@ local function Prices(rewards)
 		for _, reward in ipairs(rewards) do reward.price = nil end
 	end
 	return missing
+end
+
+-- What Prices says of the rewards, in one word to compare.
+function ns.SceneTold(rewards)
+	local words = {}
+	for index, reward in ipairs(rewards) do
+		words[index] = tostring(reward.best) .. tostring(reward.price) .. tostring(reward.compare) .. tostring(reward.compareWord)
+	end
+	return table.concat(words, "/")
 end
 
 -- The spells a quest teaches (or casts on you): { name, texture }, from whichever way the game tells them.
@@ -1941,8 +1951,10 @@ local function OnEvent(_, event, ...)
 			end
 		end
 		if scene.waitingPrices then
+			-- (items of all kinds come meanwhile: drawn again only when a reward has more to say)
+			local before = ns.SceneTold(scene.rewards)
 			scene.waitingPrices = Prices(scene.rewards)
-			changed = true
+			changed = changed or ns.SceneTold(scene.rewards) ~= before
 		end
 		-- (the item that began the quest: its name and picture once the game knows them)
 		if scene.item and not scene.itemKnown and U.ItemName(scene.item) then

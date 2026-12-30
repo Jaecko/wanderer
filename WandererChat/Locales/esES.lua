@@ -240,4 +240,5 @@ ns.LOCALES.esES = {
 	LINES_KNOWN = "¿Quién es?",
 	MESSAGES_START = "Haz clic en un nombre del chat para escribirle: la conversación se abre aquí.",
 	MESSAGES_START_PAD = "Elige la línea de alguien entre las líneas del chat para escribirle: la conversación se abre aquí.",
+	MESSAGES_LOCKED = "El juego no envía mensajes ahora mismo: tu texto se queda en la línea, envíalo de nuevo en un momento.",
 }

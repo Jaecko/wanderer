@@ -92,6 +92,8 @@ end
 local original, ours
 local function Get() return rawget(_G, "geterrorhandler"), rawget(_G, "seterrorhandler") end
 local function Handler(message, ...)
+	-- (writing it down may end the session, and give the first one back)
+	local first = original
 	if ns.debugging then
 		pcall(function()
 			local stack, locals = rawget(_G, "debugstack"), rawget(_G, "debuglocals")
@@ -100,7 +102,7 @@ local function Handler(message, ...)
 			ns.Debug("lua error", message, stack, locals)
 		end)
 	end
-	if original then return original(message, ...) end
+	if first then return first(message, ...) end
 end
 local function WrapErrorHandler()
 	local get, set = Get()

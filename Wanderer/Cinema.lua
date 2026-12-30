@@ -158,10 +158,17 @@ local function TargetLevel(settings)
 end
 
 -- Your own portrait while you recover (health, or mana for those who use
--- it): you see when to rest, eat or drink. Protected values: never looked into.
+-- it): you see when to rest, eat or drink. Protected values: never looked into. Your health hidden, it is told by its
+-- changes: it moves every two seconds or so while you recover, and no more once full.
+local HEALTH_STILL = 5 -- seconds without a change: full
+local healthMoved
 local function Recovering()
 	local health, most = ns.Util.Clean(Safe(UnitHealth, "player")), ns.Util.Clean(Safe(UnitHealthMax, "player"))
-	if health and most and health < most then return true end
+	if health and most then
+		if health < most then return true end
+	elseif healthMoved and GetTime() - healthMoved < HEALTH_STILL then
+		return true
+	end
 	if ns.Util.Clean(Safe(UnitPowerType, "player")) ~= 0 then return false end -- 0: mana
 	local mana, full = ns.Util.Clean(Safe(UnitPower, "player", 0)), ns.Util.Clean(Safe(UnitPowerMax, "player", 0))
 	return mana and full and mana < full or false
@@ -290,6 +297,9 @@ function ns.SetFadeMode(value, profile)
 end
 
 function ns.InitCinema()
+	local pulse = CreateFrame("Frame")
+	pulse:RegisterUnitEvent("UNIT_HEALTH", "player")
+	pulse:SetScript("OnEvent", function() healthMoved = GetTime() end)
 	frame = CreateFrame("Frame")
 	frame:SetScript("OnUpdate", OnUpdate)
 	frame:RegisterEvent("PLAYER_REGEN_DISABLED")

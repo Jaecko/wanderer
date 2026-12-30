@@ -253,4 +253,5 @@ ns.LOCALES.itIT = {
 	ALERT_COD = "Da pagare prima di prendere",
 	ALERT_COD_LINE = "Da %s. Mai presa con il resto.",
 	ALERT_LOOK = "Guarda",
+	SEND_CHANGED = "La lettera è cambiata dopo la domanda: non è stato inviato nulla.",
 }

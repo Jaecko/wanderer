@@ -1288,7 +1288,13 @@ local function SignUpAction()
 	local mine, activity = ns.MyListing(), chosen[page] and ns.Activity(chosen[page])
 	if ns.CannotPost() then return nil, activity, mine end
 	if mine then
-		if activity and not (mine.ids and mine.ids[chosen[page]]) then return "add", activity, mine end
+		-- (a listing holds one kind of places, dungeons or quests: another kind waits for yours to be taken down)
+		local kind
+		for id in pairs(mine.ids or {}) do
+			local other = ns.Activity(id)
+			kind = kind or other and other.category
+		end
+		if activity and not (mine.ids and mine.ids[chosen[page]]) and (not kind or not activity.category or kind == activity.category) then return "add", activity, mine end
 		return "remove", activity, mine
 	end
 	return activity and "post" or nil, activity, mine

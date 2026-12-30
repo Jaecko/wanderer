@@ -59,7 +59,9 @@ end
 local function Watch()
 	if watcher then return end
 	watcher = CreateFrame("Frame")
+	-- (the answer to a load asked for comes by the second; the first one there is taken)
 	watcher:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+	pcall(watcher.RegisterEvent, watcher, "ITEM_DATA_LOAD_RESULT")
 	watcher:SetScript("OnEvent", Received)
 end
 

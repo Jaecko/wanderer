@@ -52,6 +52,13 @@ local function Attached()
 	return items
 end
 
+-- The same, in one word to compare.
+local function Carries(items)
+	local words = {}
+	for index, item in ipairs(items) do words[index] = item.slot .. ":" .. (item.id or item.name) .. ":" .. item.count .. ":" .. tostring(item.link) end
+	return table.concat(words, " ")
+end
+
 local function Say(text, role)
 	if form then form.status:SetText(text and Skin.Colorize(text, role or "muted") or "") end
 end
@@ -212,9 +219,12 @@ function ns.SendLetter()
 	if cod and copper == 0 then return Say(L.COD_NEEDS_AMOUNT, "bad") end
 	if Postage() > U.Money() then return Say(L.SEND_NO_POSTAGE, "bad") end
 	if copper == 0 then return Give(name, subject, body, 0) end
+	-- (what it carries and which way its gold goes, as asked: changed before the yes, nothing leaves)
+	local asked, carried = cod, Carries(items)
 	local question = cod and L.ASK_SEND_COD:format(name, U.Coins(copper)) or L.ASK_SEND_GOLD:format(U.Coins(copper), name)
 	Skin.Ask(question, function()
 		if not ns.WindowInUse() or (sending and not sending.stale) then return end
+		if cod ~= asked or Carries(Attached()) ~= carried then return Say(L.SEND_CHANGED, "warn") end
 		Give(name, subject, body, copper)
 	end)
 end

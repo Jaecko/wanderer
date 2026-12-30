@@ -847,6 +847,14 @@ local function SaleToGame(sale, words)
 	UpdateSale()
 end
 
+-- The item still where it was (the bags may change meanwhile): the same one, "of the Bear" never for "of the Monkey".
+local function InPlace(entry)
+	local info = Safe(C_Container and C_Container.GetContainerItemInfo, entry.bag, entry.slot)
+	if type(info) ~= "table" or Clean(info.itemID) ~= entry.id then return false end
+	local link = Clean(info.hyperlink)
+	return entry.commodity or not (link and entry.link) or link == entry.link
+end
+
 -- The game warned of this sale (a price far below the market...): its confirmation posts exactly this. Asked once
 -- per sale (the game's answer and its event may both say it); known refused from Wanderer: no question, the game's
 -- window does it.
@@ -855,6 +863,12 @@ local function Confirmation(sale)
 	sale.asked = true
 	if ns.Restricted("confirm") then return SaleToGame(sale, L.SELL_CONFIRM_GAME) end
 	ns.AskClick(L.CONFIRM, function()
+		-- (the bags sorted while it is asked: whatever stands there now is not sold at this price)
+		if not InPlace(sale) then
+			if posting == sale then posting = nil end
+			UpdateSale()
+			return Refresh()
+		end
 		-- (the call first, in the click; the game's answer waited for from the yes: a slow yes never gives the button
 		-- back before it)
 		local ran, refused, problem
@@ -898,12 +912,6 @@ local function SendSale(sale)
 	UpdateSale()
 end
 
--- The item still where it was (the bags may change meanwhile).
-local function InPlace(entry)
-	local info = Safe(C_Container and C_Container.GetContainerItemInfo, entry.bag, entry.slot)
-	return type(info) == "table" and Clean(info.itemID) == entry.id
-end
-
 local function Post()
 	if not selected or posting then return end
 	local price = detail.price or 0
@@ -912,6 +920,7 @@ local function Post()
 	-- (moved or just sold: the list read again, nothing posted from an empty or other slot)
 	if not InPlace(entry) then return Refresh() end
 	local sale = { id = entry.id, name = entry.link or entry.name, commodity = entry.commodity, location = entry.location,
+		bag = entry.bag, slot = entry.slot, link = entry.link,
 		quantity = Quantity(), unit = price, bid = not entry.commodity and StartBid(price) or nil, duration = Duration() }
 	-- A price a merchant beats, or far under its usual value: asked first.
 	local question

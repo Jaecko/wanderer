@@ -214,7 +214,12 @@ local function DrawText()
 	-- (the same text: what you were selecting in it stays)
 	if box.words == text then return end
 	box.words = text
+	-- (the same error met again, its count moved on: the keys and the place read stay yours)
+	local reading = all and "all" or chosen
+	local same = box.reading == reading
+	box.reading = reading
 	box:SetText(text)
+	if same then return end
 	scroll:ScrollTo(0)
 	if text ~= "" and not U.UsingPad() then box:SetFocus() end
 	box:HighlightText()

@@ -546,8 +546,10 @@ end
 -- The outfits an item belongs to ({ names }), nil when none.
 function ns.InOutfit(id)
 	if not id then return nil end
-	outfits = outfits or ReadOutfits()
-	local names = outfits[id]
+	local known = outfits or ReadOutfits()
+	-- (none at all: perhaps asked too soon after you arrive, read again next time)
+	if next(known) ~= nil then outfits = known end
+	local names = known[id]
 	return type(names) == "table" and names[1] and names or nil
 end
 

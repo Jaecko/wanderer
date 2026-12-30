@@ -393,6 +393,8 @@ function ns.InitLootRolls()
 	swap:Hook()
 	ns.OnComparisonChanged(ns.DrawLootRolls)
 	if G("ConfirmLootRoll") then hooksecurefunc("ConfirmLootRoll", Confirmed) end
+	-- (items come many at once: drawn once for all)
+	local drawSoon = ns.Util.Debounce(0.1, function() if rolls[1] then ns.DrawLootRolls() end end)
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "START_LOOT_ROLL", "CANCEL_LOOT_ROLL", "CANCEL_ALL_LOOT_ROLLS", "GET_ITEM_INFO_RECEIVED", "PLAYER_ENTERING_WORLD" }) do
 		pcall(events.RegisterEvent, events, event)
@@ -419,7 +421,7 @@ function ns.InitLootRolls()
 				for _, open in ipairs(active) do Add(open) end
 			end
 		elseif rolls[1] then
-			ns.DrawLootRolls()
+			drawSoon()
 		end
 	end)
 end

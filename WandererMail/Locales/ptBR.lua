@@ -253,4 +253,5 @@ ns.LOCALES.ptBR = {
 	ALERT_COD = "Pagar antes de pegar",
 	ALERT_COD_LINE = "De %s. Nunca é pega com o resto.",
 	ALERT_LOOK = "Ver",
+	SEND_CHANGED = "A carta mudou desde a pergunta: nada foi enviado.",
 }

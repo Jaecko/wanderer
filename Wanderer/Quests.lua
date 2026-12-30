@@ -163,7 +163,10 @@ function ns.QuestDrops(guid)
 	for _, item in ipairs(items) do
 		local name = ns.Util.ItemName(item)
 		local objective = name and log[name:lower()]
-		if not name then unnamed = true end -- (asked of the game: read again at the next hover)
+		if not name then -- (asked of the game: read again at the next hover)
+			unnamed = true
+			ns.Util.LoadItem(item)
+		end
 		if objective and objective.kind == "item" and not objective.complete then
 			found = found or {}
 			found[#found + 1] = objective

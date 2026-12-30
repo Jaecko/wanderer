@@ -448,12 +448,14 @@ local function MakeSheet()
 				"UPDATE_SHAPESHIFT_FORM", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
 				pcall(self.RegisterEvent, self, event)
 			end
+			-- (a piece put on tells several at once: read once)
+			local refreshSoon = U.Debounce(0.2, function() if self:IsShown() then Refresh() end end)
 			self:SetScript("OnEvent", function(_, event, unit)
 				if not self:IsShown() then return end
 				if event == "MODIFIER_STATE_CHANGED" then return hovered and Draw() end
 				-- (the gear's event names a slot, not a unit)
 				if event:find("^UNIT_") and unit ~= "player" then return end
-				Refresh()
+				refreshSoon()
 			end)
 		end,
 		Layout = function(self, width)

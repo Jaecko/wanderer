@@ -40,7 +40,7 @@ local pendingBuild = false
 local function CanMark()
 	if not (IsInGroup and Safe(IsInGroup)) then return false end
 	if IsInRaid and Safe(IsInRaid) then
-		return (Safe(UnitIsGroupLeader, "player") or Safe(UnitIsGroupAssistant, "player")) and true or false
+		return (ns.Util.Clean(Safe(UnitIsGroupLeader, "player")) or ns.Util.Clean(Safe(UnitIsGroupAssistant, "player"))) and true or false
 	end
 	return true
 end

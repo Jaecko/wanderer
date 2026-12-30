@@ -42,6 +42,8 @@ local Log = U.TraceTo and U.TraceTo("outfitsInspectTrace")
 
 local function InReach()
 	if not Here() then return false end
+	-- (the game forbids the question to addons in a fight)
+	if InCombatLockdown() then return true end
 	local close = Clean(Safe(API("CheckInteractDistance"), who.unit, 1))
 	return close ~= false
 end

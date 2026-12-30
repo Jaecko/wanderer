@@ -1011,12 +1011,15 @@ local function Send()
 		ns.OpenChatLine(text)
 		return
 	end
+	-- (the game lets no addon send now, a boss fight or a match: the words stay in the line)
+	if C_ChatInfo and Clean(Safe(C_ChatInfo.InChatMessagingLockdown)) == true then return W.Print(L.MESSAGES_LOCKED) end
 	input:SetText("")
 	Conversation(current).draft = nil
 	if ns.RememberSent then ns.RememberSent(text) end
 	Echo(current, text)
 	if IsBattleNet(current) then
-		if BNSendWhisper then pcall(BNSendWhisper, tonumber(current:sub(4)), text) end
+		local send = C_BattleNet and C_BattleNet.SendWhisper or BNSendWhisper
+		if send then pcall(send, tonumber(current:sub(4)), text) end
 	else
 		local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
 		if send then pcall(send, text, "WHISPER", nil, current) end

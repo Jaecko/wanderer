@@ -217,14 +217,24 @@ local Letters, ShowProgress, Summarize, Said -- (below)
 function ns.LetterStamp(index)
 	local _, _, sender, subject, money, cod, _, held = Safe(GetInboxHeaderInfo, index)
 	held = Clean(held)
-	return Clean(sender), Clean(subject), Clean(money) or 0, Clean(cod) or 0, tonumber(held) or (held and 1 or 0)
+	held = tonumber(held) or (held and 1 or 0)
+	-- (what is attached too: a twin may hold as many other items)
+	local what = {}
+	if held > 0 then
+		for slot = 1, MAX_ATTACHMENTS do
+			local _, id, _, count = Safe(GetInboxItem, index, slot)
+			id = Clean(id)
+			if id then what[#what + 1] = slot .. ":" .. id .. ":" .. tostring(Clean(count)) end
+		end
+	end
+	return Clean(sender), Clean(subject), Clean(money) or 0, Clean(cod) or 0, held, table.concat(what, " ")
 end
 
 -- When money (and what ns.LetterStamp gives after it) is passed, twin letters (same sender and subject) are told apart.
-local function SameLetter(index, sender, subject, money, cod, held)
-	local nowSender, nowSubject, nowMoney, nowCod, nowHeld = ns.LetterStamp(index)
+local function SameLetter(index, sender, subject, money, cod, held, what)
+	local nowSender, nowSubject, nowMoney, nowCod, nowHeld, nowWhat = ns.LetterStamp(index)
 	if nowSender ~= sender or nowSubject ~= subject then return false end
-	return money == nil or (nowMoney == money and nowCod == cod and nowHeld == held)
+	return money == nil or (nowMoney == money and nowCod == cod and nowHeld == held and (what == nil or nowWhat == what))
 end
 
 -- The letter taken alone, still at its place. The game deletes it once empty and the next one takes its index, a twin
@@ -480,13 +490,20 @@ local function Step(mine)
 	if pending and pending.refused then
 		pending = nil
 	elseif pending then
-		local there = Clean(Safe(GetInboxItem, pending[1], pending[2])) and Letters() >= pending.letters
+		-- (its gold too: a slow server's comes after the click)
+		local there
+		if pending.money then
+			local _, _, money = ns.LetterStamp(pending[1])
+			there = money > 0 and Letters() >= pending.letters
+		else
+			there = Clean(Safe(GetInboxItem, pending[1], pending[2])) and Letters() >= pending.letters
+		end
 		if there and pending.waits < MAX_TRIES then
 			pending.waits = pending.waits + 1
 			return C_Timer.After(STEP, function() Step(mine) end)
 		end
 		if not there then
-			taken.items = taken.items + 1
+			if not pending.money then taken.items = taken.items + 1 end
 			taken.done = taken.done + 1
 		end
 	end
@@ -497,8 +514,8 @@ local function Step(mine)
 	local key = TryKey(kind, index, value)
 	tries[key] = (tries[key] or 0) + 1
 	if kind == "money" then
+		pending = { index, value, key = key, money = true, letters = Letters(), waits = 0 }
 		Safe(TakeInboxMoney, index)
-		if tries[key] == 1 then taken.done = taken.done + 1 end
 	else
 		-- (known before asking: the game's refusal may come at once)
 		pending = { index, value, key = key, letters = Letters(), waits = 0, at = GetTime() }
@@ -529,14 +546,14 @@ function ns.Refused(message)
 	if ERR_INV_FULL and message == ERR_INV_FULL then
 		taken.noRoom = true
 		-- (that item not asked again: only a stack could take it, and the game said no)
-		if pending and not pending.refused then
+		if pending and not pending.refused and not pending.money then
 			tries[pending.key] = MAX_TRIES
 			pending.refused = true
 		end
 		return
 	end
 	-- (only right after the item was asked for: a refusal of something else is not this one's)
-	if pending and not pending.refused and GetTime() - (pending.at or 0) <= REFUSAL_WAIT and IsRefusal(message) then
+	if pending and not pending.refused and not pending.money and GetTime() - (pending.at or 0) <= REFUSAL_WAIT and IsRefusal(message) then
 		-- (never asked again this run)
 		tries[pending.key] = MAX_TRIES
 		unique[pending[1] .. ":" .. pending[2]] = true
@@ -609,12 +626,12 @@ end
 
 local function AskReturn(index)
 	if not CanReturn(index) then return end
-	local sender, subject, money, cod, held = ns.LetterStamp(index)
+	local sender, subject, money, cod, held, what = ns.LetterStamp(index)
 	local asked = run
 	Skin.Ask(L.ASK_RETURN:format(sender or "?"), function()
 		-- (still that letter, at that place, and no take started meanwhile: one moves the letters under the index)
 		-- (nor the Mail module switched off meanwhile)
-		if not On() or running or run ~= asked or not SameLetter(index, sender, subject, money, cod, held) then return end
+		if not On() or running or run ~= asked or not SameLetter(index, sender, subject, money, cod, held, what) then return end
 		Safe(rawget(_G, "ReturnInboxItem"), index)
 		local letter = _G.OpenMailFrame
 		if letter and letter:IsShown() and InboxFrame and InboxFrame.openMailID == index then letter:Hide() end
@@ -1235,12 +1252,12 @@ end
 -- sender; anything else done at once. go() runs only while the letter is still the one asked about.
 function ns.ByHand(index, go)
 	if not ns.StrangerOf(index) then return go() end
-	local sender, subject, money, cod, held = ns.LetterStamp(index)
+	local sender, subject, money, cod, held, what = ns.LetterStamp(index)
 	local always = false
 	local check = { label = L.ASK_STRANGER_ALWAYS:format(sender or "?"), get = function() return always end,
 		set = function(on) always = on and true or false end }
 	Skin.Ask(L.ASK_STRANGER:format(sender or "?", U.Coins(money)), function()
-		if not On() or not SameLetter(index, sender, subject, money, cod, held) then return end
+		if not On() or not SameLetter(index, sender, subject, money, cod, held, what) then return end
 		if always and sender then Accept(sender) end
 		go()
 	end, { check = check })

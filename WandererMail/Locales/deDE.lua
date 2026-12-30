@@ -253,4 +253,5 @@ ns.LOCALES.deDE = {
 	ALERT_COD = "Vor dem Nehmen zu bezahlen",
 	ALERT_COD_LINE = "Von %s. Wird nie mit dem Rest genommen.",
 	ALERT_LOOK = "Ansehen",
+	SEND_CHANGED = "Der Brief wurde seit der Frage geändert: Nichts wurde verschickt.",
 }

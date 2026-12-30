@@ -93,14 +93,17 @@ local function MainFromNote(member, folded)
 	if note == "" then return nil end
 	local words = Words(note)
 	local function Named(at)
+		-- (a name in two words first)
 		local word = words[at]
-		local other = word and #word >= 3 and folded[word]
+		local other = word and (words[at + 1] and folded[word .. " " .. words[at + 1]] or #word >= 3 and folded[word])
 		return other and other ~= member and other or nil
 	end
 	if #words == 1 then return Named(1) end
+	if #words == 2 and folded[words[1] .. " " .. words[2]] then return Named(1) end
 	for at, word in ipairs(words) do
 		if IS_ALT_WORD[word] then
 			local found = Named(at + 1) or Named(at + 2) or Named(at - 1)
+				or (at > 2 and folded[words[at - 2] .. " " .. words[at - 1]] and Named(at - 2)) or nil
 			if found then return found end
 		end
 	end

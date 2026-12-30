@@ -141,11 +141,11 @@ end
 -- Drawing ------------------------------------------------------------------------------------------------------------------
 
 -- An item's level; nil while the game does not know the item yet: asked for once, the lines drawn again when it comes.
-local loading = {}
+local loading = {} -- item id -> true while on its way, false once come
 local function LevelOf(link)
 	local level = U.ItemLevel(link)
 	local id = not level and U.ItemID(link)
-	if id and not loading[id] then
+	if id and loading[id] == nil then
 		loading[id] = true
 		U.LoadItem(id)
 	end
@@ -316,9 +316,14 @@ function Rolls.Init()
 		Rolls.Read()
 		Rolls.Refresh()
 	end)
-	events:SetScript("OnEvent", function(_, event)
+	events:SetScript("OnEvent", function(_, event, id)
 		if event == "PLAYER_REGEN_ENABLED" then return InspectNext() end
-		if event == "GET_ITEM_INFO_RECEIVED" then return next(loading) and redrawSoon() end
+		if event == "GET_ITEM_INFO_RECEIVED" then
+			-- (another item: nothing here waits for it)
+			if not loading[id] then return end
+			loading[id] = false
+			return redrawSoon()
+		end
 		readSoon()
 	end)
 end

@@ -862,7 +862,11 @@ local function Buy()
 	if not offer.enough or offer.poor or buying or (run and run.waiting) then return end
 	local usual = ns.Market(chosen.id)
 	if not run and usual and usual > 0 and offer.total > 2 * usual * offer.count then
-		ns.AskClick(L.ASK_DEAR:format(chosen.link or chosen.name, U.Coins(offer.total), U.Coins(usual * offer.count)), function() Go(offer) end)
+		-- (another item opened while it is asked: the yes was for the one named, nothing bought)
+		local named = chosen
+		ns.AskClick(L.ASK_DEAR:format(chosen.link or chosen.name, U.Coins(offer.total), U.Coins(usual * offer.count)), function()
+			if chosen and chosen.id == named.id and chosen.link == named.link then Go(offer) end
+		end)
 		return
 	end
 	ns.Click(Go, offer)

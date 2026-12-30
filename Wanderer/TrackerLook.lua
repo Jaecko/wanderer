@@ -107,7 +107,8 @@ end
 -- An objective: paler words, its count ("3/8") brighter at the end; done ("8/8"), faded whole.
 local function Objective(text, dash)
 	local words = Clean(Safe(text.GetText, text)) or ""
-	local have, need = words:match("(%d+)%s*/%s*(%d+)")
+	-- (without the colour laid at the last look: its code ends with a figure, "|cffede6d4" before "0/8" reads 40/8)
+	local have, need = words:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match("(%d+)%s*/%s*(%d+)")
 	local done = have and tonumber(have) >= tonumber(need)
 	Ink(text, done and DONE or OBJECTIVE)
 	if have and not done and not words:find("|c", 1, true) then

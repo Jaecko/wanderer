@@ -136,7 +136,7 @@ local fader
 local fadeText, fadeElapsed, fading, idle = false, 0, false, 0
 local IDLE_CHECK = 0.1 -- seconds between two looks at the mouse, nothing fading
 local function FadeWindow(window)
-	local target = (not fadeText or window:IsMouseOver()) and 1 or 0
+	local target = (not fadeText or ns.Util.IsMouseOver(window)) and 1 or 0
 	window.wandererControls = window.wandererControls or Controls(window)
 	for _, control in ipairs(window.wandererControls) do
 		local alpha = control:GetAlpha()

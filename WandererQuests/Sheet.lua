@@ -729,7 +729,8 @@ end
 -- place comes back next time), the sheet on its right. (the kind "sheet" of Wanderer's maker does it, the same
 -- for every sheet of the family; the side is kept for the tips)
 local function Place()
-	if sheet and owner then sheet:Place(owner) end
+	-- (closed: its window goes where you put it, no room made for the sheet)
+	if sheet and owner and sheet:IsShown() then sheet:Place(owner) end
 end
 
 -- Its words laid for a width: the content takes it, the texts wrap again (drawn again only when the width changed).
