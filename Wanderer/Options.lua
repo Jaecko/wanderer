@@ -101,11 +101,12 @@ end
 
 -- A setting changed: in every profile of this character (ns.ChangeEverywhere).
 local function Proxy(variable, label, setter)
-	local set = function(value) ns.ChangeEverywhere(function() setter(value) end) end
 	-- (its words and page, for "What you changed": Changes.lua)
 	order = order + 1
-	ns.OPTION_WORDS.variables[variable] = { label = label, page = pageName, order = order }
-	return set
+	local words = { label = label, page = pageName, order = order }
+	ns.OPTION_WORDS.variables[variable] = words
+	-- (words.whole: a choice of several settings, all of them carried; Composite)
+	return function(value) ns.ChangeEverywhere(function() setter(value) end, words.whole) end
 end
 
 -- An option whose job a module of the family may take (Compat.lua): greyed while it does, with who does it.
@@ -142,7 +143,7 @@ end
 local function Composite(variable, read, paths)
 	local words = ns.OPTION_WORDS.variables[variable]
 	if not words then return end
-	words.read = read
+	words.read, words.whole = read, paths
 	for _, path in ipairs(paths) do ns.OPTION_WORDS.paths[path] = words end
 end
 
@@ -1240,10 +1241,8 @@ local function ProfilesPage()
 		function() return ns.profileName end,
 		function(value) ns.SetProfile(value) end)
 	Button(L.PROFILE_NEW, L.PROFILE_NEW_BUTTON, L.PROFILE_NEW_DESC, function()
-		ns.Skin.AskText(L.PROFILE_NEW_PROMPT, "", function(name)
-			ns.root.profiles[name] = ns.root.profiles[name] or {}
-			ns.SetProfile(name)
-		end)
+		-- (a name already taken: a number after it, never another character's profile opened)
+		ns.Skin.AskText(L.PROFILE_NEW_PROMPT, "", function(name) ns.SetProfile(UniqueName(name)) end)
 	end)
 	Button(L.PROFILE_COPY, L.COPY, L.PROFILE_COPY_DESC, function()
 		-- (a name already taken: a number after it, never another profile written over)

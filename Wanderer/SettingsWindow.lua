@@ -968,35 +968,12 @@ end
 -- The same grid and panel as the welcome. Here a way is asked first (how many settings change, which ones),
 -- and the one taken can be undone for the session.
 
-local ASK_LISTED = 8 -- the settings named in the question, the rest counted
-
 local function PlaystylesView()
 	local view = {}
-	local function Ask(key)
-		if InCombatLockdown() then return Skin.Play("refuse") end
-		local changes, done = ns.PlaystyleChanges(key)
-		local function Apply()
-			if ns.ApplyPlaystyle(key, true) then Skin.Play("confirm") else Skin.Play("refuse") end
-			Relayout()
-		end
-		if not changes[1] then return Apply() end
-		-- (the settings named, the first ones; those without words only counted)
-		local names = {}
-		for _, change in ipairs(changes) do
-			if change.words and #names < ASK_LISTED then names[#names + 1] = change.words end
-		end
-		local named = #names
-		local list = table.concat(names, ", ")
-		if #changes > named then list = list .. "  " .. L.PLAY_MORE:format(#changes - named) end
-		local ask = done > 0 and L.PLAY_APPLY_ASK_DONE:format(#changes, done) or L.PLAY_APPLY_ASK:format(#changes)
-		local text = ask .. "\n\n" .. Skin.Colorize(list, "muted")
-		if ns.PlaystyleShared() then text = text .. "\n\n" .. Skin.Colorize(L.PLAY_SHARED_WARN, "warn") end
-		Skin.Ask(text, Apply)
-	end
 	function view:Build()
 		Heading(self, L.PAGE_PLAYSTYLES, L.PLAYSTYLES_DESC, ns.SettingsPageIcon("playstyles"))
 		self.grid = ns.CreatePlaystyleGrid(self.canvas, {
-			onPick = Ask,
+			onPick = function(key) ns.AskPlaystyle(key, function() Relayout() end) end,
 			onGet = function(offer) if offer then ShowView("module:" .. offer.key) end end,
 		})
 		self.undo = Skin.Button(self.canvas, L.PLAY_UNDO, function()

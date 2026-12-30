@@ -198,7 +198,7 @@ function ns.ResetSettings(paths)
 				if path:match("^show%.") then ns.db.preset = "custom" end
 			end
 		end
-	end)
+	end, list)
 	local after, touched = Snapshot(), {}
 	for each, value in pairs(after) do
 		if not Same(value, before[each]) then touched[each] = { before = before[each], after = value } end

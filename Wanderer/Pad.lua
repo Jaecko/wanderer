@@ -1284,14 +1284,23 @@ function Pad.Menu(owner, build)
 	end
 	methods.CreateRadio, methods.CreateCheckbox = Choice, Choice
 	function methods.CreateTitle(_, text)
-		title = title or text
-		return Element({})
+		if not title then
+			title = text
+			return Element({})
+		end
+		-- (the next ones name what follows them: a list's choices under its setting)
+		return Add({ text = text, heading = true })
 	end
 	build(owner, Element({}))
 	local shown = {}
 	for _, entry in ipairs(rows) do
-		if not entry.disabled then shown[#shown + 1] = entry end
+		if not entry.disabled then
+			-- (a heading left with nothing under it goes)
+			if entry.heading and shown[1] and shown[#shown].heading then shown[#shown] = nil end
+			shown[#shown + 1] = entry
+		end
 	end
+	if shown[1] and shown[#shown].heading then shown[#shown] = nil end
 	-- (its list's window closed meanwhile: the menu goes with it)
 	Skin.ActionCard(owner, { title = title, rows = shown, followOwner = true })
 	return true

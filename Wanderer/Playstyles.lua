@@ -419,6 +419,37 @@ function ns.ApplyPlaystyle(key, remember)
 	return true
 end
 
+-- The same, asked first (how many settings change, which ones): the settings' page, and the welcome of a character
+-- already settled in. after(): once answered yes.
+local ASK_LISTED = 8 -- the settings named in the question, the rest counted
+function ns.AskPlaystyle(key, after)
+	local Skin = ns.Skin
+	local function Apply()
+		if ns.ApplyPlaystyle(key, true) then
+			Skin.Play("confirm")
+		else
+			if InCombatLockdown() then ns.Tell(L.NOT_IN_FIGHT, { wait = 1 }) end
+			Skin.Play("refuse")
+		end
+		if after then after() end
+	end
+	if InCombatLockdown() then return Apply() end
+	local changes, done = ns.PlaystyleChanges(key)
+	if not changes[1] then return Apply() end
+	-- (the settings named, the first ones; those without words only counted)
+	local names = {}
+	for _, change in ipairs(changes) do
+		if change.words and #names < ASK_LISTED then names[#names + 1] = change.words end
+	end
+	local named = #names
+	local list = table.concat(names, ", ")
+	if #changes > named then list = list .. "  " .. L.PLAY_MORE:format(#changes - named) end
+	local ask = done > 0 and L.PLAY_APPLY_ASK_DONE:format(#changes, done) or L.PLAY_APPLY_ASK:format(#changes)
+	local text = ask .. "\n\n" .. Skin.Colorize(list, "muted")
+	if ns.PlaystyleShared() then text = text .. "\n\n" .. Skin.Colorize(L.PLAY_SHARED_WARN, "warn") end
+	Skin.Ask(text, Apply)
+end
+
 function ns.CanUndoPlaystyle() return undo ~= nil end
 
 -- The options' last way taken back: this character's profiles and places as they were before it.
@@ -564,6 +595,11 @@ function ns.RefreshPlaystyleGrids()
 	end
 end
 
+-- Whether the cards are picked by their number now (options.keys: said by a function).
+local function Keyed(grid)
+	return grid.options.keys ~= nil and not U.UsingPad() and grid.options.keys() and true or false
+end
+
 local function NoWrap(text)
 	if text.SetWordWrap then text:SetWordWrap(false) end
 	text:SetJustifyH("LEFT")
@@ -586,7 +622,7 @@ local function CreateCard(grid, index, key)
 	card.keyHint = Skin.Text(card, "GameTooltipTextSmall", "muted")
 	card.keyHint:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -10)
 	card.keyHint:SetText(tostring(index))
-	card.keyHint:SetShown(grid.options.keys and not U.UsingPad() and true or false)
+	card.keyHint:SetShown(Keyed(grid))
 	card.chip = Skin.Chip(card)
 	card.chip:SetPoint("TOPRIGHT", card, "TOPRIGHT", -30, -9)
 	card.chip:EnableMouse(true)
@@ -782,7 +818,7 @@ function GridMixin:Refresh()
 		local chosen = card.key == current
 		card:Choose(chosen, card.title)
 		card.check:SetShown(chosen)
-		card.keyHint:SetShown(self.options.keys and not chosen and not U.UsingPad() and true or false)
+		card.keyHint:SetShown(not chosen and Keyed(self))
 		if current == "custom" and card.key == base then
 			card.chip:Set(L.PLAY_CUSTOMISED, "grey")
 			card.chip.tip = nil

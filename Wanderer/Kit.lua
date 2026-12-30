@@ -3707,7 +3707,9 @@ function Skin.CardRow(parent)
 		self.spec = spec
 		self:SetShown(spec ~= nil)
 		if not spec then return end
-		self.role = spec.role
+		self.role = spec.heading and "muted" or spec.role
+		-- (spec.heading: names the lines under it, never chosen)
+		self:SetEnabled(not spec.heading)
 		self.text:SetText(spec.text or "")
 		self.right:SetText(spec.right or "")
 		self.right:SetPoint("RIGHT", self, "RIGHT", spec.rightGlyph and -24 or -8, 0)
@@ -3791,6 +3793,8 @@ function Skin.ActionCard(owner, spec)
 		-- Skin.Closable)
 	end
 	local card, m = actionCard, Skin.Margin() + 6
+	-- (asked from elsewhere while it is open: opened anew, for the controller to come to it)
+	if card:IsShown() and card.owner ~= owner then card:Hide() end
 	card.owner, card.followOwner, card.ownerWait = owner, spec.followOwner and owner ~= nil or nil, 0.1
 	-- (the game look writes its titles as they are, Skin.Caps)
 	card.title:SetText(spec.title and (Skin.GameWindows() and spec.title or U.Upper(spec.title)) or "")
@@ -3803,7 +3807,7 @@ function Skin.ActionCard(owner, spec)
 		local row = card.rows[index] or Skin.CardRow(card)
 		card.rows[index] = row
 		local run = entry.onClick or entry.run
-		row:Set({ text = entry.text, glyph = entry.glyph or entry.sign or false, hint = entry.hint, role = entry.role, right = entry.right,
+		row:Set({ text = entry.text, glyph = entry.glyph or entry.sign or false, hint = entry.hint, role = entry.role, right = entry.right, heading = entry.heading,
 			onClick = function(self)
 				card:Hide()
 				if run then run(self) end

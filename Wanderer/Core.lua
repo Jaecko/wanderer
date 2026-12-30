@@ -1504,7 +1504,9 @@ ns.PlaceProfileName = PlaceProfileName
 -- Before, a change made in town went back on the road and the setting seemed not to hold.
 local PLACE_ONLY = { ["cinema.enabled"] = true, ["cinema.combatOnly"] = true, ["cinema.alpha"] = true,
 	["cinema.delay"] = true, ["travel.enabled"] = true, ["meter.show"] = true }
-function ns.ChangeEverywhere(change)
+-- whole (paths): a choice kept in several settings, carried whole, also what it left as it was here: another profile
+-- may hold it otherwise, and would keep half of the choice.
+function ns.ChangeEverywhere(change, whole)
 	local active, before = ns.db, DeepCopy(ns.db)
 	change()
 	-- (a profile chosen, or no profile: nothing to carry)
@@ -1558,6 +1560,24 @@ function ns.ChangeEverywhere(change)
 		end
 	end
 	Carry(active, before, {})
+	for _, path in ipairs(whole or {}) do
+		if not PLACE_ONLY[path] then
+			local parts, value = {}, active
+			for part in path:gmatch("[^.]+") do parts[#parts + 1] = part end
+			for _, part in ipairs(parts) do
+				if type(value) ~= "table" then value = nil break end
+				value = value[part]
+			end
+			for _, profile in ipairs(others) do
+				local at = profile
+				for index = 1, #parts - 1 do
+					if type(at[parts[index]]) ~= "table" then at[parts[index]] = {} end
+					at = at[parts[index]]
+				end
+				at[parts[#parts]] = DeepCopy(value)
+			end
+		end
+	end
 end
 
 -- quiet: only made (or set again), nothing said or switched (the welcome's ways do it after).
@@ -1632,7 +1652,7 @@ function ns.SetPreset(preset)
 			ns.db.show[cat.key] = values[cat.key] and true or false
 		end
 		ns.db.label.enabled = preset ~= "all"
-	end)
+	end, { "preset", "show", "label.enabled" })
 	ns.RefreshAll()
 end
 

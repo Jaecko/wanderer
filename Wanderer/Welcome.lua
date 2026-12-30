@@ -71,6 +71,11 @@ local LOOKS = {
 -- The fade, one choice of three as in the settings (Cinema.lua's), on the quieter interface's page.
 local FADE = { "CINEMA_MODE", function(profile) return ns.FadeMode(profile) end, function(value) ns.SetFadeMode(value) end,
 	keys = ns.FADE_CHOICES, words = "CINEMA_MODE_" }
+-- What cannot be done now: its sound, and why when it is a fight.
+local function Refused()
+	if InCombatLockdown() then ns.Tell(L.NOT_IN_FIGHT, { wait = 1 }) end
+	ns.Skin.Play("refuse")
+end
 local function LookWords(look, key) return L[(look.words or "LOOK_") .. tostring(key):upper()] end
 -- What another character's settings bring, shown before the copy: the switches told, the looks named.
 local LIKE_PREVIEW = {
@@ -557,7 +562,7 @@ local function RevealCard(parent, anchor)
 	end
 	button = ns.Skin.Button(card, L.WELCOME_REVEAL_PICK, function()
 		-- (keys are never set in a fight)
-		if not listener:Listening() and InCombatLockdown() then return ns.Skin.Play("refuse") end
+		if not listener:Listening() and InCombatLockdown() then return Refused() end
 		listener:Set(not listener:Listening())
 	end, nil, 120)
 	button:SetHeight(ns.Skin.BUTTON.small)
@@ -684,10 +689,7 @@ local function IntroPage()
 		return lines
 	end
 	like:SetScript("OnClick", function()
-		if not likeFrom or not ns.CopyCharacterSettings(likeFrom) then
-			ns.Skin.Play("refuse")
-			return
-		end
+		if not likeFrom or not ns.CopyCharacterSettings(likeFrom) then return Refused() end
 		ns.Skin.Play("confirm")
 		ShowStep(#STEPS)
 	end)
@@ -788,11 +790,14 @@ end
 -- asked), another click switches cleanly; keys 1 to 6 too. The panel under them tells the one under the mouse.
 local function PlayPage()
 	local page = Page("play", "WELCOME_STEP_PLAY", "WELCOME_PLAY_DESC")
+	-- (opened again by a character settled in: its settings are not changed without a question, nor by a key)
+	local function Fresh() return not ns.Welcomed() end
 	local function Pick(key)
-		if ns.ApplyPlaystyle(key) then ns.Skin.Play("click") else ns.Skin.Play("refuse") end
+		if not Fresh() then return ns.AskPlaystyle(key) end
+		if ns.ApplyPlaystyle(key) then ns.Skin.Play("click") else Refused() end
 	end
 	local grid = ns.CreatePlaystyleGrid(page, {
-		keys = true, recommend = true, onPick = Pick,
+		keys = Fresh, recommend = true, onPick = Pick,
 		-- (the modules' page)
 		onGet = function()
 			for index, key in ipairs(STEPS) do
@@ -819,11 +824,11 @@ local function PlayPage()
 	page:SetScript("OnKeyUp", function(self)
 		if not InCombatLockdown() and self.SetPropagateKeyboardInput then pcall(self.SetPropagateKeyboardInput, self, true) end
 	end)
-	page:SetScript("OnShow", function() Listen(not InCombatLockdown()) end)
+	page:SetScript("OnShow", function() Listen(Fresh() and not InCombatLockdown()) end)
 	page:SetScript("OnHide", function() Listen(false) end)
 	page:RegisterEvent("PLAYER_REGEN_DISABLED")
 	page:RegisterEvent("PLAYER_REGEN_ENABLED")
-	page:SetScript("OnEvent", function(self, event) Listen(event == "PLAYER_REGEN_ENABLED" and self:IsShown()) end)
+	page:SetScript("OnEvent", function(self, event) Listen(event == "PLAYER_REGEN_ENABLED" and Fresh() and self:IsShown()) end)
 	refreshers.play = function()
 		local width = page:GetWidth() > 0 and page:GetWidth() or WIDTH - 2 * (ns.Skin.Margin() + 8)
 		grid:Layout(page.rule, width, 10)
@@ -923,7 +928,7 @@ function LookRow(page, look, previous, icon)
 	local function Taken() return look.yield and ns.YieldText(look.yield) or nil end
 	local function Tip() return { L[look[1]], Taken() or L[look[1] .. "_DESC"] } end
 	row.choices = ns.Skin.Dropdown(row, function() return list end, function() return look[2]() end, function(value)
-		ns.ChangeEverywhere(function() look[3](value) end)
+		ns.ChangeEverywhere(function() look[3](value) end, ns.OPTION_WORDS.variables[look[1]].whole)
 		ns.RefreshAll()
 	end, nil, 170, nil, Tip)
 	row.choices:SetHeight(26)
@@ -1492,7 +1497,7 @@ local function ReadyPage()
 	end, nil, 140)
 	options:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -20)
 	local takeBack = ns.Skin.Button(page, L.WELCOME_UNDO, function()
-		if ns.UndoCharacterCopy() then ShowStep(1) end
+		if ns.UndoCharacterCopy() then ShowStep(1) else Refused() end
 	end, nil, 120)
 	takeBack:SetPoint("LEFT", options, "RIGHT", 8, 0)
 	ns.Skin.Tooltip(takeBack, L.WELCOME_UNDO_DESC)
