@@ -240,5 +240,4 @@ ns.LOCALES.frFR = {
 	LINES_KNOWN = "Qui est-ce ?",
 	MESSAGES_START = "Cliquez sur un nom dans le chat pour lui écrire : la conversation s'ouvre ici.",
 	MESSAGES_START_PAD = "Choisissez la ligne de quelqu'un parmi les lignes du chat pour lui écrire : la conversation s'ouvre ici.",
-	MESSAGES_LOCKED = "Le jeu n'envoie aucun message pour l'instant : votre texte reste dans la ligne, renvoyez-le dans un moment.",
 }

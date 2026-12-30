@@ -2428,6 +2428,29 @@ function Skin.AskText(prompt, default, onAccept, maxLetters, allowEmpty)
 	})
 end
 
+-- The game lets no addon send a message now (a boss fight, a match): true, and said.
+function Skin.ChatLocked()
+	local locked = C_ChatInfo and U.Clean(U.Safe(C_ChatInfo.InChatMessagingLockdown)) == true
+	if locked then ns.Print(ns.L.CHAT_LOCKED) end
+	return locked and true or false
+end
+
+-- A message written with a controller, which has no keyboard for the chat's line: its words asked for, then sent.
+-- Refused by the game: asked again, the words kept.
+function Skin.AskMessage(prompt, words, kind, who, maxLetters)
+	Skin.AskText(prompt, words or "", function(text)
+		text = strtrim(text or "")
+		if text == "" then return end
+		if Skin.ChatLocked() then
+			return C_Timer.After(0, function()
+				if not Skin.Asking() then Skin.AskMessage(prompt, text, kind, who, maxLetters) end
+			end)
+		end
+		local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
+		if send then U.Safe(send, text, kind, nil, who) end
+	end, maxLetters)
+end
+
 -- The yes of the question open (a secure button laid over it: the reload's).
 function Skin.AskYes() return ask and ask:IsShown() and ask.yes or nil end
 

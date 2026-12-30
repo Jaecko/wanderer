@@ -190,7 +190,14 @@ end)
 
 -- (an item waited for has come: those waiting judged again)
 local more = U and U.Debounce(0.2, function()
-	if not (run and run.waiting[1]) then return end
+	if not (run and run.waiting[1]) then
+		-- (a goal of the plan the game had not told yet: the page drawn again)
+		if Next.goalLate and wanted then
+			Next.goalLate = nil
+			changed.Fire()
+		end
+		return
+	end
 	run.news = GetTime()
 	for _, offer in ipairs(run.waiting) do run.raw[#run.raw + 1] = offer end
 	run.waiting = {}
@@ -438,6 +445,7 @@ function Next.PlanView(place)
 		if not offer then
 			-- (no source tells of it now, or it is no longer better: as it was when you chose it)
 			local judged = W.JudgeItem(one.item or one.id)
+			if not judged then Next.goalLate = true end
 			if judged then offer = { kind = "plan", place = place, judged = judged, need = one.need or judged.level, from = one.from, note = one.note, actions = ns.Plan.Actions } end
 		end
 		if offer then view.offers[#view.offers + 1] = offer end

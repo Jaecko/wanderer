@@ -1012,7 +1012,7 @@ local function Send()
 		return
 	end
 	-- (the game lets no addon send now, a boss fight or a match: the words stay in the line)
-	if C_ChatInfo and Clean(Safe(C_ChatInfo.InChatMessagingLockdown)) == true then return W.Print(L.MESSAGES_LOCKED) end
+	if Skin.ChatLocked() then return end
 	input:SetText("")
 	Conversation(current).draft = nil
 	if ns.RememberSent then ns.RememberSent(text) end

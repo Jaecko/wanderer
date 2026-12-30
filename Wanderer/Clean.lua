@@ -167,6 +167,34 @@ local function WriteHeld(cvar, value)
 	ns.WriteCVar(cvar, value)
 end
 
+-- The resource bars of the game's raid style group frames: its two options, off as the game comes. "all", "healers",
+-- "off"; nil where the game has no such option.
+local groupPower -- (chosen in a fight, written after it: the game lays its frames out again)
+function ns.GroupPower()
+	if groupPower then return groupPower end
+	local shown = Clean(Safe(GetCVar, "raidFramesDisplayPowerBars"))
+	if shown == nil then return nil end
+	if shown ~= "1" then return "off" end
+	return Clean(Safe(GetCVar, "raidFramesDisplayOnlyHealerPowerBars")) == "1" and "healers" or "all"
+end
+function ns.SetGroupPower(value)
+	groupPower = value
+	if InCombatLockdown() then return ns.Util.AfterFight("groupPower", function() ns.SetGroupPower(groupPower) end) end
+	groupPower = nil
+	-- (chosen by you: no longer an option of ours to give back)
+	local held = LayoutHeld().cvars
+	if type(held) == "table" then held.raidFramesDisplayPowerBars = nil end
+	if value ~= "off" then ns.WriteCVar("raidFramesDisplayOnlyHealerPowerBars", value == "healers" and "1" or "0") end
+	ns.WriteCVar("raidFramesDisplayPowerBars", value == "off" and "0" or "1")
+end
+-- Shown once for each character, then yours to choose (given back with Wanderer off).
+local function OfferGroupPower()
+	local mine = ns.Mine()
+	if mine.groupPower or InCombatLockdown() or not ns.GroupPower() then return end
+	mine.groupPower = true
+	if ns.GroupPower() == "off" then WriteHeld("raidFramesDisplayPowerBars", "1") end
+end
+
 -- Wanderer turned off: your layout and your options back (those you did not change since).
 local function GiveBackLayout()
 	local mine = ns.Mine()
@@ -620,6 +648,7 @@ end
 local function ApplyLayouts()
 	if ns.db and ns.db.enabled then
 		TakeBackLayout()
+		OfferGroupPower()
 		ns.ApplyEditLayout()
 	else
 		pendingLayout = false
@@ -705,7 +734,7 @@ function ns.InitClean()
 			return ns.LayoutsUpdated()
 		end
 		if event == "PLAYER_REGEN_ENABLED" then
-			if pendingLayout then ApplyLayouts() end
+			if pendingLayout then ApplyLayouts() elseif ns.db.enabled then OfferGroupPower() end
 		else
 			ns.RefreshClean()
 		end

@@ -326,6 +326,8 @@ local function ReadAll()
 	local read = (Has("GetFilteredSearchResults") and C_LFGList.GetFilteredSearchResults)
 		or (Has("GetSearchResults") and C_LFGList.GetSearchResults)
 	if not read then return nil end
+	-- (its lists come, their words hidden: what was read before stays)
+	if Locked() then return nil, true end
 	local ok, total, ids = pcall(read)
 	if not ok or U.IsSecret(total) or U.IsSecret(ids) or type(ids) ~= "table" then return nil, true end
 	local list = {}
@@ -402,7 +404,7 @@ end
 
 -- One listing changed (a member came, it was delisted): read again where it stands.
 function ns.Updated(id)
-	if U.IsSecret(id) or type(id) ~= "number" then return end
+	if U.IsSecret(id) or type(id) ~= "number" or Locked() then return end
 	local fresh
 	local found = false
 	for _, snapshot in pairs(ns.snapshots) do
@@ -536,10 +538,7 @@ function ns.Write(name, words)
 	if type(name) ~= "string" or name == "" then return false end
 	if not U.UsingPad() then return U.Whisper(name, words or "") end
 	-- (a controller has no keyboard for the chat's line: the words asked for, then sent by its answer)
-	W.Skin.AskText(L.WRITE_TO:format(name), words or "", function(text)
-		local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
-		if send and text and text ~= "" then Safe(send, text, "WHISPER", nil, name) end
-	end, 255)
+	W.Skin.AskMessage(L.WRITE_TO:format(name), words, "WHISPER", name, 255)
 	return true
 end
 

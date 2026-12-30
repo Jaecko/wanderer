@@ -148,7 +148,8 @@ local function Scan(data)
 	-- The message of the day changed (its text as it is now).
 	local motd = ns.Guild().motd or ""
 	if data.motd ~= nil and data.motd ~= motd and motd ~= "" then Add({ kind = "motd", text = motd }) end
-	data.motd = motd
+	-- (none read yet, a list that came in a fight: not a message taken away)
+	if motd ~= "" or data.motd == nil then data.motd = motd end
 end
 
 -- The journal off: a banned player's arrival is still told, against who was there at the last read.

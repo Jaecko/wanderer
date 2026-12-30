@@ -2175,8 +2175,9 @@ local function StyleUnits()
 	ns.ApplyPortraits()
 end
 
--- The game's group and raid frames (raid style): only their texture, their ground and their names' font; their
--- colours and texts stay the game's options. Never the nameplates (the same frames).
+-- The game's group and raid frames (raid style): their texture, their ground, their names' font, and their resource
+-- bar (its colour, an ink rule over it); the health's colours and the texts stay the game's options. Never the
+-- nameplates (the same frames).
 local compact = setmetatable({}, { __mode = "k" })
 local compactLook = setmetatable({}, { __mode = "k" }) -- a frame's ground -> its look before
 
@@ -2185,21 +2186,48 @@ local function CompactUnit(frame)
 	return type(unit) == "string" and unit or nil
 end
 
+-- Their resource bar: the look's colour for that resource. fresh: the game has just written its own (kept).
+function ns.UnitFramesGroupPower(frame, fresh)
+	local bar, unit = IsBar(rawget(frame, "powerBar")), CompactUnit(frame)
+	if not (bar and unit) or unit:find("^nameplate") or not FrameOn("group") then return end
+	local state = State(bar)
+	if fresh or not state.gamePower then
+		local r, g, b = Safe(bar.GetStatusBarColor, bar)
+		if Clean(r) and Clean(g) and Clean(b) then state.gamePower = { r, g, b } end
+	end
+	-- (away: the game's grey stays)
+	if Clean(Safe(UnitIsConnected, unit)) == false then return end
+	local _, token = Safe(UnitPowerType, unit)
+	token = Clean(token)
+	if token then bar:SetStatusBarColor(ns.UnitFramesPowerColor(token)) end
+end
+
 local function StyleCompact(frame)
 	if type(frame) ~= "table" or (frame.IsForbidden and frame:IsForbidden()) then return end
 	local unit = CompactUnit(frame)
 	if unit and unit:find("^nameplate") then return end
 	local health, power = IsBar(rawget(frame, "healthBar")), IsBar(rawget(frame, "powerBar"))
-	local background, name = Region(rawget(frame, "background")), IsText(rawget(frame, "name"))
+	local name = IsText(rawget(frame, "name"))
+	local grounds = { Region(rawget(frame, "background")) }
+	grounds[#grounds + 1] = power and Region(rawget(power, "background"))
 	if not FrameOn("group") then
 		RestoreBar(health)
 		RestoreBar(power)
+		local state = power and dressed[power]
+		if state then
+			if state.gamePower then power:SetStatusBarColor(unpack(state.gamePower)) end
+			state.gamePower = nil
+			if state.rule then state.rule:Hide() end
+		end
 		if name then Undress(name) end
-		local saved = background and compactLook[background]
-		if saved then
-			compactLook[background] = nil
-			if saved.file then pcall(background.SetTexture, background, saved.file) end
-			background:SetVertexColor(unpack(saved.color))
+		for _, background in ipairs(grounds) do
+			local saved = compactLook[background]
+			if saved then
+				compactLook[background] = nil
+				if saved.atlas then pcall(background.SetAtlas, background, saved.atlas)
+				elseif saved.file then pcall(background.SetTexture, background, saved.file) end
+				background:SetVertexColor(unpack(saved.color))
+			end
 		end
 		return
 	end
@@ -2211,10 +2239,24 @@ local function StyleCompact(frame)
 			state.on, state.compact = true, true
 		end
 	end
-	if background then
+	if power then
+		ns.UnitFramesGroupPower(frame)
+		local state = State(power)
+		if not state.rule and CanMake(power) then
+			state.rule = power:CreateTexture(nil, "ARTWORK")
+			state.rule:SetColorTexture(unpack(INK))
+			state.rule:SetPoint("TOPLEFT", power, "TOPLEFT")
+			state.rule:SetPoint("TOPRIGHT", power, "TOPRIGHT")
+		end
+		if state.rule then
+			state.rule:SetHeight(Pixel(power))
+			state.rule:SetShown(look.art == "lines")
+		end
+	end
+	for _, background in ipairs(grounds) do
 		if not compactLook[background] then
 			local r, g, b, a = Safe(background.GetVertexColor, background)
-			compactLook[background] = { file = Clean(Safe(background.GetTexture, background)), color = { r or 1, g or 1, b or 1, a or 1 } }
+			compactLook[background] = { file = Clean(Safe(background.GetTexture, background)), atlas = Clean(Safe(background.GetAtlas, background)), color = { r or 1, g or 1, b or 1, a or 1 } }
 		end
 		background:SetTexture(WHITE)
 		background:SetVertexColor(GroundColor(look))
@@ -2327,6 +2369,9 @@ local function HookGame()
 		if not compact[frame] and (type(unit) ~= "string" or unit:find("^nameplate")) then return end
 		compact[frame] = true
 		if On() then StyleCompact(frame) end
+	end)
+	After("CompactUnitFrame_UpdatePowerColor", function(frame)
+		if type(frame) == "table" and compact[frame] then ns.UnitFramesGroupPower(frame, true) end
 	end)
 	-- (Edit Mode open: the game's art back for its selection boxes; closed: the look again)
 	U.OnEditMode(function() if On() then StyleUnits() end end)

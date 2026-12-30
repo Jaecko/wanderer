@@ -43,9 +43,9 @@ local Log = U.TraceTo and U.TraceTo("outfitsInspectTrace")
 local function InReach()
 	if not Here() then return false end
 	-- (the game forbids the question to addons in a fight)
-	if InCombatLockdown() then return true end
-	local close = Clean(Safe(API("CheckInteractDistance"), who.unit, 1))
-	return close ~= false
+	if InCombatLockdown() then return not who.away end
+	who.away = Clean(Safe(API("CheckInteractDistance"), who.unit, 1)) == false
+	return not who.away
 end
 
 -- Reading -----------------------------------------------------------------------------------------------------------
@@ -310,7 +310,7 @@ local function Tick()
 	if not (window and window:IsShown() and who) then return end
 	-- (no answer from the game yet, they in reach: asked again, a few times)
 	if not who.readAt and GetTime() - (who.askedAt or who.openedAt or GetTime()) >= ASK_AGAIN and (who.asks or 0) < ASK_MOST
-		and W.InspectAsk(who.unit) then
+		and Here() and W.InspectAsk(who.unit) then
 		who.asks, who.askedAt = (who.asks or 0) + 1, GetTime()
 		Log("asked again (%d) %s as %s", who.asks, tostring(who.guid), tostring(who.unit))
 	end

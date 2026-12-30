@@ -92,14 +92,17 @@ local function Known(o)
 	local key = o.index .. ":" .. o.id
 	if known[key] ~= nil then return known[key] end
 	local class = select(6, U.ItemInstant(o.id))
-	local found = false
+	local found, told = false, true
 	if (class == RECIPE or class == MISC) and C_TooltipInfo and C_TooltipInfo.GetMerchantItem then
 		local data = Safe(C_TooltipInfo.GetMerchantItem, o.index)
-		for _, line in ipairs(U.TooltipLines(type(data) == "table" and data.lines or nil)) do
+		local lines = U.TooltipLines(type(data) == "table" and data.lines or nil)
+		for _, line in ipairs(lines) do
 			if line.text == KNOWN_WORDS then found = true end
 		end
+		told = lines[1] ~= nil
 	end
-	known[key] = found
+	-- (a tooltip not told yet: read again at the next drawing)
+	if told then known[key] = found end
 	return found
 end
 
@@ -592,8 +595,10 @@ local function Build(made)
 	foot:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", margin, margin + 16)
 	foot:SetPoint("RIGHT", window, "RIGHT", -margin, 0)
 	foot.junk = Skin.SmallButton(foot, "", function(self)
+		-- (what the question counts, not what came into the bags since)
+		local junk = ns.FindJunk()
 		asked = Skin.Ask(L.MERCHANT_SELL_JUNK_ASK:format(self.count or 0, U.Coins(self.worth or 0)), function()
-			ns.SellItems(ns.FindJunk())
+			ns.SellItems(junk)
 			C_Timer.After(0.3, ns.DrawMerchantSoon)
 		end)
 	end, L.MERCHANT_SELL_JUNK_TIP)
@@ -626,7 +631,7 @@ local function Build(made)
 	window:HookScript("OnHide", function(self)
 		Skin.ActionCard(nil)
 		if switching or self:IsShown() or not (open and swap:Wanderer()) then return end
-		Skin.CancelAsk()
+		if asked then Skin.CancelAsk(asked) end
 		Safe(G("CloseMerchant"))
 	end)
 	window.ruleTop = ruleTop

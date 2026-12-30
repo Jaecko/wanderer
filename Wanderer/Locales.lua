@@ -1284,7 +1284,7 @@ local L = {
 	UF_FRAME_PET = "Your pet",
 	UF_FRAME_PARTY = "Party (classic frames)",
 	UF_FRAME_GROUP = "Group frames (raid style)",
-	UF_FRAME_GROUP_DESC = "Only their texture, ground and font; their colours and texts stay the game's options.",
+	UF_FRAME_GROUP_DESC = "Their texture, ground and font, and the resource bar's colour; the health's colours and the texts stay the game's options.",
 	UF_FRAME_BOSS = "Bosses",
 	UF_FRAME_CASTBARS = "Cast bars",
 	UF_SHORT_NUMBERS = "Short numbers",
@@ -2241,6 +2241,12 @@ local L = {
 	CRAFTS_FISHING = "Fishing and progress",
 	STYLES_TIPS = "The game's tooltips",
 	STYLES_TIPS_OWN = "The game's own",
+	UF_GROUP_POWER = "Resource bars in groups and raids",
+	UF_GROUP_POWER_DESC = "Mana, rage or energy under each member's health, on the raid style frames. It is the game's own option, changed here.",
+	UF_GROUP_POWER_ALL = "Everyone",
+	UF_GROUP_POWER_HEALERS = "Healers only",
+	UF_GROUP_POWER_OFF = "None",
+	CHAT_LOCKED = "The game sends no message right now: keep your words, send them again in a moment.",
 }
 
 

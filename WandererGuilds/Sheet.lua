@@ -135,12 +135,19 @@ local function Draw()
 			items[#items + 1] = "item:" .. item
 		end
 	end
+	-- (the same character in the same clothes: not loaded again at each reading of the roster)
 	local model = sheet.model
+	if not model.watched then
+		model.watched = true
+		model:HookScript("OnHide", function() model.drawn = nil end)
+	end
+	local drawn = table.concat({ member.full, unit or "", card and card.race or "", card and card.sex or "", unit and "" or table.concat(items, " ") }, "|")
+	if model.drawn == drawn and model:IsShown() then drawn = nil end
 	if unit then
-		model:ShowUnit(unit)
+		if drawn then model:ShowUnit(unit) end
 		model:Show()
 		sheet.how:SetText(Skin.Colorize(L.MODEL_LIVE, "good"))
-	elseif card and card.race and model:ShowDressed(card.race, card.sex, items) then
+	elseif card and card.race and (not drawn or model:ShowDressed(card.race, card.sex, items)) then
 		model:Show()
 		sheet.how:SetText(Skin.Colorize(L.MODEL_REBUILT, "muted"))
 	else
@@ -148,6 +155,7 @@ local function Draw()
 		model:Hide()
 		sheet.how:SetText(Skin.Colorize(L.MODEL_NONE, "muted"))
 	end
+	model.drawn = model:IsShown() and (drawn or model.drawn) or nil
 	gearList.empty:SetText(L.SHEET_NO_GEAR)
 	-- (no character to show: the words where it would stand, not under an empty space)
 	sheet.how:ClearAllPoints()

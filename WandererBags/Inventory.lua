@@ -896,7 +896,7 @@ function ns.NewInventory(spec)
 				aside = aside + 1
 			else
 				local each, count = U.SellPrice(item.link or item.id) or 0, item.count or 1
-				local entry = { bag = item.bag, slot = item.slot, id = item.id, name = item.name, quality = item.quality,
+				local entry = { bag = item.bag, slot = item.slot, id = item.id, link = item.link, name = item.name, quality = item.quality,
 					count = count, worth = each * count }
 				local auction = dear and each > 0 and ns.AuctionPrice(item.link)
 				if each == 0 then unsold = unsold + 1

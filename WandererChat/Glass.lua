@@ -825,7 +825,10 @@ end
 
 -- Its pieces held to the line (a line drawn is the same one each time: placed once), the width of the window.
 local function Place(d, line, frame, spacing)
-	local width = Round(frame:GetWidth() + MARGIN)
+	-- (its width hidden, a fight: the one drawn stays)
+	local across = Clean(Safe(frame.GetWidth, frame))
+	local width = across and Round(across + MARGIN) or d.width
+	if not width then return end
 	if d.line == line and d.width == width and d.spacing == spacing then return end
 	d.line, d.width, d.spacing = line, width, spacing
 	local half = spacing / 2
@@ -1114,7 +1117,7 @@ local function DrawScroll()
 		return
 	end
 	bar:Show()
-	local height = bar:GetHeight() or 0
+	local height = Clean(Safe(bar.GetHeight, bar)) or 0
 	if height <= 0 then return end
 	local thumb = math.max(MARGIN * 2, Round(height * shown / total))
 	local range = math.max(1, total - shown)

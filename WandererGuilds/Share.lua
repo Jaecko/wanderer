@@ -382,10 +382,15 @@ local function StoreBank(sender, text)
 	local t, rank, tabs = text:match("^(%d+)~(%d+)~(.*)$")
 	t, rank = tonumber(t), tonumber(rank)
 	if not t then return end
+	local sent = t
 	-- (a clock ahead of yours never holds back the readings to come)
 	t = math.min(t, Now())
 	local data = ns.GuildData()
 	if type(data.bank) == "table" and math.min(data.bank.t or 0, Now()) >= t then return end
+	-- (that very reading, already kept: its date ahead of yours makes it no newer)
+	local seen = U.Sub(data, "bankSent")
+	if seen[sender] == sent then return end
+	seen[sender] = sent
 	local bank = { t = t, by = sender, rank = rank, tabs = {} }
 	for _, piece in ipairs(Split(tabs, ";")) do
 		local tab, name, items = piece:match("^(%d+)=([^=]*)=(.*)$")
@@ -415,7 +420,8 @@ function ns.OnShare(sender, text, chatType)
 		end
 		if stamp and stamp > 0 and (not known or (known.t or 0) < stamp) then Ask("C") end
 		local bank = ns.SharedBank()
-		if bankStamp and bankStamp > 0 and (not bank or (bank.t or 0) < bankStamp) then Ask("B") end
+		if bankStamp and bankStamp > 0 and (not bank or (bank.t or 0) < bankStamp)
+			and U.Sub(ns.GuildData(), "bankSent")[member.full] ~= bankStamp then Ask("B") end
 	elseif kind == "Q" and chatType == "WHISPER" then
 		if whole == "C" or whole == "B" then Answer(whole, member.full) end
 	elseif kind == "C" and chatType == "WHISPER" then

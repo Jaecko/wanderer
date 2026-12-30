@@ -269,12 +269,15 @@ end
 
 -- (/wanderer reset asks the same)
 function ns.AskResetProfile()
-	ns.Skin.Ask(L.RESET_PROFILE_PROMPT:format(ns.profileName), function() ns.ResetProfile() end)
+	-- (the profile the question names, whatever place you walk into before answering)
+	local name = ns.profileName
+	ns.Skin.Ask(L.RESET_PROFILE_PROMPT:format(name), function() ns.ResetProfile(name) end)
 end
 
 local function DeleteAsk()
-	ns.Skin.Ask(L.PROFILE_DELETE_PROMPT:format(ns.profileName or ""), function()
-		if not ns.DeleteProfile(ns.profileName) then ns.Tell(L.PROFILE_DELETE_OWN) end
+	local asked = ns.profileName
+	ns.Skin.Ask(L.PROFILE_DELETE_PROMPT:format(asked or ""), function()
+		if not ns.DeleteProfile(asked) then ns.Tell(L.PROFILE_DELETE_OWN) end
 	end)
 end
 
@@ -867,6 +870,12 @@ local function UnitFramesPage()
 	local castInBlock = TableCheckbox("unitFrames", "castInBlock", L.UF_CAST_IN_BLOCK, L.UF_CAST_IN_BLOCK_DESC, Apply)
 	castInBlock.isOn = function() return ns.db.unitFrames.enabled and ns.db.unitFrames.art == "lines" end
 	castInBlock.parent = switch
+	-- (the raid style frames' resource bars: the game's own two options, read and written there, with the look or not)
+	if ns.GroupPower() then
+		AddRow({ kind = "dropdown", label = L.UF_GROUP_POWER, desc = L.UF_GROUP_POWER_DESC,
+			choices = { { "all", L.UF_GROUP_POWER_ALL }, { "healers", L.UF_GROUP_POWER_HEALERS }, { "off", L.UF_GROUP_POWER_OFF } },
+			get = ns.GroupPower, set = ns.SetGroupPower })
+	end
 
 	Header(L.UF_SECTION_PORTRAITS)
 	Choice("ring", L.UF_RING, L.UF_RING_DESC, ns.UF_CHOICES.ring)
@@ -1246,7 +1255,8 @@ local function ProfilesPage()
 	end)
 	Button(L.PROFILE_COPY, L.COPY, L.PROFILE_COPY_DESC, function()
 		-- (a name already taken: a number after it, never another profile written over)
-		ns.Skin.AskText(L.PROFILE_COPY_PROMPT, "", function(name) ns.CopyProfile(UniqueName(name)) end)
+		local source = ns.profileName
+		ns.Skin.AskText(L.PROFILE_COPY_PROMPT, "", function(name) ns.CopyProfile(UniqueName(name), source) end)
 	end)
 	-- (a character's own profile is never deleted: greyed while it is the one in use)
 	local delete = Button(L.PROFILE_DELETE, L.DELETE, L.PROFILE_DELETE_DESC, DeleteAsk)

@@ -592,7 +592,7 @@ local function PaintRows(current, query)
 		row.name:SetText(L.GUILD_BUY_ROW)
 		row.name:SetTextColor(W.Skin.RGB(buying and "gold" or "text"))
 		row.access:SetText("")
-		row.chosen:SetShown(buying)
+		row.chosen:SetShown(buying ~= false)
 		row:SetEnabled(true)
 		row:SetAlpha(1)
 		row.found:Set(nil)
@@ -828,7 +828,9 @@ function ns.GuildDraw()
 		end
 	end
 	-- No tab bought yet: the guild master buys the first.
-	if count == 0 and Buyable() then buying = true end
+	-- (the tabs told a moment later: the purchase page leaves by itself)
+	if count == 0 and Buyable() and not buying then buying = "none"
+	elseif count > 0 and buying == "none" then buying = false end
 	local query = Query()
 	PaintRows(current, query)
 	local info = current <= count and TabInfo(current) or nil
@@ -1204,6 +1206,8 @@ local function Ended()
 		window:Hide()
 		switching = false
 	end
+	-- (a text left unsaved ends with the visit: another member may have written it anew since)
+	if window and window.info and window.info.edit then window.info.edit.tab = nil end
 	swap:End()
 	ns.Bags.Soon()
 end

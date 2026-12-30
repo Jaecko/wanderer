@@ -240,5 +240,4 @@ ns.LOCALES.ptBR = {
 	LINES_KNOWN = "Quem é?",
 	MESSAGES_START = "Clique em um nome no bate-papo para escrever a essa pessoa: a conversa se abre aqui.",
 	MESSAGES_START_PAD = "Escolha a linha de alguém entre as linhas do bate-papo para escrever a essa pessoa: a conversa se abre aqui.",
-	MESSAGES_LOCKED = "O jogo não envia mensagens agora: seu texto fica na linha, envie de novo daqui a pouco.",
 }

@@ -631,6 +631,9 @@ local function Entries(item, inSections)
 				W.Skin.AskText(L.CARD_SPLIT_ASK:format(count - 1), tostring(math.floor(count / 2)), function(text)
 					local many = math.floor(tonumber(text) or 0)
 					if many < 1 or many >= count or InCombatLockdown() then return end
+					-- (the bags sorted meanwhile: another stack stands there)
+					local now = U.Safe(_G.C_Container.GetContainerItemInfo, item.bag, item.slot)
+					if type(now) ~= "table" or U.Clean(now.itemID) ~= id then return end
 					U.Safe(split, item.bag, item.slot, many)
 					W.Print(L.CARD_SPLIT_HAND)
 				end, 4)
@@ -802,7 +805,8 @@ local function CoverSellAllJunk()
 	cover:SetFrameLevel(button:GetFrameLevel() + 2)
 	cover:SetScript("OnClick", function()
 		if button.IsEnabled and not button:IsEnabled() then return end
-		W.Skin.Ask(SELL_ALL_JUNK_ITEMS_POPUP or L.SELL, function() W.SellItems(W.FindJunk()) end)
+		local junk = W.FindJunk()
+		W.Skin.Ask(SELL_ALL_JUNK_ITEMS_POPUP or L.SELL, function() W.SellItems(junk) end)
 	end)
 	cover:SetScript("OnEnter", function()
 		if button.LockHighlight then button:LockHighlight() end

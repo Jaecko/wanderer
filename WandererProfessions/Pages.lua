@@ -107,7 +107,7 @@ local function FavorView()
 		end
 	end
 	return { title = L.PAGE_FAVOR, sub = have and L.FAVOR_HAVE:format(have) or L.FAVOR_UNKNOWN,
-		sub2 = recipe and info and L.FAVOR_GOAL_LINE:format(recipe.name, have or 0, info.cost) or nil,
+		sub2 = have and recipe and info and L.FAVOR_GOAL_LINE:format(recipe.name, have, info.cost) or nil,
 		share = have and info and info.cost and math.min(have / info.cost, 1) or nil, rows = rows,
 		-- (what leaves the page empty: nothing known, else a switch)
 		empty = not spells[1] and L.FAVOR_EMPTY or switches.favorAfford and L.FAVOR_EMPTY_AFFORD or switches.favorMine and L.FAVOR_EMPTY_MINE or L.FAVOR_EMPTY,

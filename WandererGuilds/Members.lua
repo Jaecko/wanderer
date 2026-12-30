@@ -123,7 +123,7 @@ function ns.AskMain(member)
 		text = strtrim(text or "")
 		if text == "" then return ns.SetMain(member.full, nil) end
 		local main = ns.Member(text)
-		if not main or main == member then return W.Print(L.MAIN_UNKNOWN:format(text)) end
+		if not main or main.full == member.full then return W.Print(L.MAIN_UNKNOWN:format(text)) end
 		ns.SetMain(member.full, main.full)
 	end, 60, true)
 end

@@ -114,7 +114,9 @@ local function OnUpdate(_, elapsed)
 	-- The slot is checked again: the bags may have changed in between.
 	local info = Safe(Container.GetContainerItemInfo, item.bag, item.slot)
 	local stack = type(info) == "table" and (Clean(info.stackCount) or 1)
-	if stack and Clean(info.itemID) == item.id and not Clean(info.isLocked) and (not item.count or item.count == stack) then
+	-- (the same item under another name, "of the Bear" and "of the Monkey": its link tells them apart)
+	local same = not item.link or Clean(info and info.hyperlink) == item.link
+	if stack and same and Clean(info.itemID) == item.id and not Clean(info.isLocked) and (not item.count or item.count == stack) then
 		Safe(Container.UseContainerItem, item.bag, item.slot)
 		local gain, group = (U.SellPrice(Clean(info.hyperlink)) or 0) * stack, item.group
 		if group then
@@ -207,7 +209,7 @@ function ns.SellItems(items, opts)
 	local taken = 0
 	for _, item in ipairs(items) do
 		if #queue >= MAX_ITEMS then break end
-		queue[#queue + 1] = { bag = item.bag, slot = item.slot, id = item.id, count = group and item.count, group = group, item = item }
+		queue[#queue + 1] = { bag = item.bag, slot = item.slot, id = item.id, link = item.link, count = group and item.count, group = group, item = item }
 		taken = taken + 1
 	end
 	if taken == 0 then return false end

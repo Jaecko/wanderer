@@ -1995,11 +1995,13 @@ ns.Sanitize = Sanitize
 
 -- The active profile back to Wanderer's defaults. The journal, the other
 -- profiles and the game's own settings are not part of it.
-function ns.ResetProfile()
-	local name = ns.profileName
+-- (name: the one a question named; a place may have changed the active one since)
+function ns.ResetProfile(name)
+	name = name or ns.profileName
+	if not ns.root.profiles[name] then return end
 	ns.root.profiles[name] = {}
 	-- A place's profile stays the place's: the character keeps their own.
-	ns.SetProfile(name, name ~= ns.root.profileKeys[ns.CharacterKey()])
+	if name == ns.profileName then ns.SetProfile(name, name ~= ns.root.profileKeys[ns.CharacterKey()]) end
 	ns.RefreshOptions()
 	ns.RefreshThemeGrids()
 	ns.Tell(L.MSG_RESET_PROFILE:format(name))

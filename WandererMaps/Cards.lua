@@ -154,7 +154,7 @@ local arrowCard
 
 -- Its tiles: what can be done with the route (keys 1 to 4, as every card of Wanderer).
 local ARROW_TILES = {
-	{ word = "NEXT", tip = "CARD_NEXT_TIP", sign = { glyph = "chevron" }, run = function() ns.NextStep() end, route = true },
+	{ word = "NEXT", tip = "CARD_NEXT_TIP", sign = { glyph = "chevron" }, route = true },
 	{ word = "RECOMPUTE_SHORT", tip = "CARD_REPLAN_TIP", sign = { glyph = "reload" }, run = function() ns.Replan() end, route = true },
 	{ word = "CLEAR_SHORT", tip = "CARD_CLEAR_TIP", sign = { glyph = "close" }, run = function() ns.ClearAsked() end, route = true },
 	{ word = "ROUTE_WINDOW", tip = "CARD_WINDOW_TIP", sign = { file = "Interface\\Icons\\INV_Misc_Map_01", coords = { 0.08, 0.92, 0.08, 0.92 } },
@@ -171,7 +171,12 @@ function ns.ArrowCard()
 	for index, spec in ipairs(ARROW_TILES) do
 		-- (the next step only when there is one: the last one is ended by Clear)
 		local none = spec.route and not step or (spec.word == "NEXT" and not ns.NextOpenStep())
-		tiles[index] = { sign = spec.sign, label = L[spec.word], tip = L[spec.tip], disabled = none, run = spec.run }
+		local run = spec.run
+		if spec.word == "NEXT" then
+			-- (the step this card shows: reached meanwhile, the route has already moved on)
+			run = function() if ns.CurrentStep() == step then ns.NextStep() end end
+		end
+		tiles[index] = { sign = spec.sign, label = L[spec.word], tip = L[spec.tip], disabled = none, run = run }
 	end
 	local rows = {}
 	if step and step.quest and ns.CanOpenQuest() then

@@ -641,8 +641,14 @@ local function Fighting() return InCombatLockdown and InCombatLockdown() or fals
 function ns.CanUpdateRanks() return not Fighting() end
 
 local function Pickup(id)
-	if C_Spell and C_Spell.PickupSpell then return C_Spell.PickupSpell(id) end
-	if PickupSpell then return PickupSpell(id) end
+	local pick = C_Spell and C_Spell.PickupSpell or PickupSpell
+	if pick then pick(id) end
+	-- (by its number the game takes nothing for some spells: then by its place in the spell book)
+	local book = C_SpellBook
+	if GetCursorInfo and not GetCursorInfo() and book and book.FindSpellBookSlotForSpell and book.PickupSpellBookItem then
+		local slot, bank = U.Safe(book.FindSpellBookSlotForSpell, id, true)
+		if U.Clean(slot) then U.Safe(book.PickupSpellBookItem, slot, bank) end
+	end
 end
 
 -- Every old rank not kept, the best one in its place (yours, a click: never in a fight, never with something
@@ -765,7 +771,10 @@ local function SeenBests()
 end
 local function SeeBests()
 	local seen = SeenBests()
-	for _, spell in ipairs(ns.OldRanks().spells) do seen[spell.best] = true end
+	-- (every rank known, on the bars now or not: another spec's bars bring old ranks back, not new ones)
+	for id in pairs(ns.byId) do
+		if not seen[id] and ns.Learned(id) then seen[id] = true end
+	end
 end
 
 -- Several ranks learned one after the other (a visit to the trainer) are one update: told in one notice, undone by

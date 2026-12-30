@@ -417,6 +417,8 @@ end
 local function Offer()
 	local social = ns.db and ns.db.social
 	if not social or social.layerHost or social.layerHostAsked or InCombatLockdown() then return end
+	-- (never in the place of a question you are about to answer: offered another time)
+	if ns.Skin.Asking() then return end
 	-- (in every profile of this character, its places' too, as the settings do)
 	ns.ChangeEverywhere(function() ns.db.social.layerHostAsked = true end)
 	ns.Skin.Ask(L.LAYER_HOST_OFFER, function()

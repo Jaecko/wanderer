@@ -140,7 +140,8 @@ local function Delete(letter)
 		chosen = nil
 		ns.DrawSoon()
 	end
-	if letter.money > 0 or letter.items[1] then
+	-- (held: the game's own count; an item it has not named yet is in it, not in letter.items)
+	if letter.money > 0 or letter.items[1] or (tonumber(held) or 0) > 0 then
 		return Skin.Ask(L.ASK_DELETE_FULL:format(letter.title), function() if ns.WindowInUse() then Now() end end)
 	end
 	Now()

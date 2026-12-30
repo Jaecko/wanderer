@@ -759,7 +759,10 @@ local function PageView(page)
 			end
 			local count, paths = ns.SettingsPageChanges(page)
 			if count == 0 then return end
+			local profile = ns.profileName
 			Skin.Ask(U.Plural(count, L.SETTINGS_PAGE_RESET_ASK_ONE, L.SETTINGS_PAGE_RESET_ASK), function()
+				-- (another place's profile since: not the settings counted in the question)
+				if ns.profileName ~= profile then return Changed() end
 				if not ns.ResetSettings(paths) then return end
 				self.undoUntil = GetTime() + 10
 				Changed()

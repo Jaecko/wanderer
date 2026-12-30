@@ -1737,6 +1737,8 @@ local HUSH_SHARE = 0.4 -- the music and the ambience while a scene is shown
 local function Begin(event, startItem, args)
 	sceneToken = sceneToken + 1
 	local before = scene
+	-- (a price asked for the page before: never answered on this one)
+	if before and before.asking then ns.Skin.CancelAsk(before.asking) end
 	scene = Build(event, startItem)
 	scene.args = args
 	-- The same character goes on talking: the page it said before, and your words, kept.
