@@ -99,7 +99,11 @@ local function Trim(keep)
 			gone = gone + 1
 		end
 	end
-	if gone > 0 and W.Print then W.Print(L.MESSAGES_TRIMMED:format(gone, MAX_PEOPLE)) end
+	-- (said once a session: each new stranger lets another one go)
+	if gone > 0 and not ns.trimSaid then
+		ns.trimSaid = true
+		W.Print(L.MESSAGES_TRIMMED:format(gone, MAX_PEOPLE))
+	end
 end
 
 -- The most recent conversation with something unread, nil when all is read.
@@ -333,7 +337,8 @@ local function OnWho()
 	local key = whoFor
 	local short = Bare(key)
 	local found
-	for index = 1, Clean(Safe(Friends("GetNumWhoResults"))) or 0 do
+	local count = Clean(Safe(Friends("GetNumWhoResults"))) or 0
+	for index = 1, count do
 		local entry = Safe(Friends("GetWhoInfo"), index)
 		local name = type(entry) == "table" and Clean(entry.fullName)
 		if name and SameName(name, key, short) then
@@ -342,6 +347,8 @@ local function OnWho()
 			break
 		end
 	end
+	-- (others only: the answer to another search, typed by hand or for the layers; ours still to come, or its time runs out)
+	if not found and count > 0 then return end
 	EndWho(found)
 end
 

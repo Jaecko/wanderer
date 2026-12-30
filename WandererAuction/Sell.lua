@@ -866,6 +866,7 @@ local function Confirmation(sale)
 		-- (the bags sorted while it is asked: whatever stands there now is not sold at this price)
 		if not InPlace(sale) then
 			if posting == sale then posting = nil end
+			detail.last = { L.SELL_REFUSED:format(sale.name or "", rawget(_G, "ERR_ITEM_NOT_FOUND") or ""), "warn" }
 			UpdateSale()
 			return Refresh()
 		end

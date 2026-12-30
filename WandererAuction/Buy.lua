@@ -227,6 +227,7 @@ local function Remember(text)
 end
 
 local DrawResults
+local ANSWER = 15 -- seconds the auction house has to answer (a later answer is read all the same)
 -- A search sent as soon as the auction house takes it, its loading screen in the results' place until then.
 -- search: the whole of it, to send it again; send: the game's call.
 local function Search(search, send)
@@ -243,6 +244,12 @@ local function Search(search, send)
 	pendingSearch = nil
 	ns.browsing, again, unread = "buy", search, false
 	send()
+	C_Timer.After(ANSWER, function()
+		if again ~= search or last ~= search or chosen or unread or pendingSearch then return end
+		detail.loading:Stop()
+		list.empty:SetText(L.GEAR_NO_ANSWER)
+		list.empty:Show()
+	end)
 end
 
 local function Browse(text)
@@ -342,6 +349,12 @@ local function Look()
 	-- (by price whatever the list's order: the first one is the cheapest)
 	local order = Enum.AuctionHouseSortOrder
 	Safe(AH.SendSearchQuery, chosen.key, { { sortOrder = order.Price, reverseSort = false }, { sortOrder = order.Name, reverseSort = false } }, true)
+	local mine = chosen
+	C_Timer.After(ANSWER, function()
+		if chosen ~= mine or mine.nothing ~= nil or auctions[1] or pendingQuery or mine.unread then return end
+		Skin.Waiting(detail.sub)
+		detail.sub:SetText(L.GEAR_NO_ANSWER)
+	end)
 end
 
 -- A commodity ------------------------------------------------------------------------------------------

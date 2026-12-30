@@ -58,6 +58,7 @@ local function Book()
 	if type(book.runs) ~= "table" then book.runs = {} end
 	if type(book.entries) ~= "table" then book.entries = {} end
 	if type(book.rates) ~= "table" then book.rates = {} end
+	if type(book.sessions) ~= "table" then book.sessions = nil end
 	return book
 end
 

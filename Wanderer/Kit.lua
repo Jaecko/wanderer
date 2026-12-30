@@ -2422,10 +2422,12 @@ end
 -- A name to give, or a text to paste: onAccept(text) with the words written (trimmed; nothing when empty).
 -- default: the words it opens with; maxLetters: how many (0 or nil: no limit).
 function Skin.AskText(prompt, default, onAccept, maxLetters, allowEmpty)
-	Open({
+	local open = {
 		text = prompt or "", input = { default = default, maxLetters = (maxLetters or 0) > 0 and maxLetters or 0 },
 		accept = onAccept, yesText = OKAY or "OK", noText = CANCEL or "Cancel", allowEmpty = allowEmpty,
-	})
+	}
+	Open(open)
+	return open
 end
 
 -- The game lets no addon send a message now (a boss fight, a match): true, and said.
@@ -2436,19 +2438,20 @@ function Skin.ChatLocked()
 end
 
 -- A message written with a controller, which has no keyboard for the chat's line: its words asked for, then sent.
--- Refused by the game: asked again, the words kept.
-function Skin.AskMessage(prompt, words, kind, who, maxLetters)
+-- Refused by the game: asked again, the words kept. link: sent after the words, which may then be empty.
+function Skin.AskMessage(prompt, words, kind, who, maxLetters, link)
 	Skin.AskText(prompt, words or "", function(text)
 		text = strtrim(text or "")
-		if text == "" then return end
+		if text == "" and not link then return end
 		if Skin.ChatLocked() then
 			return C_Timer.After(0, function()
-				if not Skin.Asking() then Skin.AskMessage(prompt, text, kind, who, maxLetters) end
+				if not Skin.Asking() then Skin.AskMessage(prompt, text, kind, who, maxLetters, link) end
 			end)
 		end
+		if link then text = text ~= "" and (text .. " " .. link) or link end
 		local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
 		if send then U.Safe(send, text, kind, nil, who) end
-	end, maxLetters)
+	end, maxLetters, link ~= nil)
 end
 
 -- The yes of the question open (a secure button laid over it: the reload's).

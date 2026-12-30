@@ -447,7 +447,11 @@ function ns.AskPlaystyle(key, after)
 	local ask = done > 0 and L.PLAY_APPLY_ASK_DONE:format(#changes, done) or L.PLAY_APPLY_ASK:format(#changes)
 	local text = ask .. "\n\n" .. Skin.Colorize(list, "muted")
 	if ns.PlaystyleShared() then text = text .. "\n\n" .. Skin.Colorize(L.PLAY_SHARED_WARN, "warn") end
-	Skin.Ask(text, Apply)
+	-- (another place's profile since: not the settings counted in the question)
+	local profile = ns.profileName
+	Skin.Ask(text, function()
+		if ns.profileName == profile then Apply() else Skin.Play("refuse") end
+	end)
 end
 
 function ns.CanUndoPlaystyle() return undo ~= nil end

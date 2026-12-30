@@ -182,11 +182,6 @@ end
 -- What Shift + click puts in the chat's line (an item, a quest, a place): with a controller, who hears it is chosen, then
 -- a few words may go before it. Sent on the press, never by itself.
 
-local function Send(text, kind, who)
-	local send = _G.C_ChatInfo and _G.C_ChatInfo.SendChatMessage or _G.SendChatMessage
-	if send then Safe(send, text, kind, nil, who) end
-end
-
 local function Hearers()
 	local list = {}
 	local function Add(kind, words, who) list[#list + 1] = { kind = kind, words = words, who = who } end
@@ -212,10 +207,7 @@ function ns.PadSay(link, owner)
 	local rows = {}
 	for _, hearer in ipairs(Hearers()) do
 		rows[#rows + 1] = { text = hearer.words, glyph = "chevron", onClick = function()
-			Skin.AskText(L.PAD_SAY_WORDS:format(hearer.words), "", function(words)
-				words = strtrim(words or "")
-				Send(words ~= "" and (words .. " " .. link) or link, hearer.kind, hearer.who)
-			end, 120, true)
+			Skin.AskMessage(L.PAD_SAY_WORDS:format(hearer.words), "", hearer.kind, hearer.who, 120, link)
 		end }
 	end
 	Skin.ActionCard(owner or Pad.Current(), { title = L.SAY_IN_CHAT, rows = rows })

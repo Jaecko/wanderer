@@ -806,7 +806,7 @@ local function CoverSellAllJunk()
 	cover:SetScript("OnClick", function()
 		if button.IsEnabled and not button:IsEnabled() then return end
 		local junk = W.FindJunk()
-		W.Skin.Ask(SELL_ALL_JUNK_ITEMS_POPUP or L.SELL, function() W.SellItems(junk) end)
+		W.Skin.Ask(SELL_ALL_JUNK_ITEMS_POPUP or L.SELL, function() W.SellItems(W.StillJunk(junk)) end)
 	end)
 	cover:SetScript("OnEnter", function()
 		if button.LockHighlight then button:LockHighlight() end

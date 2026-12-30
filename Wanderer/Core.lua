@@ -604,6 +604,7 @@ _G.Wanderer = setmetatable({
 	SellItems = function(items, opts) return ns.SellItems(items, opts) or false end,
 	-- The junk of your bags as the rules say ({ bag, slot, id }).
 	FindJunk = function() return ns.FindJunk() or {} end,
+	StillJunk = function(asked) return ns.StillJunk(asked) end,
 	IsMerchantOpen = function() return ns.IsMerchantOpen() or false end,
 	IsSellingJunk = function() return ns.IsSellingJunk() or false end,
 	-- An item one of your quests asks you to carry: { quest, have, need }, else nil (Quests.lua).

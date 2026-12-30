@@ -193,6 +193,16 @@ end
 
 ns.FindJunk = FindJunk
 
+-- The junk a question counted (FindJunk's list) that is still junk at its yes: nothing come since, nothing kept since.
+function ns.StillJunk(asked)
+	local there, still = {}, {}
+	for _, item in ipairs(asked) do there[item.bag .. ":" .. item.slot .. ":" .. tostring(item.id)] = true end
+	for _, item in ipairs(FindJunk()) do
+		if there[item.bag .. ":" .. item.slot .. ":" .. tostring(item.id)] then still[#still + 1] = item end
+	end
+	return still
+end
+
 -- Items to sell, chosen elsewhere ({ bag, slot, id }): sold one by one, the gain said. How many were taken (MAX_ITEMS
 -- waiting at most); false when none was: no merchant, one who buys nothing, too many waiting. opts, for a
 -- caller who says the sale itself (it is left out of the junk's words): each(item, stack) after each lot sold,

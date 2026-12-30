@@ -25,6 +25,7 @@ local WIDTH = 248
 local ICON = 14
 local NOTE_HEIGHT = 20
 local LINES_KEPT = 300 -- chat lines remembered (to quote one, to know whose it was)
+local GUIDS_KEPT = 1000 -- names whose guid is remembered
 local MET_KEPT = 400 -- players met kept this session
 local QUOTE_MOST = 180 -- letters of a quoted line (the chat's line holds 255)
 local NOTE_MOST = 120
@@ -36,10 +37,15 @@ local NOTE_ICON = "Interface\\Buttons\\UI-GuildButton-PublicNote-Up"
 -- What the chat said -----------------------------------------------------------------------------------------------
 
 local lines, lineOrder = {}, {} -- line id -> the line heard (Chat.lua); the ids, oldest first
-local guidByName = {} -- short name -> the last guid seen saying something
+local guidByName, guidCount = {}, 0 -- short name -> the last guid seen saying something
 
 local function Keep(line)
-	if line.who and line.guid then guidByName[line.who] = line.guid end
+	if line.who and line.guid then
+		if not guidByName[line.who] then guidCount = guidCount + 1 end
+		-- (a long session on the city's channels: forgotten all at once)
+		if guidCount > GUIDS_KEPT then wipe(guidByName) guidCount = 1 end
+		guidByName[line.who] = line.guid
+	end
 	local id = line.lineID
 	if not id then return end
 	local known = lines[id] ~= nil

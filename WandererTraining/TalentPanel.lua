@@ -677,7 +677,10 @@ end
 ns.SetSimulating = SetSimulating
 
 local function Import()
+	-- (the plan shown when it was asked, never another spec's)
+	local plan = ns.CurrentPlan()
 	Skin.AskText(L.IMPORT_ASK, "", function(text)
+		if ns.CurrentPlan() ~= plan then return end
 		local steps, why = ns.ReadPlanCode(text)
 		if not steps then
 			W.Print(why == "class" and L.IMPORT_CLASS or L.IMPORT_BAD)

@@ -446,7 +446,9 @@ end
 -- them through you). Your own sight replaces an older one.
 
 local SLOTS_PER_TAB = 98
-function ns.ReadBank()
+local emptied -- the tab on screen, known with items, seen empty (forgotten when the bank closes)
+-- sure: the second look at that tab, its emptiness believed.
+function ns.ReadBank(sure)
 	if not Part("shareBank") then return end
 	local tabs = {}
 	local count = tonumber(Clean(Safe(rawget(_G, "GetNumGuildBankTabs")))) or 0
@@ -475,6 +477,20 @@ function ns.ReadBank()
 	local merged = {}
 	for tab, info in pairs(before or {}) do merged[tab] = info end
 	for tab, info in pairs(tabs) do merged[tab] = info end
+	-- (the tab just opened, its items maybe not come yet: empty only when it still is a moment later)
+	if before and open and tabs[open] and tabs[open].items == "" and before[open] and before[open].items ~= "" then
+		if sure and emptied == open then
+			emptied = nil
+		else
+			merged[open] = before[open]
+			if emptied ~= open then
+				emptied = open
+				C_Timer.After(3, function() if emptied == open then ns.ReadBank(true) end end)
+			end
+		end
+	else
+		emptied = nil
+	end
 	if before and BankTabs(merged) == BankTabs(before) then return end
 	ns.GuildData().bank = { t = Now(), by = ns.MyFull(), rank = rank, tabs = merged }
 	ns.Changed.Fire()
@@ -585,7 +601,7 @@ function ns.InitShare()
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "QUEST_LOG_UPDATE", "TRAIT_CONFIG_UPDATED",
 		"UPDATE_FACTION", "SKILL_LINES_CHANGED",
-		"GUILDBANKBAGSLOTS_CHANGED" }) do pcall(events.RegisterEvent, events, event) end
+		"GUILDBANKBAGSLOTS_CHANGED", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" }) do pcall(events.RegisterEvent, events, event) end
 	local readBank = U.Debounce(2, function() ns.ReadBank() end)
 	events:SetScript("OnEvent", function(_, event)
 		if not On() then return end
@@ -593,6 +609,8 @@ function ns.InitShare()
 			C_Timer.After(20 + math.random() * 20, function() ns.Hello(nil, HELLO_SAME) end)
 		elseif event == "GUILDBANKBAGSLOTS_CHANGED" then
 			readBank()
+		elseif event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
+			emptied = nil
 		else
 			ns.CardChanged()
 		end

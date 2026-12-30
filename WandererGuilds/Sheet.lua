@@ -141,7 +141,8 @@ local function Draw()
 		model.watched = true
 		model:HookScript("OnHide", function() model.drawn = nil end)
 	end
-	local drawn = table.concat({ member.full, unit or "", card and card.race or "", card and card.sex or "", unit and "" or table.concat(items, " ") }, "|")
+	local drawn = table.concat({ member.full, unit or "", card and card.race or "", card and card.sex or "",
+		unit and tostring(U.Clean(U.Safe(UnitIsVisible, unit))) or table.concat(items, " ") }, "|")
 	if model.drawn == drawn and model:IsShown() then drawn = nil end
 	if unit then
 		if drawn then model:ShowUnit(unit) end

@@ -320,6 +320,7 @@ end
 -- again: the look made now and then; you stand still, the same step on the same way: nothing worked out again.
 local lastSaid = 0
 local looked = {}
+local LOOK_STILL = 60 -- seconds before looking again though you stand still (the stone ready again, a boat's time)
 function ns.BetterWay(again)
 	local settings = ns.Settings()
 	local route = ns.Route()
@@ -330,10 +331,11 @@ function ns.BetterWay(again)
 	local leg = route.legs and route.legs[route.leg or 1]
 	if leg and leg.kind ~= "walk" then return false end
 	local x, y = ns.Here()
-	if again and x and x == looked.x and y == looked.y and step == looked.step and route.legs == looked.legs then return false end
+	if again and x and x == looked.x and y == looked.y and step == looked.step and route.legs == looked.legs
+		and GetTime() - looked.at < LOOK_STILL then return false end
 	local left = LeftOfWay(route)
 	if not left then return false end
-	looked.x, looked.y, looked.step, looked.legs = x, y, step, route.legs
+	looked.x, looked.y, looked.step, looked.legs, looked.at = x, y, step, route.legs, GetTime()
 	local wx, wy, instance = ns.WorldOf(step.map, step.x, step.y)
 	if not wx then return false end
 	local legs = ns.Plan({ wx = wx, wy = wy, instance = instance, map = step.map, x = step.x, y = step.y, title = step.title })

@@ -484,6 +484,7 @@ local function CurrencyEntry(info)
 	return entry
 end
 
+local askedAccount -- (when the account's characters were last asked for)
 D.pages.currency = {
 	key = "currency", frame = "TokenFrame", title = function() return L.SIDE_TAB_CURRENCY end, icon = ICON.currency,
 	events = { "CURRENCY_DISPLAY_UPDATE", "ACCOUNT_CHARACTER_CURRENCY_DATA_RECEIVED" },
@@ -495,6 +496,11 @@ D.pages.currency = {
 		-- (the game's list may wait for the account's characters: said, then drawn when it comes)
 		if api.DoesCurrentFilterRequireAccountCurrencyData and Clean(Safe(api.DoesCurrentFilterRequireAccountCurrencyData)) == true
 			and api.IsAccountCharacterCurrencyDataReady and Clean(Safe(api.IsAccountCharacterCurrencyDataReady)) ~= true then
+			-- (the game asks for them only from its own transfer button: asked here too)
+			if not askedAccount or GetTime() - askedAccount > 10 then
+				askedAccount = GetTime()
+				Safe(api.RequestCurrencyDataForAccountCharacters)
+			end
 			return { groups = {}, figures = {}, loading = true, empty = L.SIDE_LOADING }
 		end
 		-- (every header opened to read, put back as they were: our own fold being the one that matters)

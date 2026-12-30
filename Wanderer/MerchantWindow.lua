@@ -209,7 +209,7 @@ local function HowMany(owner, o)
 	if most > o.lot and most < o.maxStack then Add(most, poor and L.MERCHANT_BUY_AFFORD or L.MERCHANT_BUY_COUNT) end
 	if o.maxStack > o.lot and most > o.lot then
 		rows[#rows + 1] = { text = L.MERCHANT_BUY_OTHER, glyph = "pencil", onClick = function()
-			Skin.AskText(L.MERCHANT_ASK_COUNT:format(o.name, most), "", function(text)
+			asked = Skin.AskText(L.MERCHANT_ASK_COUNT:format(o.name, most), "", function(text)
 				local count = tonumber(text)
 				if count and count > 0 then Buy(o, math.min(count, most)) end
 			end, 5)
@@ -598,7 +598,7 @@ local function Build(made)
 		-- (what the question counts, not what came into the bags since)
 		local junk = ns.FindJunk()
 		asked = Skin.Ask(L.MERCHANT_SELL_JUNK_ASK:format(self.count or 0, U.Coins(self.worth or 0)), function()
-			ns.SellItems(junk)
+			ns.SellItems(ns.StillJunk(junk))
 			C_Timer.After(0.3, ns.DrawMerchantSoon)
 		end)
 	end, L.MERCHANT_SELL_JUNK_TIP)
